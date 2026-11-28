@@ -35,7 +35,7 @@ internal sealed class AccountHarness : IDisposable
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddScoped(_ => Database.NewContextFor(Guid.NewGuid()));
+        services.AddScoped(_ => Database.NewContextFor(SignedInAs ?? Guid.NewGuid()));
         services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
         services.AddAccountIdentity();
         services.Configure<JwtSettings>(settings =>
@@ -71,6 +71,9 @@ internal sealed class AccountHarness : IDisposable
     }
 
     public SqliteDatabase Database { get; } = new();
+
+    /// <summary>The account later requests are signed in as; none, as in a background job, while null.</summary>
+    public Guid? SignedInAs { get; set; }
 
     public SettableClock Clock { get; } = new();
 

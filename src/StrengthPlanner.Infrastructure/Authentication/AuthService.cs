@@ -286,9 +286,13 @@ public class AuthService : IAuthService
         var contentType = ImageFormat.Detect(content)
             ?? throw new AuthException($"Podržane su samo slike: {ImageFormat.SupportedFormats}.");
 
+        // Čuva se bez podataka koje telefon upiše o snimku (mesto, vreme, uređaj).
+        var cleaned = ImageMetadata.Strip(content, contentType)
+            ?? throw new AuthException("Slika je oštećena i ne može da se sačuva. Izaberi drugu.");
+
         var profile = await RequireExistingProfileAsync(userId);
 
-        profile.AvatarBytes = content;
+        profile.AvatarBytes = cleaned;
         profile.AvatarContentType = contentType;
 
         await _db.SaveChangesAsync();

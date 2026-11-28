@@ -304,7 +304,8 @@ pretragom, ne pretpostavljeno. API ne renderuje HTML: vraća isključivo JSON, i
 **Jedino otpremanje fajla je slika profila** (`PUT /api/auth/avatar`, samo prijavljen korisnik, za
 svoj nalog). Veličina je ograničena na 2 MB, i u API-ju i na nginx-u; vrsta se utvrđuje iz samog
 sadržaja, ne iz zaglavlja ni imena; primaju se JPEG, PNG i WebP, a SVG ne, jer je slika koja nosi
-skriptu. Ostale rute ne primaju fajl.
+skriptu. Pre čuvanja se uklanja sve što telefon upiše o snimku (mesto, vreme, uređaj, komentari, sve
+posle kraja slike); fajl čija se građa ne može pratiti se odbija. Ostale rute ne primaju fajl.
 
 ---
 
