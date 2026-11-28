@@ -6,8 +6,8 @@ Podaci su postojali samo u Docker volumenu na jednoj mašini.
 
 ## Rešenje
 
-`docker-compose.backup.yml` dodaje servis `backup` (`deploy/backup`), na imidžu `postgres:16`
-sa alatom restic 0.20.0:
+`docker-compose.backup.yml` dodaje servis `backup` (`deploy/backup`), na imidžu `postgres` iste
+glavne verzije kao baza, sa alatom restic 0.20.0:
 
 - **noćna kopija**: `pg_dump` pod aplikacijskim nalogom, direktno u šifrovano skladište van
   servera (SFTP na Storage Box ili S3), uz čuvanje 14 dnevnih, 8 nedeljnih i 6 mesečnih;

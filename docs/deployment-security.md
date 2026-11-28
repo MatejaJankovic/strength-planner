@@ -66,6 +66,71 @@ HSTS namerno šalje Caddy, a ne nginx: preko čistog HTTP-a ga pregledači ignor
 aplikacija ikada posluži preko HTTP-a posle HTTPS-a, zaključao bi je. Caddy je jedino mesto
 koje pouzdano zna da TLS postoji.
 
+### Prelazak sa verzije 16
+
+Compose koristi PostgreSQL 18. Podaci napravljeni verzijom 16 ne rade na njoj: kontejner `db`
+tada ne kreće i ispisuje `Error: in 18+, these Docker images are configured to store database
+data...`. Podaci ostaju netaknuti. Nova instalacija nema šta da prenosi.
+
+Ako stari podaci ne trebaju, obriši volumen i pokreni sve ponovo:
+
+```bash
+docker compose down
+docker volume ls --filter name=strengthplanner_pgdata     # ime volumena (više imena: korak 1)
+docker volume rm <volumen>                                # trajno briše staru bazu
+docker compose up -d --build
+```
+
+Ako trebaju, prenose se jednim dumpom. Naredbe se pokreću iz korena repozitorijuma, ovim redom.
+`strengthplanner` je podrazumevano ime baze i superkorisnika; ako su u `.env` druga, upiši njih.
+
+1. Zaustavi sve (dva servera ne smeju da rade nad istim podacima) i nađi ime volumena. Ako
+   ispiše više imena, pravo piše u `docker compose config`, pod `volumes`:
+
+   ```bash
+   docker compose down
+   docker volume ls --filter name=strengthplanner_pgdata
+   ```
+2. Privremeni server verzije 16 nad starim podacima pravi dump. Ako `stara.dump` postoji od
+   ranijeg pokušaja, prvo ga obriši.
+
+   ```bash
+   docker run -d --name stara-baza -v <volumen>:/var/lib/postgresql/data postgres:16
+   docker exec stara-baza sh -c 'until pg_isready -q; do sleep 1; done'
+   docker exec stara-baza pg_dump -U strengthplanner -Fc -f /tmp/stara.dump strengthplanner
+   docker cp stara-baza:/tmp/stara.dump stara.dump
+   docker cp stara.dump stara-baza:/tmp/provera.dump
+   docker exec stara-baza pg_restore -f /dev/null /tmp/provera.dump
+   ```
+
+   **Dalje idi samo ako nijedna naredba nije ispisala grešku**: sledeći korak briše jedini
+   original, a poslednja naredba pročita ceo dump koji je sada na računaru. Zatim ukloni
+   privremeni server:
+
+   ```bash
+   docker rm -f -v stara-baza
+   ```
+3. Obriši staru bazu, pa pokreni samo novu. API još ne sme da radi, jer bi napravio tabele:
+
+   ```bash
+   docker volume rm <volumen>
+   docker compose up -d --wait db
+   ```
+4. Vrati dump aplikacijskim nalogom:
+
+   ```bash
+   docker compose cp stara.dump db:/tmp/stara.dump
+   docker compose exec db sh -c 'PGPASSWORD=$APP_DB_PASSWORD pg_restore -h 127.0.0.1 -U $APP_DB_USER -d $POSTGRES_DB --no-owner --no-privileges --single-transaction --exit-on-error /tmp/stara.dump'
+   ```
+5. Pokreni sve i prijavi se:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+Kada proveriš da je sve tu, obriši `stara.dump` i `/tmp/stara.dump` u kontejneru
+(`docker compose exec db rm /tmp/stara.dump`): to su kopije ličnih podataka.
+
 ## Šta je izloženo spolja
 
 Uz TLS portove spolja objavljuje samo Caddy, 80 i 443. `web` (nginx) tada nema nijedan
@@ -142,39 +207,10 @@ i time zaobiđe ograničenje. Ovako ga postavlja samo nginx.
 superkorisničkih prava. Ranije se aplikacija povezivala nalogom iz `POSTGRES_USER`, koji je u
 `postgres` imidžu superkorisnik.
 
-> **Pažnja pri nadogradnji postojeće instalacije.** Skripte iz
-> `/docker-entrypoint-initdb.d` postgres pokreće **samo pri prvom pravljenju baze**. Ako već
-> imaš `strengthplanner_pgdata` volumen, nalog neće biti napravljen i API neće moći da se
-> poveže.
->
-> Pusti istu skriptu ručno, umesto da prepisuješ naredbe. Ona lozinku prosleđuje kao psql
-> promenljivu; prepisana `CREATE ROLE ... PASSWORD '...'` naredba se lomi na lozinci sa
-> apostrofom, a to je tačno ono zbog čega skripta i izgleda ovako:
->
-> ```bash
-> docker compose exec -e APP_DB_USER -e APP_DB_PASSWORD -e POSTGRES_USER -e POSTGRES_DB \
->   db sh /docker-entrypoint-initdb.d/01-app-role.sh
-> ```
->
-> Skripta je idempotentna — provereno, drugo pokretanje preskače pravljenje naloga i samo
-> ponovi grantove — pa je bezbedno pustiti je i kad nisi siguran da li nalog već postoji.
->
-> **Uz to prepiši vlasništvo nad zatečenim tabelama.** Migracije se izvršavaju pri svakom
-> startu i menjaju šemu; tabele koje je napravio stari superkorisnički nalog ostaju u
-> njegovom vlasništvu, pa bi prva naredna migracija pala na „must be owner of table".
-> Grantovi iznad daju pravo na *podatke*, ne na izmenu strukture:
->
-> ```bash
-> docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v app="$APP_DB_USER"' <<'SQL'
-> SELECT format('ALTER TABLE public.%I OWNER TO %I', tablename, :'app') FROM pg_tables WHERE schemaname = 'public'
-> \gexec
-> SQL
-> ```
->
-> `REASSIGN OWNED BY` ovde ne radi: stari nalog je onaj kojim je baza napravljena, a PostgreSQL njegove
-> objekte ne da prepisati u celini.
->
-> Na novoj instalaciji ovo ne treba: tabele od početka pravi sam aplikacijski nalog.
+Skripte iz `/docker-entrypoint-initdb.d` postgres pokreće **samo pri prvom pravljenju baze**, pa
+tada nastaje i ovaj nalog, a tabele od početka pravi on. Instalaciji starijoj od naloga podaci su
+na verziji 16 ili starijoj: prenos u novu bazu (vidi „Prelazak sa verzije 16“) pravi nalog i daje
+mu vlasništvo nad tabelama.
 
 ### Tajne
 
@@ -390,9 +426,10 @@ Box-a.
 
 ## Šta ostaje na tebi
 
-- **Nadogradnja osnovnih imidža.** `postgres:16`, `caddy:2-alpine`, `aspnet:8.0` i
+- **Nadogradnja osnovnih imidža.** `postgres:18`, `caddy:2-alpine`, `aspnet:8.0` i
   `nginx-unprivileged:1.27` dobijaju bezbednosne ispravke; povremeno prođi kroz korake iz
-  odeljka „Nova verzija“.
+  odeljka „Nova verzija“. Nova glavna verzija baze (19) nije obična nadogradnja: podaci se
+  prenose dumpom, kao pri „Prelasku sa verzije 16“.
 - **Migracije se izvršavaju pri svakom startu API-ja.** Zgodno za demo. Za pravu produkciju je
   uobičajeno razdvojiti korak migracije od pokretanja aplikacije, da nadogradnja ne bi menjala
   šemu u trenutku kad se dižu instance.

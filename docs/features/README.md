@@ -212,6 +212,7 @@ počela.
 | [Slika profila bez metapodataka](strip-photo-metadata.md) | Mesto, vreme i uređaj se uklanjaju pre čuvanja; orijentacija, boje i providnost ostaju | #140 |
 | [Izvoz podataka](data-export.md) | Korisnik u Podešavanjima preuzima podatke koje baza čuva uz njegov nalog | #141 |
 | [Provera veza pri vraćanju](restore-connection-check.md) | Vraćanje baze više ne odbija rad zbog kratkih internih veza | #142 |
+| [PostgreSQL 18](postgres-18.md) | Isporuka na istoj verziji baze kao razvoj, uz uputstvo za prenos sa 16 | #143 |
 
 ## Ako čitaš samo jedno
 

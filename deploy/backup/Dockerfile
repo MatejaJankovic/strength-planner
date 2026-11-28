@@ -5,7 +5,7 @@ FROM restic/restic:0.20.0 AS restic
 
 # Ista glavna verzija kao baza u docker-compose.yml: pg_dump mora biti bar toliko nov koliko
 # i server, a kopija se vraća istim alatima.
-FROM postgres:16
+FROM postgres:18
 
 # ssh za SFTP skladište (Hetzner Storage Box), curl za javljanje spoljnom nadzoru.
 RUN apt-get update \
