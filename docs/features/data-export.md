@@ -11,8 +11,8 @@ granica broja zahteva kao prijava). Fajl `strength-planner-podaci.json` ima:
 - po jedan odeljak za svaku tabelu sa korisnikovim redovima, sa svim kolonama; slika profila kao base64;
 - `exerciseNames` i `muscleGroupNames`, da se oznake u redovima mogu pročitati.
 
-Nisu uključeni heš lozinke, bezbednosni pečat i heševi tokena: služe proveri prijave i nisu podaci o
-korisniku.
+Nisu uključeni heš lozinke, bezbednosni pečat, heševi tokena i stanje zaštite od pogađanja lozinke (broj
+neuspelih prijava i zaključavanje): služe proveri i zaštiti prijave.
 
 ## Da ostane potpun
 
@@ -23,7 +23,8 @@ Testovi prolaze kroz EF model:
 - svaka tabela bez filtera mora biti imenovana, sa razlogom;
 - svaka kolona naloga i prijave mora biti u izvozu ili imenovana kao izostavljena, sa razlogom.
 
-Nova tabela ili kolona zato obara test dok se ne odluči gde ide. Nalog i prijave nemaju filter vlasništva,
+Nova tabela, ili nova kolona naloga ili prijave, zato obara test dok se ne odluči gde ide. Nova kolona
+ostalih tabela ulazi u izvoz sama. Nalog i prijave nemaju filter vlasništva,
 pa ih drže samo uslovi u upitima; test izvozi oba probna naloga i poredi koji je red dobio koji.
 
 ## Šta nije urađeno

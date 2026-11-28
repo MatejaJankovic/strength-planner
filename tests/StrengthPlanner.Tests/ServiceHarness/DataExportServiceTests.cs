@@ -235,6 +235,7 @@ public class DataExportServiceTests : IDisposable
 
         foreach (var table in OwnedTables())
             Assert.Empty((System.Collections.ICollection)export[table]);
+        Assert.DoesNotContain("mine-exercise", JsonSerializer.Serialize(export["exerciseNames"]));
     }
 
     /// <summary>The columns of the account and of a sign-in that are not in the copy, each with the reason.</summary>

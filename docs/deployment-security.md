@@ -227,9 +227,14 @@ Stranica `/privacy` otvorena je i bez naloga. Pre puštanja:
    docker compose exec -T db sh -c 'psql -U "$APP_DB_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v email="$0"' adresa@primer.rs < deploy/delete-account.sql
    ```
 7. **Kopiju podataka** iz baze korisnik preuzima sam, u Podešavanjima. Ako ne može da se prijavi,
-   pošalji mu link za novu lozinku ili izvezi redove tog naloga iz baze. **Zapisi servera nisu u tom
-   fajlu**, a tekst kaže da se traže na kontakt adresi: pitaj za IP adresu i približno vreme i izdvoji
-   te redove iz `docker compose logs web` (postoji samo ono što rotacija još nije obrisala).
+   pošalji mu link za novu lozinku ili izvezi redove tog naloga iz baze.
+8. **Zapisi servera nisu u tom fajlu**, a tekst kaže da se traže na kontakt adresi:
+   - odgovori samo na zahtev poslat sa adrese tog naloga;
+   - pitaj za IP adresu i približno vreme i potraži te redove u `docker compose logs web caddy`
+     (Caddy beleži samo greške), a po oznaci naloga i u `docker compose logs api`;
+   - istu IP adresu može da deli više ljudi (kućni ruter, teretana, fakultet): pošalji samo redove za
+     koje je jasno da su njegovi, a za ostale objasni zašto ih ne šalješ;
+   - postoji samo ono što rotacija još nije obrisala.
 
 ## Pošta
 
