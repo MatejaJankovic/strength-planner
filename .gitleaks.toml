@@ -56,3 +56,9 @@ paths = ['''^strength-planner-web/src/.*\.spec\.ts$''']
 regexes = [
     '''^(DovoljnoDugaLozinka1|DiplomskiRad2026|StaraLozinka1234|NovaLozinka1234)$''',
 ]
+
+[[rules.allowlists]]
+description = "Izmišljena oznaka mesta snimanja u testu za podatke upisane u slike."
+condition = "AND"
+paths = ['''^tests/StrengthPlanner\.Tests/ImageMetadataTests\.cs$''']
+regexes = ['''^SECRET-PLACE-44\.8178N$''']

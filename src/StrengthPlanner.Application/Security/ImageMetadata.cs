@@ -36,7 +36,7 @@ public static class ImageMetadata
 
     private static byte[]? StripJpeg(ReadOnlySpan<byte> content)
     {
-        const byte StartOfScan = 0xDA, EndOfImage = 0xD9, Comment = 0xFE;
+        const byte StartOfScan = 0xDA, EndOfImage = 0xD9;
 
         if (content.Length < 4 || content[0] != 0xFF || content[1] != 0xD8)
             return null;
@@ -61,12 +61,9 @@ public static class ImageMetadata
             if (marker == EndOfImage)
                 break;
 
-            // Markeri bez dužine.
+            // Markeri bez dužine. Izvan podataka skena ne znače ništa, pa otpadaju.
             if (marker == 0x01 || marker is >= 0xD0 and <= 0xD7)
-            {
-                kept.Write(new byte[] { 0xFF, marker });
                 continue;
-            }
 
             if (position + 2 > content.Length)
                 return null;
@@ -93,14 +90,23 @@ public static class ImageMetadata
                 continue;
             }
 
+            // Zaglavlje Adobe kaže kako se tumače boje i dugo je dvanaest bajtova.
+            if (marker == 0xEE)
+            {
+                if (payload.Length >= 12 && payload.StartsWith("Adobe"u8))
+                    WriteSegment(kept, marker, payload[..12]);
+
+                continue;
+            }
+
             var stays = marker switch
             {
+                // Okvir i tabele za dekodiranje. 0xC8 je rezervisan.
+                (>= 0xC0 and <= 0xC7) or (>= 0xC9 and <= 0xCF) => true,
+                // Zaglavlje skena i tabele koje idu uz njega (0xDA do 0xDF).
+                >= StartOfScan and <= 0xDF => true,
                 0xE2 => payload.StartsWith("ICC_PROFILE\0"u8),
-                // Adobe zaglavlje kaže kako se tumače boje.
-                0xEE => payload.StartsWith("Adobe"u8),
-                >= 0xE1 and <= 0xEF => false,
-                Comment => false,
-                _ => true
+                _ => false
             };
             if (!stays)
                 continue;
@@ -234,6 +240,7 @@ public static class ImageMetadata
     // --- WebP --------------------------------------------------------------------------------------
 
     private const byte WebpExifFlag = 0x08, WebpXmpFlag = 0x04;
+    private const int WebpExtendedHeaderLength = 10, WebpAnimationHeaderLength = 6;
 
     private static byte[]? StripWebp(ReadOnlySpan<byte> content)
     {
@@ -252,26 +259,36 @@ public static class ImageMetadata
 
         while (position < end)
         {
-            if (position + 8 > end)
-                return null;
-            var type = System.Text.Encoding.ASCII.GetString(content.Slice(position, 4));
-            var length = BinaryPrimitives.ReadUInt32LittleEndian(content[(position + 4)..]);
-            if (length > (uint)(end - position - 8))
+            if (!TryReadRiffChunk(content[..end], ref position, out var type, out var data))
                 return null;
 
-            var data = content.Slice(position + 8, (int)length);
-            if (type == "EXIF")
+            switch (type)
             {
-                // Neki programi ispred TIFF zaglavlja ostave i oznaku iz JPEG-a.
-                var tiff = data.StartsWith("Exif\0\0"u8) ? data[6..] : data;
-                orientation = ReadOrientation(tiff) ?? orientation;
+                case "EXIF":
+                    // Neki programi ispred TIFF zaglavlja ostave i oznaku iz JPEG-a.
+                    var tiff = data.StartsWith("Exif\0\0"u8) ? data[6..] : data;
+                    orientation = ReadOrientation(tiff) ?? orientation;
+                    break;
+
+                case "VP8 " or "VP8L" or "ALPH" or "ICCP":
+                    chunks.Add((type, data.ToArray()));
+                    break;
+
+                // Delovi stalne dužine: ono preko nje nije deo formata.
+                case "VP8X" or "ANIM":
+                    var size = type == "VP8X" ? WebpExtendedHeaderLength : WebpAnimationHeaderLength;
+                    if (data.Length < size)
+                        return null;
+                    chunks.Add((type, data[..size].ToArray()));
+                    break;
+
+                case "ANMF":
+                    var frame = WebpFrame(data);
+                    if (frame is null)
+                        return null;
+                    chunks.Add((type, frame));
+                    break;
             }
-
-            if (type is "VP8 " or "VP8L" or "VP8X" or "ALPH" or "ANIM" or "ANMF" or "ICCP")
-                chunks.Add((type, data.ToArray()));
-
-            // Deo neparne dužine prati jedan prazan bajt.
-            position += 8 + (int)length + (int)(length & 1);
         }
 
         if (!chunks.Any(chunk => chunk.Type is "VP8 " or "VP8L" or "ANMF"))
@@ -281,9 +298,6 @@ public static class ImageMetadata
         if (extended >= 0)
         {
             var header = chunks[extended].Data;
-            if (header.Length < 10)
-                return null;
-
             header[0] &= unchecked((byte)~(WebpExifFlag | WebpXmpFlag));
             if (orientation != 1)
             {
@@ -294,23 +308,75 @@ public static class ImageMetadata
 
         var body = new MemoryStream(content.Length);
         body.Write("WEBP"u8);
-        var size = new byte[4];
         foreach (var (type, data) in chunks)
-        {
-            body.Write(System.Text.Encoding.ASCII.GetBytes(type));
-            BinaryPrimitives.WriteUInt32LittleEndian(size, (uint)data.Length);
-            body.Write(size);
-            body.Write(data);
-            if ((data.Length & 1) != 0)
-                body.WriteByte(0);
-        }
+            WriteRiffChunk(body, type, data);
 
         var result = new MemoryStream((int)body.Length + 8);
-        result.Write("RIFF"u8);
-        BinaryPrimitives.WriteUInt32LittleEndian(size, (uint)body.Length);
-        result.Write(size);
-        body.WriteTo(result);
+        WriteRiffChunk(result, "RIFF", body.ToArray());
         return result.ToArray();
+    }
+
+    /// <summary>
+    /// One frame of an animation: its header and the picture inside it. Anything else the frame carries is
+    /// left out. Null when the parts of the frame cannot be followed or none of them holds pixels.
+    /// </summary>
+    private static byte[]? WebpFrame(ReadOnlySpan<byte> data)
+    {
+        const int HeaderLength = 16;
+        if (data.Length < HeaderLength)
+            return null;
+
+        var kept = new MemoryStream(data.Length);
+        kept.Write(data[..HeaderLength]);
+        var hasPixels = false;
+        var position = HeaderLength;
+
+        while (position < data.Length)
+        {
+            if (!TryReadRiffChunk(data, ref position, out var type, out var part))
+                return null;
+            if (type is not ("VP8 " or "VP8L" or "ALPH"))
+                continue;
+
+            WriteRiffChunk(kept, type, part);
+            hasPixels |= type != "ALPH";
+        }
+
+        return hasPixels ? kept.ToArray() : null;
+    }
+
+    /// <summary>
+    /// Reads the part that starts at <paramref name="position"/> and moves past it. False when it does not
+    /// fit in <paramref name="content"/>.
+    /// </summary>
+    private static bool TryReadRiffChunk(
+        ReadOnlySpan<byte> content, ref int position, out string type, out ReadOnlySpan<byte> data)
+    {
+        type = string.Empty;
+        data = default;
+        if (position + 8 > content.Length)
+            return false;
+
+        var length = BinaryPrimitives.ReadUInt32LittleEndian(content[(position + 4)..]);
+        if (length > (uint)(content.Length - position - 8))
+            return false;
+
+        type = System.Text.Encoding.ASCII.GetString(content.Slice(position, 4));
+        data = content.Slice(position + 8, (int)length);
+        // Deo neparne dužine prati jedan prazan bajt.
+        position += 8 + (int)length + (int)(length & 1);
+        return true;
+    }
+
+    private static void WriteRiffChunk(MemoryStream stream, string type, ReadOnlySpan<byte> data)
+    {
+        Span<byte> size = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32LittleEndian(size, (uint)data.Length);
+        stream.Write(System.Text.Encoding.ASCII.GetBytes(type));
+        stream.Write(size);
+        stream.Write(data);
+        if ((data.Length & 1) != 0)
+            stream.WriteByte(0);
     }
 
     // --- orientation -------------------------------------------------------------------------------
