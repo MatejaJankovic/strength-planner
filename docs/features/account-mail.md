@@ -16,7 +16,7 @@ i bez pošte, i potvrda adrese pri registraciji.
 - **Nalozi od ranije** (i oni napravljeni dok pošta nije radila) ne potvrđuju ništa: kolona
   `EmailConfirmationRequestedAtUtc` je prazna.
 
-Poruke šalje pozadinski posao iz reda u memoriji, po četiri odjednom, do tri pokušaja (konačan odbijanje
+Poruke šalje pozadinski posao iz reda u memoriji, po četiri odjednom, do tri pokušaja (konačno odbijanje
 servera se ne ponavlja). Red se gubi pri restartu; korisnik zahtev ponavlja.
 
 ## Šta je našao pregled

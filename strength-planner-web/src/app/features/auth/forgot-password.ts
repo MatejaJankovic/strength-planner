@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { AuthService } from '../../core/auth/auth.service';
-import { EMAIL_MAX_LENGTH, PASSWORD_RESET_HOURS } from '../../core/models/auth.models';
+import { EMAIL_MAX_LENGTH, MAIL_PER_HOUR, PASSWORD_RESET_HOURS } from '../../core/models/auth.models';
 
 @Component({
   selector: 'app-forgot-password',
@@ -17,6 +17,7 @@ export class ForgotPassword {
   private readonly fb = inject(FormBuilder);
 
   protected readonly resetHours = PASSWORD_RESET_HOURS;
+  protected readonly messagesPerHour = MAIL_PER_HOUR;
   protected readonly submitting = signal(false);
   protected readonly sent = signal(false);
   protected readonly error = signal<string | null>(null);

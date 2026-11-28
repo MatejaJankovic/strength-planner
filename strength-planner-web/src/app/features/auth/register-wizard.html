@@ -4,8 +4,9 @@
       <p class="auth__eyebrow">Nov nalog</p>
       <h1 class="auth__title">Proveri poštu</h1>
       <p class="auth__subtitle">
-        Poslali smo link na <strong class="pending__email">{{ email }}</strong>. Potvrdi adresu, pa se
-        prijavi. Nalog koji se ne potvrdi briše se posle {{ unconfirmedDays }} dana.
+        Na <strong class="pending__email">{{ email }}</strong> stiže poruka sa daljim koracima. Potvrdi
+        adresu linkom iz nje, pa se prijavi. Nalog koji se ne potvrdi briše se posle
+        {{ unconfirmedDays }} dana.
       </p>
 
       @if (error(); as message) {
@@ -17,8 +18,8 @@
 
       @if (resent()) {
         <p class="auth__subtitle" role="status">
-          Zahtev je primljen. Poruka stiže za nekoliko minuta, a nova se šalje najviše jednom u
-          {{ cooldownMinutes }} minuta. Pogledaj i neželjenu poštu.
+          Zahtev je primljen. Ako nalog čeka potvrdu, poruka stiže za nekoliko minuta. Šalje se najviše
+          jedna u {{ cooldownMinutes }} minuta i {{ messagesPerHour }} na sat. Pogledaj i neželjenu poštu.
         </p>
       }
       <button class="auth__submit" type="button" (click)="resendConfirmation()">

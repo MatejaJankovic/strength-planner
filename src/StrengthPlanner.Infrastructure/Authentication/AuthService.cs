@@ -171,7 +171,12 @@ public class AuthService : IAuthService
         // Ista poruka kao za pogrešnu lozinku: posebna poruka o zaključavanju je
         // potvrđivala da nalog postoji svakome ko pošalje pet pogrešnih pokušaja.
         if (await _userManager.IsLockedOutAsync(user))
+        {
+            // I zaključan nalog troši jedno heširanje: brz odgovor bi posle pet pokušaja odao da nalog
+            // postoji i ima drugu lozinku, pa i to da registracija te adrese nije uspela.
+            BurnPasswordHashTime(dto.Password);
             throw new AuthException(InvalidCredentials);
+        }
 
         if (!await _userManager.CheckPasswordAsync(user, dto.Password))
         {

@@ -83,7 +83,7 @@ describe('Prijava i registracija uz poštu', () => {
       fixture.detectChanges();
     }
 
-    expect(text(fixture)).toContain('najviše jednom u 2 minuta');
+    expect(text(fixture)).toContain('najviše jedna u 2 minuta i 3 na sat');
   });
 
   it('bez pošte ne nudi ponovno slanje', () => {
@@ -115,7 +115,7 @@ describe('Prijava i registracija uz poštu', () => {
     fixture.detectChanges();
 
     expect(text(fixture)).toContain('Proveri poštu');
-    expect(text(fixture)).toContain('ja@primer.com');
+    expect(text(fixture)).toContain('Na ja@primer.com stiže poruka');
     expect(text(fixture)).toContain('posle 7 dana');
     expect(fixture.nativeElement.querySelector('form')).toBeNull();
     expect(localStorage.getItem('strength-planner.token')).toBeNull();

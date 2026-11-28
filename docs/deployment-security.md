@@ -405,8 +405,9 @@ Box-a.
 - **Bez podešene pošte** nema potvrde adrese ni oporavka lozinke, a registracija zauzete adrese
   odgovara greškom (vidi „Pošta“).
 - **Ograničenje broja zahteva deli budžet po IP adresi.** Više korisnika iza istog NAT-a
-  (kućni ruter, teretana, fakultet) deli 20 zahteva u minutu na prijavi i promeni lozinke, 5
-  na sat na registraciji i 60 u minutu na obnavljanju prijave i odjavi. Za prijavu je to
+  (kućni ruter, teretana, fakultet) deli 20 zahteva u minutu na prijavi, promeni lozinke, potvrdi
+  adrese i novoj lozinci, 5 na sat na registraciji, 5 u 15 minuta na zahtevima za poruku i 60 u
+  minutu na obnavljanju prijave i odjavi. Za prijavu je to
   prihvatljivo; ako postane smetnja, sve granice po adresi su na jednom mestu u `Program.cs`.
 - **Tokeni stoje u `localStorage`.** Uobičajen kompromis za SPA — kolačić sa `httpOnly` bi tražio
   zaštitu od CSRF-a. CSP je ono što ovde nosi odbranu.

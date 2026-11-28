@@ -20,6 +20,7 @@ import {
   Sex,
   UNCONFIRMED_ACCOUNT_DAYS,
   MAIL_COOLDOWN_MINUTES,
+  MAIL_PER_HOUR,
   isPendingConfirmation,
 } from '../../core/models/auth.models';
 import { ChoiceList, ChoiceOption } from '../../shared/components/choice-list/choice-list';
@@ -97,6 +98,7 @@ export class RegisterWizard {
   protected readonly resent = signal(false);
   protected readonly unconfirmedDays = UNCONFIRMED_ACCOUNT_DAYS;
   protected readonly cooldownMinutes = MAIL_COOLDOWN_MINUTES;
+  protected readonly messagesPerHour = MAIL_PER_HOUR;
 
   constructor() {
     // Bez odgovora se napomena o oporavku lozinke ne prikazuje.

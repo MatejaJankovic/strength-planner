@@ -105,6 +105,46 @@ public class EmailConfirmationTests : IDisposable
     }
 
     /// <summary>
+    /// A locked account must cost one password hash like any other refusal, or the time would say that the
+    /// address already had an account with another password.
+    /// </summary>
+    [Fact]
+    public async Task ALockedAccount_CostsAHashLikeEveryOtherRefusal()
+    {
+        var hasher = new CountingHasher();
+        using var app = new AccountHarness(configure: services =>
+            services.AddSingleton<IPasswordHasher<ApplicationUser>>(hasher));
+        await app.Register();
+        for (var attempt = 0; attempt < 5; attempt++)
+            await Assert.ThrowsAsync<AuthException>(() => app.Login("not-the-password-of-it"));
+        var before = hasher.Operations;
+
+        await Assert.ThrowsAsync<AuthException>(() => app.Login("not-the-password-of-it"));
+
+        Assert.Equal(before + 1, hasher.Operations);
+    }
+
+    private sealed class CountingHasher : IPasswordHasher<ApplicationUser>
+    {
+        private readonly PasswordHasher<ApplicationUser> _inner = new();
+
+        public int Operations { get; private set; }
+
+        public string HashPassword(ApplicationUser user, string password)
+        {
+            Operations++;
+            return _inner.HashPassword(user, password);
+        }
+
+        public PasswordVerificationResult VerifyHashedPassword(
+            ApplicationUser user, string hashedPassword, string providedPassword)
+        {
+            Operations++;
+            return _inner.VerifyHashedPassword(user, hashedPassword, providedPassword);
+        }
+    }
+
+    /// <summary>
     /// Someone registered another person's address. Its owner pressing the confirmation button must not
     /// activate a password they never chose.
     /// </summary>
@@ -205,7 +245,8 @@ public class EmailConfirmationTests : IDisposable
     public async Task RegisteringATakenAddress_AnswersTheSame_AndChangesNothing()
     {
         await _mail.Register();
-        await _mail.Deliver();
+        var (firstId, firstToken) = AccountHarness.LinkIn((await _mail.Deliver())[0], "confirm-email");
+        await Confirm(_mail, firstId, firstToken);
         _mail.Clock.Now += TimeSpan.FromMinutes(5);
 
         var again = await _mail.Register(password: AccountHarness.NewPassword);
@@ -220,7 +261,25 @@ public class EmailConfirmationTests : IDisposable
         Assert.Contains($"{AccountHarness.BaseUrl}/forgot-password", message.Body);
         Assert.DoesNotContain("token=", message.Body);
         // Stara lozinka i dalje važi, nova ne.
-        await Assert.ThrowsAsync<AuthException>(() => _mail.Login());
+        Assert.NotEmpty((await _mail.Login()).Token);
+        await Assert.ThrowsAsync<AuthException>(() => _mail.Login(AccountHarness.NewPassword));
+    }
+
+    /// <summary>The owner who lost the first message and registers again gets a link, not only advice.</summary>
+    [Fact]
+    public async Task RegisteringAnUnconfirmedAddressAgain_SendsItsConfirmationLink()
+    {
+        await _mail.Register();
+        await _mail.Deliver();
+
+        await _mail.Register(password: AccountHarness.NewPassword);
+        var message = Assert.Single(await _mail.Deliver());
+
+        var (userId, token) = AccountHarness.LinkIn(message, "confirm-email");
+        Assert.Contains($"{AccountHarness.BaseUrl}/forgot-password", message.Body);
+        // Nova lozinka nije upisana: potvrđuje samo prva.
+        await Assert.ThrowsAsync<AuthException>(() => Confirm(_mail, userId, token, AccountHarness.NewPassword));
+        await Confirm(_mail, userId, token);
     }
 
     [Fact]

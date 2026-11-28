@@ -223,6 +223,10 @@ public class AccountMailTests
         Assert.Empty(await app.Deliver());
 
         Assert.Equal(1, app.Sender.Calls);
+        // Konačno odbijena poruka se računa, pa odmah ponovljen zahtev ne šalje opet na istu adresu.
+        app.Ask(AccountMailKind.Confirmation);
+        await app.Deliver();
+        Assert.Equal(1, app.Sender.Calls);
     }
 
     [Fact]

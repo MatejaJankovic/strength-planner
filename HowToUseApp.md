@@ -95,7 +95,7 @@ trenera ni lekara.
 **Potvrda adrese.** Ako server šalje poštu, posle „Napravi nalog" stiže poruka sa linkom (važi
 najviše 24 sata). Otvori ga, upiši lozinku i dodirni **„Potvrdi adresu"**: prijavljuje te i vodi na
 unos maksimuma. Dok adresa nije potvrđena, prijava ne radi; poruka na ekranu je ista kao za pogrešnu
-lozinku, a ispod nje stoji **„Pošalji link ponovo"** (najviše jedna poruka u 2 minuta). Nalog koji se
+lozinku, a ispod nje stoji **„Pošalji link ponovo"** (najviše jedna poruka u 2 minuta i tri na sat). Nalog koji se
 ne potvrdi briše se 7 dana posle registracije. Ako registruješ adresu koja već ima nalog, ekran izgleda
 isto, a poruka ti kaže da nalog postoji. Na serveru bez pošte nalog radi odmah, kao do sada.
 

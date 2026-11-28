@@ -72,10 +72,11 @@ public class AccountMailWorker : BackgroundService
                         request.Kind, exception.GetType().Name, attempt, Attempts);
                     await Task.Delay(RetryDelay * attempt, cancellationToken);
                 }
-                catch
+                catch (Exception exception)
                 {
-                    // Poruka koja nije otišla ne troši korisnikovo ograničenje.
-                    if (composed.Ticket is not null)
+                    // Poruka koja nije otišla zbog prolazne smetnje ne troši korisnikovo ograničenje. Konačno
+                    // odbijena i dalje se računa: inače bi svaki novi zahtev opet slao na istu adresu.
+                    if (composed.Ticket is not null && IsWorthRetrying(exception))
                         scope.ServiceProvider.GetRequiredService<AccountMailThrottle>().Release(composed.Ticket);
                     throw;
                 }

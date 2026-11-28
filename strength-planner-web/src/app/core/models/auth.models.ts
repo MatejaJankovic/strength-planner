@@ -126,6 +126,7 @@ export interface ConfirmedEmailDto {
 export const PASSWORD_RESET_HOURS = 1;
 export const UNCONFIRMED_ACCOUNT_DAYS = 7;
 export const MAIL_COOLDOWN_MINUTES = 2;
+export const MAIL_PER_HOUR = 3;
 
 export interface ChangePasswordDto {
   currentPassword: string;

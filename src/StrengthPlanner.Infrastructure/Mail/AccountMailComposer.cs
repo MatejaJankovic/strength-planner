@@ -62,8 +62,25 @@ public class AccountMailComposer
             return null;
         }
 
+        // Ponovljena registracija naloga koji čeka potvrdu: vlasniku adrese treba nov link, a ne uputstvo
+        // da se prijavi, što još ne može.
+        var awaiting = !user.EmailConfirmed && user.EmailConfirmationRequestedAtUtc is not null;
+
         var mail = request.Kind switch
         {
+            AccountMailKind.AlreadyRegistered when awaiting => new OutgoingMail(
+                user.Email,
+                "Nalog čeka potvrdu",
+                Text(
+                    "Neko je pokušao da napravi nalog u aplikaciji Strength Planner sa ovom adresom, a nalog već "
+                    + "postoji i čeka potvrdu. Novi nalog nije napravljen.",
+                    "Potvrdi ga ovim linkom i lozinkom izabranom pri prvoj registraciji (link važi najviše "
+                    + $"{Hours(AccountMailPolicy.ConfirmationLifetime)}):",
+                    Link("confirm-email", user, await _userManager.GenerateEmailConfirmationTokenAsync(user)),
+                    "Ako tu lozinku ne znaš, postavi novu:",
+                    $"{BaseUrl}/forgot-password",
+                    "Ako nalog nije tvoj, zanemari poruku.")),
+
             AccountMailKind.PasswordReset => new OutgoingMail(
                 user.Email,
                 "Nova lozinka",

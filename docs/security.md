@@ -46,7 +46,7 @@ Detalji su niže, u odeljcima na koje redovi upućuju.
 | 13 | Parametrizovani upiti | zatvoreno | [Ulazni podaci](#ulazni-podaci-i-injekcija) |
 | 14 | Validacija ulaza | zatvoreno | [Ulazni podaci](#ulazni-podaci-i-injekcija) |
 | 15 | Escapovanje korisničkog sadržaja | zatvoreno | [Prikaz sadržaja](#prikaz-sadrzaja) |
-| 16 | Ograničeno otpremanje fajlova | nema otpremanja | [Prikaz sadržaja](#prikaz-sadrzaja) |
+| 16 | Ograničeno otpremanje fajlova | samo slika profila, sa granicama | [Prikaz sadržaja](#prikaz-sadrzaja) |
 | 17 | Odgovori bez viška | zatvoreno | [Odgovori](#sta-odgovori-nose) |
 | 18 | Bezbednosna zaglavlja | zatvoreno | [Zaglavlja i prenos](#zaglavlja-i-prenos) |
 | 19 | Obavezan HTTPS | zatvoreno u isporuci | [Zaglavlja i prenos](#zaglavlja-i-prenos) |
@@ -301,10 +301,10 @@ Angular podrazumevano enkodira sve što uđe u šablon. U celom `src`-u nema nij
 pretragom, ne pretpostavljeno. API ne renderuje HTML: vraća isključivo JSON, i to sa
 `Content-Security-Policy: default-src 'none'`.
 
-**Otpremanja fajlova nema.** Nijedna ruta ne prima fajl, pa ih okvir odbija pre nego što
-ijedan naš kod bude pozvan — provereno slanjem multipart tela, odgovor je 415. To je i pravi
-odgovor na „ograniči otpremanje fajlova": najuže moguće ograničenje je da ta površina ne
-postoji.
+**Jedino otpremanje fajla je slika profila** (`PUT /api/auth/avatar`, samo prijavljen korisnik, za
+svoj nalog). Veličina je ograničena na 2 MB, i u API-ju i na nginx-u; vrsta se utvrđuje iz samog
+sadržaja, ne iz zaglavlja ni imena; primaju se JPEG, PNG i WebP, a SVG ne, jer je slika koja nosi
+skriptu. Ostale rute ne primaju fajl.
 
 ---
 
@@ -351,6 +351,7 @@ reši, a rečenica „stavi neki reverse proxy" u praksi znači da to niko ne ur
 
 ```bash
 APP_DOMAIN=tvoj-domen.rs TLS_EMAIL=ti@primer.com \
+PRIVACY_CONTROLLER_NAME="Ime Prezime" PRIVACY_CONTACT_EMAIL=ti@primer.com \
   docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
 ```
 

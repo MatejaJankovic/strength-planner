@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { AuthService } from '../../core/auth/auth.service';
-import { MAIL_COOLDOWN_MINUTES } from '../../core/models/auth.models';
+import { MAIL_COOLDOWN_MINUTES, MAIL_PER_HOUR } from '../../core/models/auth.models';
 
 @Component({
   selector: 'app-login-page',
@@ -33,6 +33,7 @@ export class LoginPage {
   protected readonly failedEmail = signal<string | null>(null);
   protected readonly resent = signal(false);
   protected readonly cooldownMinutes = MAIL_COOLDOWN_MINUTES;
+  protected readonly messagesPerHour = MAIL_PER_HOUR;
 
   constructor() {
     // Bez odgovora ekran radi kao i bez pošte.
