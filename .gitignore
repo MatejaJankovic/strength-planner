@@ -55,6 +55,9 @@ Thumbs.db
 *.log
 *.pid
 
+# ---- Dump baze: lični podaci, na primer pri prenosu na novu verziju ----
+*.dump
+
 # ---- Angular ----
 node_modules/
 .angular/

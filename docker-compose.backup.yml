@@ -47,9 +47,10 @@ services:
       - ${BACKUP_SSH_DIR:-./secrets/backup-ssh}:/ssh-src:ro
       - backup_cache:/cache
       - backup_state:/state
-    # Imidž postgres-a deklariše volumen za podatke koji ovde niko ne koristi.
+    # Imidž postgres-a deklariše volumen za podatke koji ovde niko ne koristi. To je i matični
+    # folder korisnika `postgres`, pa prepis SSH ključa ostaje samo u memoriji.
     tmpfs:
-      - /var/lib/postgresql/data
+      - /var/lib/postgresql
     healthcheck:
       test: ["CMD", "/usr/local/lib/backup/healthcheck.sh"]
       interval: 5m

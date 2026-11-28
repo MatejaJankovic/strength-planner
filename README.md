@@ -91,6 +91,10 @@ prihvata ključ iz primera.
 Pri prvom pokretanju PostgreSQL kontejner inicijalizuje bazu, API sačeka da baza
 postane dostupna, automatski primeni EF migracije i izvrši seed podataka.
 
+Compose koristi PostgreSQL 18. Ako je aplikacija na ovom računaru već pokretana dok je koristio
+verziju 16, kontejner baze neće krenuti dok se stari podaci ne prenesu ili ne obrišu: vidi
+`docs/deployment-security.md`, „Prelazak sa verzije 16“.
+
 ## Status
 
 Sistem sadrži backend, PostgreSQL perzistenciju, seed podatke, Angular frontend i

@@ -1,5 +1,5 @@
 # Probni SSH server koji u testu rezervnih kopija glumi Storage Box. Ne isporučuje se.
-FROM postgres:16
+FROM postgres:18
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssh-server \

@@ -9,7 +9,9 @@ x-logging: &logging
 
 services:
   db:
-    image: postgres:16
+    # Glavna verzija se ne menja sama: podaci jedne verzije ne rade na drugoj bez prenosa. Ista
+    # verzija stoji i u deploy/backup/Dockerfile. Prenos sa 16: docs/deployment-security.md.
+    image: postgres:18
     # Posle restarta servera (održavanje, nova verzija kernela) ili pada procesa kontejner se
     # sam podiže. Ručno zaustavljen (`docker compose stop`) ostaje zaustavljen.
     restart: unless-stopped
@@ -22,10 +24,13 @@ services:
       APP_DB_USER: ${APP_DB_USER:-strengthplanner_app}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Postavi APP_DB_PASSWORD u .env (vidi .env.example)}
     volumes:
-      - strengthplanner_pgdata:/var/lib/postgresql/data
+      # Od verzije 18 volumen ide ovde, a baza je u podfolderu 18/docker.
+      - strengthplanner_pgdata:/var/lib/postgresql
       - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # Preko TCP-a: pri prvom pravljenju baze privremeni server sluša samo na lokalnom soketu, pa
+      # bi provera preko njega prijavila spremnu bazu dok init skripte još rade.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
