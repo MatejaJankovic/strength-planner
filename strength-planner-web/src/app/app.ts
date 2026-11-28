@@ -3,6 +3,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { filter, map, startWith } from 'rxjs';
+import { PUBLIC_PAGES } from './core/auth/public-pages';
 import { ThemeService } from './core/theme/theme.service';
 
 @Component({
@@ -46,7 +47,7 @@ export class App {
     return (
       url.startsWith('/login') ||
       url.startsWith('/register') ||
-      url.startsWith('/privacy') ||
+      PUBLIC_PAGES.some((page) => url.startsWith(page)) ||
       (url.startsWith('/onboarding') && url.includes('wizard=1'))
     );
   });

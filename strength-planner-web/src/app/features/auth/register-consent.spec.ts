@@ -25,6 +25,7 @@ describe('RegisterWizard — pristanak na obradu podataka', () => {
 
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(RegisterWizard);
+    http.expectOne((request) => request.url.endsWith('/auth/options')).flush({ emailEnabled: false });
     component().form.patchValue({
       displayName: 'Mateja',
       email: 'ja@primer.com',

@@ -6,7 +6,17 @@ import { accountOf, AuthTokenStorage } from './auth-token-storage';
 import { SessionEndedError, SessionRefresher } from './session-refresher';
 
 /** Calls that prove who is asking with what they carry, so they get no token and no retry. */
-const SESSION_ENDPOINTS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
+const SESSION_ENDPOINTS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/refresh',
+  '/auth/logout',
+  '/auth/options',
+  '/auth/forgot-password',
+  '/auth/resend-confirmation',
+  '/auth/reset-password',
+  '/auth/confirm-email',
+];
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   // Their 401 is an answer of their own: wrong credentials, or a refresh token that is no good.

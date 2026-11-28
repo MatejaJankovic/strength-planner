@@ -4,8 +4,11 @@ namespace StrengthPlanner.Application.Interfaces;
 
 public interface IAuthService
 {
-    /// <summary>Kreira nalog + profil i vraća JWT.</summary>
-    Task<AuthResponseDto> RegisterAsync(RegisterDto dto);
+    /// <summary>
+    /// Kreira nalog i profil. Vraća prijavu, ili <c>null</c> kada adresu prvo treba potvrditi preko linka
+    /// iz poruke (pošta je podešena). Isti <c>null</c> dobija i zauzeta adresa.
+    /// </summary>
+    Task<AuthResponseDto?> RegisterAsync(RegisterDto dto);
 
     /// <summary>Proverava kredencijale i vraća JWT.</summary>
     Task<AuthResponseDto> LoginAsync(LoginDto dto);

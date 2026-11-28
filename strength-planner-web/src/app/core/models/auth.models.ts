@@ -86,6 +86,48 @@ export interface AuthResponseDto {
   refreshToken: string;
 }
 
+/** Odgovor registracije kada adresu prvo treba potvrditi preko linka iz poruke. */
+export interface RegistrationPendingDto {
+  confirmationRequired: true;
+}
+
+export type RegisterResponse = AuthResponseDto | RegistrationPendingDto;
+
+export function isPendingConfirmation(response: RegisterResponse): response is RegistrationPendingDto {
+  return 'confirmationRequired' in response;
+}
+
+/** Šta ekrani za prijavu smeju da ponude na ovom serveru. */
+export interface AuthOptionsDto {
+  /** Server šalje poštu: postoji nova lozinka preko emaila, a nov nalog potvrđuje adresu. */
+  emailEnabled: boolean;
+}
+
+/** Dve vrednosti koje nosi link iz poruke. */
+export interface MailLinkDto {
+  userId: string;
+  token: string;
+}
+
+export interface ResetPasswordDto extends MailLinkDto {
+  newPassword: string;
+}
+
+/** Potvrda adrese: link i lozinka naloga. */
+export interface ConfirmEmailDto extends MailLinkDto {
+  password: string;
+}
+
+export interface ConfirmedEmailDto {
+  email: string;
+}
+
+/** Mora da prati AccountMailPolicy na serveru. */
+export const PASSWORD_RESET_HOURS = 1;
+export const UNCONFIRMED_ACCOUNT_DAYS = 7;
+export const MAIL_COOLDOWN_MINUTES = 2;
+export const MAIL_PER_HOUR = 3;
+
 export interface ChangePasswordDto {
   currentPassword: string;
   newPassword: string;

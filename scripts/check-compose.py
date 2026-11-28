@@ -36,6 +36,8 @@ ENVIRONMENT = {
     "RESTIC_PASSWORD": "check",
     "PRIVACY_CONTROLLER_NAME": "Check Person",
     "PRIVACY_CONTACT_EMAIL": "privacy@example.test",
+    "MAIL_HOST": "mail.example.test",
+    "MAIL_LINK_BASE_URL": "https://wrong.example.test",
 }
 
 # Bez ovih javna (TLS) varijanta ne sme ni da se razreši: aplikacija bi prikupljala lične podatke, a
@@ -100,8 +102,20 @@ def check(config: dict, public_services: set[str]) -> list[str]:
     return problems
 
 
+def check_keys(config: dict) -> list[str]:
+    """Ključevi za linkove iz poruka moraju da prežive novu verziju, inače svaki poslat link prestane da važi."""
+    api = config["services"]["api"]
+    path = (api.get("environment") or {}).get("DataProtection__KeysPath")
+    persisted = any(volume.get("target") == path and volume.get("type") == "volume"
+                    for volume in api.get("volumes") or [])
+    return [] if path and persisted else ["api: DataProtection__KeysPath mora da bude na trajnom volumenu"]
+
+
 def check_base(config: dict) -> list[str]:
     problems = check(config, public_services=set())
+    problems += check_keys(config)
+    if (config["services"]["api"].get("environment") or {}).get("Mail__Host") != ENVIRONMENT["MAIL_HOST"]:
+        problems.append("api: MAIL_HOST ne stiže do kontejnera")
 
     environment = config["services"]["api"].get("environment") or {}
     if str(environment.get("Security__RequireHttps", "")).lower() == "true":
@@ -130,6 +144,8 @@ def check_tls(config: dict) -> list[str]:
 
     environment = services["api"].get("environment") or {}
     for key, expected in (
+            # Uz TLS adresu linkova određuje domen, ne promenljiva koju neko može da ostavi pogrešnu.
+            ("Mail__LinkBaseUrl", f"https://{ENVIRONMENT['APP_DOMAIN']}"),
             ("Security__RequireHttps", "true"),
             ("Security__ProxyCount", "2"),
             ("Privacy__ControllerName", ENVIRONMENT["PRIVACY_CONTROLLER_NAME"]),

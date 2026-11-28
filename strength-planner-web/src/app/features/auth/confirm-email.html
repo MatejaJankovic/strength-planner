@@ -1,0 +1,49 @@
+<section class="auth">
+  <div class="auth__card">
+    <p class="auth__eyebrow">Nov nalog</p>
+    <h1 class="auth__title">Potvrda adrese</h1>
+
+    @if (confirmed()) {
+      <p class="auth__subtitle" role="status">Adresa je potvrđena. Prijavi se i unesi maksimume.</p>
+      <p class="auth__alt">
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/onboarding?wizard=1' }">Prijavi se</a>
+      </p>
+    } @else if (link()) {
+      <p class="auth__subtitle">Upiši lozinku naloga da potvrdiš da je ovo tvoja adresa.</p>
+
+      @if (error(); as message) {
+        <p class="auth__error" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>{{ message }}</span>
+        </p>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="confirm()" novalidate>
+        <div class="field">
+          <label class="field__label" for="ce-password">Lozinka</label>
+          <input
+            id="ce-password"
+            class="control"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <p class="field__error">Unesi lozinku.</p>
+          }
+        </div>
+
+        <button class="auth__submit" type="submit" [disabled]="submitting()">
+          {{ submitting() ? 'Potvrđujem…' : 'Potvrdi adresu' }}
+        </button>
+      </form>
+
+      <p class="auth__alt">
+        Ne znaš lozinku? <a routerLink="/forgot-password">Postavi novu</a>
+      </p>
+    } @else {
+      <p class="auth__subtitle">Ova stranica se otvara linkom iz poruke. Otvori ga ponovo.</p>
+      <p class="auth__alt"><a routerLink="/login">Nazad na prijavu</a></p>
+    }
+  </div>
+</section>

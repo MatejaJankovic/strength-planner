@@ -131,6 +131,10 @@ da ima osoba sa navršenih 16 godina. Postoji javna stranica sa politikom privat
 обраду података о телу и тренингу, уз увид у политику приватности. Налог могу да имају особе са
 навршених 16 година."
 
+**Pošta (kada je server šalje):** nov nalog potvrđuje adresu linkom pre prve prijave, a zaboravljena
+lozinka se postavlja preko linka iz poruke. Ako teza navodi da sistem ne šalje poštu ili da nema
+oporavka lozinke, to treba izmeniti.
+
 ## 6. Šabloni
 
 **Gde:** slučaj korišćenja 4 (¶265), poglavlje 6 (¶399), opis slike 7.5 (¶557).

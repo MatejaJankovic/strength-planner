@@ -20,79 +20,23 @@ namespace StrengthPlanner.Tests.ServiceHarness;
 /// </summary>
 public class SignedInAccountTests : IDisposable
 {
-    private const string Password = "a-password-for-this-test";
-    private const string NewPassword = "another-password-for-this-test";
+    private const string Password = AccountHarness.Password;
+    private const string NewPassword = AccountHarness.NewPassword;
 
-    private readonly SqliteDatabase _database = new();
-    private readonly ServiceProvider _provider;
+    // Bez pošte registracija prijavljuje odmah; potvrda adrese ima svoje testove.
+    private readonly AccountHarness _app = new(mailEnabled: false);
 
-    public SignedInAccountTests()
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddScoped(_ => _database.NewContext());
-        services.AddIdentityCore<ApplicationUser>(options =>
-            {
-                options.User.RequireUniqueEmail = true;
-                options.Password.RequireNonAlphanumeric = false;
-                options.Password.RequireUppercase = false;
-                options.Password.RequireDigit = false;
-            })
-            .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<AppDbContext>();
-        services.Configure<JwtSettings>(settings =>
-        {
-            settings.Issuer = "tests";
-            settings.Audience = "tests";
-            settings.Key = new string('k', 48);
-        });
-        services.AddSingleton(TimeProvider.System);
-        services.AddScoped<ITokenService, JwtTokenService>();
-        services.AddScoped<ILoginSessionService, LoginSessionService>();
-        services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<AccessTokenCheck>();
-        _provider = services.BuildServiceProvider();
-    }
+    public void Dispose() => _app.Dispose();
 
-    public void Dispose()
-    {
-        _provider.Dispose();
-        _database.Dispose();
-    }
+    private Task<T> InRequest<T>(Func<IServiceProvider, Task<T>> work) => _app.InRequest(work);
 
-    /// <summary>One request: its own scope and its own context, as in the running application.</summary>
-    private async Task<T> InRequest<T>(Func<IServiceProvider, Task<T>> work)
-    {
-        await using var scope = _provider.CreateAsyncScope();
-        return await work(scope.ServiceProvider);
-    }
+    private async Task<AuthResponseDto> Register() => (await _app.Register())!;
 
-    private Task<AuthResponseDto> Register() => InRequest(services =>
-        services.GetRequiredService<IAuthService>().RegisterAsync(new RegisterDto
-        {
-            Email = "lifter@example.test",
-            Password = Password,
-            DisplayName = "Lifter",
-            Age = 30,
-            BodyweightKg = 80,
-            ExperienceLevel = ExperienceLevel.Intermediate,
-            PrivacyConsent = true
-        }));
+    private Task<AuthResponseDto> Login(string password) => _app.Login(password);
 
-    private Task<AuthResponseDto> Login(string password) => InRequest(services =>
-        services.GetRequiredService<IAuthService>()
-            .LoginAsync(new LoginDto { Email = "lifter@example.test", Password = password }));
+    private Task<AuthResponseDto?> Refresh(string refreshToken) => _app.Refresh(refreshToken);
 
-    private Task<AuthResponseDto?> Refresh(string refreshToken) => InRequest(services =>
-        services.GetRequiredService<IAuthService>().RefreshAsync(refreshToken));
-
-    private Task<bool> IsAccepted(string accessToken) => InRequest(async services =>
-    {
-        var claims = new JwtSecurityTokenHandler().ReadJwtToken(accessToken).Claims;
-        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
-        return await services.GetRequiredService<AccessTokenCheck>()
-            .RefusalAsync(principal, CancellationToken.None) is null;
-    });
+    private Task<bool> IsAccepted(string accessToken) => _app.IsAccepted(accessToken);
 
     [Fact]
     public async Task RegisteringAndSigningIn_EachOpenASessionTheAccessTokenNames()
@@ -110,13 +54,11 @@ public class SignedInAccountTests : IDisposable
     [Fact]
     public async Task Registering_RecordsWhenAndToWhichNoticeTheAccountConsented()
     {
-        var before = DateTime.UtcNow;
-
         var registered = await Register();
 
-        await using var db = _database.NewContext();
+        await using var db = _app.Database.NewContext();
         var account = db.Users.Single(user => user.Id == registered.UserId);
-        Assert.InRange(account.PrivacyConsentAtUtc!.Value, before.AddSeconds(-1), DateTime.UtcNow.AddSeconds(1));
+        Assert.Equal(_app.Clock.Now.UtcDateTime, account.PrivacyConsentAtUtc);
         Assert.Equal(PrivacyPolicy.Version, account.PrivacyPolicyVersion);
     }
 
@@ -167,7 +109,7 @@ public class SignedInAccountTests : IDisposable
         Assert.Null(await Refresh(computer.RefreshToken));
         Assert.True(await IsAccepted(changed.Token));
         Assert.NotNull(await Refresh(changed.RefreshToken));
-        await using var db = _database.NewContext();
+        await using var db = _app.Database.NewContext();
         Assert.Single(db.LoginSessions);
     }
 
@@ -208,7 +150,7 @@ public class SignedInAccountTests : IDisposable
             return true;
         });
 
-        await using (var db = _database.NewContext())
+        await using (var db = _app.Database.NewContext())
         {
             Assert.Single(db.LoginSessions);
         }

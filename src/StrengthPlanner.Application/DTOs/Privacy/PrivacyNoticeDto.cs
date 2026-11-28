@@ -13,4 +13,10 @@ public class PrivacyNoticeDto
 
     /// <summary>Null when this server has not been configured with it.</summary>
     public string? ContactEmail { get; set; }
+
+    /// <summary>Whether this server sends mail, which makes a mail service a recipient of addresses.</summary>
+    public bool EmailEnabled { get; set; }
+
+    /// <summary>Name of that mail service. Null when no mail is sent.</summary>
+    public string? MailProviderName { get; set; }
 }

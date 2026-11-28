@@ -3,3 +3,18 @@
 :host {
   display: block;
 }
+
+.auth__resend {
+  margin: 0 0 1.1rem;
+}
+
+// Radnja koja izgleda kao link, a nije adresa.
+.link-button {
+  background: none;
+  border: 0;
+  color: var(--color-primary);
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 0.3rem;
+}

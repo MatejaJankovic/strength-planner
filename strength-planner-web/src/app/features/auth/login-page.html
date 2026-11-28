@@ -16,6 +16,19 @@
       </p>
     }
 
+    @if (failedEmail()) {
+      <p class="auth__alt auth__resend">
+        Nalog je nov? Prijava radi tek kada potvrdiš adresu linkom iz poruke.
+        <button class="link-button" type="button" (click)="resendConfirmation()">Pošalji link ponovo</button>
+      </p>
+      @if (resent()) {
+        <p class="auth__subtitle" role="status">
+          Zahtev je primljen. Ako nalog čeka potvrdu, poruka stiže za nekoliko minuta. Šalje se najviše
+          jedna u {{ cooldownMinutes }} minuta i {{ messagesPerHour }} na sat.
+        </p>
+      }
+    }
+
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="field">
         <label class="field__label" for="login-email">Email</label>
@@ -85,6 +98,11 @@
       </button>
     </form>
 
+    @if (emailEnabled()) {
+      <p class="auth__alt">
+        <a routerLink="/forgot-password">Zaboravljena lozinka?</a>
+      </p>
+    }
     <p class="auth__alt">
       Nemaš nalog?
       <a routerLink="/register">Registruj se</a>

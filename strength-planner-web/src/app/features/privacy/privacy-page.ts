@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { PrivacyService } from '../../core/api/privacy.service';
 import { AuthTokenStorage } from '../../core/auth/auth-token-storage';
-import { AGE_MIN } from '../../core/models/auth.models';
+import { AGE_MIN, UNCONFIRMED_ACCOUNT_DAYS } from '../../core/models/auth.models';
 import { PrivacyNoticeDto } from '../../core/models/privacy.models';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
 
@@ -26,6 +26,7 @@ export class PrivacyPage {
   private readonly router = inject(Router);
 
   protected readonly minimumAge = AGE_MIN;
+  protected readonly unconfirmedDays = UNCONFIRMED_ACCOUNT_DAYS;
 
   protected readonly notice = signal<PrivacyNoticeDto | null>(null);
   protected readonly loadFailed = signal(false);

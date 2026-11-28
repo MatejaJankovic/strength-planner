@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using StrengthPlanner.API.Security;
 using StrengthPlanner.Application.DTOs.Privacy;
 using StrengthPlanner.Application.Security;
+using StrengthPlanner.Infrastructure.Mail;
 
 namespace StrengthPlanner.API.Controllers;
 
@@ -17,10 +18,12 @@ namespace StrengthPlanner.API.Controllers;
 public class PrivacyController : AuthorizedControllerBase
 {
     private readonly PrivacySettings _settings;
+    private readonly MailSettings _mail;
 
-    public PrivacyController(IOptions<PrivacySettings> settings)
+    public PrivacyController(IOptions<PrivacySettings> settings, IOptions<MailSettings> mail)
     {
         _settings = settings.Value;
+        _mail = mail.Value;
     }
 
     [HttpGet]
@@ -30,7 +33,9 @@ public class PrivacyController : AuthorizedControllerBase
         {
             Version = PrivacyPolicy.Version,
             ControllerName = Configured(_settings.ControllerName),
-            ContactEmail = Configured(_settings.ContactEmail)
+            ContactEmail = Configured(_settings.ContactEmail),
+            EmailEnabled = _mail.Enabled,
+            MailProviderName = _mail.Enabled ? Configured(_mail.ProviderName) : null
         };
     }
 

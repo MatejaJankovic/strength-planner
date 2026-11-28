@@ -18,6 +18,20 @@ export const routes: Routes = [
     path: 'privacy',
     loadComponent: () => import('./features/privacy/privacy-page').then((m) => m.PrivacyPage),
   },
+  // Zaboravljena lozinka i linkovi iz poruka: bez guard-a, jer ih otvara i neko ko je na drugom
+  // uređaju ostao prijavljen.
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./features/auth/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./features/auth/reset-password').then((m) => m.ResetPassword),
+  },
+  {
+    path: 'confirm-email',
+    loadComponent: () => import('./features/auth/confirm-email').then((m) => m.ConfirmEmail),
+  },
   {
     path: '',
     pathMatch: 'full',

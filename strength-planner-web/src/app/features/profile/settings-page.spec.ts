@@ -37,6 +37,7 @@ describe('SettingsPage', () => {
 
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(SettingsPage);
+    http.expectOne((request) => request.url.endsWith('/auth/options')).flush({ emailEnabled: false });
     fixture.detectChanges();
   });
 
@@ -50,6 +51,17 @@ describe('SettingsPage', () => {
     component().deleteForm.setValue({ currentPassword: password, confirmation });
     fixture.detectChanges();
   }
+
+  it('o oporavku lozinke govori ono što server radi', () => {
+    // Odgovor iz beforeEach: pošta ne radi.
+    expect(fixture.nativeElement.textContent).toContain('Nema oporavka lozinke');
+
+    component().emailEnabled.set(true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Nema oporavka lozinke');
+    expect(fixture.nativeElement.textContent).toContain('sa ekrana za prijavu');
+  });
 
   // --- kapija za brisanje ----------------------------------------------------
 

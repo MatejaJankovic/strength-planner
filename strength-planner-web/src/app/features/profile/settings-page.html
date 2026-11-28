@@ -67,9 +67,13 @@
       </div>
     </div>
 
-    <p class="field__hint">
-      Nema oporavka lozinke - ako je zaboraviš, nalog i podaci u njemu se ne mogu vratiti.
-    </p>
+    @if (emailEnabled() === false) {
+      <p class="field__hint">
+        Nema oporavka lozinke - ako je zaboraviš, nalog i podaci u njemu se ne mogu vratiti.
+      </p>
+    } @else if (emailEnabled()) {
+      <p class="field__hint">Zaboravljenu lozinku možeš da postaviš ponovo sa ekrana za prijavu.</p>
+    }
 
     @if (passwordError(); as message) {
       <p class="alert alert--error" role="alert">

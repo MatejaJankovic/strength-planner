@@ -199,9 +199,11 @@ Stranica `/privacy` otvorena je i bez naloga. Pre puštanja:
 2. **Server i Storage Box napravi na lokaciji u Evropskoj uniji** (Falkenstein, Nuremberg ili
    Helsinki). Tekst to navodi; Hetzner ima i lokacije van EU.
 3. **Pročitaj ceo tekst.** On opisuje ovu aplikaciju i ovakvu isporuku, ali nije pravni savet. Ako
-   promeniš šta se čuva, koliko dugo ili ko to dobija (na primer dodaš slanje mejlova, analitiku,
-   promeniš `JWT_REFRESH_EXPIRY_DAYS`, broj kopija ili broj snapshot-ova), izmeni tekst
-   (`features/privacy/privacy-page.html`) i datum u `PrivacyPolicy.Version`.
+   promeniš šta se čuva, koliko dugo ili ko to dobija (na primer dodaš analitiku, promeniš
+   `JWT_REFRESH_EXPIRY_DAYS`, broj kopija ili broj snapshot-ova), izmeni tekst
+   (`features/privacy/privacy-page.html`) i datum u `PrivacyPolicy.Version`. Uključivanje pošte tekst
+   već pokriva: servis se pojavi kao primalac čim je pošta podešena. Ako je aplikacija tada već imala
+   korisnike, obavesti ih o novom primaocu.
 4. **Tekst obećava šifrovane kopije iz kojih obrisani podaci nestaju za najviše sedam meseci.** Zato:
    - na Storage Box-u drži najviše **7 dnevnih** snapshot-ova;
    - opciju „Backups“ i snapshot-ove samog servera nemoj uključivati: to su nešifrovane slike celog
@@ -225,6 +227,34 @@ Stranica `/privacy` otvorena je i bez naloga. Pre puštanja:
    docker compose exec -T db sh -c 'psql -U "$APP_DB_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v email="$0"' adresa@primer.rs < deploy/delete-account.sql
    ```
 7. **Zahtev za kopiju podataka** aplikacija ne ume sama da ispuni: izvezi redove tog naloga iz baze.
+
+## Pošta
+
+Bez pošte aplikacija radi kao i ranije: lozinka se ne može povratiti, a nalog se ne potvrđuje. Sa
+poštom nov nalog potvrđuje adresu linkom, a zaboravljena lozinka se postavlja ponovo.
+
+1. **Domen.** Poruke moraju da idu sa adrese na tvom domenu. Sa besplatnom adresom (Gmail i slične)
+   servisi ne šalju ili poruke završe u neželjenoj pošti.
+2. **Nalog kod servisa za poštu** koji nudi SMTP na portu 587 i obrađuje podatke u Evropskoj uniji
+   (politika privatnosti to navodi), na primer Scaleway Transactional Email, Brevo ili Mailjet.
+   Hetzner blokira odlazne portove 25 i 465, a 587 je otvoren.
+3. **DNS.** Dodaj SPF, DKIM i DMARC zapise koje servis prikaže; za DMARC počni sa `p=none`. U
+   postavkama servisa **isključi praćenje klikova i otvaranja**: praćenje klikova prepisuje link i
+   predaje servisu token iz njega.
+4. U `.env` upiši `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` i `MAIL_PROVIDER_NAME`, pa
+   `docker compose up -d`. Napola popunjeno zaustavlja API pri pokretanju, uz poruku šta nedostaje.
+   Adresu linkova uz `docker-compose.tls.yml` postavlja domen; bez tog fajla upiši i
+   `MAIL_LINK_BASE_URL` (`https://…`, a `http://` samo za `localhost`).
+5. **Proveri na svom domenu:** napravi nalog, otvori link iz poruke, pa zatraži novu lozinku. Pogledaj
+   i neželjenu poštu. Ovo nijedan test ne može da proveri umesto tebe.
+
+Ako slanje ne uspe, u zapisima API-ja piše vrsta poruke i vrsta greške, bez adrese i linka:
+`docker compose logs api`. Zahtevi koji čekaju slanje gube se pri ponovnom pokretanju, i korisnik ih
+ponavlja.
+
+Ključevi kojima su zaštićeni linkovi stoje u volumenu `strengthplanner_keys` i **namerno nisu u
+rezervnim kopijama**. Ako se izgube, prestaju da važe samo poslati linkovi (najviše dan stari). Posle
+vraćanja baze iz kopije, već iskorišćen link za lozinku mlađi od sat vremena može ponovo da prođe.
 
 ## Rezervne kopije
 
@@ -372,12 +402,13 @@ Box-a.
 - **Zatečene kratke lozinke ostaju.** Pravilo o dužini važi kad se lozinka postavlja, ne kad
   se proverava, pa nalozi napravljeni ranije zadržavaju svoje. Prisilna promena traži polje
   „lozinka promenjena" i tok koji korisnika na to natera.
-- **Registraciji nedostaje potvrda email-om.** Uvodi se zajedno sa slanjem pošte, a uz nju i
-  potpuno ujednačen odgovor registracije.
+- **Bez podešene pošte** nema potvrde adrese ni oporavka lozinke, a registracija zauzete adrese
+  odgovara greškom (vidi „Pošta“).
 - **Ograničenje broja zahteva deli budžet po IP adresi.** Više korisnika iza istog NAT-a
-  (kućni ruter, teretana, fakultet) deli 20 zahteva u minutu na prijavi i promeni lozinke, 5
-  na sat na registraciji i 60 u minutu na obnavljanju prijave i odjavi. Za prijavu je to
-  prihvatljivo; ako postane smetnja, sve tri granice su na jednom mestu u `Program.cs`.
+  (kućni ruter, teretana, fakultet) deli 20 zahteva u minutu na prijavi, promeni lozinke, potvrdi
+  adrese i novoj lozinci, 5 na sat na registraciji, 5 u 15 minuta na zahtevima za poruku i 60 u
+  minutu na obnavljanju prijave i odjavi. Za prijavu je to
+  prihvatljivo; ako postane smetnja, sve granice po adresi su na jednom mestu u `Program.cs`.
 - **Tokeni stoje u `localStorage`.** Uobičajen kompromis za SPA — kolačić sa `httpOnly` bi tražio
   zaštitu od CSRF-a. CSP je ono što ovde nosi odbranu.
 - **Odjava bez mreže** odjavljuje uređaj; prijava na serveru tada ističe sama, posle 30 dana.

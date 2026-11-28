@@ -46,7 +46,7 @@ Detalji su niže, u odeljcima na koje redovi upućuju.
 | 13 | Parametrizovani upiti | zatvoreno | [Ulazni podaci](#ulazni-podaci-i-injekcija) |
 | 14 | Validacija ulaza | zatvoreno | [Ulazni podaci](#ulazni-podaci-i-injekcija) |
 | 15 | Escapovanje korisničkog sadržaja | zatvoreno | [Prikaz sadržaja](#prikaz-sadrzaja) |
-| 16 | Ograničeno otpremanje fajlova | nema otpremanja | [Prikaz sadržaja](#prikaz-sadrzaja) |
+| 16 | Ograničeno otpremanje fajlova | samo slika profila, sa granicama | [Prikaz sadržaja](#prikaz-sadrzaja) |
 | 17 | Odgovori bez viška | zatvoreno | [Odgovori](#sta-odgovori-nose) |
 | 18 | Bezbednosna zaglavlja | zatvoreno | [Zaglavlja i prenos](#zaglavlja-i-prenos) |
 | 19 | Obavezan HTTPS | zatvoreno u isporuci | [Zaglavlja i prenos](#zaglavlja-i-prenos) |
@@ -71,7 +71,8 @@ Tri reda nisu „urađeno" i to je namerno — pisati da jesu bilo bi netačno:
 
 Svaki upit u servisima ograničen je na `userId` iz `sub` claim-a tokena. Nijedan kontroler
 ne prima identitet korisnika iz tela zahteva, rute ni query stringa. Anonimni su samo
-`register`, `login`, `refresh` i `logout`; globalna `FallbackPolicy` traži autentifikaciju svuda gde
+`register`, `login`, `refresh`, `logout`, rute za poštu (`options`, `forgot-password`,
+`resend-confirmation`, `reset-password`, `confirm-email`) i `GET /api/privacy`; globalna `FallbackPolicy` traži autentifikaciju svuda gde
 atribut nedostaje.
 
 **Provereno nad pokrenutom aplikacijom**, a ne čitanjem koda: napravljena su dva naloga i
@@ -160,6 +161,32 @@ iteracija upisan u sam heš.
   razlika je pala sa desetina milisekundi na ~7 ms.
 - Zaključavanje posle 5 promašaja na 5 minuta.
 
+### Pošta: potvrda adrese i nova lozinka
+
+Važi kada server šalje poštu (`docs/deployment-security.md`, „Pošta").
+
+- Nov nalog potvrđuje adresu pre prve prijave. Prijava na nepotvrđen nalog odgovara isto kao
+  pogrešna lozinka. Nalog koji se ne potvrdi briše se 7 dana posle registracije; nalog korišćen dok
+  pošta nije radila ne briše se.
+- Registracija zauzete adrese odgovara isto kao uspešna, a vlasnik adrese dobija poruku. Zajedno sa
+  prethodnom stavkom, ni registracija pa prijava ne otkrivaju da li je adresa bila zauzeta.
+- Potvrda traži link i lozinku naloga: ko pritisne dugme na tuđoj adresi ne uključuje tuđu lozinku.
+- Zahtev za novu lozinku samo predaje adresu u red i odgovara isto za svaku; nalog se traži tek
+  posle, pa ni sadržaj ni trajanje odgovora ne otkrivaju ništa.
+- Linkovi su tokeni zaštite podataka vezani za bezbednosni pečat: link za lozinku važi 1 sat i radi
+  jednom, a promena lozinke poništava i ranije poslate. Kodovi izvedeni iz pečata se ne koriste.
+- Token putuje iza `#`, pa ne stiže u zapise servera ni u `Referer`; stranica ga odmah sklanja iz
+  adrese, a koristi ga tek na dodir dugmeta.
+- Adresa linkova dolazi samo iz podešavanja, nikad iz zaglavlja zahteva.
+- Nova lozinka odjavljuje sve uređaje, otključava nalog i javlja se vlasniku.
+- Ograničenja: 5 zahteva za poruku u 15 minuta po adresi pošiljaoca, najviše 3 poruke iste vrste na sat
+  po nalogu (razmak 2 minuta) i 200 dnevno ukupno, od čega je 50 samo za naloge koji tog dana još nisu
+  dobili ništa. Obaveštenje o promeni lozinke se ne zadržava. Neposlata poruka se ne računa, a
+  dostignuta granica se beleži u zapisima.
+- SMTP samo sa STARTTLS-om; bez njega ne odlaze ni lozinka ni poruka. Napola popunjena podešavanja
+  zaustavljaju pokretanje.
+- Ključevi linkova su u zasebnom volumenu, van baze i kopija.
+
 ### Tokeni, i zašto nema kolačića
 
 Dva tokena. **Pristupni** je JWT (HS256) koji važi 60 minuta i ide uz svaki zahtev. **Token za
@@ -208,8 +235,8 @@ Provereno i da se token ne da falsifikovati:
 Traži trenutnu lozinku, prolazi kroz isto zaključavanje kao prijava (inače bi bila
 neograničen orakl za pogađanje onome ko se domogne tuđeg tokena), i traži potvrdu nove.
 
-Potvrda nije formalnost: **u sistemu nema oporavka lozinke**, pa bi greška u kucanju značila
-trajan gubitak naloga i svih podataka u njemu. Ekran to i piše.
+Potvrda nije formalnost: **na serveru bez pošte nema oporavka lozinke**, pa bi greška u kucanju
+značila trajan gubitak naloga i svih podataka u njemu. Ekran to tada i piše.
 
 ---
 
@@ -274,10 +301,10 @@ Angular podrazumevano enkodira sve što uđe u šablon. U celom `src`-u nema nij
 pretragom, ne pretpostavljeno. API ne renderuje HTML: vraća isključivo JSON, i to sa
 `Content-Security-Policy: default-src 'none'`.
 
-**Otpremanja fajlova nema.** Nijedna ruta ne prima fajl, pa ih okvir odbija pre nego što
-ijedan naš kod bude pozvan — provereno slanjem multipart tela, odgovor je 415. To je i pravi
-odgovor na „ograniči otpremanje fajlova": najuže moguće ograničenje je da ta površina ne
-postoji.
+**Jedino otpremanje fajla je slika profila** (`PUT /api/auth/avatar`, samo prijavljen korisnik, za
+svoj nalog). Veličina je ograničena na 2 MB, i u API-ju i na nginx-u; vrsta se utvrđuje iz samog
+sadržaja, ne iz zaglavlja ni imena; primaju se JPEG, PNG i WebP, a SVG ne, jer je slika koja nosi
+skriptu. Ostale rute ne primaju fajl.
 
 ---
 
@@ -324,6 +351,7 @@ reši, a rečenica „stavi neki reverse proxy" u praksi znači da to niko ne ur
 
 ```bash
 APP_DOMAIN=tvoj-domen.rs TLS_EMAIL=ti@primer.com \
+PRIVACY_CONTROLLER_NAME="Ime Prezime" PRIVACY_CONTACT_EMAIL=ti@primer.com \
   docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
 ```
 
@@ -498,9 +526,6 @@ Navedeno svesno, da ne izgleda kao da je pokriveno, i na nivou posla koji treba 
 - **Zaključavanje naloga posle promašaja treba doraditi** pre javnog puštanja: postepeno
   usporavanje umesto tvrdog zaključavanja, ili brojač vezan za par (nalog, adresa). Oba
   menjaju ponašanje prijave, pa je to zaseban posao.
-- **Registraciji nedostaje potvrda email-om.** Uvodi se zajedno sa slanjem pošte, koje je van
-  opsega, a uz nju i potpuno ujednačen odgovor registracije.
-- **Nema oporavka zaboravljene lozinke**, jer nema slanja email-a.
 - **Zatečene kratke lozinke ostaju.** Pravilo važi kad se lozinka postavlja, ne kad se
   proverava.
 - **Zahtevi započeti pre odjave se pri odjavi ne prekidaju.** Treba ih prekinuti na samoj

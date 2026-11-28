@@ -92,6 +92,13 @@ ostaje ugašeno. Link **„Pročitaj politiku privatnosti"** otvara se u novoj k
 ostaju. Ista stranica je dostupna sa ekrana za prijavu i iz Podešavanja. Aplikacija ne zamenjuje
 trenera ni lekara.
 
+**Potvrda adrese.** Ako server šalje poštu, posle „Napravi nalog" stiže poruka sa linkom (važi
+najviše 24 sata). Otvori ga, upiši lozinku i dodirni **„Potvrdi adresu"**: prijavljuje te i vodi na
+unos maksimuma. Dok adresa nije potvrđena, prijava ne radi; poruka na ekranu je ista kao za pogrešnu
+lozinku, a ispod nje stoji **„Pošalji link ponovo"** (najviše jedna poruka u 2 minuta i tri na sat). Nalog koji se
+ne potvrdi briše se 7 dana posle registracije. Ako registruješ adresu koja već ima nalog, ekran izgleda
+isto, a poruka ti kaže da nalog postoji. Na serveru bez pošte nalog radi odmah, kao do sada.
+
 Jedno polje zaista menja plan, pa ga popuni iskreno.
 
 **Nivo iskustva** povlači više stvari odjednom:
@@ -143,10 +150,11 @@ naprednog, ali manjak je sada vidljiv, i to je ono što podela leđa i treba da 
 Koliko puta nedeljno treniraš ne unosiš nigde. To bira šablon treninga na kasnijem ekranu:
 šablon od tri dana *jeste* „tri treninga nedeljno".
 
-> **Nema oporavka lozinke.** U sistemu nema slanja mejlova, pa ne postoji „zaboravljena
-> lozinka". Ako izgubiš lozinku, gubiš nalog i sve u njemu. Sačuvaj je u menadžeru lozinki.
+> **Zaboravljena lozinka** se postavlja ponovo samo na serveru koji šalje poštu (vidi „Česta
+> pitanja"). Bez pošte izgubljena lozinka znači izgubljen nalog. U oba slučaja je čuvaj u menadžeru
+> lozinki.
 
-Posle „Napravi nalog" aplikacija te vodi na osmi korak — unos maksimuma. Ako osvežiš
+Posle „Napravi nalog" (ili posle potvrde adrese preko linka) aplikacija te vodi na osmi korak — unos maksimuma. Ako osvežiš
 stranicu na tom koraku, ostaješ na njemu; ne vraća te na početak.
 
 ---
@@ -899,8 +907,7 @@ nije samo obrnuta svetla: tekstovi i pozadine su birani i izmereni da ostanu či
 `docs/features/dark-theme.md`).
 
 **Lozinka.** Trenutna + nova + potvrda. Promena lozinke **odjavljuje sve ostale uređaje**.
-Potvrda nije formalnost — pošto nema oporavka lozinke, greška u kucanju znači trajan gubitak
-naloga.
+Potvrda nije formalnost: na serveru bez pošte greška u kucanju znači trajan gubitak naloga.
 
 **Odjava.** Gasi prijavu na ovom uređaju. Podaci ostaju na nalogu.
 
@@ -1202,11 +1209,15 @@ Da. Prva nedelja neće imati predložena opterećenja, na karticama će pisati *
 osećaju"*. Od drugog treninga sistem računa sam.
 
 **Zaboravio sam lozinku.**
-Nema oporavka. Ne postoji slanje mejlova, pa ni reset. Nalog je izgubljen.
+Na ekranu za prijavu dodirni **„Zaboravljena lozinka?"**, upiši adresu i otvori link iz poruke (važi
+1 sat). Nova lozinka odjavljuje sve uređaje, a na adresu stiže obaveštenje o promeni. Poruka se šalje
+samo ako adresa ima nalog, a ekran to namerno ne otkriva. Ako linka na prijavi nema, server ne šalje
+poštu i nalog se ne može povratiti.
 
 **„Previše pokušaja. Sačekaj … sekundi pa probaj ponovo."**
-Registracija je ograničena na **5 pokušaja po satu** sa iste adrese, prijava i promena
-lozinke na **20 u minuti**. Sačekaj koliko poruka kaže i pokušaj ponovo.
+Registracija je ograničena na **5 pokušaja po satu** sa iste adrese, prijava, promena lozinke,
+potvrda adrese i nova lozinka na **20 u minuti**, a zahtevi za poruku (link za lozinku i ponovno slanje
+potvrde) na **5 u 15 minuta**. Sačekaj koliko poruka kaže i pokušaj ponovo.
 
 **Uneo sam pogrešnu seriju.**
 Dok trening traje — olovka za izmenu, kanta za brisanje. Kad je trening završen, otvori ga i
@@ -1297,7 +1308,7 @@ bloka i generiše sledeći.
 
 Namerno je van opsega, da ne bi bilo iznenađenja:
 
-- nema slanja mejlova → nema potvrde naloga ni oporavka lozinke;
+- nema promene email adrese; pošta služi samo za potvrdu adrese i novu lozinku;
 - nema više jezika (interfejs je samo na srpskom);
 - nema offline režima: instalacija na početni ekran postoji, ali aplikacija i dalje traži vezu sa serverom;
 - **ne može se promeniti periodizacija već generisanog bloka** — pravi se novi;

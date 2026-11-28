@@ -27,6 +27,10 @@ EXPOSE 8080
 
 COPY --from=build /app/publish .
 
+# Nov imenovani volumen preuzima vlasnika foldera iz slike; bez ovoga bi ga napravio root, a API
+# pokrenut kao `app` ne bi mogao da upiše ključeve.
+RUN mkdir -p /keys && chown app:app /keys
+
 # Bez ovoga kontejner radi kao root: proboj u aplikaciji odmah dobija root u kontejneru.
 # Korisnik `app` postoji u zvaničnom aspnet imidžu.
 USER app

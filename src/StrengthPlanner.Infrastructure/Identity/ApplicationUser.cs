@@ -20,6 +20,13 @@ public class ApplicationUser : IdentityUser<Guid>
     /// <summary>Verzija politike privatnosti na koju je pristanak dat.</summary>
     public string? PrivacyPolicyVersion { get; set; }
 
+    /// <summary>
+    /// Kada je od naloga zatražena potvrda adrese, po UTC. Null znači da se ne traži: nalog je napravljen
+    /// dok pošta nije bila podešena, ili pre nego što je potvrda uvedena. Samo nalog sa ovom vrednošću i
+    /// nepotvrđenom adresom ne može da se prijavi i briše se kada rok istekne.
+    /// </summary>
+    public DateTime? EmailConfirmationRequestedAtUtc { get; set; }
+
     public Profile? Profile { get; set; }
     public ICollection<Mesocycle> Mesocycles { get; set; } = new List<Mesocycle>();
     public ICollection<OneRepMaxRecord> OneRepMaxRecords { get; set; } = new List<OneRepMaxRecord>();

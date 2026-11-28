@@ -17,13 +17,6 @@ public class LoginSessionServiceTests
 {
     private const string Stamp = "stamp-at-sign-in";
 
-    private sealed class SettableClock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
     private static SqliteDatabase NewDatabase()
     {
         var database = new SqliteDatabase();

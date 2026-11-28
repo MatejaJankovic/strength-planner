@@ -38,7 +38,9 @@ public class AuthController : AuthorizedControllerBase
         try
         {
             var result = await _authService.RegisterAsync(dto);
-            return Ok(result);
+
+            // 202: nalog se koristi tek pošto se adresa potvrdi preko linka iz poruke.
+            return result is null ? Accepted(new { confirmationRequired = true }) : Ok(result);
         }
         catch (AuthException ex)
         {

@@ -16,8 +16,15 @@ import {
   LoginDto,
   RegisterDto,
   UpdateProfileDto,
+  AuthOptionsDto,
+  isPendingConfirmation,
+  ConfirmEmailDto,
+  ConfirmedEmailDto,
+  RegisterResponse,
+  ResetPasswordDto,
 } from '../models/auth.models';
 import { RELOAD_APP } from './app-reload';
+import { PUBLIC_PAGES } from './public-pages';
 import { accountOf, AuthTokenStorage, TOKEN_KEY } from './auth-token-storage';
 
 @Injectable({ providedIn: 'root' })
@@ -79,10 +86,48 @@ export class AuthService {
       .pipe(tap((response) => this.handleAuthenticated(response)));
   }
 
-  register(dto: RegisterDto): Observable<AuthResponseDto> {
-    return this.http
-      .post<AuthResponseDto>(`${this.apiUrl}/auth/register`, dto)
-      .pipe(tap((response) => this.handleAuthenticated(response)));
+  /** Prijavljuje, osim kada server prvo traži potvrdu adrese. */
+  register(dto: RegisterDto): Observable<RegisterResponse> {
+    return this.http.post<RegisterResponse>(`${this.apiUrl}/auth/register`, dto).pipe(
+      tap((response) => {
+        if (!isPendingConfirmation(response)) {
+          this.handleAuthenticated(response);
+        }
+      }),
+    );
+  }
+
+  options(): Observable<AuthOptionsDto> {
+    return this.http.get<AuthOptionsDto>(`${this.apiUrl}/auth/options`);
+  }
+
+  /** Server odgovara isto bez obzira na to da li adresa ima nalog. */
+  requestPasswordReset(email: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/auth/forgot-password`, { email });
+  }
+
+  resendConfirmation(email: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/auth/resend-confirmation`, { email });
+  }
+
+  confirmEmail(dto: ConfirmEmailDto): Observable<ConfirmedEmailDto> {
+    return this.http.post<ConfirmedEmailDto>(`${this.apiUrl}/auth/confirm-email`, dto);
+  }
+
+  /**
+   * Postavlja novu lozinku. Server pri tome odjavljuje sve uređaje, pa se i ovaj odjavljuje, ako je na
+   * njemu prijavljen baš taj nalog.
+   */
+  resetPassword(dto: ResetPasswordDto): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/auth/reset-password`, dto).pipe(
+      tap(() => {
+        const signedIn = accountOf(this.tokenStorage.accessToken());
+        // Link nosi id bez crtica, a token sa crticama.
+        if (signedIn && signedIn.replace(/-/g, '') === dto.userId.replace(/-/g, '')) {
+          this.endSession();
+        }
+      }),
+    );
   }
 
   loadMe(): Observable<CurrentUserDto> {
@@ -216,9 +261,11 @@ export class AuthService {
     this.currentUserSignal.set(null);
     this.resetUserCaches();
 
-    // Politika privatnosti je javna: ko je čita ne prebacuje se na prijavu zato što mu je stara
-    // prijava istekla. Adresa se čita iz pregledača, jer pri pokretanju ruter još nije stigao do nje.
-    if (!this.location.path().startsWith('/privacy')) {
+    // Javne stranice se ne napuštaju zato što je stara prijava istekla: ko čita politiku ili je otvorio
+    // link iz poruke, ostaje na njoj. Adresa se čita iz pregledača, jer pri pokretanju ruter još nije
+    // stigao do nje.
+    const path = this.location.path();
+    if (!PUBLIC_PAGES.some((page) => path.startsWith(page))) {
       void this.router.navigate(['/login']);
     }
   }

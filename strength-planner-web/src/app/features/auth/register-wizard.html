@@ -1,3 +1,37 @@
+@if (pendingEmail(); as email) {
+  <section class="auth">
+    <div class="auth__card">
+      <p class="auth__eyebrow">Nov nalog</p>
+      <h1 class="auth__title">Proveri poštu</h1>
+      <p class="auth__subtitle">
+        Na <strong class="pending__email">{{ email }}</strong> stiže poruka sa daljim koracima. Potvrdi
+        adresu linkom iz nje, pa se prijavi. Nalog koji se ne potvrdi briše se posle
+        {{ unconfirmedDays }} dana.
+      </p>
+
+      @if (error(); as message) {
+        <p class="auth__error" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>{{ message }}</span>
+        </p>
+      }
+
+      @if (resent()) {
+        <p class="auth__subtitle" role="status">
+          Zahtev je primljen. Ako nalog čeka potvrdu, poruka stiže za nekoliko minuta. Šalje se najviše
+          jedna u {{ cooldownMinutes }} minuta i {{ messagesPerHour }} na sat. Pogledaj i neželjenu poštu.
+        </p>
+      }
+      <button class="auth__submit" type="button" (click)="resendConfirmation()">
+        Pošalji link ponovo
+      </button>
+
+      <p class="auth__alt">
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/onboarding?wizard=1' }">Prijavi se</a>
+      </p>
+    </div>
+  </section>
+} @else {
 <form [formGroup]="form" (ngSubmit)="next()" novalidate>
   <app-wizard-shell
     [title]="title()"
@@ -134,9 +168,13 @@
           }
         </div>
 
-        <p class="wizard-note">
-          Nema oporavka lozinke preko emaila — ako je zaboraviš, nalog se ne može vratiti.
-        </p>
+        @if (emailEnabled() === false) {
+          <p class="wizard-note">
+            Nema oporavka lozinke preko emaila: ako je zaboraviš, nalog se ne može vratiti.
+          </p>
+        } @else if (emailEnabled()) {
+          <p class="wizard-note">Na ovu adresu stiže link kojim se potvrđuje nalog.</p>
+        }
       }
 
       @case (Step.Sex) {
@@ -234,3 +272,4 @@
   Već imaš nalog?
   <a routerLink="/login">Prijavi se</a>
 </p>
+}

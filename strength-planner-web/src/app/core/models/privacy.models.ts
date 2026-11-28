@@ -5,4 +5,7 @@ export interface PrivacyNoticeDto {
   /** Null kada server nema podešeno ko je rukovalac. */
   controllerName: string | null;
   contactEmail: string | null;
+  /** Server šalje poštu, pa je servis za poštu primalac adrese. */
+  emailEnabled: boolean;
+  mailProviderName: string | null;
 }
