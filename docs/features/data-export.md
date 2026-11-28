@@ -16,10 +16,19 @@ korisniku.
 
 ## Da ostane potpun
 
-Test prolazi kroz EF model: svaka tabela sa filterom vlasništva mora imati odeljak u izvozu, sa redom
-prijavljenog naloga i bez ijednog tuđeg. Nova korisnička tabela obara test dok se ne doda.
+Testovi prolaze kroz EF model:
+
+- svaka tabela sa filterom vlasništva mora imati odeljak u izvozu, sa redom prijavljenog naloga i bez
+  ijednog tuđeg;
+- svaka tabela bez filtera mora biti imenovana, sa razlogom;
+- svaka kolona naloga i prijave mora biti u izvozu ili imenovana kao izostavljena, sa razlogom.
+
+Nova tabela ili kolona zato obara test dok se ne odluči gde ide. Nalog i prijave nemaju filter vlasništva,
+pa ih drže samo uslovi u upitima; test izvozi oba probna naloga i poredi koji je red dobio koji.
 
 ## Šta nije urađeno
 
+- Zapisi servera (IP adresa, vreme zahteva) nisu u fajlu. Politika privatnosti i uputstvo za isporuku
+  kažu da se traže na kontakt adresi.
 - Nema uvoza tog fajla nazad.
 - Fajl nije šifrovan; čuvanje preuzetog fajla je na korisniku.

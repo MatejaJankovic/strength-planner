@@ -7,8 +7,10 @@ namespace StrengthPlanner.Infrastructure.Privacy;
 
 /// <summary>
 /// Collects an account's rows, table by table. Every query names the owner itself, on top of the ownership
-/// filters of the model. A row is written with the values of its columns, so a new column is exported
-/// without a change here; a new table is not, which <c>DataExportServiceTests</c> notices.
+/// filters of the model. A row of those tables is written with the values of its columns, so a new column
+/// is exported without a change here. The account and the sign-ins are chosen field by field, and a new
+/// table needs its own query: <c>DataExportServiceTests</c> fails until a new column or table is either in
+/// the copy or named there as left out.
 /// </summary>
 public class DataExportService : IDataExportService
 {

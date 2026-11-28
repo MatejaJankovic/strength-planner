@@ -911,9 +911,10 @@ Potvrda nije formalnost: na serveru bez pošte greška u kucanju znači trajan g
 
 **Odjava.** Gasi prijavu na ovom uređaju. Podaci ostaju na nalogu.
 
-**Moji podaci.** „Preuzmi podatke" daje fajl `strength-planner-podaci.json` sa svim što aplikacija
-čuva o tebi: nalog, profil (sa slikom), planovi, treninzi, serije, maksimumi, beleške, šabloni i
-sopstvene vežbe. Lozinka i podaci kojima se proverava prijava nisu u fajlu.
+**Moji podaci.** „Preuzmi podatke" daje fajl `strength-planner-podaci.json` sa podacima koje baza
+aplikacije čuva uz tvoj nalog: nalog, profil (sa slikom), planovi, treninzi, serije, maksimumi,
+beleške, šabloni i sopstvene vežbe. Lozinka i podaci kojima se proverava prijava nisu u fajlu. Nisu ni
+zapisi servera (IP adresa i vreme zahteva): za njih piši na kontakt adresu iz politike privatnosti.
 
 **Privatnost.** Otvara politiku privatnosti: koji se podaci čuvaju, zašto, koliko dugo, ko ih drži i
 kome se pišeš sa zahtevom.
