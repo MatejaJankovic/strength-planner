@@ -63,6 +63,48 @@ describe('SettingsPage', () => {
     expect(fixture.nativeElement.textContent).toContain('sa ekrana za prijavu');
   });
 
+  // --- kopija podataka ---------------------------------------------------------
+
+  function exportButton(): HTMLButtonElement {
+    return [...fixture.nativeElement.querySelectorAll('button')].find((button) =>
+      /Preuzmi podatke|Pripremam/.test(button.textContent),
+    ) as HTMLButtonElement;
+  }
+
+  function expectExport() {
+    return http.expectOne((request) => request.url.endsWith('/auth/export'));
+  }
+
+  it('preuzima fajl pod imenom koje server koristi', () => {
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:probni');
+    const clicked: string[][] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push([this.getAttribute('href')!, this.download]);
+    });
+
+    exportButton().click();
+    fixture.detectChanges();
+    expect(exportButton().disabled).toBe(true);
+
+    const request = expectExport();
+    expect(request.request.responseType).toBe('blob');
+    const file = new Blob(['{}'], { type: 'application/json' });
+    request.flush(file);
+
+    expect(create).toHaveBeenCalledWith(file);
+    expect(clicked).toEqual([['blob:probni', 'strength-planner-podaci.json']]);
+    vi.restoreAllMocks();
+  });
+
+  it('neuspelo preuzimanje javlja grešku i pušta novi pokušaj', () => {
+    exportButton().click();
+    expectExport().flush(new Blob([]), { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Podaci nisu preuzeti');
+    expect(exportButton().disabled).toBe(false);
+  });
+
   // --- kapija za brisanje ----------------------------------------------------
 
   it('prazna forma ne pušta brisanje', () => {

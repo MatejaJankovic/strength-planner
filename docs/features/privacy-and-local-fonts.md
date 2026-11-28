@@ -64,7 +64,6 @@ nije tačno, pa sada piše da obrisani podaci ostaju u šifrovanim kopijama dok 
 
 - Tekst politike nije pravni savet i nije ga proverio pravnik. Provereni su članovi 16, 23 i 64 zakona
   („Sl. glasnik RS“ 87/2018).
-- Nema izvoza podataka iz aplikacije; zahtev za kopiju rukovalac ispunjava ručno.
 - Rokovi za ručne kopije (30 dana) i za bazu posle vraćanja (7 dana) važe samo ako ih rukovalac
   poštuje; ništa ih ne sprovodi samo. Isto važi za stare kopije kada nove prestanu da se prave.
 - Nalog koji se posle vraćanja ponovo pojavi briše se skriptom `deploy/delete-account.sql`.

@@ -10,6 +10,7 @@ using StrengthPlanner.Infrastructure.Mesocycles;
 using StrengthPlanner.Infrastructure.Notes;
 using StrengthPlanner.Infrastructure.OneRepMax;
 using StrengthPlanner.Infrastructure.Persistence;
+using StrengthPlanner.Infrastructure.Privacy;
 using StrengthPlanner.Infrastructure.Templates;
 using StrengthPlanner.Infrastructure.TrainingLogs;
 
@@ -39,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
         services.AddScoped<AccountEraser>();
+        services.AddScoped<IDataExportService, DataExportService>();
         services.AddScoped<IExerciseService, ExerciseService>();
         services.AddScoped<ITemplateService, TemplateService>();
         services.AddScoped<ICustomTemplateService, CustomTemplateService>();
