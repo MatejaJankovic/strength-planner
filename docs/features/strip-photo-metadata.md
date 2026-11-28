@@ -10,9 +10,9 @@ se ne diraju, pa ne treba biblioteka za slike.
 
 | Format | Ostaje | Otpada (primeri) |
 |---|---|---|
-| JPEG | tabele i skenovi, JFIF bez umanjene slike, ICC profil, Adobe zaglavlje | EXIF, XMP, IPTC, komentari, MPF, sve posle kraja slike |
+| JPEG | okvir, tabele i skenovi, JFIF bez umanjene slike, ICC profil, Adobe zaglavlje do 12. bajta | EXIF, XMP, IPTC, komentari, MPF, rezervisani i nepoznati markeri, sve posle kraja slike |
 | PNG | delovi za prikaz, boje, providnost i animaciju | `tEXt`, `iTXt`, `zTXt`, `tIME`, `eXIf`, nepoznati delovi |
-| WebP | slika, providnost, animacija, ICC profil | EXIF, XMP, nepoznati delovi |
+| WebP | slika, providnost, animacija, ICC profil | EXIF, XMP, nepoznati delovi (i unutar kadra animacije), bajtovi preko dužine zaglavlja `VP8X` i `ANIM` |
 
 **Orijentacija ostaje.** Telefoni ne okreću piksele nego upišu kako sliku treba prikazati; ta jedna vrednost
 se upisuje u nov, inače prazan blok. Fajl čija se građa ne može pratiti se odbija sa porukom.
@@ -20,7 +20,7 @@ se upisuje u nov, inače prazan blok. Fajl čija se građa ne može pratiti se o
 ## Provera
 
 - Testovi nad fajlovima sastavljenim deo po deo, sa prepoznatljivom rečju u svakom delu koji mora da nestane,
-  i 16.000 nasumično oštećenih ulaza koji ne smeju da izazovu grešku servera.
+  i 24.000 nasumično oštećenih ulaza koji ne smeju da izazovu grešku servera.
 - U pregledaču: slike napravljene u pregledaču sa ubačenim podacima, otpremljene i pročitane nazad. Sve se
   prikazuju, u istoj orijentaciji kao ulaz, bez ubačenog teksta.
 

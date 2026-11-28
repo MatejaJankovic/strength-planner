@@ -59,10 +59,25 @@ public class ImageMetadataTests
         Segment(0xE2, Join(Text("ICC_PROFILE\0"), Text("colour-profile"))),
         Segment(0xE2, Text("MPF\0" + Secret)),
         Segment(0xED, Text("Photoshop 3.0\0" + Secret)),
-        Segment(0xEE, Text("Adobe-colour-transform")),
+        Segment(0xEE, Join(Text("Adobe-colour"), Text(Secret))),
+        Segment(0xEE, Text("Adobe")),
         Segment(0xFE, Text(Secret)),
+        // Markeri koje ništa ne navodi kao potrebne: rezervisani, prošireni i drugi početak slike.
+        Segment(0x00, Text(Secret)),
+        Segment(0x02, Text(Secret)),
+        Segment(0xC8, Text(Secret)),
+        Segment(0xD8, Text(Secret)),
+        Segment(0xF0, Text(Secret)),
+        Segment(0xF7, Text(Secret)),
+        Segment(0xFD, Text(Secret)),
+        // Markeri bez dužine izvan skena.
+        new byte[] { 0xFF, 0x01, 0xFF, 0xD3 },
         Segment(0xDB, Text("quantisation")),
         Segment(0xC0, Text("frame")),
+        Segment(0xCC, Text("conditioning")),
+        Segment(0xCF, Text("last-frame-type")),
+        Segment(0xDD, Text("restart-interval")),
+        Segment(0xDF, Text("expand")),
         Scan,
         // Drugi sken, kao u progresivnom JPEG-u.
         Segment(0xC4, Text("tables")),
@@ -126,6 +141,44 @@ public class ImageMetadataTests
             RiffChunk("JUNK", Text(Secret))),
         Text(Secret));
 
+    /// <summary>A picture with a palette that moves: every chunk such a PNG needs to be drawn.</summary>
+    private static byte[] AnimatedPalettePng(bool withMetadata) => Join(
+        PngSignature,
+        Chunk("IHDR", new byte[13]),
+        Chunk("PLTE", Text("rgb")),
+        Chunk("acTL", Text("two-frames")),
+        withMetadata ? Chunk("tEXt", Text("Comment\0" + Secret)) : Array.Empty<byte>(),
+        Chunk("fcTL", Text("first-frame")),
+        Chunk("IDAT", Text("pixels")),
+        Chunk("fcTL", Text("second-frame")),
+        Chunk("fdAT", Text("more-pixels")),
+        Chunk("IEND", Array.Empty<byte>()));
+
+    /// <summary>The 16 bytes before the picture of an animation frame.</summary>
+    private static byte[] FrameHeader(byte number) =>
+        Enumerable.Range(0, 16).Select(index => (byte)(number + index)).ToArray();
+
+    private const byte AnimationFlag = 0x02;
+
+    private static byte[] AnimatedWebp() => Riff(
+        RiffChunk("VP8X", Join(
+            new byte[] { AnimationFlag | 0x10 | 0x08 | 0x04, 0, 0, 0, 7, 0, 0, 7, 0, 0 }, Text(Secret))),
+        RiffChunk("ANIM", Join(new byte[] { 1, 2, 3, 4, 0, 0 }, Text(Secret))),
+        RiffChunk("ANMF", Join(
+            FrameHeader(10),
+            RiffChunk("ALPH", Text("alpha")),
+            RiffChunk("JUNK", Text(Secret)),
+            RiffChunk("VP8 ", Text("first")),
+            RiffChunk("XMP ", Text(Secret)))),
+        RiffChunk("ANMF", Join(
+            FrameHeader(40),
+            RiffChunk("VP8L", Text("second")),
+            RiffChunk("EXIF", Text(Secret)))));
+
+    private static byte[] LosslessWebp() => Riff(
+        RiffChunk("VP8L", Text("lossless")),
+        RiffChunk("JUNK", Text(Secret)));
+
     private static string AsText(byte[] content) => Encoding.ASCII.GetString(content);
 
     private static byte[] Stripped(byte[] content)
@@ -157,9 +210,13 @@ public class ImageMetadataTests
                 Big16(0x0112), Big16(3), Big32(1), Big16(6), Big16(0), Big32(0))),
             Segment(0xE0, Join(Text("JFIF\0"), new byte[] { 1, 2, 0, 0, 1, 0, 1, 0, 0 })),
             Segment(0xE2, Join(Text("ICC_PROFILE\0"), Text("colour-profile"))),
-            Segment(0xEE, Text("Adobe-colour-transform")),
+            Segment(0xEE, Text("Adobe-colour")),
             Segment(0xDB, Text("quantisation")),
             Segment(0xC0, Text("frame")),
+            Segment(0xCC, Text("conditioning")),
+            Segment(0xCF, Text("last-frame-type")),
+            Segment(0xDD, Text("restart-interval")),
+            Segment(0xDF, Text("expand")),
             Scan,
             Segment(0xC4, Text("tables")),
             Scan,
@@ -179,7 +236,8 @@ public class ImageMetadataTests
     [Fact]
     public void ACleanedPicture_StaysAsItIs()
     {
-        foreach (var picture in new[] { Jpeg(8), Png(3), Webp(5) })
+        foreach (var picture in new[]
+                 { Jpeg(8), Png(3), Webp(5), AnimatedPalettePng(withMetadata: true), AnimatedWebp(), LosslessWebp() })
         {
             var once = Stripped(picture);
 
@@ -223,6 +281,16 @@ public class ImageMetadataTests
             Join(Text("RIFF"), Little32(12), Text("WEBPVP8 "), Little32(uint.MaxValue)));
         yield return File("webp: short extended header",
             Riff(RiffChunk("VP8X", new byte[4]), RiffChunk("VP8 ", Text("p"))));
+        yield return File("webp: short animation header",
+            Riff(RiffChunk("ANIM", new byte[2]), RiffChunk("VP8 ", Text("p"))));
+        yield return File("webp: frame shorter than its header",
+            Riff(RiffChunk("ANMF", new byte[8]), RiffChunk("VP8 ", Text("p"))));
+        yield return File("webp: part of a frame longer than the frame",
+            Riff(RiffChunk("ANMF", Join(new byte[16], Text("VP8 "), Little32(400), Text(Secret)))));
+        yield return File("webp: bytes after the parts of a frame",
+            Riff(RiffChunk("ANMF", Join(new byte[16], RiffChunk("VP8 ", Text("p")), Text("junk")))));
+        yield return File("webp: frame without pixels",
+            Riff(RiffChunk("ANMF", Join(new byte[16], RiffChunk("ALPH", Text("a"))))));
     }
 
     [Theory]
@@ -242,7 +310,11 @@ public class ImageMetadataTests
     public void DamagedFiles_NeverThrow()
     {
         var random = new Random(20261128);
-        foreach (var picture in new[] { Jpeg(6), Jpeg(3, little: true), Png(6), Webp(6) })
+        foreach (var picture in new[]
+                 {
+                     Jpeg(6), Jpeg(3, little: true), Png(6), Webp(6), AnimatedPalettePng(withMetadata: true),
+                     AnimatedWebp()
+                 })
         {
             var contentType = ImageFormat.Detect(picture)!;
             for (var round = 0; round < 4000; round++)
@@ -282,6 +354,14 @@ public class ImageMetadataTests
             result);
     }
 
+    [Fact]
+    public void Png_WithAPaletteAndFrames_KeepsAllOfThem()
+    {
+        var result = Stripped(AnimatedPalettePng(withMetadata: true));
+
+        Assert.Equal(AnimatedPalettePng(withMetadata: false), result);
+    }
+
     /// <summary>The known checksum of the empty end chunk anchors the test's own CRC.</summary>
     [Fact]
     public void TheTestsChecksum_IsTheStandardOne()
@@ -308,6 +388,31 @@ public class ImageMetadataTests
                 RiffChunk("VP8 ", Text("pixels")),
                 RiffChunk("EXIF", orientationOnly)),
             result);
+    }
+
+    [Fact]
+    public void Webp_ThatMoves_KeepsEveryFrame_AndNothingElseInsideIt()
+    {
+        var result = Stripped(AnimatedWebp());
+
+        Assert.Equal(
+            Riff(
+                RiffChunk("VP8X", new byte[] { AnimationFlag | 0x10, 0, 0, 0, 7, 0, 0, 7, 0, 0 }),
+                RiffChunk("ANIM", new byte[] { 1, 2, 3, 4, 0, 0 }),
+                RiffChunk("ANMF", Join(
+                    FrameHeader(10),
+                    RiffChunk("ALPH", Text("alpha")),
+                    RiffChunk("VP8 ", Text("first")))),
+                RiffChunk("ANMF", Join(FrameHeader(40), RiffChunk("VP8L", Text("second"))))),
+            result);
+    }
+
+    [Fact]
+    public void Webp_WithoutLoss_KeepsItsPixels()
+    {
+        var result = Stripped(LosslessWebp());
+
+        Assert.Equal(Riff(RiffChunk("VP8L", Text("lossless"))), result);
     }
 
     [Fact]
