@@ -225,6 +225,11 @@ export class AuthService {
     );
   }
 
+  /** Kopija svega što server čuva o nalogu, kao JSON fajl. */
+  exportData(): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/auth/export`, { responseType: 'blob' });
+  }
+
   /**
    * Nepovratno briše nalog, pa odjavljuje.
    *

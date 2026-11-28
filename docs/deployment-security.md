@@ -226,7 +226,8 @@ Stranica `/privacy` otvorena je i bez naloga. Pre puštanja:
    ```bash
    docker compose exec -T db sh -c 'psql -U "$APP_DB_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v email="$0"' adresa@primer.rs < deploy/delete-account.sql
    ```
-7. **Zahtev za kopiju podataka** aplikacija ne ume sama da ispuni: izvezi redove tog naloga iz baze.
+7. **Kopiju podataka** korisnik preuzima sam, u Podešavanjima. Ako ne može da se prijavi, pošalji mu
+   link za novu lozinku ili izvezi redove tog naloga iz baze.
 
 ## Pošta
 

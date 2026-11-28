@@ -210,6 +210,7 @@ počela.
 | [Pošta za nalog](account-mail.md) | Potvrda email adrese i zaboravljena lozinka preko SMTP-a; bez pošte sve radi kao ranije | #138 |
 | [Zapisi i manifest](production-logging-and-manifest.md) | SQL naredbe se u isporuci ne beleže; manifest ima ispravan tip; CI proverava web sliku | |
 | [Slika profila bez metapodataka](strip-photo-metadata.md) | Mesto, vreme i uređaj se uklanjaju pre čuvanja; orijentacija, boje i providnost ostaju | |
+| [Izvoz podataka](data-export.md) | Korisnik u Podešavanjima preuzima sve što aplikacija čuva o njemu | |
 
 ## Ako čitaš samo jedno
 

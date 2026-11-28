@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DOCUMENT, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -19,6 +19,10 @@ import {
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
 import { ThemePicker } from '../../shared/components/theme-picker/theme-picker';
 
+/** Mora da prati DataExportController.FileName na serveru. */
+const EXPORT_FILE_NAME = 'strength-planner-podaci.json';
+const EXPORT_ADDRESS_LIFETIME_MS = 60_000;
+
 /**
  * Podešavanja: izgled aplikacije (tema), pa lozinka, odjava i brisanje naloga.
  *
@@ -36,6 +40,7 @@ export class SettingsPage {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly user = this.auth.currentUser;
 
@@ -77,6 +82,43 @@ export class SettingsPage {
     },
     { validators: [matchingPasswords] },
   );
+
+  // --- kopija podataka ---------------------------------------------------------
+
+  protected readonly exporting = signal(false);
+  protected readonly exportError = signal<string | null>(null);
+
+  protected exportData(): void {
+    if (this.exporting()) {
+      return;
+    }
+
+    this.exporting.set(true);
+    this.exportError.set(null);
+
+    this.auth.exportData().subscribe({
+      next: (file) => {
+        this.exporting.set(false);
+        this.save(file, EXPORT_FILE_NAME);
+      },
+      // Telo greške stiže kao Blob, pa se poruka iz njega ne čita.
+      error: () => {
+        this.exporting.set(false);
+        this.exportError.set('Podaci nisu preuzeti. Pokušaj ponovo za koji trenutak.');
+      },
+    });
+  }
+
+  /** Preuzima sadržaj kao fajl: privremena adresa, klik na nju, pa oslobađanje. */
+  private save(file: Blob, name: string): void {
+    const address = URL.createObjectURL(file);
+    const link = this.document.createElement('a');
+    link.href = address;
+    link.download = name;
+    link.click();
+    // Odmah posle klika bi neki pregledači izgubili fajl pre nego što ga preuzmu.
+    setTimeout(() => URL.revokeObjectURL(address), EXPORT_ADDRESS_LIFETIME_MS);
+  }
 
   // --- brisanje naloga -------------------------------------------------------
 
