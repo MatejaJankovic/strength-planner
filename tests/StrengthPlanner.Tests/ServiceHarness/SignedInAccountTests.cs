@@ -2,6 +2,8 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
+using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.API.Security;
 using StrengthPlanner.Application.DTOs.Auth;
 using StrengthPlanner.Application.Interfaces;
@@ -60,6 +62,43 @@ public class SignedInAccountTests : IDisposable
         var account = db.Users.Single(user => user.Id == registered.UserId);
         Assert.Equal(_app.Clock.Now.UtcDateTime, account.PrivacyConsentAtUtc);
         Assert.Equal(PrivacyPolicy.Version, account.PrivacyPolicyVersion);
+    }
+
+    /// <summary>The cleaning has to happen where the picture is stored, not only exist.</summary>
+    [Fact]
+    public async Task AStoredProfilePicture_CarriesNothingAboutTheShot()
+    {
+        var registered = await Register();
+        _app.SignedInAs = registered.UserId;
+        var secret = "SECRET-PLACE"u8.ToArray();
+        // Start, komentar sa tajnom, zaglavlje skena, podaci, kraj.
+        var picture = new byte[] { 0xFF, 0xD8, 0xFF, 0xFE, 0x00, (byte)(secret.Length + 2) }
+            .Concat(secret)
+            .Concat(new byte[] { 0xFF, 0xDA, 0x00, 0x02, 0x11, 0x22, 0xFF, 0xD9 })
+            .ToArray();
+
+        await InRequest(services => services.GetRequiredService<IAuthService>()
+            .SetAvatarAsync(registered.UserId, picture));
+
+        await using var db = _app.Database.NewContext();
+        var stored = db.Profiles.IgnoreQueryFilters().Single(profile => profile.UserId == registered.UserId);
+        Assert.Equal(
+            new byte[] { 0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x02, 0x11, 0x22, 0xFF, 0xD9 }, stored.AvatarBytes);
+    }
+
+    [Fact]
+    public async Task ADamagedProfilePicture_IsRefused_AndNothingIsStored()
+    {
+        var registered = await Register();
+        _app.SignedInAs = registered.UserId;
+
+        await Assert.ThrowsAsync<AuthException>(() => InRequest(services => services
+            .GetRequiredService<IAuthService>()
+            .SetAvatarAsync(registered.UserId, new byte[] { 0xFF, 0xD8, 0xFF, 0xE1, 0x7F, 0xFF, 0x00 })));
+
+        await using var db = _app.Database.NewContext();
+        Assert.Null(db.Profiles.IgnoreQueryFilters().Single(profile => profile.UserId == registered.UserId)
+            .AvatarBytes);
     }
 
     [Fact]
