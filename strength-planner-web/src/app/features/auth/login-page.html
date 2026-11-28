@@ -16,15 +16,15 @@
       </p>
     }
 
-    @if (unconfirmed()) {
+    @if (failedEmail()) {
+      <p class="auth__alt auth__resend">
+        Nalog je nov? Prijava radi tek kada potvrdiš adresu linkom iz poruke.
+        <button class="link-button" type="button" (click)="resendConfirmation()">Pošalji link ponovo</button>
+      </p>
       @if (resent()) {
         <p class="auth__subtitle" role="status">
-          Poruka stiže za nekoliko minuta. Pogledaj i neželjenu poštu.
-        </p>
-      } @else {
-        <p class="auth__alt auth__resend">
-          Poruka nije stigla?
-          <button class="link-button" type="button" (click)="resendConfirmation()">Pošalji ponovo</button>
+          Zahtev je primljen. Ako nalog čeka potvrdu, poruka stiže za nekoliko minuta; nova se šalje
+          najviše jednom u {{ cooldownMinutes }} minuta.
         </p>
       }
     }

@@ -71,7 +71,8 @@ Tri reda nisu „urađeno" i to je namerno — pisati da jesu bilo bi netačno:
 
 Svaki upit u servisima ograničen je na `userId` iz `sub` claim-a tokena. Nijedan kontroler
 ne prima identitet korisnika iz tela zahteva, rute ni query stringa. Anonimni su samo
-`register`, `login`, `refresh` i `logout`; globalna `FallbackPolicy` traži autentifikaciju svuda gde
+`register`, `login`, `refresh`, `logout`, rute za poštu (`options`, `forgot-password`,
+`resend-confirmation`, `reset-password`, `confirm-email`) i `GET /api/privacy`; globalna `FallbackPolicy` traži autentifikaciju svuda gde
 atribut nedostaje.
 
 **Provereno nad pokrenutom aplikacijom**, a ne čitanjem koda: napravljena su dva naloga i
@@ -164,9 +165,12 @@ iteracija upisan u sam heš.
 
 Važi kada server šalje poštu (`docs/deployment-security.md`, „Pošta").
 
-- Nov nalog potvrđuje adresu pre prve prijave; neispravna lozinka ne otkriva da potvrda nedostaje.
-  Nalog koji se ne potvrdi briše se posle 7 dana.
-- Registracija zauzete adrese odgovara isto kao uspešna, a vlasnik adrese dobija poruku.
+- Nov nalog potvrđuje adresu pre prve prijave. Prijava na nepotvrđen nalog odgovara isto kao
+  pogrešna lozinka. Nalog koji se ne potvrdi briše se 7 dana posle registracije; nalog korišćen dok
+  pošta nije radila ne briše se.
+- Registracija zauzete adrese odgovara isto kao uspešna, a vlasnik adrese dobija poruku. Zajedno sa
+  prethodnom stavkom, ni registracija pa prijava ne otkrivaju da li je adresa bila zauzeta.
+- Potvrda traži link i lozinku naloga: ko pritisne dugme na tuđoj adresi ne uključuje tuđu lozinku.
 - Zahtev za novu lozinku samo predaje adresu u red i odgovara isto za svaku; nalog se traži tek
   posle, pa ni sadržaj ni trajanje odgovora ne otkrivaju ništa.
 - Linkovi su tokeni zaštite podataka vezani za bezbednosni pečat: link za lozinku važi 1 sat i radi
@@ -176,7 +180,9 @@ Važi kada server šalje poštu (`docs/deployment-security.md`, „Pošta").
 - Adresa linkova dolazi samo iz podešavanja, nikad iz zaglavlja zahteva.
 - Nova lozinka odjavljuje sve uređaje, otključava nalog i javlja se vlasniku.
 - Ograničenja: 5 zahteva za poruku u 15 minuta po adresi pošiljaoca, najviše 3 poruke iste vrste na sat
-  po nalogu (razmak 2 minuta) i 200 dnevno ukupno.
+  po nalogu (razmak 2 minuta) i 200 dnevno ukupno, od čega je 50 samo za naloge koji tog dana još nisu
+  dobili ništa. Obaveštenje o promeni lozinke se ne zadržava. Neposlata poruka se ne računa, a
+  dostignuta granica se beleži u zapisima.
 - SMTP samo sa STARTTLS-om; bez njega ne odlaze ni lozinka ni poruka. Napola popunjena podešavanja
   zaustavljaju pokretanje.
 - Ključevi linkova su u zasebnom volumenu, van baze i kopija.
@@ -229,8 +235,8 @@ Provereno i da se token ne da falsifikovati:
 Traži trenutnu lozinku, prolazi kroz isto zaključavanje kao prijava (inače bi bila
 neograničen orakl za pogađanje onome ko se domogne tuđeg tokena), i traži potvrdu nove.
 
-Potvrda nije formalnost: **u sistemu nema oporavka lozinke**, pa bi greška u kucanju značila
-trajan gubitak naloga i svih podataka u njemu. Ekran to i piše.
+Potvrda nije formalnost: **na serveru bez pošte nema oporavka lozinke**, pa bi greška u kucanju
+značila trajan gubitak naloga i svih podataka u njemu. Ekran to tada i piše.
 
 ---
 

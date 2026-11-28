@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
+using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -123,48 +124,74 @@ public class AccountMailTests
                 .Select(service => service.ImplementationType));
     }
 
+    private static bool Send(AccountMailThrottle throttle, Guid account,
+        AccountMailKind kind = AccountMailKind.PasswordReset) =>
+        throttle.TryAcquire(account, kind, out _) == MailPermit.Granted;
+
     [Fact]
     public void TheThrottle_SpacesMessages_AndStopsAtTheHourlyCount()
     {
         var clock = new SettableClock();
         var throttle = new AccountMailThrottle(clock);
         var account = Guid.NewGuid();
-        bool Send() => throttle.TryAcquire(account, AccountMailKind.PasswordReset);
 
-        Assert.True(Send());
-        Assert.False(Send());
+        Assert.True(Send(throttle, account));
+        Assert.False(Send(throttle, account));
         for (var sent = 1; sent < AccountMailPolicy.MessagesPerAccountPerHour; sent++)
         {
             clock.Now += AccountMailPolicy.CooldownPerAccount;
-            Assert.True(Send());
+            Assert.True(Send(throttle, account));
         }
 
         clock.Now += AccountMailPolicy.CooldownPerAccount;
-        Assert.False(Send());
+        Assert.Equal(MailPermit.AccountLimit, throttle.TryAcquire(account, AccountMailKind.PasswordReset, out _));
         // Druga vrsta poruke i drugi nalog imaju svoje brojače.
-        Assert.True(throttle.TryAcquire(account, AccountMailKind.Confirmation));
-        Assert.True(throttle.TryAcquire(Guid.NewGuid(), AccountMailKind.PasswordReset));
+        Assert.True(Send(throttle, account, AccountMailKind.Confirmation));
+        Assert.True(Send(throttle, Guid.NewGuid()));
 
         clock.Now += TimeSpan.FromHours(1);
-        Assert.True(Send());
+        Assert.True(Send(throttle, account));
     }
 
+    /// <summary>
+    /// A handful of accounts asking again and again must not leave everyone else without mail: the last
+    /// part of the day's allowance goes only to accounts that have had nothing yet.
+    /// </summary>
     [Fact]
-    public void TheThrottle_KeepsTheDailyTotal()
+    public void TheDailyTotal_KeepsAPartForAccountsThatHadNothingYet()
     {
         var clock = new SettableClock();
         var throttle = new AccountMailThrottle(clock);
+        var busy = Guid.NewGuid();
+        Assert.True(Send(throttle, busy));
+        var shared = AccountMailPolicy.MessagesPerDay - AccountMailPolicy.DailyReserveForNewRecipients;
+        for (var sent = 1; sent < shared; sent++)
+            Assert.True(Send(throttle, Guid.NewGuid()));
 
-        for (var sent = 0; sent < AccountMailPolicy.MessagesPerDay; sent++)
-            Assert.True(throttle.TryAcquire(Guid.NewGuid(), AccountMailKind.PasswordReset));
+        clock.Now += AccountMailPolicy.CooldownPerAccount;
+        Assert.Equal(MailPermit.DailyLimit, throttle.TryAcquire(busy, AccountMailKind.PasswordReset, out _));
+        for (var sent = shared; sent < AccountMailPolicy.MessagesPerDay; sent++)
+            Assert.True(Send(throttle, Guid.NewGuid()));
 
-        Assert.False(throttle.TryAcquire(Guid.NewGuid(), AccountMailKind.PasswordReset));
+        Assert.False(Send(throttle, Guid.NewGuid()));
         clock.Now += TimeSpan.FromDays(1);
-        Assert.True(throttle.TryAcquire(Guid.NewGuid(), AccountMailKind.PasswordReset));
+        Assert.True(Send(throttle, busy));
     }
 
     [Fact]
-    public async Task AFailedDelivery_IsTriedAgain_AndNeverStopsTheWorker()
+    public void TheNoticeOfAChangedPassword_IsNeverHeldBack()
+    {
+        var throttle = new AccountMailThrottle(new SettableClock());
+        var account = Guid.NewGuid();
+        for (var sent = 0; sent < AccountMailPolicy.MessagesPerDay; sent++)
+            Assert.True(Send(throttle, Guid.NewGuid()));
+
+        Assert.True(Send(throttle, account, AccountMailKind.PasswordChanged));
+        Assert.True(Send(throttle, account, AccountMailKind.PasswordChanged));
+    }
+
+    [Fact]
+    public async Task AFailedDelivery_IsTriedAgain_NeverStopsTheWorker_AndCostsNoAllowance()
     {
         using var app = new AccountHarness();
         await app.Register();
@@ -178,6 +205,43 @@ public class AccountMailTests
         app.Ask(AccountMailKind.Confirmation);
         Assert.Empty(await app.Deliver());
         Assert.Equal(6, app.Sender.Calls);
+
+        // Bez pomeranja sata: poruka koja nije otišla ne računa se kao poslata.
+        app.Ask(AccountMailKind.Confirmation);
+        Assert.Single(await app.Deliver());
+    }
+
+    [Fact]
+    public async Task ARefusalThatIsFinal_IsNotTriedAgain()
+    {
+        using var app = new AccountHarness();
+        await app.Register();
+        app.Sender.FailuresLeft = 3;
+        app.Sender.Failure = () => new SmtpCommandException(
+            SmtpErrorCode.RecipientNotAccepted, SmtpStatusCode.MailboxUnavailable, "No such mailbox.");
+
+        Assert.Empty(await app.Deliver());
+
+        Assert.Equal(1, app.Sender.Calls);
+    }
+
+    [Fact]
+    public async Task AMessageThatHangs_DoesNotHoldUpTheNext()
+    {
+        using var app = new AccountHarness();
+        var held = new TaskCompletionSource();
+        app.Sender.BeforeSend = mail => mail.To == "slow@example.test" ? held.Task : Task.CompletedTask;
+        var worker = app.NewWorker();
+        await worker.StartAsync(CancellationToken.None);
+
+        await app.Register("slow@example.test");
+        await app.Register("quick@example.test");
+        for (var wait = 0; wait < 200 && app.Sender.Sent.Count == 0; wait++)
+            await Task.Delay(25);
+
+        Assert.Equal("quick@example.test", Assert.Single(app.Sender.Sent).To);
+        held.SetResult();
+        await worker.StopAsync(CancellationToken.None);
     }
 
     [Fact]

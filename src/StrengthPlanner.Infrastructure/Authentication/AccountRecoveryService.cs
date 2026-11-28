@@ -16,6 +16,10 @@ public class AccountRecoveryService : IAccountRecoveryService
     /// </summary>
     internal const string InvalidLink = "Link nije ispravan ili je istekao. Zatraži novu poruku.";
 
+    private const string WrongPassword =
+        "Lozinka nije tačna. Ako je ne znaš, postavi novu preko ekrana za prijavu. Ako ovaj nalog nije "
+        + "tvoj, zanemari poruku.";
+
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ILoginSessionService _sessions;
     private readonly IAccountMail _mail;
@@ -63,17 +67,40 @@ public class AccountRecoveryService : IAccountRecoveryService
         _mail.Queue(AccountMailKind.PasswordChanged, user.Email!);
     }
 
-    public async Task ConfirmEmailAsync(ConfirmEmailDto dto)
+    public async Task<string> ConfirmEmailAsync(ConfirmEmailDto dto)
     {
         var (user, token) = await ReadLinkAsync(dto);
+
+        // Prvo link: bez ispravnog tokena ovaj put ne sme da služi za proveravanje lozinki.
+        var linkIsValid = await _userManager.VerifyUserTokenAsync(
+            user,
+            _userManager.Options.Tokens.EmailConfirmationTokenProvider,
+            UserManager<ApplicationUser>.ConfirmEmailTokenPurpose,
+            token);
+        if (!linkIsValid)
+            throw new AuthException(InvalidLink);
+
+        // Ista zaštita od pogađanja kao na prijavi, i isti odgovor za zaključan nalog.
+        if (await _userManager.IsLockedOutAsync(user))
+            throw new AuthException(WrongPassword);
+
+        if (!await _userManager.CheckPasswordAsync(user, dto.Password))
+        {
+            await _userManager.AccessFailedAsync(user);
+            throw new AuthException(WrongPassword);
+        }
+
+        Ensure(await _userManager.ResetAccessFailedCountAsync(user));
 
         // Potvrda ne menja pečat, pa isti link radi i drugi put: dupli dodir nije greška.
         var result = await _userManager.ConfirmEmailAsync(user, token);
         if (!result.Succeeded)
             throw new AuthException(InvalidLink);
+
+        return user.Email!;
     }
 
-    private async Task<(ApplicationUser User, string Token)> ReadLinkAsync(ConfirmEmailDto dto)
+    private async Task<(ApplicationUser User, string Token)> ReadLinkAsync(MailLinkDto dto)
     {
         string token;
         try

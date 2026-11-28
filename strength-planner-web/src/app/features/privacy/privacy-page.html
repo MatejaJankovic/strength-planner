@@ -84,7 +84,8 @@
       Server i rezervne kopije nalaze se kod kompanije Hetzner Online GmbH, u Evropskoj uniji, dakle van
       Srbije. Rezervne kopije su šifrovane.
       @if (notice()?.emailEnabled) {
-        Poruke za potvrdu adrese, novu lozinku i obaveštenje o njenoj promeni šalje
+        Poruke o nalogu (potvrda adrese, nova lozinka, obaveštenje o njenoj promeni i o pokušaju
+        registracije sa tvojom adresom) šalje
         <strong>{{ notice()?.mailProviderName ?? 'servis za slanje pošte' }}</strong>, u Evropskoj
         uniji; njemu stižu tvoja email adresa i sadržaj poruke, a zapise o slanju čuva po svojim
         pravilima.
@@ -115,7 +116,8 @@
       <li>Nalog, profil i trening: dok ne obrišeš nalog.</li>
       @if (notice()?.emailEnabled) {
         <li>
-          Nalog čija email adresa nikada nije potvrđena briše se posle {{ unconfirmedDays }} dana.
+          Nalog od kog je pri registraciji zatražena potvrda adrese, a koji je nije potvrdio, briše se
+          {{ unconfirmedDays }} dana posle registracije.
         </li>
       }
       <li>

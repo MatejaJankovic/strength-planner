@@ -58,11 +58,6 @@ public class AuthController : AuthorizedControllerBase
             var result = await _authService.LoginAsync(dto);
             return Ok(result);
         }
-        catch (EmailNotConfirmedException ex)
-        {
-            // Kod uz poruku govori klijentu da ponudi ponovno slanje; poruka sama se ne čita.
-            return Unauthorized(new { errors = ex.Errors, code = EmailNotConfirmedException.Code });
-        }
         catch (AuthException ex)
         {
             return Unauthorized(new { errors = ex.Errors });

@@ -199,9 +199,11 @@ Stranica `/privacy` otvorena je i bez naloga. Pre puštanja:
 2. **Server i Storage Box napravi na lokaciji u Evropskoj uniji** (Falkenstein, Nuremberg ili
    Helsinki). Tekst to navodi; Hetzner ima i lokacije van EU.
 3. **Pročitaj ceo tekst.** On opisuje ovu aplikaciju i ovakvu isporuku, ali nije pravni savet. Ako
-   promeniš šta se čuva, koliko dugo ili ko to dobija (na primer dodaš slanje mejlova, analitiku,
-   promeniš `JWT_REFRESH_EXPIRY_DAYS`, broj kopija ili broj snapshot-ova), izmeni tekst
-   (`features/privacy/privacy-page.html`) i datum u `PrivacyPolicy.Version`.
+   promeniš šta se čuva, koliko dugo ili ko to dobija (na primer dodaš analitiku, promeniš
+   `JWT_REFRESH_EXPIRY_DAYS`, broj kopija ili broj snapshot-ova), izmeni tekst
+   (`features/privacy/privacy-page.html`) i datum u `PrivacyPolicy.Version`. Uključivanje pošte tekst
+   već pokriva: servis se pojavi kao primalac čim je pošta podešena. Ako je aplikacija tada već imala
+   korisnike, obavesti ih o novom primaocu.
 4. **Tekst obećava šifrovane kopije iz kojih obrisani podaci nestaju za najviše sedam meseci.** Zato:
    - na Storage Box-u drži najviše **7 dnevnih** snapshot-ova;
    - opciju „Backups“ i snapshot-ove samog servera nemoj uključivati: to su nešifrovane slike celog
@@ -241,6 +243,8 @@ poštom nov nalog potvrđuje adresu linkom, a zaboravljena lozinka se postavlja 
    predaje servisu token iz njega.
 4. U `.env` upiši `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` i `MAIL_PROVIDER_NAME`, pa
    `docker compose up -d`. Napola popunjeno zaustavlja API pri pokretanju, uz poruku šta nedostaje.
+   Adresu linkova uz `docker-compose.tls.yml` postavlja domen; bez tog fajla upiši i
+   `MAIL_LINK_BASE_URL` (`https://…`, a `http://` samo za `localhost`).
 5. **Proveri na svom domenu:** napravi nalog, otvori link iz poruke, pa zatraži novu lozinku. Pogledaj
    i neželjenu poštu. Ovo nijedan test ne može da proveri umesto tebe.
 
@@ -398,12 +402,12 @@ Box-a.
 - **Zatečene kratke lozinke ostaju.** Pravilo o dužini važi kad se lozinka postavlja, ne kad
   se proverava, pa nalozi napravljeni ranije zadržavaju svoje. Prisilna promena traži polje
   „lozinka promenjena" i tok koji korisnika na to natera.
-- **Registraciji nedostaje potvrda email-om.** Uvodi se zajedno sa slanjem pošte, a uz nju i
-  potpuno ujednačen odgovor registracije.
+- **Bez podešene pošte** nema potvrde adrese ni oporavka lozinke, a registracija zauzete adrese
+  odgovara greškom (vidi „Pošta“).
 - **Ograničenje broja zahteva deli budžet po IP adresi.** Više korisnika iza istog NAT-a
   (kućni ruter, teretana, fakultet) deli 20 zahteva u minutu na prijavi i promeni lozinke, 5
   na sat na registraciji i 60 u minutu na obnavljanju prijave i odjavi. Za prijavu je to
-  prihvatljivo; ako postane smetnja, sve tri granice su na jednom mestu u `Program.cs`.
+  prihvatljivo; ako postane smetnja, sve granice po adresi su na jednom mestu u `Program.cs`.
 - **Tokeni stoje u `localStorage`.** Uobičajen kompromis za SPA — kolačić sa `httpOnly` bi tražio
   zaštitu od CSRF-a. CSP je ono što ovde nosi odbranu.
 - **Odjava bez mreže** odjavljuje uređaj; prijava na serveru tada ističe sama, posle 30 dana.

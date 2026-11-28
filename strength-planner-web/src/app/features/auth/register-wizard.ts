@@ -19,6 +19,7 @@ import {
   RegisterDto,
   Sex,
   UNCONFIRMED_ACCOUNT_DAYS,
+  MAIL_COOLDOWN_MINUTES,
   isPendingConfirmation,
 } from '../../core/models/auth.models';
 import { ChoiceList, ChoiceOption } from '../../shared/components/choice-list/choice-list';
@@ -95,6 +96,7 @@ export class RegisterWizard {
   protected readonly pendingEmail = signal<string | null>(null);
   protected readonly resent = signal(false);
   protected readonly unconfirmedDays = UNCONFIRMED_ACCOUNT_DAYS;
+  protected readonly cooldownMinutes = MAIL_COOLDOWN_MINUTES;
 
   constructor() {
     // Bez odgovora se napomena o oporavku lozinke ne prikazuje.
@@ -348,6 +350,7 @@ export class RegisterWizard {
     }
 
     this.error.set(null);
+    this.resent.set(false);
     this.auth.resendConfirmation(email).subscribe({
       next: () => this.resent.set(true),
       error: (err: unknown) =>

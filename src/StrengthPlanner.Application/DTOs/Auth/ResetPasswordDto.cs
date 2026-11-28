@@ -3,7 +3,7 @@ using StrengthPlanner.Application.Security;
 
 namespace StrengthPlanner.Application.DTOs.Auth;
 
-public class ResetPasswordDto : ConfirmEmailDto
+public class ResetPasswordDto : MailLinkDto
 {
     [Required]
     [MinLength(PasswordPolicy.MinimumLength)]

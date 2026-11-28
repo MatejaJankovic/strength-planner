@@ -113,12 +113,19 @@ export interface ResetPasswordDto extends MailLinkDto {
   newPassword: string;
 }
 
-/** Mora da prati EmailNotConfirmedException.Code na serveru. */
-export const EMAIL_NOT_CONFIRMED_CODE = 'email_not_confirmed';
+/** Potvrda adrese: link i lozinka naloga. */
+export interface ConfirmEmailDto extends MailLinkDto {
+  password: string;
+}
+
+export interface ConfirmedEmailDto {
+  email: string;
+}
 
 /** Mora da prati AccountMailPolicy na serveru. */
 export const PASSWORD_RESET_HOURS = 1;
 export const UNCONFIRMED_ACCOUNT_DAYS = 7;
+export const MAIL_COOLDOWN_MINUTES = 2;
 
 export interface ChangePasswordDto {
   currentPassword: string;

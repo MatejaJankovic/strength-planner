@@ -52,14 +52,15 @@ describe('PrivacyPage', () => {
     answer('Primer Osoba', 'p@primer.com', { emailEnabled: true, mailProviderName: 'Primer Pošta' });
 
     expect(text()).toContain('šalje Primer Pošta');
-    expect(text()).toContain('nikada nije potvrđena briše se posle 7 dana');
+    expect(text()).toContain('koji je nije potvrdio, briše se 7 dana posle registracije');
+    expect(text()).toContain('o pokušaju registracije');
   });
 
   it('bez pošte ne pominje ni servis ni brisanje nepotvrđenih naloga', () => {
     answer('Primer Osoba', 'p@primer.com', { emailEnabled: false, mailProviderName: null });
 
-    expect(text()).not.toContain('Poruke za potvrdu adrese');
-    expect(text()).not.toContain('nikada nije potvrđena');
+    expect(text()).not.toContain('Poruke o nalogu');
+    expect(text()).not.toContain('dana posle registracije');
   });
 
   it('kaže da kontakt nije podešen umesto da prikaže prazno polje', () => {

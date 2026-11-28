@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { Type } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { ConfirmEmail } from './confirm-email';
@@ -145,15 +145,52 @@ describe('Ekrani za poštu', () => {
     expect(text(fixture)).toContain('Otvori ga ponovo');
   });
 
-  // Programi koji pregledaju poštu otvaraju linkove; samo otvaranje ne sme ništa da potvrdi.
-  it('adresa se potvrđuje tek dodirom na dugme', () => {
+  // Programi koji pregledaju poštu otvaraju linkove, a neko je mogao da napravi nalog sa tuđom adresom:
+  // bez lozinke se ništa ne potvrđuje.
+  it('adresa se potvrđuje tek lozinkom, pa se prijavljuje i vodi na unos maksimuma', () => {
     const fixture = open(ConfirmEmail);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    press(fixture);
     http.expectNone((request) => request.method === 'POST');
 
+    type(fixture, '#ce-password', 'DovoljnoDugaLozinka1');
     press(fixture);
     const request = post('/auth/confirm-email');
-    expect(request.request.body.token).toBe('abc-DEF_123');
-    request.flush(null);
+    expect(request.request.body).toEqual({
+      userId: '0f8fad5bd9cb469fa165708867cd0b4e',
+      token: 'abc-DEF_123',
+      password: 'DovoljnoDugaLozinka1',
+    });
+    request.flush({ email: 'ja@primer.com' });
+
+    const login = post('/auth/login');
+    expect(login.request.body).toEqual({ email: 'ja@primer.com', password: 'DovoljnoDugaLozinka1' });
+    login.flush({ userId: 'u1', email: 'ja@primer.com', token: 't', expiresAt: '', refreshToken: 'r' });
+
+    expect(navigate).toHaveBeenCalledWith(['/onboarding'], { queryParams: { wizard: 1 } });
+  });
+
+  it('pogrešna lozinka prikazuje poruku servera i ne prijavljuje', () => {
+    const fixture = open(ConfirmEmail);
+    type(fixture, '#ce-password', 'pogresna-lozinka');
+    press(fixture);
+
+    post('/auth/confirm-email').flush(
+      { errors: ['Lozinka nije tačna.'] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('Lozinka nije tačna');
+    expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
+  });
+
+  it('ako prijava posle potvrde ne uspe, ostaje ručna prijava sa unosom maksimuma', () => {
+    const fixture = open(ConfirmEmail);
+    type(fixture, '#ce-password', 'DovoljnoDugaLozinka1');
+    press(fixture);
+    post('/auth/confirm-email').flush({ email: 'ja@primer.com' });
+    post('/auth/login').flush(null, { status: 429, statusText: 'Too Many Requests' });
     fixture.detectChanges();
 
     expect(text(fixture)).toContain('Adresa je potvrđena');

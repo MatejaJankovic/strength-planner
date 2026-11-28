@@ -17,15 +17,17 @@
 
       @if (resent()) {
         <p class="auth__subtitle" role="status">
-          Poruka stiže za nekoliko minuta. Pogledaj i neželjenu poštu.
+          Zahtev je primljen. Poruka stiže za nekoliko minuta, a nova se šalje najviše jednom u
+          {{ cooldownMinutes }} minuta. Pogledaj i neželjenu poštu.
         </p>
-      } @else {
-        <button class="auth__submit" type="button" (click)="resendConfirmation()">
-          Pošalji link ponovo
-        </button>
       }
+      <button class="auth__submit" type="button" (click)="resendConfirmation()">
+        Pošalji link ponovo
+      </button>
 
-      <p class="auth__alt"><a routerLink="/login">Prijavi se</a></p>
+      <p class="auth__alt">
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/onboarding?wizard=1' }">Prijavi se</a>
+      </p>
     </div>
   </section>
 } @else {

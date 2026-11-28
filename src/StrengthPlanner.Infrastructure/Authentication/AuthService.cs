@@ -102,7 +102,22 @@ public class AuthService : IAuthService
             }
         };
 
-        var result = await _userManager.CreateAsync(user, dto.Password);
+        IdentityResult result;
+        try
+        {
+            result = await _userManager.CreateAsync(user, dto.Password);
+        }
+        catch (DbUpdateException)
+        {
+            // Dve istovremene registracije iste adrese: obe prođu proveru, a drugu odbije tek jedinstveni
+            // indeks. Dobija isti odgovor kao i svaka zauzeta adresa; sve drugo ostaje greška.
+            _db.ChangeTracker.Clear();
+            if (await _userManager.FindByEmailAsync(dto.Email) is null)
+                throw;
+
+            return AnswerForATakenAddress(dto);
+        }
+
         if (!result.Succeeded)
         {
             // Dve istovremene registracije iste adrese: druga stiže dovde i mora da dobije isti odgovor.
@@ -167,10 +182,22 @@ public class AuthService : IAuthService
 
         await _userManager.ResetAccessFailedCountAsync(user);
 
-        // Tek posle ispravne lozinke, pa odgovor ne otkriva ništa nekome ko je ne zna. Dok pošta nije
-        // podešena niko ne bi mogao da potvrdi adresu, pa se potvrda tada ne traži.
-        if (_mail.Enabled && !user.EmailConfirmed && user.EmailConfirmationRequestedAtUtc is not null)
-            throw new EmailNotConfirmedException();
+        if (!user.EmailConfirmed && user.EmailConfirmationRequestedAtUtc is not null)
+        {
+            // Isti odgovor kao za pogrešnu lozinku. Poseban odgovor bi, uz registraciju sa izabranom
+            // lozinkom, otkrivao da li je adresa pre toga bila slobodna. Ekran za prijavu zato pomoć oko
+            // potvrde nudi posle svake neuspele prijave.
+            if (_mail.Enabled)
+                throw new AuthException(InvalidCredentials);
+
+            // Dok pošta nije podešena niko ne bi mogao da potvrdi adresu, pa se nalog koristi bez toga. Od
+            // sada se potvrda više ne traži: inače bi ga čišćenje obrisalo, sa treninzima, čim se pošta
+            // vrati.
+            user.EmailConfirmationRequestedAtUtc = null;
+            var released = await _userManager.UpdateAsync(user);
+            if (!released.Succeeded)
+                throw new AuthException(released.Errors.Select(error => error.Description));
+        }
 
         return await SignInAsync(user);
     }

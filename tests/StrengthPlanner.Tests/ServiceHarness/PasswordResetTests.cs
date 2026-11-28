@@ -1,9 +1,14 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using StrengthPlanner.Application.DTOs.Auth;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.Interfaces;
+using StrengthPlanner.Application.Security;
+using StrengthPlanner.Infrastructure;
 using StrengthPlanner.Infrastructure.Identity;
+using StrengthPlanner.Infrastructure.Mail;
 
 namespace StrengthPlanner.Tests.ServiceHarness;
 
@@ -21,7 +26,10 @@ public class PasswordResetTests : IDisposable
         await app.Register();
         var (userId, token) = AccountHarness.LinkIn((await app.Deliver())[0], "confirm-email");
         await app.InRequest(services => services.GetRequiredService<IAccountRecoveryService>()
-            .ConfirmEmailAsync(new ConfirmEmailDto { UserId = userId, Token = token }));
+            .ConfirmEmailAsync(new ConfirmEmailDto
+            {
+                UserId = userId, Token = token, Password = AccountHarness.Password
+            }));
         return await app.Login();
     }
 
@@ -163,23 +171,55 @@ public class PasswordResetTests : IDisposable
     }
 
     /// <summary>
-    /// The application's own registration, not the harness's, has to carry the token providers: without
-    /// them the first reset request on a server would fail.
+    /// What the messages and screens promise: the framework's default is a day for both.
     /// </summary>
     [Fact]
-    public async Task TheApplicationsIdentity_CanIssueBothTokens()
+    public void TheLinks_LiveAsLongAsStated()
     {
+        Assert.Equal(
+            AccountMailPolicy.PasswordResetLifetime,
+            _app.Services.GetRequiredService<IOptions<PasswordResetTokenOptions>>().Value.TokenLifespan);
+        Assert.Equal(
+            AccountMailPolicy.ConfirmationLifetime,
+            _app.Services.GetRequiredService<IOptions<EmailConfirmationTokenOptions>>().Value.TokenLifespan);
+        Assert.Equal(TimeSpan.FromHours(1), AccountMailPolicy.PasswordResetLifetime);
+    }
+
+    /// <summary>
+    /// The application's own wiring, not the harness's: a service or a token provider registered only for
+    /// tests would leave the server without it.
+    /// </summary>
+    [Fact]
+    public async Task TheApplicationsOwnRegistration_BuildsEveryAccountService()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DefaultConnection"] = "Host=unused;Database=unused",
+                ["Jwt:Key"] = new string('k', 48)
+            })
+            .Build();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddScoped(_ => _app.Database.NewContext());
         services.AddDataProtection();
-        services.AddAccountIdentity();
-        await using var provider = services.BuildServiceProvider();
+        services.AddScoped<ICurrentUser>(_ => new NobodySignedIn());
+        services.AddInfrastructure(configuration);
+        services.AddAccountMail(configuration, isDevelopment: false);
+        await using var provider = services.BuildServiceProvider(validateScopes: true);
         await using var scope = provider.CreateAsyncScope();
+
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IAuthService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IAccountRecoveryService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<AccountEraser>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<AccountMailComposer>());
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = new ApplicationUser { Id = Guid.NewGuid(), SecurityStamp = Guid.NewGuid().ToString() };
-
         Assert.NotEmpty(await users.GeneratePasswordResetTokenAsync(user));
         Assert.NotEmpty(await users.GenerateEmailConfirmationTokenAsync(user));
+    }
+
+    private sealed class NobodySignedIn : ICurrentUser
+    {
+        public Guid? UserId => null;
     }
 }

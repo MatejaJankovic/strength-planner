@@ -92,11 +92,12 @@ ostaje ugašeno. Link **„Pročitaj politiku privatnosti"** otvara se u novoj k
 ostaju. Ista stranica je dostupna sa ekrana za prijavu i iz Podešavanja. Aplikacija ne zamenjuje
 trenera ni lekara.
 
-**Potvrda adrese.** Ako server šalje poštu, posle „Napravi nalog" stiže poruka sa linkom (važi 24
-sata). Otvori ga, dodirni **„Potvrdi adresu"**, pa se prijavi; tada dolazi unos maksimuma. Dok adresa
-nije potvrđena, prijava ne radi, a ekran nudi **„Pošalji ponovo"**. Nalog koji se ne potvrdi briše se
-posle 7 dana. Ako registruješ adresu koja već ima nalog, ekran izgleda isto, a poruka ti kaže da
-nalog postoji. Na serveru bez pošte nalog radi odmah, kao do sada.
+**Potvrda adrese.** Ako server šalje poštu, posle „Napravi nalog" stiže poruka sa linkom (važi
+najviše 24 sata). Otvori ga, upiši lozinku i dodirni **„Potvrdi adresu"**: prijavljuje te i vodi na
+unos maksimuma. Dok adresa nije potvrđena, prijava ne radi; poruka na ekranu je ista kao za pogrešnu
+lozinku, a ispod nje stoji **„Pošalji link ponovo"** (najviše jedna poruka u 2 minuta). Nalog koji se
+ne potvrdi briše se 7 dana posle registracije. Ako registruješ adresu koja već ima nalog, ekran izgleda
+isto, a poruka ti kaže da nalog postoji. Na serveru bez pošte nalog radi odmah, kao do sada.
 
 Jedno polje zaista menja plan, pa ga popuni iskreno.
 
@@ -153,7 +154,7 @@ Koliko puta nedeljno treniraš ne unosiš nigde. To bira šablon treninga na kas
 > pitanja"). Bez pošte izgubljena lozinka znači izgubljen nalog. U oba slučaja je čuvaj u menadžeru
 > lozinki.
 
-Posle „Napravi nalog" (ili posle potvrde adrese i prve prijave) aplikacija te vodi na osmi korak — unos maksimuma. Ako osvežiš
+Posle „Napravi nalog" (ili posle potvrde adrese preko linka) aplikacija te vodi na osmi korak — unos maksimuma. Ako osvežiš
 stranicu na tom koraku, ostaješ na njemu; ne vraća te na početak.
 
 ---
@@ -1214,8 +1215,9 @@ samo ako adresa ima nalog, a ekran to namerno ne otkriva. Ako linka na prijavi n
 poštu i nalog se ne može povratiti.
 
 **„Previše pokušaja. Sačekaj … sekundi pa probaj ponovo."**
-Registracija je ograničena na **5 pokušaja po satu** sa iste adrese, prijava i promena
-lozinke na **20 u minuti**. Sačekaj koliko poruka kaže i pokušaj ponovo.
+Registracija je ograničena na **5 pokušaja po satu** sa iste adrese, prijava, promena lozinke,
+potvrda adrese i nova lozinka na **20 u minuti**, a zahtevi za poruku (link za lozinku i ponovno slanje
+potvrde) na **5 u 15 minuta**. Sačekaj koliko poruka kaže i pokušaj ponovo.
 
 **Uneo sam pogrešnu seriju.**
 Dok trening traje — olovka za izmenu, kanta za brisanje. Kad je trening završen, otvori ga i

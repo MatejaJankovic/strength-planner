@@ -9,14 +9,27 @@ i bez pošte, i potvrda adrese pri registraciji.
 - **Bez pošte** (prazan `MAIL_HOST`) sve je kao ranije: nema linka „Zaboravljena lozinka?“ i nalog se
   koristi odmah. Napola popunjena podešavanja zaustavljaju API.
 - **Registracija** odgovara „Proveri poštu“; prijava radi tek posle potvrde. Zauzeta adresa dobija isti
-  odgovor, a njen vlasnik poruku. Nepotvrđen nalog se briše posle 7 dana.
+  odgovor, a njen vlasnik poruku. Nepotvrđen nalog se briše 7 dana posle registracije.
+- **Potvrda** traži link i lozinku, pa prijavljuje i vodi na unos maksimuma.
 - **Zaboravljena lozinka**: link važi 1 sat, radi jednom, odjavljuje sve uređaje i javlja se
   obaveštenje. Reset potvrđuje i adresu.
 - **Nalozi od ranije** (i oni napravljeni dok pošta nije radila) ne potvrđuju ništa: kolona
   `EmailConfirmationRequestedAtUtc` je prazna.
 
-Poruke šalje pozadinski posao iz reda u memoriji, do tri pokušaja. Red se gubi pri restartu; korisnik
-zahtev ponavlja.
+Poruke šalje pozadinski posao iz reda u memoriji, po četiri odjednom, do tri pokušaja (konačan odbijanje
+servera se ne ponavlja). Red se gubi pri restartu; korisnik zahtev ponavlja.
+
+## Šta je našao pregled
+
+- Registracija pa prijava otkrivala je da li je adresa bila slobodna (poseban odgovor za nepotvrđen
+  nalog). Sada je odgovor isti kao za pogrešnu lozinku.
+- Nalog korišćen dok je pošta bila isključena brisan je sa treninzima kada se pošta vrati.
+- Ko registruje tuđu adresu mogao je da dobije da njen vlasnik dugmetom uključi tuđu lozinku; potvrda
+  sada traži lozinku.
+- Nekoliko naloga moglo je da potroši dnevni zbir poruka za sve; deo je sada rezervisan.
+- Istovremena registracija iste adrese davala je grešku 500.
+- Poruka koja ne prolazi zadržavala je sve ostale, a ekran je tvrdio da poruka stiže i kada je
+  odbačena zbog razmaka.
 
 Bezbednosne odluke: `docs/security.md`, „Pošta“. Podešavanje na serveru:
 `docs/deployment-security.md`, „Pošta“.

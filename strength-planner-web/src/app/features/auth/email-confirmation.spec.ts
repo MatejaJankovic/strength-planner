@@ -54,38 +54,43 @@ describe('Prijava i registracija uz poštu', () => {
     expect(text(open(LoginPage, false))).not.toContain('Zaboravljena lozinka?');
   });
 
-  it('nepotvrđen nalog dobija poruku i ponovno slanje na tu adresu', () => {
-    const fixture = open(LoginPage, true);
-    signIn(fixture);
-    post('/auth/login').flush(
-      { errors: ['Potvrdi email adresu preko linka iz poruke, pa se prijavi.'], code: 'email_not_confirmed' },
-      { status: 401, statusText: 'Unauthorized' },
-    );
-    fixture.detectChanges();
-
-    expect(text(fixture)).toContain('Potvrdi email adresu');
-    expect(text(fixture)).not.toContain('Pogrešan email ili lozinka');
-
-    (fixture.nativeElement.querySelector('.link-button') as HTMLButtonElement).click();
-    const resend = post('/auth/resend-confirmation');
-    expect(resend.request.body).toEqual({ email: 'ja@primer.com' });
-    resend.flush(null, { status: 202, statusText: 'Accepted' });
-    fixture.detectChanges();
-
-    expect(text(fixture)).toContain('Poruka stiže za nekoliko minuta');
-  });
-
-  it('pogrešna lozinka ne nudi ponovno slanje', () => {
-    const fixture = open(LoginPage, true);
+  function fail(fixture: ComponentFixture<LoginPage>): void {
     signIn(fixture);
     post('/auth/login').flush(
       { errors: ['Pogrešan email ili lozinka.'] },
       { status: 401, statusText: 'Unauthorized' },
     );
     fixture.detectChanges();
+  }
+
+  function resendButton(fixture: ComponentFixture<unknown>): HTMLButtonElement | null {
+    return fixture.nativeElement.querySelector('.link-button');
+  }
+
+  // Server ne kaže da li nalog čeka potvrdu, pa se pomoć nudi posle svake neuspele prijave.
+  it('posle neuspele prijave nudi ponovno slanje na unetu adresu, i može da se zatraži opet', () => {
+    const fixture = open(LoginPage, true);
+    fail(fixture);
 
     expect(text(fixture)).toContain('Pogrešan email ili lozinka');
-    expect(fixture.nativeElement.querySelector('.link-button')).toBeNull();
+    expect(text(fixture)).toContain('Prijava radi tek kada potvrdiš adresu');
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      resendButton(fixture)!.click();
+      const resend = post('/auth/resend-confirmation');
+      expect(resend.request.body).toEqual({ email: 'ja@primer.com' });
+      resend.flush(null, { status: 202, statusText: 'Accepted' });
+      fixture.detectChanges();
+    }
+
+    expect(text(fixture)).toContain('najviše jednom u 2 minuta');
+  });
+
+  it('bez pošte ne nudi ponovno slanje', () => {
+    const fixture = open(LoginPage, false);
+    fail(fixture);
+
+    expect(resendButton(fixture)).toBeNull();
   });
 
   function register(fixture: ComponentFixture<RegisterWizard>) {
@@ -116,10 +121,17 @@ describe('Prijava i registracija uz poštu', () => {
     expect(localStorage.getItem('strength-planner.token')).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
 
-    (fixture.nativeElement.querySelector('.auth__submit') as HTMLButtonElement).click();
-    const resend = post('/auth/resend-confirmation');
-    expect(resend.request.body).toEqual({ email: 'ja@primer.com' });
-    resend.flush(null, { status: 202, statusText: 'Accepted' });
+    expect(fixture.nativeElement.querySelector('a[href="/login?returnUrl=%2Fonboarding%3Fwizard%3D1"]'))
+      .not.toBeNull();
+
+    // Dugme ostaje: poruka poslata pre isteka razmaka ne stiže, pa mora da se zatraži opet.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      (fixture.nativeElement.querySelector('.auth__submit') as HTMLButtonElement).click();
+      const resend = post('/auth/resend-confirmation');
+      expect(resend.request.body).toEqual({ email: 'ja@primer.com' });
+      resend.flush(null, { status: 202, statusText: 'Accepted' });
+      fixture.detectChanges();
+    }
   });
 
   it('bez potvrde registracija prijavljuje i vodi na unos maksimuma', () => {

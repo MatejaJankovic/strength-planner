@@ -59,7 +59,7 @@ export class SettingsPage {
   protected readonly passwordSaved = signal(false);
 
   /**
-   * Potvrda nove lozinke nije formalnost: u sistemu nema oporavka lozinke, pa greška u
+   * Potvrda nove lozinke nije formalnost: na serveru bez pošte nema oporavka lozinke, pa greška u
    * kucanju znači trajan gubitak naloga i svih podataka u njemu.
    */
   protected readonly passwordForm = this.fb.nonNullable.group(

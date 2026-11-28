@@ -1,12 +1,16 @@
 using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StrengthPlanner.Application.Interfaces;
 using StrengthPlanner.Application.Security;
 using StrengthPlanner.Infrastructure.Identity;
 
 namespace StrengthPlanner.Infrastructure.Mail;
+
+/// <summary>A message ready to go, and the count it holds against the limits.</summary>
+public record ComposedMail(OutgoingMail Mail, MailTicket? Ticket);
 
 /// <summary>
 /// Turns a request into a message, or into nothing when there is nothing to send: no account, an address
@@ -18,6 +22,7 @@ namespace StrengthPlanner.Infrastructure.Mail;
 /// </summary>
 public class AccountMailComposer
 {
+    private readonly ILogger<AccountMailComposer> _logger;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AccountMailThrottle _throttle;
     private readonly MailSettings _settings;
@@ -25,14 +30,16 @@ public class AccountMailComposer
     public AccountMailComposer(
         UserManager<ApplicationUser> userManager,
         AccountMailThrottle throttle,
-        IOptions<MailSettings> settings)
+        IOptions<MailSettings> settings,
+        ILogger<AccountMailComposer> logger)
     {
+        _logger = logger;
         _userManager = userManager;
         _throttle = throttle;
         _settings = settings.Value;
     }
 
-    public async Task<OutgoingMail?> ComposeAsync(AccountMailRequest request)
+    public async Task<ComposedMail?> ComposeAsync(AccountMailRequest request)
     {
         var user = await _userManager.FindByEmailAsync(request.Email);
         if (user?.Email is null)
@@ -45,10 +52,17 @@ public class AccountMailComposer
             return null;
         }
 
-        if (!_throttle.TryAcquire(user.Id, request.Kind))
+        var permit = _throttle.TryAcquire(user.Id, request.Kind, out var ticket);
+        if (permit != MailPermit.Granted)
+        {
+            // Bez adrese: zapis treba onome ko održava server, da vidi zašto poruke ne stižu.
+            _logger.Log(
+                permit == MailPermit.DailyLimit ? LogLevel.Warning : LogLevel.Information,
+                "A {Kind} message was not sent because of the sending limits ({Limit}).", request.Kind, permit);
             return null;
+        }
 
-        return request.Kind switch
+        var mail = request.Kind switch
         {
             AccountMailKind.PasswordReset => new OutgoingMail(
                 user.Email,
@@ -64,10 +78,11 @@ public class AccountMailComposer
                 "Potvrdi email adresu",
                 Text(
                     "Za ovu adresu je napravljen nalog u aplikaciji Strength Planner.",
-                    $"Potvrdi adresu na ovom linku (važi {Hours(AccountMailPolicy.ConfirmationLifetime)}):",
+                    "Potvrdi adresu na ovom linku i upiši lozinku koju imaš za nalog (link važi najviše "
+                    + $"{Hours(AccountMailPolicy.ConfirmationLifetime)}):",
                     Link("confirm-email", user, await _userManager.GenerateEmailConfirmationTokenAsync(user)),
-                    "Ako nalog nije tvoj, zanemari poruku. Nalog koji se ne potvrdi briše se posle "
-                    + $"{AccountMailPolicy.UnconfirmedAccountLifetime.Days} dana.")),
+                    "Ako nalog nije tvoj, zanemari poruku. Nalog koji se ne potvrdi briše se "
+                    + $"{AccountMailPolicy.UnconfirmedAccountLifetime.Days} dana posle registracije.")),
 
             AccountMailKind.AlreadyRegistered => new OutgoingMail(
                 user.Email,
@@ -91,6 +106,8 @@ public class AccountMailComposer
 
             _ => null
         };
+
+        return mail is null ? null : new ComposedMail(mail, ticket);
     }
 
     private string BaseUrl => _settings.LinkBaseUrl!.TrimEnd('/');

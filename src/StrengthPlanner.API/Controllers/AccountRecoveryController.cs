@@ -72,8 +72,7 @@ public class AccountRecoveryController : AuthorizedControllerBase
     {
         try
         {
-            await _recovery.ConfirmEmailAsync(dto);
-            return NoContent();
+            return Ok(new ConfirmedEmailDto { Email = await _recovery.ConfirmEmailAsync(dto) });
         }
         catch (AuthException ex)
         {

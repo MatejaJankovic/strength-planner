@@ -18,7 +18,8 @@ import {
   UpdateProfileDto,
   AuthOptionsDto,
   isPendingConfirmation,
-  MailLinkDto,
+  ConfirmEmailDto,
+  ConfirmedEmailDto,
   RegisterResponse,
   ResetPasswordDto,
 } from '../models/auth.models';
@@ -109,8 +110,8 @@ export class AuthService {
     return this.http.post<void>(`${this.apiUrl}/auth/resend-confirmation`, { email });
   }
 
-  confirmEmail(link: MailLinkDto): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/auth/confirm-email`, link);
+  confirmEmail(dto: ConfirmEmailDto): Observable<ConfirmedEmailDto> {
+    return this.http.post<ConfirmedEmailDto>(`${this.apiUrl}/auth/confirm-email`, dto);
   }
 
   /**

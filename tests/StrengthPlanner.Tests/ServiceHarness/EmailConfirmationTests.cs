@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using StrengthPlanner.Application.DTOs.Auth;
 using StrengthPlanner.Application.Exceptions;
@@ -32,9 +33,10 @@ public class EmailConfirmationTests : IDisposable
         return db.Users.AsNoTracking().Single(user => user.Email == email);
     }
 
-    private static Task Confirm(AccountHarness harness, string userId, string token) => harness.InRequest(services =>
-        services.GetRequiredService<IAccountRecoveryService>()
-            .ConfirmEmailAsync(new ConfirmEmailDto { UserId = userId, Token = token }));
+    private static Task<string> Confirm(
+        AccountHarness harness, string userId, string token, string password = AccountHarness.Password) =>
+        harness.InRequest(services => services.GetRequiredService<IAccountRecoveryService>()
+            .ConfirmEmailAsync(new ConfirmEmailDto { UserId = userId, Token = token, Password = password }));
 
     [Fact]
     public async Task WithoutMail_RegistrationSignsInAndAsksForNoConfirmation()
@@ -75,22 +77,61 @@ public class EmailConfirmationTests : IDisposable
         await _mail.Register();
         var (userId, token) = AccountHarness.LinkIn((await _mail.Deliver())[0], "confirm-email");
 
-        await Assert.ThrowsAsync<EmailNotConfirmedException>(() => _mail.Login());
-        await Confirm(_mail, userId, token);
+        await Assert.ThrowsAsync<AuthException>(() => _mail.Login());
+        Assert.Equal(AccountHarness.Email, await Confirm(_mail, userId, token));
 
         Assert.True(Account(_mail).EmailConfirmed);
         Assert.NotEmpty((await _mail.Login()).Token);
     }
 
-    /// <summary>The refusal is told only to someone who knows the password.</summary>
+    /// <summary>
+    /// Registering a free address and a taken one, then signing in with the chosen password, must look the
+    /// same; a different answer for the unconfirmed account would say which it was.
+    /// </summary>
     [Fact]
-    public async Task AWrongPassword_SaysNothingAboutConfirmation()
+    public async Task SigningInAfterRegistering_DoesNotTellAFreeAddressFromATakenOne()
+    {
+        await _mail.Register("taken@example.test");
+
+        await _mail.Register("free@example.test", AccountHarness.NewPassword);
+        await _mail.Register("taken@example.test", AccountHarness.NewPassword);
+
+        var free = await Assert.ThrowsAsync<AuthException>(
+            () => _mail.Login(AccountHarness.NewPassword, "free@example.test"));
+        var taken = await Assert.ThrowsAsync<AuthException>(
+            () => _mail.Login(AccountHarness.NewPassword, "taken@example.test"));
+        Assert.Equal(taken.GetType(), free.GetType());
+        Assert.Equal(taken.Errors, free.Errors);
+    }
+
+    /// <summary>
+    /// Someone registered another person's address. Its owner pressing the confirmation button must not
+    /// activate a password they never chose.
+    /// </summary>
+    [Fact]
+    public async Task TheLinkAlone_DoesNotConfirm_WithoutTheAccountsPassword()
     {
         await _mail.Register();
+        var (userId, token) = AccountHarness.LinkIn((await _mail.Deliver())[0], "confirm-email");
 
-        var refusal = await Assert.ThrowsAsync<AuthException>(() => _mail.Login("not-the-password-of-it"));
+        var refusal = await Assert.ThrowsAsync<AuthException>(
+            () => Confirm(_mail, userId, token, AccountHarness.NewPassword));
 
-        Assert.IsNotType<EmailNotConfirmedException>(refusal);
+        Assert.Contains("Lozinka nije tačna", Assert.Single(refusal.Errors));
+        Assert.False(Account(_mail).EmailConfirmed);
+    }
+
+    [Fact]
+    public async Task GuessingThePasswordOnTheConfirmationPage_LocksTheAccountToo()
+    {
+        await _mail.Register();
+        var (userId, token) = AccountHarness.LinkIn((await _mail.Deliver())[0], "confirm-email");
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            await Assert.ThrowsAsync<AuthException>(() => Confirm(_mail, userId, token, "not-the-password-of-it"));
+
+        await Assert.ThrowsAsync<AuthException>(() => Confirm(_mail, userId, token));
+        Assert.False(Account(_mail).EmailConfirmed);
     }
 
     [Fact]
@@ -128,7 +169,7 @@ public class EmailConfirmationTests : IDisposable
         var (userId, token) = AccountHarness.LinkIn((await _mail.Deliver())[0], "confirm-email");
 
         var body = JsonSerializer.Deserialize<ConfirmEmailDto>(
-            $$"""{"userId":"{{userId}}","token":"{{token}}"}""",
+            $$"""{"userId":"{{userId}}","token":"{{token}}","password":"{{AccountHarness.Password}}"}""",
             new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         await _mail.InRequest(services =>
             services.GetRequiredService<IAccountRecoveryService>().ConfirmEmailAsync(body));
@@ -179,7 +220,7 @@ public class EmailConfirmationTests : IDisposable
         Assert.Contains($"{AccountHarness.BaseUrl}/forgot-password", message.Body);
         Assert.DoesNotContain("token=", message.Body);
         // Stara lozinka i dalje važi, nova ne.
-        await Assert.ThrowsAsync<EmailNotConfirmedException>(() => _mail.Login());
+        await Assert.ThrowsAsync<AuthException>(() => _mail.Login());
     }
 
     [Fact]
@@ -261,6 +302,73 @@ public class EmailConfirmationTests : IDisposable
         Assert.True(after.Users.Any(user => user.Email == "recent@example.test"));
         // Nalog koji potvrda nikad nije ni tražena (nalog probnog sklopa) ostaje.
         Assert.True(after.Users.Any(user => user.Id == _mail.Database.UserId));
+    }
+
+    /// <summary>
+    /// Mail was on at registration, then off while the account was used, then on again. The account has its
+    /// training in it by then and must not be removed as one nobody ever got into.
+    /// </summary>
+    [Fact]
+    public async Task AnAccountUsedWhileMailWasOff_IsNotDeletedWhenMailReturns()
+    {
+        await _mail.Register();
+        _mail.MailEnabled = false;
+        Assert.NotEmpty((await _mail.Login()).Token);
+        _mail.MailEnabled = true;
+        _mail.Clock.Now += TimeSpan.FromDays(30);
+
+        Assert.Equal(0, await _mail.NewCleanup().DeleteExpiredAsync(CancellationToken.None));
+
+        Assert.Null(Account(_mail).EmailConfirmationRequestedAtUtc);
+        Assert.NotEmpty((await _mail.Login()).Token);
+    }
+
+    /// <summary>Two registrations of one address that both pass the check: the second meets the index.</summary>
+    [Fact]
+    public async Task ARegistrationThatLosesARace_AnswersLikeAnyTakenAddress()
+    {
+        var racer = new SecondRegistration();
+        using var app = new AccountHarness(configure: services =>
+            services.AddScoped(_ => racer.Database!.NewContext(racer)));
+        racer.Database = app.Database;
+
+        Assert.Null(await app.Register());
+
+        await using var db = app.Database.NewContext();
+        Assert.Single(db.Users.Where(user => user.Email == AccountHarness.Email));
+        Assert.Contains(await app.Deliver(), message => message.Subject == "Nalog već postoji");
+    }
+
+    /// <summary>Saves the same address from elsewhere just before the registration under test saves it.</summary>
+    private sealed class SecondRegistration : SaveChangesInterceptor
+    {
+        private bool _done;
+
+        public SqliteDatabase? Database { get; set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            var added = eventData.Context!.ChangeTracker.Entries<ApplicationUser>()
+                .FirstOrDefault(entry => entry.State == EntityState.Added);
+            if (!_done && added is not null)
+            {
+                _done = true;
+                await using var other = Database!.NewContext();
+                other.Users.Add(new ApplicationUser
+                {
+                    Id = Guid.NewGuid(),
+                    UserName = added.Entity.UserName,
+                    NormalizedUserName = added.Entity.NormalizedUserName,
+                    Email = added.Entity.Email,
+                    NormalizedEmail = added.Entity.NormalizedEmail,
+                    SecurityStamp = Guid.NewGuid().ToString()
+                });
+                await other.SaveChangesAsync(cancellationToken);
+            }
+
+            return result;
+        }
     }
 
     [Fact]

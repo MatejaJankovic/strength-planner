@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { AuthService } from '../../core/auth/auth.service';
-import { EMAIL_NOT_CONFIRMED_CODE } from '../../core/models/auth.models';
+import { MAIL_COOLDOWN_MINUTES } from '../../core/models/auth.models';
 
 @Component({
   selector: 'app-login-page',
@@ -26,9 +26,13 @@ export class LoginPage {
   /** Link za zaboravljenu lozinku postoji samo kada server šalje poštu. */
   protected readonly emailEnabled = signal(false);
 
-  /** Adresa nepotvrđenog naloga koji se upravo prijavljivao; nudi ponovno slanje linka. */
-  protected readonly unconfirmed = signal<string | null>(null);
+  /**
+   * Adresa sa kojom prijava nije uspela, kada server šalje poštu. Server namerno ne kaže da li nalog
+   * čeka potvrdu, pa se pomoć oko potvrde nudi posle svake neuspele prijave.
+   */
+  protected readonly failedEmail = signal<string | null>(null);
   protected readonly resent = signal(false);
+  protected readonly cooldownMinutes = MAIL_COOLDOWN_MINUTES;
 
   constructor() {
     // Bez odgovora ekran radi kao i bez pošte.
@@ -59,7 +63,7 @@ export class LoginPage {
 
     this.submitting.set(true);
     this.error.set(null);
-    this.unconfirmed.set(null);
+    this.failedEmail.set(null);
     this.resent.set(false);
     const credentials = this.form.getRawValue();
 
@@ -70,13 +74,9 @@ export class LoginPage {
       },
       error: (err: unknown) => {
         this.submitting.set(false);
-        if (err instanceof HttpErrorResponse && err.error?.code === EMAIL_NOT_CONFIRMED_CODE) {
-          this.unconfirmed.set(credentials.email);
-          this.error.set(extractErrorMessage(err, 'Potvrdi email adresu, pa se prijavi.'));
-          return;
-        }
         if (err instanceof HttpErrorResponse && (err.status === 401 || err.status === 400)) {
           this.error.set('Pogrešan email ili lozinka.');
+          this.failedEmail.set(this.emailEnabled() ? credentials.email : null);
           return;
         }
         this.error.set(
@@ -87,7 +87,7 @@ export class LoginPage {
   }
 
   protected resendConfirmation(): void {
-    const email = this.unconfirmed();
+    const email = this.failedEmail();
     if (!email) {
       return;
     }

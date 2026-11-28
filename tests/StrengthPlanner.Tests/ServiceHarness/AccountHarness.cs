@@ -74,6 +74,13 @@ internal sealed class AccountHarness : IDisposable
 
     public SettableClock Clock { get; } = new();
 
+    /// <summary>Turns mail off or on again, as editing the server's settings and restarting would.</summary>
+    public bool MailEnabled
+    {
+        set => _provider.GetRequiredService<IOptions<MailSettings>>().Value.Host =
+            value ? "mail.example.test" : null;
+    }
+
     public RecordingMailSender Sender { get; } = new();
 
     public IServiceProvider Services => _provider;
@@ -177,21 +184,32 @@ internal sealed class RecordingMailSender : IMailSender
 {
     public List<OutgoingMail> Sent { get; } = new();
 
+    /// <summary>What a failing call throws; an unreachable service unless a test says otherwise.</summary>
+    public Func<Exception> Failure { get; set; } = () => new IOException("The mail service could not be reached.");
+
+    /// <summary>Runs before a message is accepted, to hold one back.</summary>
+    public Func<OutgoingMail, Task>? BeforeSend { get; set; }
+
     /// <summary>How many of the next calls fail, as an unreachable mail service would.</summary>
     public int FailuresLeft { get; set; }
 
     public int Calls { get; private set; }
 
-    public Task SendAsync(OutgoingMail mail, CancellationToken cancellationToken = default)
+    public async Task SendAsync(OutgoingMail mail, CancellationToken cancellationToken = default)
     {
         Calls++;
+        if (BeforeSend is not null)
+            await BeforeSend(mail);
+
         if (FailuresLeft > 0)
         {
             FailuresLeft--;
-            throw new IOException("The mail service could not be reached.");
+            throw Failure();
         }
 
-        Sent.Add(mail);
-        return Task.CompletedTask;
+        lock (Sent)
+        {
+            Sent.Add(mail);
+        }
     }
 }
