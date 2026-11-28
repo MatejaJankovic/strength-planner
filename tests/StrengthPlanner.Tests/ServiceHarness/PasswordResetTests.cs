@@ -63,6 +63,12 @@ public class PasswordResetTests : IDisposable
 
         await Reset(userId, token);
 
+        // Stari tokeni padaju i zbog pečata; prijave se uz to i brišu, da ne ostanu u tabeli.
+        await using (var db = _app.Database.NewContext())
+        {
+            Assert.Empty(db.LoginSessions);
+        }
+
         await Assert.ThrowsAsync<AuthException>(() => _app.Login());
         Assert.NotEmpty((await _app.Login(AccountHarness.NewPassword)).Token);
         Assert.False(await _app.IsAccepted(signedIn.Token));
