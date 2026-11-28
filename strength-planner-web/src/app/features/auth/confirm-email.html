@@ -1,0 +1,34 @@
+<section class="auth">
+  <div class="auth__card">
+    <p class="auth__eyebrow">Nov nalog</p>
+    <h1 class="auth__title">Potvrda adrese</h1>
+
+    @if (done()) {
+      <p class="auth__subtitle" role="status">Adresa je potvrđena. Prijavi se i unesi maksimume.</p>
+      <p class="auth__alt">
+        <!-- Posle prve prijave dolazi poslednji korak registracije, unos maksimuma. -->
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/onboarding?wizard=1' }">Prijavi se</a>
+      </p>
+    } @else if (link()) {
+      <p class="auth__subtitle">Potvrdi da je ovo tvoja adresa.</p>
+
+      @if (error(); as message) {
+        <p class="auth__error" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>{{ message }}</span>
+        </p>
+      }
+
+      <button class="auth__submit" type="button" [disabled]="submitting()" (click)="confirm()">
+        {{ submitting() ? 'Potvrđujem…' : 'Potvrdi adresu' }}
+      </button>
+
+      <p class="auth__alt">
+        Link ne radi? Prijavi se, pa zatraži nov. <a routerLink="/login">Prijava</a>
+      </p>
+    } @else {
+      <p class="auth__subtitle">Ova stranica se otvara linkom iz poruke. Otvori ga ponovo.</p>
+      <p class="auth__alt"><a routerLink="/login">Nazad na prijavu</a></p>
+    }
+  </div>
+</section>

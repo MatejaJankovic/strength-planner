@@ -105,6 +105,11 @@
   color: var(--color-on-primary-container);
 }
 
+// Duga adresa se lomi umesto da raširi ekran.
+.pending__email {
+  overflow-wrap: anywhere;
+}
+
 .wizard-link {
   color: var(--color-primary);
   font-weight: 700;

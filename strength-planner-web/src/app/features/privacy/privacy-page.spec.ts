@@ -23,10 +23,14 @@ describe('PrivacyPage', () => {
 
   afterEach(() => http.verify());
 
-  function answer(controllerName: string | null, contactEmail: string | null): void {
+  function answer(
+    controllerName: string | null,
+    contactEmail: string | null,
+    mail: { emailEnabled?: boolean; mailProviderName?: string | null } = {},
+  ): void {
     http
       .expectOne((request) => request.url.endsWith('/privacy'))
-      .flush({ version: '2026-03-05', controllerName, contactEmail });
+      .flush({ version: '2026-03-05', controllerName, contactEmail, ...mail });
     fixture.detectChanges();
   }
 
@@ -42,6 +46,20 @@ describe('PrivacyPage', () => {
     expect(
       fixture.nativeElement.querySelector('a[href="mailto:privatnost@primer.com"]'),
     ).not.toBeNull();
+  });
+
+  it('servis za poštu navodi kao primaoca samo kada server šalje poštu', () => {
+    answer('Primer Osoba', 'p@primer.com', { emailEnabled: true, mailProviderName: 'Primer Pošta' });
+
+    expect(text()).toContain('šalje Primer Pošta');
+    expect(text()).toContain('nikada nije potvrđena briše se posle 7 dana');
+  });
+
+  it('bez pošte ne pominje ni servis ni brisanje nepotvrđenih naloga', () => {
+    answer('Primer Osoba', 'p@primer.com', { emailEnabled: false, mailProviderName: null });
+
+    expect(text()).not.toContain('Poruke za potvrdu adrese');
+    expect(text()).not.toContain('nikada nije potvrđena');
   });
 
   it('kaže da kontakt nije podešen umesto da prikaže prazno polje', () => {

@@ -383,7 +383,31 @@ describe('AuthService — kraj prijave i javna stranica', () => {
     expect(endSessionAt('/workout')).toHaveBeenCalledWith(['/login']);
   });
 
-  it('politiku privatnosti ne napušta', () => {
-    expect(endSessionAt('/privacy')).not.toHaveBeenCalled();
+  it.each(['/privacy', '/forgot-password', '/reset-password', '/confirm-email'])(
+    'javnu stranicu %s ne napušta',
+    (path) => {
+      expect(endSessionAt(path)).not.toHaveBeenCalled();
+    },
+  );
+
+  function tokenOf(userId: string): string {
+    return `x.${btoa(JSON.stringify({ sub: userId }))}.y`;
+  }
+
+  it.each([
+    ['0f8fad5b-d9cb-469f-a165-708867cd0b4e', null],
+    ['11111111-1111-1111-1111-111111111111', 'ostaje'],
+  ])('nova lozinka odjavljuje ovaj uređaj samo ako je nalog %s isti', (signedIn, expected) => {
+    localStorage.setItem('strength-planner.token', tokenOf(signedIn));
+    localStorage.setItem('strength-planner.refresh-token', 'r');
+    vi.spyOn(TestBed.inject(Location), 'path').mockReturnValue('/reset-password');
+    const http = TestBed.inject(HttpTestingController);
+
+    TestBed.inject(AuthService)
+      .resetPassword({ userId: '0f8fad5bd9cb469fa165708867cd0b4e', token: 't', newPassword: 'p' })
+      .subscribe();
+    http.expectOne((request) => request.url.endsWith('/auth/reset-password')).flush(null);
+
+    expect(localStorage.getItem('strength-planner.token') === null).toBe(expected === null);
   });
 });

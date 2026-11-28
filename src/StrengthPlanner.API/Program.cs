@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
@@ -14,6 +15,7 @@ using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.Interfaces;
 using StrengthPlanner.Infrastructure;
 using StrengthPlanner.Infrastructure.Authentication;
+using StrengthPlanner.Infrastructure.Mail;
 using StrengthPlanner.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -66,6 +68,7 @@ const string AllowAngular = "AllowAngular";
 const string AuthRateLimitPolicy = "auth";
 const string RegistrationRateLimitPolicy = "registration";
 const string SessionRateLimitPolicy = "session";
+const string RecoveryRateLimitPolicy = "recovery";
 
 // Zahtev bez adrese pošiljaoca ne sme da deli budžet sa svima ostalima; preko TCP-a se
 // ne dešava, ali ime govori šta je u pitanju ako se ikad desi.
@@ -127,6 +130,19 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 5,
                 Window = TimeSpan.FromHours(1),
+                QueueLimit = 0
+            }));
+
+    // Zahtev za poruku šalje poštu, pa je najuži posle registracije. Po nalogu i ukupno dnevno to
+    // dodatno ograničava AccountMailThrottle, jer zahtevi mogu da stižu sa mnogo adresa.
+    options.AddPolicy(RecoveryRateLimitPolicy, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString()
+                          ?? UnknownClientPartition,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(15),
                 QueueLimit = 0
             }));
 
@@ -224,6 +240,21 @@ builder.Services.Configure<PrivacySettings>(builder.Configuration.GetSection(Pri
 // Infrastruktura: EF Core (PostgreSQL / Npgsql), Identity, auth servisi.
 // ---------------------------------------------------------------------------
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddAccountMail(builder.Configuration, builder.Environment.IsDevelopment());
+
+// ---------------------------------------------------------------------------
+// Ključevi kojima su zaštićeni linkovi iz poruka.
+//
+// U kontejneru bi bez trajnog foldera nestali sa svakom novom verzijom, pa bi svaki poslat link
+// prestao da važi. Namerno nisu u bazi: ležali bi nešifrovani u svakoj kopiji, i sa kopijom baze bi
+// se mogao napraviti link za tuđu lozinku. Gubitak ključeva košta samo linkove mlađe od dana.
+// ---------------------------------------------------------------------------
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("StrengthPlanner");
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+{
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 
 // ---------------------------------------------------------------------------
 // Autentifikacija: JWT bearer (validacija tokena koje pravi Infrastructure).
@@ -303,6 +334,9 @@ builder.Services.AddAuthorization(options =>
 });
 
 var app = builder.Build();
+
+// Folder u koji se ne može pisati mora da zaustavi pokretanje, a ne da se vidi tek kada poruka ne stigne.
+app.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("startup").Protect("probe");
 
 // ---------------------------------------------------------------------------
 // Startup: primeni migracije (uz retry dok baza ne postane dostupna) pa seed.

@@ -39,6 +39,16 @@ export class SettingsPage {
 
   protected readonly user = this.auth.currentUser;
 
+  /** Null dok server ne odgovori: tada se o oporavku lozinke ne tvrdi ništa. */
+  protected readonly emailEnabled = signal<boolean | null>(null);
+
+  constructor() {
+    this.auth.options().subscribe({
+      next: (options) => this.emailEnabled.set(options.emailEnabled),
+      error: () => undefined,
+    });
+  }
+
   protected readonly passwordMinLength = PASSWORD_MIN_LENGTH;
   protected readonly deletionWord = ACCOUNT_DELETION_WORD;
 

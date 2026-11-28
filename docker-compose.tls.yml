@@ -42,6 +42,8 @@ services:
       # onoga ko za njih odgovara.
       Privacy__ControllerName: ${PRIVACY_CONTROLLER_NAME:?Postavi PRIVACY_CONTROLLER_NAME (ko odgovara za podatke korisnika)}
       Privacy__ContactEmail: ${PRIVACY_CONTACT_EMAIL:?Postavi PRIVACY_CONTACT_EMAIL (adresa za pitanja o podacima)}
+      # Linkovi u porukama vode na javnu adresu aplikacije.
+      Mail__LinkBaseUrl: https://${APP_DOMAIN}
 
   caddy:
     image: caddy:2-alpine

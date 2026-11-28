@@ -31,7 +31,8 @@
     <ul>
       <li>
         <strong>Nalog:</strong> email adresa i lozinka, vreme kada je dat pristanak i verzija politike
-        na koju je dat. Lozinka se ne čuva u čitljivom obliku, već samo kao heš sa solju.
+        na koju je dat, kada je zatražena potvrda adrese i da li je potvrđena. Lozinka se ne čuva u
+        čitljivom obliku, već samo kao heš sa solju.
       </li>
       <li>
         <strong>Profil:</strong> ime koje upišeš, uzrast, telesna masa i nivo iskustva; po želji pol,
@@ -81,8 +82,15 @@
     <h2>Ko još ima pristup</h2>
     <p>
       Server i rezervne kopije nalaze se kod kompanije Hetzner Online GmbH, u Evropskoj uniji, dakle van
-      Srbije. Rezervne kopije su šifrovane. Podaci se ne prodaju, ne koriste za oglašavanje i ne dele ni
-      sa kim drugim, osim kada to nalaže zakon.
+      Srbije. Rezervne kopije su šifrovane.
+      @if (notice()?.emailEnabled) {
+        Poruke za potvrdu adrese, novu lozinku i obaveštenje o njenoj promeni šalje
+        <strong>{{ notice()?.mailProviderName ?? 'servis za slanje pošte' }}</strong>, u Evropskoj
+        uniji; njemu stižu tvoja email adresa i sadržaj poruke, a zapise o slanju čuva po svojim
+        pravilima.
+      }
+      Podaci se ne prodaju, ne koriste za oglašavanje i ne dele ni sa kim drugim, osim kada to nalaže
+      zakon.
     </p>
     <p>
       Po članu 64 Zakona o zaštiti podataka o ličnosti smatra se da države članice Konvencije Saveta
@@ -105,6 +113,11 @@
     <h2>Koliko dugo</h2>
     <ul>
       <li>Nalog, profil i trening: dok ne obrišeš nalog.</li>
+      @if (notice()?.emailEnabled) {
+        <li>
+          Nalog čija email adresa nikada nije potvrđena briše se posle {{ unconfirmedDays }} dana.
+        </li>
+      }
       <li>
         Rezervne kopije: obrisani podaci ostaju u njima dok kopije ne isteknu, oko šest meseci, a najviše
         sedam. Kopiju koju rukovalac sam napravi pred novu verziju servisa briše najkasnije 30 dana posle

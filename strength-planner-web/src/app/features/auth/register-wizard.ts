@@ -18,6 +18,8 @@ import {
   REGISTRATION_STEP_COUNT,
   RegisterDto,
   Sex,
+  UNCONFIRMED_ACCOUNT_DAYS,
+  isPendingConfirmation,
 } from '../../core/models/auth.models';
 import { ChoiceList, ChoiceOption } from '../../shared/components/choice-list/choice-list';
 import { MeasureInput } from '../../shared/components/measure-input/measure-input';
@@ -85,6 +87,22 @@ export class RegisterWizard {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
+  /** Server šalje poštu: nov nalog potvrđuje adresu, a lozinka može da se postavi ponovo. */
+  protected readonly emailEnabled = signal<boolean | null>(null);
+
+  /** Adresa na koju je poslat link za potvrdu; tada čarobnjak ustupa mesto poruci o tome. */
+  protected readonly pendingEmail = signal<string | null>(null);
+  protected readonly resent = signal(false);
+  protected readonly unconfirmedDays = UNCONFIRMED_ACCOUNT_DAYS;
+
+  constructor() {
+    // Bez odgovora se napomena o oporavku lozinke ne prikazuje.
+    this.auth.options().subscribe({
+      next: (options) => this.emailEnabled.set(options.emailEnabled),
+      error: () => undefined,
+    });
+  }
 
   protected readonly Step = Step;
   protected readonly stepCount = REGISTRATION_STEP_COUNT;
@@ -323,6 +341,20 @@ export class RegisterWizard {
     this.step.update((step) => step + 1);
   }
 
+  protected resendConfirmation(): void {
+    const email = this.pendingEmail();
+    if (!email) {
+      return;
+    }
+
+    this.error.set(null);
+    this.auth.resendConfirmation(email).subscribe({
+      next: () => this.resent.set(true),
+      error: (err: unknown) =>
+        this.error.set(extractErrorMessage(err, 'Poruka nije zatražena. Pokušaj ponovo.')),
+    });
+  }
+
   private register(): void {
     const raw = this.form.getRawValue();
     const dto: RegisterDto = {
@@ -342,8 +374,13 @@ export class RegisterWizard {
     this.error.set(null);
 
     this.auth.register(dto).subscribe({
-      next: () => {
+      next: (response) => {
         this.submitting.set(false);
+        if (isPendingConfirmation(response)) {
+          this.pendingEmail.set(dto.email);
+          return;
+        }
+
         // Osmi korak je na svojoj ruti; `wizard=1` mu kaže da nosi opremu čarobnjaka
         // (traku napretka i dugme „Nastavi na plan") umesto svog samostalnog zaglavlja.
         void this.router.navigate(['/onboarding'], { queryParams: { wizard: 1 } });

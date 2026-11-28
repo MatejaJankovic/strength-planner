@@ -1,0 +1,6 @@
+// Ekrani iza linka za zaboravljenu lozinku i linkova iz poruka: ista kartica kao prijava.
+@use './auth-shell';
+
+:host {
+  display: block;
+}

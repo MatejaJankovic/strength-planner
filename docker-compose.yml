@@ -55,6 +55,19 @@ services:
       # a javna (TLS) varijanta ih zahteva.
       Privacy__ControllerName: ${PRIVACY_CONTROLLER_NAME:-}
       Privacy__ContactEmail: ${PRIVACY_CONTACT_EMAIL:-}
+      # Pošta za potvrdu adrese i zaboravljenu lozinku. Sve prazno znači da je isključena; napola
+      # popunjeno zaustavlja API pri pokretanju. Prenos je uvek šifrovan (STARTTLS).
+      Mail__Host: ${MAIL_HOST:-}
+      Mail__Port: ${MAIL_PORT:-587}
+      Mail__User: ${MAIL_USER:-}
+      Mail__Password: ${MAIL_PASSWORD:-}
+      Mail__From: ${MAIL_FROM:-}
+      Mail__ProviderName: ${MAIL_PROVIDER_NAME:-}
+      Mail__LinkBaseUrl: ${MAIL_LINK_BASE_URL:-}
+      # Ključevi kojima su zaštićeni linkovi iz poruka; u zasebnom volumenu, van baze i kopija.
+      DataProtection__KeysPath: /keys
+    volumes:
+      - strengthplanner_keys:/keys
     # Vezan za petlju: spolja se do API-ja dolazi samo kroz nginx. To je i ono što čini
     # da se X-Forwarded-For sme uzeti zdravo za gotovo — inače bi svako mogao da ga
     # postavi i time zaobiđe ograničenje broja zahteva.
@@ -83,3 +96,4 @@ services:
 
 volumes:
   strengthplanner_pgdata:
+  strengthplanner_keys:

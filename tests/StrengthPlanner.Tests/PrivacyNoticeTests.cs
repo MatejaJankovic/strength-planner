@@ -9,6 +9,7 @@ using StrengthPlanner.API.Security;
 using StrengthPlanner.Application.DTOs.Auth;
 using StrengthPlanner.Application.Security;
 using StrengthPlanner.Domain.Enums;
+using StrengthPlanner.Infrastructure.Mail;
 using StrengthPlanner.Tests.Testing;
 
 namespace StrengthPlanner.Tests;
@@ -127,6 +128,19 @@ public class PrivacyNoticeTests
         Assert.Equal(PrivacyPolicy.Version, notice.Version);
     }
 
+    /// <summary>A mail service receives addresses, so the notice names it, and only while mail is sent.</summary>
+    [Fact]
+    public void TheNotice_NamesTheMailService_OnlyWhileMailIsSent()
+    {
+        var sending = Notice(new PrivacySettings(), new MailSettings { Host = "mail.example.test", ProviderName = "Example Mail" });
+        var silent = Notice(new PrivacySettings(), new MailSettings { ProviderName = "Example Mail" });
+
+        Assert.True(sending.EmailEnabled);
+        Assert.Equal("Example Mail", sending.MailProviderName);
+        Assert.False(silent.EmailEnabled);
+        Assert.Null(silent.MailProviderName);
+    }
+
     /// <summary>Compose passes an unset variable as an empty string.</summary>
     [Theory]
     [InlineData(null)]
@@ -140,8 +154,11 @@ public class PrivacyNoticeTests
         Assert.Null(notice.ContactEmail);
     }
 
-    private static StrengthPlanner.Application.DTOs.Privacy.PrivacyNoticeDto Notice(PrivacySettings settings)
+    private static StrengthPlanner.Application.DTOs.Privacy.PrivacyNoticeDto Notice(
+        PrivacySettings settings,
+        MailSettings? mail = null)
     {
-        return new PrivacyController(Options.Create(settings)).Get().Value!;
+        return new PrivacyController(Options.Create(settings), Options.Create(mail ?? new MailSettings()))
+            .Get().Value!;
     }
 }

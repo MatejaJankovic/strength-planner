@@ -24,6 +24,8 @@ public class AuthService : IAuthService
     private readonly JwtSettings _jwtSettings;
     private readonly ILoginSessionService _sessions;
     private readonly TimeProvider _clock;
+    private readonly IAccountMail _mail;
+    private readonly AccountEraser _eraser;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -31,7 +33,9 @@ public class AuthService : IAuthService
         AppDbContext db,
         IOptions<JwtSettings> jwtSettings,
         ILoginSessionService sessions,
-        TimeProvider clock)
+        TimeProvider clock,
+        IAccountMail mail,
+        AccountEraser eraser)
     {
         _userManager = userManager;
         _tokenService = tokenService;
@@ -39,6 +43,8 @@ public class AuthService : IAuthService
         _jwtSettings = jwtSettings.Value;
         _sessions = sessions;
         _clock = clock;
+        _mail = mail;
+        _eraser = eraser;
     }
 
     /// <summary>
@@ -65,18 +71,15 @@ public class AuthService : IAuthService
         "Registracija nije uspela. Ako već imaš nalog sa tim emailom, prijavi se; "
         + "u suprotnom proveri podatke i pokušaj ponovo.";
 
-    public async Task<AuthResponseDto> RegisterAsync(RegisterDto dto)
+    public async Task<AuthResponseDto?> RegisterAsync(RegisterDto dto)
     {
         // Zamka za automate: polje je u formularu sakriveno, pa ga čovek ne može popuniti.
         // Odgovor je isti kao za svaki drugi neuspeh, da se ne oda šta je otkrilo automat.
         if (!string.IsNullOrWhiteSpace(dto.Website))
             throw new AuthException(RegistrationFailed);
 
-        // Poruka namerno ne razlikuje zauzet email od ostalih razloga: ranija je bila
-        // spisak postojećih naloga za svakoga ko probije redom. Potvrda email-om je
-        // navedena među otvorenim stavkama u docs/security.md.
         if (await _userManager.FindByEmailAsync(dto.Email) is not null)
-            throw new AuthException(RegistrationFailed);
+            return AnswerForATakenAddress(dto);
 
         // Profil se kreira zajedno sa nalogom (1:1, isti Guid Id preko FK-a).
         var user = new ApplicationUser
@@ -87,6 +90,7 @@ public class AuthService : IAuthService
             // Validacija zahteva ne propušta registraciju bez pristanka; ovde se samo beleži.
             PrivacyConsentAtUtc = _clock.GetUtcNow().UtcDateTime,
             PrivacyPolicyVersion = PrivacyPolicy.Version,
+            EmailConfirmationRequestedAtUtc = _mail.Enabled ? _clock.GetUtcNow().UtcDateTime : null,
             Profile = new Profile
             {
                 DisplayName = dto.DisplayName.Trim(),
@@ -100,9 +104,41 @@ public class AuthService : IAuthService
 
         var result = await _userManager.CreateAsync(user, dto.Password);
         if (!result.Succeeded)
-            throw new AuthException(result.Errors.Select(e => e.Description));
+        {
+            // Dve istovremene registracije iste adrese: druga stiže dovde i mora da dobije isti odgovor.
+            if (_mail.Enabled && result.Errors.All(IsTakenAddress))
+                return AnswerForATakenAddress(dto);
 
-        return await SignInAsync(user);
+            throw new AuthException(result.Errors.Select(e => e.Description));
+        }
+
+        if (!_mail.Enabled)
+            return await SignInAsync(user);
+
+        _mail.Queue(AccountMailKind.Confirmation, user.Email!);
+        return null;
+    }
+
+    /// <summary>
+    /// Kada pošta radi, registracija zauzete adrese odgovara isto kao i uspešna, a vlasnik adrese dobija
+    /// poruku: tako registracija više ne otkriva koji email ima nalog. Bez pošte nema načina da se to
+    /// sakrije, pa ostaje ista opšta greška kao i za svaki drugi neuspeh.
+    /// </summary>
+    private AuthResponseDto? AnswerForATakenAddress(RegisterDto dto)
+    {
+        if (!_mail.Enabled)
+            throw new AuthException(RegistrationFailed);
+
+        // Pravljenje naloga hešira lozinku, pa i ovaj put troši isto.
+        BurnPasswordHashTime(dto.Password);
+        _mail.Queue(AccountMailKind.AlreadyRegistered, dto.Email);
+        return null;
+    }
+
+    private static bool IsTakenAddress(IdentityError error)
+    {
+        return error.Code is nameof(IdentityErrorDescriber.DuplicateEmail)
+            or nameof(IdentityErrorDescriber.DuplicateUserName);
     }
 
     public async Task<AuthResponseDto> LoginAsync(LoginDto dto)
@@ -130,6 +166,11 @@ public class AuthService : IAuthService
         }
 
         await _userManager.ResetAccessFailedCountAsync(user);
+
+        // Tek posle ispravne lozinke, pa odgovor ne otkriva ništa nekome ko je ne zna. Dok pošta nije
+        // podešena niko ne bi mogao da potvrdi adresu, pa se potvrda tada ne traži.
+        if (_mail.Enabled && !user.EmailConfirmed && user.EmailConfirmationRequestedAtUtc is not null)
+            throw new EmailNotConfirmedException();
 
         return await SignInAsync(user);
     }
@@ -335,27 +376,7 @@ public class AuthService : IAuthService
     }
 
     /// <summary>
-    /// Briše nalog i sve što mu pripada, u jednoj transakciji.
-    ///
-    /// Red poslova nije stvar ukusa, nego posledica stranih ključeva:
-    ///
-    /// 1. <b>Lični šabloni</b> idu prvi. Njihove stavke drže vežbe preko
-    ///    <c>UserWorkoutTemplateExercise → Exercise</c> sa <c>Restrict</c>, pa dok šablon
-    ///    postoji, korisnikova sopstvena vežba se ne može obrisati.
-    /// 2. <b>Nalog</b> ide drugi. Kaskade iz <c>ApplicationUserConfiguration</c> odnose
-    ///    profil, mezocikluse (a s njima nedelje, treninge, planove vežbi i serije),
-    ///    maksimume, podešavanja vežbi, orijentire volumena i dugoročne planove. Time se
-    ///    puštaju i <c>Restrict</c> veze koje <c>ExercisePlan</c> i <c>OneRepMaxRecord</c>
-    ///    drže na vežbama.
-    /// 3. <b>Sopstvene vežbe</b> idu poslednje, kada ih ništa više ne referiše.
-    ///
-    /// Transakcija je tu zato što ovo nije jedan upis: da treći korak padne bez nje, nalog
-    /// bi bio obrisan a njegove vežbe bi ostale u katalogu bez vlasnika.
-    ///
-    /// <c>UserWorkoutTemplate</c> i <c>Exercise.CreatedByUserId</c> nose samo Guid, bez
-    /// stranog ključa ka nalogu — zato ih kaskada ne dohvata i zato se brišu ručno.
-    /// <c>AccountDeletionTests</c> to drži: novi korisnički entitet koji nije ni u kaskadi
-    /// ni u ovom spisku obara build.
+    /// Briše nalog i sve što mu pripada. Redosled brisanja drži <see cref="AccountEraser"/>.
     /// </summary>
     public async Task DeleteAccountAsync(Guid userId, DeleteAccountDto dto)
     {
@@ -402,24 +423,7 @@ public class AuthService : IAuthService
         // kasnija obična greška pri prijavi ga zaključava.
         await _userManager.ResetAccessFailedCountAsync(user);
 
-        await using var transaction = await _db.Database.BeginTransactionAsync();
-
-        // `ExecuteDeleteAsync` šalje jedan DELETE po skupu i ne uvlači redove u praćenje
-        // promena samo da bi ih označio za brisanje. Kaskade i filtere vlasništva poštuje
-        // kao i svaki drugi upit, a transakcija ostaje što kraća.
-        await _db.UserWorkoutTemplates
-            .Where(template => template.UserId == userId)
-            .ExecuteDeleteAsync();
-
-        var result = await _userManager.DeleteAsync(user);
-        if (!result.Succeeded)
-            throw new AuthException(result.Errors.Select(e => e.Description));
-
-        await _db.Exercises
-            .Where(exercise => exercise.CreatedByUserId == userId)
-            .ExecuteDeleteAsync();
-
-        await transaction.CommitAsync();
+        await _eraser.EraseAsync(user);
     }
 
     private static string RequireSecurityStamp(ApplicationUser user)

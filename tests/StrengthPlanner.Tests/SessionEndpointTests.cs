@@ -43,7 +43,7 @@ public class SessionEndpointTests
         public Task<AuthResponseDto?> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
             => Task.FromResult<AuthResponseDto?>(null);
 
-        public Task<AuthResponseDto> RegisterAsync(RegisterDto dto) => throw new NotSupportedException();
+        public Task<AuthResponseDto?> RegisterAsync(RegisterDto dto) => throw new NotSupportedException();
 
         public Task<AuthResponseDto> LoginAsync(LoginDto dto) => throw new NotSupportedException();
 

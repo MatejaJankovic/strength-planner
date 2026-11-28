@@ -226,6 +226,32 @@ Stranica `/privacy` otvorena je i bez naloga. Pre puštanja:
    ```
 7. **Zahtev za kopiju podataka** aplikacija ne ume sama da ispuni: izvezi redove tog naloga iz baze.
 
+## Pošta
+
+Bez pošte aplikacija radi kao i ranije: lozinka se ne može povratiti, a nalog se ne potvrđuje. Sa
+poštom nov nalog potvrđuje adresu linkom, a zaboravljena lozinka se postavlja ponovo.
+
+1. **Domen.** Poruke moraju da idu sa adrese na tvom domenu. Sa besplatnom adresom (Gmail i slične)
+   servisi ne šalju ili poruke završe u neželjenoj pošti.
+2. **Nalog kod servisa za poštu** koji nudi SMTP na portu 587 i obrađuje podatke u Evropskoj uniji
+   (politika privatnosti to navodi), na primer Scaleway Transactional Email, Brevo ili Mailjet.
+   Hetzner blokira odlazne portove 25 i 465, a 587 je otvoren.
+3. **DNS.** Dodaj SPF, DKIM i DMARC zapise koje servis prikaže; za DMARC počni sa `p=none`. U
+   postavkama servisa **isključi praćenje klikova i otvaranja**: praćenje klikova prepisuje link i
+   predaje servisu token iz njega.
+4. U `.env` upiši `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` i `MAIL_PROVIDER_NAME`, pa
+   `docker compose up -d`. Napola popunjeno zaustavlja API pri pokretanju, uz poruku šta nedostaje.
+5. **Proveri na svom domenu:** napravi nalog, otvori link iz poruke, pa zatraži novu lozinku. Pogledaj
+   i neželjenu poštu. Ovo nijedan test ne može da proveri umesto tebe.
+
+Ako slanje ne uspe, u zapisima API-ja piše vrsta poruke i vrsta greške, bez adrese i linka:
+`docker compose logs api`. Zahtevi koji čekaju slanje gube se pri ponovnom pokretanju, i korisnik ih
+ponavlja.
+
+Ključevi kojima su zaštićeni linkovi stoje u volumenu `strengthplanner_keys` i **namerno nisu u
+rezervnim kopijama**. Ako se izgube, prestaju da važe samo poslati linkovi (najviše dan stari). Posle
+vraćanja baze iz kopije, već iskorišćen link za lozinku mlađi od sat vremena može ponovo da prođe.
+
 ## Rezervne kopije
 
 `docker-compose.backup.yml` dodaje servis `backup`. Svake noći pravi dump baze, šifruje ga i

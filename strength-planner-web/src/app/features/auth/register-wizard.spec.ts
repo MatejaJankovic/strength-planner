@@ -40,6 +40,7 @@ describe('RegisterWizard — zamka za automate', () => {
 
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(RegisterWizard);
+    http.expectOne((request) => request.url.endsWith('/auth/options')).flush({ emailEnabled: false });
     fixture.detectChanges();
   });
 

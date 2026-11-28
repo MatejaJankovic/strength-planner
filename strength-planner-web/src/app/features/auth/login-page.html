@@ -16,6 +16,19 @@
       </p>
     }
 
+    @if (unconfirmed()) {
+      @if (resent()) {
+        <p class="auth__subtitle" role="status">
+          Poruka stiže za nekoliko minuta. Pogledaj i neželjenu poštu.
+        </p>
+      } @else {
+        <p class="auth__alt auth__resend">
+          Poruka nije stigla?
+          <button class="link-button" type="button" (click)="resendConfirmation()">Pošalji ponovo</button>
+        </p>
+      }
+    }
+
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="field">
         <label class="field__label" for="login-email">Email</label>
@@ -85,6 +98,11 @@
       </button>
     </form>
 
+    @if (emailEnabled()) {
+      <p class="auth__alt">
+        <a routerLink="/forgot-password">Zaboravljena lozinka?</a>
+      </p>
+    }
     <p class="auth__alt">
       Nemaš nalog?
       <a routerLink="/register">Registruj se</a>

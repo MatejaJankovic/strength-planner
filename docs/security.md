@@ -160,6 +160,27 @@ iteracija upisan u sam heš.
   razlika je pala sa desetina milisekundi na ~7 ms.
 - Zaključavanje posle 5 promašaja na 5 minuta.
 
+### Pošta: potvrda adrese i nova lozinka
+
+Važi kada server šalje poštu (`docs/deployment-security.md`, „Pošta").
+
+- Nov nalog potvrđuje adresu pre prve prijave; neispravna lozinka ne otkriva da potvrda nedostaje.
+  Nalog koji se ne potvrdi briše se posle 7 dana.
+- Registracija zauzete adrese odgovara isto kao uspešna, a vlasnik adrese dobija poruku.
+- Zahtev za novu lozinku samo predaje adresu u red i odgovara isto za svaku; nalog se traži tek
+  posle, pa ni sadržaj ni trajanje odgovora ne otkrivaju ništa.
+- Linkovi su tokeni zaštite podataka vezani za bezbednosni pečat: link za lozinku važi 1 sat i radi
+  jednom, a promena lozinke poništava i ranije poslate. Kodovi izvedeni iz pečata se ne koriste.
+- Token putuje iza `#`, pa ne stiže u zapise servera ni u `Referer`; stranica ga odmah sklanja iz
+  adrese, a koristi ga tek na dodir dugmeta.
+- Adresa linkova dolazi samo iz podešavanja, nikad iz zaglavlja zahteva.
+- Nova lozinka odjavljuje sve uređaje, otključava nalog i javlja se vlasniku.
+- Ograničenja: 5 zahteva za poruku u 15 minuta po adresi pošiljaoca, najviše 3 poruke iste vrste na sat
+  po nalogu (razmak 2 minuta) i 200 dnevno ukupno.
+- SMTP samo sa STARTTLS-om; bez njega ne odlaze ni lozinka ni poruka. Napola popunjena podešavanja
+  zaustavljaju pokretanje.
+- Ključevi linkova su u zasebnom volumenu, van baze i kopija.
+
 ### Tokeni, i zašto nema kolačića
 
 Dva tokena. **Pristupni** je JWT (HS256) koji važi 60 minuta i ide uz svaki zahtev. **Token za
@@ -498,9 +519,6 @@ Navedeno svesno, da ne izgleda kao da je pokriveno, i na nivou posla koji treba 
 - **Zaključavanje naloga posle promašaja treba doraditi** pre javnog puštanja: postepeno
   usporavanje umesto tvrdog zaključavanja, ili brojač vezan za par (nalog, adresa). Oba
   menjaju ponašanje prijave, pa je to zaseban posao.
-- **Registraciji nedostaje potvrda email-om.** Uvodi se zajedno sa slanjem pošte, koje je van
-  opsega, a uz nju i potpuno ujednačen odgovor registracije.
-- **Nema oporavka zaboravljene lozinke**, jer nema slanja email-a.
 - **Zatečene kratke lozinke ostaju.** Pravilo važi kad se lozinka postavlja, ne kad se
   proverava.
 - **Zahtevi započeti pre odjave se pri odjavi ne prekidaju.** Treba ih prekinuti na samoj
