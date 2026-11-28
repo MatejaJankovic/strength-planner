@@ -27,7 +27,8 @@ kopije“.
   „poslednju“ kopiju bez ijednog naloga, a pravilo čuvanja bi njome zamenilo pravu iz istog
   dana. Uz to se čuva sve iz poslednja tri dana.
 - **Vraćanje ne briše**: kopija se vrati u novu bazu, proveri, pa zameni mesta sa postojećom,
-  koja ostaje pod drugim imenom. Odbija se dok API odgovara ili je neko povezan.
+  koja ostaje pod drugim imenom. Odbija se dok API odgovara ili je neko povezan
+  ([šta se broji kao veza](restore-connection-check.md)).
 - **Sadržaj kopije upisuje aplikacijski nalog**, a superkorisnik samo pravi, preimenuje i briše
   baze. Ono što taj nalog zapiše u bazu tako se nikada ne izvrši sa većim pravima.
 - **Jedan posao u isto vreme**, preko katanca na zajedničkom volumenu, pa se pre svakog posla

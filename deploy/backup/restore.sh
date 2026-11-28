@@ -17,15 +17,31 @@ staging="${POSTGRES_DB}_restore"
 if curl -s -m 5 -o /dev/null "http://${API_HOST:-api}:8080/api/auth/me"; then
     fail "API radi. Prvo ga zaustavi: docker compose stop api"
 fi
+
+# Broje se samo veze klijenata. Automatsko čišćenje baze (autovacuum) PostgreSQL pri preimenovanju
+# prekida sam. Provera zdravlja baze (pg_isready) povezuje se na tren, pa se pre odbijanja sačeka
+# da veze nestanu.
 connected() {
     admin_query postgres \
-        "SELECT count(*) FROM pg_stat_activity WHERE datname = '$POSTGRES_DB' AND pid <> pg_backend_pid()"
+        "SELECT count(*) FROM pg_stat_activity WHERE datname = '$POSTGRES_DB' AND backend_type = 'client backend'"
+}
+
+# U `open` ostavlja broj veza: nulu čim nijedne nema, inače koliko ih je ostalo i posle čekanja.
+wait_for_no_connections() {
+    local limit=${CONNECTION_WAIT_SECONDS:-10}
+    local deadline=$((SECONDS + limit))
+    open=$(connected)
+    [ "$open" -eq 0 ] || log "Na bazu je neko povezan ($open), čekam do $limit s da se veza zatvori."
+    while [ "$open" -ne 0 ] && [ "$SECONDS" -lt "$deadline" ]; do
+        sleep 1
+        open=$(connected)
+    done
 }
 
 take_turn
 ensure_repository
 exists=$(admin_query postgres "SELECT count(*) FROM pg_database WHERE datname = '$POSTGRES_DB'")
-open=$(connected)
+wait_for_no_connections
 [ "$open" -eq 0 ] || fail "na bazu je neko povezan ($open). Zatvori te veze pa pokreni ponovo."
 
 if [ "$snapshot" = latest ]; then
@@ -47,7 +63,7 @@ if [ "$sessions" = t ]; then
     app_query "$staging" 'DELETE FROM "LoginSessions"' > /dev/null
 fi
 
-open=$(connected)
+wait_for_no_connections
 [ "$open" -eq 0 ] || fail "neko se u međuvremenu povezao na bazu; prava baza nije dirana."
 
 if [ "$exists" -eq 1 ]; then

@@ -37,11 +37,15 @@ PING_ATTEMPT = "nadzor nije primio javljanje"
 SECRETS: dict[str, str] = {}
 
 
+def compose_command(*arguments: str) -> list[str]:
+    return ["docker", "compose", "-p", PROJECT, "--env-file", str(WORK / "env"),
+            "-f", "docker-compose.yml", "-f", "docker-compose.backup.yml",
+            "-f", "scripts/backup-test/compose.yml", *arguments]
+
+
 def compose(*arguments: str, check: bool = True) -> subprocess.CompletedProcess:
-    command = ["docker", "compose", "-p", PROJECT, "--env-file", str(WORK / "env"),
-               "-f", "docker-compose.yml", "-f", "docker-compose.backup.yml",
-               "-f", "scripts/backup-test/compose.yml", *arguments]
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    result = subprocess.run(
+        compose_command(*arguments), cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if check and result.returncode != 0:
         raise AssertionError(f"`{' '.join(arguments)}` je izašao sa {result.returncode}:\n"
                              f"{result.stdout[-3000:]}\n{result.stderr[-3000:]}")
@@ -112,6 +116,40 @@ def release_connections() -> None:
     wait_until("prekid veze u pozadini", lambda: sql(
         "postgres", "SELECT count(*) FROM pg_stat_activity WHERE datname = 'strengthplanner' "
                     "AND query LIKE '%pg_sleep(600)%' AND pid <> pg_backend_pid()") == "0")
+
+
+def autovacuum_is_connected() -> bool:
+    return sql("postgres", "SELECT count(*) FROM pg_stat_activity WHERE datname = 'strengthplanner' "
+                           "AND backend_type = 'autovacuum worker' AND query LIKE '%slow_vacuum%'") != "0"
+
+
+def start_slow_autovacuum() -> None:
+    """Radnik automatskog čišćenja koji ostaje povezan na bazu nekoliko minuta.
+
+    Čišćenje tabele se namerno usporava (pauza posle svake stranice), da radnik bude tu i kada
+    ga vraćanje zatekne, umesto da se čeka da se to desi slučajno.
+    """
+    sql("postgres", "ALTER SYSTEM SET autovacuum_naptime = '1s'")
+    sql("postgres", "SELECT pg_reload_conf()")
+    sql("strengthplanner",
+        "CREATE TABLE slow_vacuum (n int) WITH (autovacuum_vacuum_cost_delay = 100, "
+        "autovacuum_vacuum_cost_limit = 1, autovacuum_vacuum_threshold = 0, autovacuum_vacuum_scale_factor = 0)")
+    sql("strengthplanner", "INSERT INTO slow_vacuum SELECT generate_series(1, 500000)")
+    sql("strengthplanner", "DELETE FROM slow_vacuum")
+    wait_until("radnik automatskog čišćenja", autovacuum_is_connected, 60)
+
+
+def restore_while_a_connection_closes(snapshot: str) -> tuple[int, str]:
+    """Pokrene vraćanje dok je neko povezan i zatvori tu vezu tek kada skripta kaže da čeka."""
+    process = subprocess.Popen(
+        compose_command("run", "--rm", "-T", "-e", "CONNECTION_WAIT_SECONDS=120", "backup", "restore.sh", snapshot),
+        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    lines = []
+    for line in process.stdout:
+        lines.append(line)
+        if "čekam" in line:
+            release_connections()
+    return process.wait(), "".join(lines)
 
 
 def wait_until(description: str, condition, seconds: int = 180) -> None:
@@ -382,11 +420,20 @@ def run() -> None:
                   "pg_dump --format=custom -U $APP_DB_USER -h db postgres").stdout
     # restic uz to pomene i prethodnu kopiju, pa se čita red o upravo sačuvanoj.
     empty = re.search(r"snapshot ([0-9a-f]+) saved", output).group(1)
-    refused("kopija bez naloga", "kopija nema nijedan nalog", "restore.sh", empty)
+    # Vezu klijenta vraćanje sačeka, a radnik automatskog čišćenja ga ne zaustavlja: ostaje povezan i za
+    # pravo vraćanje posle ovoga, gde ga PostgreSQL pri preimenovanju prekida sam.
+    start_slow_autovacuum()
+    hold_connection("")
+    code, output = restore_while_a_connection_closes(empty)
+    assert "čekam" in output, output[-2000:]
+    assert code != 0 and "kopija nema nijedan nalog" in output, output[-2000:]
+    assert autovacuum_is_connected(), "radnik automatskog čišćenja nije dočekao proveru"
+    passed("vraćanje sačeka vezu koja se zatvara, a automatsko čišćenje ga ne zaustavlja")
     tool("restic", "forget", empty)
     assert sql("postgres", "SELECT count(*) FROM pg_database WHERE datname LIKE '%\\_restore'") == "0"
     passed("kopija bez naloga se ne vraća na mesto baze")
 
+    assert autovacuum_is_connected(), "radnik automatskog čišćenja nije dočekao pravo vraćanje"
     output = tool("restore.sh", "latest").stdout
     assert "Vraćeno: nalozi 1" in output, output
     compose("up", "-d", "api")

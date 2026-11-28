@@ -211,6 +211,7 @@ počela.
 | [Zapisi i manifest](production-logging-and-manifest.md) | SQL naredbe se u isporuci ne beleže; manifest ima ispravan tip; CI proverava web sliku | #139 |
 | [Slika profila bez metapodataka](strip-photo-metadata.md) | Mesto, vreme i uređaj se uklanjaju pre čuvanja; orijentacija, boje i providnost ostaju | #140 |
 | [Izvoz podataka](data-export.md) | Korisnik u Podešavanjima preuzima podatke koje baza čuva uz njegov nalog | #141 |
+| [Provera veza pri vraćanju](restore-connection-check.md) | Vraćanje baze više ne odbija rad zbog kratkih internih veza | |
 
 ## Ako čitaš samo jedno
 
