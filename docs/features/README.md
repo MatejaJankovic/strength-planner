@@ -207,7 +207,8 @@ počela.
 | [Rezervne kopije](database-backup.md) | Noćna šifrovana kopija van servera, nedeljna proba vraćanja, oporavak jednom naredbom | #136 |
 | [Prijava koja traje](refresh-sessions.md) | Token za obnavljanje u bazi, 30 dana; istek više ne izbacuje usred treninga | #135 |
 | [Privatnost i fontovi](privacy-and-local-fonts.md) | Politika privatnosti, pristanak pri registraciji, od 16 godina; fontovi sa sopstvenog servera | #137 |
-| [Pošta za nalog](account-mail.md) | Potvrda email adrese i zaboravljena lozinka preko SMTP-a; bez pošte sve radi kao ranije | |
+| [Pošta za nalog](account-mail.md) | Potvrda email adrese i zaboravljena lozinka preko SMTP-a; bez pošte sve radi kao ranije | #138 |
+| [Zapisi i manifest](production-logging-and-manifest.md) | SQL naredbe se u isporuci ne beleže; manifest ima ispravan tip; CI proverava web sliku | |
 
 ## Ako čitaš samo jedno
 
