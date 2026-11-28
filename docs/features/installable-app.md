@@ -73,9 +73,8 @@ trake pregledača, i ekran koji se ne gasi dok trening traje.
 
 - **Instalacija na pravom telefonu** (Android i iPhone), i da li se ekran zaista ne gasi. Za to treba HTTPS
   (grana 1 ove runde): `scripts/local-https.sh` i `npm run start:lan`.
-- Produkcioni nginx: `manifest.webmanifest` treba da dobije tip `application/manifest+json` iz
-  `mime.types` (novije verzije nginx-a ga imaju) i CSP (`default-src 'self'`) ga pokriva; nije pokretano
-  (Docker nije korišćen).
+- Produkcioni nginx: verzija u isporuci ne poznaje `.webmanifest`, pa ga je slala kao
+  `application/octet-stream`. Tip sada postavlja `nginx.conf`, a proverava ga CI (`scripts/check-web-image.py`).
 - **Ikone se keširaju godinu dana** (`immutable`, `nginx.conf` kešira sve `.png`), a nemaju heš u imenu: pri
   promeni loga promeni se i ime fajla i manifest, inače telefon ostaje na staroj ikoni.
 - Ekran se ne drži upaljenim u ispravci završenog treninga, namerno.

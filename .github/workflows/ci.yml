@@ -90,6 +90,16 @@ jobs:
       - name: Provera razrešene compose konfiguracije
         run: python3 scripts/check-compose.py
 
+  web-image:
+    name: Web slika
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # nginx iz isporuke: tipovi fajlova, keširanje i bezbednosna zaglavlja, koje razvojni server nema.
+      - name: Web slika iza nginx-a
+        run: python3 scripts/check-web-image.py
+
   backup:
     name: Rezervne kopije i vraćanje
     runs-on: ubuntu-latest
