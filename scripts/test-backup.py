@@ -139,17 +139,30 @@ def start_slow_autovacuum() -> None:
     wait_until("radnik automatskog čišćenja", autovacuum_is_connected, 60)
 
 
-def restore_while_a_connection_closes(snapshot: str) -> tuple[int, str]:
-    """Pokrene vraćanje dok je neko povezan i zatvori tu vezu tek kada skripta kaže da čeka."""
+def restore_while_a_connection_closes(snapshot: str, while_loading=None) -> tuple[int, str]:
+    """Pokrene vraćanje i svaku vezu zbog koje skripta kaže da čeka zatvori tek tada.
+
+    `while_loading` se poziva kada skripta počne da vraća kopiju, dakle posle prve provere veza.
+    """
     process = subprocess.Popen(
         compose_command("run", "--rm", "-T", "-e", "CONNECTION_WAIT_SECONDS=120", "backup", "restore.sh", snapshot),
         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     lines = []
     for line in process.stdout:
         lines.append(line)
+        if while_loading and "Vraćam kopiju" in line:
+            while_loading()
         if "čekam" in line:
             release_connections()
     return process.wait(), "".join(lines)
+
+
+def connect_before_the_swap() -> None:
+    """Poveže se dok vraćanje briše prijave iz vraćene kopije, a to je neposredno pre zamene baza."""
+    wait_until("brisanje prijava u vraćenoj kopiji", lambda: sql(
+        "postgres", "SELECT count(*) FROM pg_stat_activity WHERE datname = 'strengthplanner_restore' "
+                    "AND wait_event = 'PgSleep'") == "1", 120)
+    hold_connection("")
 
 
 def wait_until(description: str, condition, seconds: int = 180) -> None:
@@ -374,6 +387,13 @@ def run() -> None:
     refused("pogrešan sat", "BACKUP_HOUR", "/usr/local/lib/backup/schedule.sh", environment={"BACKUP_HOUR": "24"})
     passed("neispravan BACKUP_HOUR se odbija pre prve kopije")
 
+    # Kopija koja se na kraju vraća dobija okidač koji brisanje prijava usporava, ali samo u privremenoj
+    # bazi vraćanja. Tako test ima vremena da se poveže između prve i druge provere veza.
+    as_app("strengthplanner", """CREATE FUNCTION public.slow_restore() RETURNS trigger LANGUAGE plpgsql AS $f$
+        BEGIN IF current_database() = 'strengthplanner_restore' THEN PERFORM pg_sleep(20); END IF;
+        RETURN NULL; END $f$; CREATE TRIGGER slow_restore BEFORE DELETE ON "LoginSessions"
+        FOR EACH STATEMENT EXECUTE FUNCTION public.slow_restore();""")
+
     compose("exec", "-T", "backup", "true", check=False)
     tool("bash", "-c", "rm -f /state/last-verify")
     compose("up", "-d", "backup")
@@ -434,8 +454,10 @@ def run() -> None:
     passed("kopija bez naloga se ne vraća na mesto baze")
 
     assert autovacuum_is_connected(), "radnik automatskog čišćenja nije dočekao pravo vraćanje"
-    output = tool("restore.sh", "latest").stdout
-    assert "Vraćeno: nalozi 1" in output, output
+    code, output = restore_while_a_connection_closes("latest", while_loading=connect_before_the_swap)
+    assert "čekam" in output, output[-2000:]
+    assert code == 0 and "Vraćeno: nalozi 1" in output, output[-2000:]
+    passed("veza koja se pojavi dok se kopija vraća sačeka se i pred samu zamenu baza")
     compose("up", "-d", "api")
     wait_for_api()
 

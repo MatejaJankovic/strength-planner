@@ -374,9 +374,8 @@ docker compose stop api web backup
 - Vraća se stanje iz trenutka kopije; sve posle nje se gubi, a **svi se prijavljuju ponovo**.
 - Dotadašnja baza se ne briše, nego dobija ime `..._before_restore_<vreme>`. Kad proveriš da je
   sve u redu, a najkasnije za 7 dana: `docker compose exec db dropdb -U strengthplanner <ime>`.
-- Vraćanje se odbija dok API odgovara ili je na bazu povezan neki klijent (na primer otvoren
-  `psql`). Veze koje se zatvore u roku od 10 sekundi sačeka, a automatsko čišćenje baze ga ne
-  zaustavlja.
+- Vraćanje se odbija dok API odgovara ili postoji veza na bazu (na primer otvoren `psql`). Veze
+  koje se zatvore u roku od 10 sekundi sačeka, a automatsko čišćenje baze ga ne zaustavlja.
 - Na novom serveru, pre vraćanja, servis namerno **ne** pravi kopiju prazne baze, da ne bi
   potisnuo pravu. Ako se aplikacija ipak pokrene pre vraćanja i neko se registruje, ta baza
   može postati poslednja kopija: zato se kopija bira po datumu, a ne uzima naslepo poslednja.

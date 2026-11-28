@@ -11,6 +11,9 @@ source /usr/local/lib/backup/common.sh
 [ $# -eq 1 ] || fail "navedi koju kopiju vraćaš: restore.sh latest, ili id iz \`restic snapshots\`."
 snapshot=$1
 staging="${POSTGRES_DB}_restore"
+wait_limit=${CONNECTION_WAIT_SECONDS:-10}
+[[ $wait_limit =~ ^(0|[1-9][0-9]{0,3})$ ]] \
+    || fail "CONNECTION_WAIT_SECONDS mora biti broj sekundi od 0 do 9999, a jeste '$wait_limit'."
 
 # Preimenovanje traži da na bazu niko nije povezan. API koji miruje ne drži vezu, pa se pita i
 # on sam; sve provere idu pre dugog posla.
@@ -18,20 +21,19 @@ if curl -s -m 5 -o /dev/null "http://${API_HOST:-api}:8080/api/auth/me"; then
     fail "API radi. Prvo ga zaustavi: docker compose stop api"
 fi
 
-# Broje se samo veze klijenata. Automatsko čišćenje baze (autovacuum) PostgreSQL pri preimenovanju
-# prekida sam. Provera zdravlja baze (pg_isready) povezuje se na tren, pa se pre odbijanja sačeka
-# da veze nestanu.
+# Ne broji se samo radnik automatskog čišćenja baze (autovacuum): njega PostgreSQL pri preimenovanju
+# prekida sam. Sve ostale veze bi preimenovanje zaustavile. Provera zdravlja baze (pg_isready)
+# povezuje se na tren, pa se pre odbijanja sačeka da veze nestanu.
 connected() {
     admin_query postgres \
-        "SELECT count(*) FROM pg_stat_activity WHERE datname = '$POSTGRES_DB' AND backend_type = 'client backend'"
+        "SELECT count(*) FROM pg_stat_activity WHERE datname = '$POSTGRES_DB' AND backend_type <> 'autovacuum worker'"
 }
 
 # U `open` ostavlja broj veza: nulu čim nijedne nema, inače koliko ih je ostalo i posle čekanja.
 wait_for_no_connections() {
-    local limit=${CONNECTION_WAIT_SECONDS:-10}
-    local deadline=$((SECONDS + limit))
+    local deadline=$((SECONDS + wait_limit))
     open=$(connected)
-    [ "$open" -eq 0 ] || log "Na bazu je neko povezan ($open), čekam do $limit s da se veza zatvori."
+    [ "$open" -eq 0 ] || log "Na bazu je neko povezan ($open), čekam do $wait_limit s da se veza zatvori."
     while [ "$open" -ne 0 ] && [ "$SECONDS" -lt "$deadline" ]; do
         sleep 1
         open=$(connected)
