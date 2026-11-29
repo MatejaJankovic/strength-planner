@@ -283,7 +283,7 @@ poštom nov nalog potvrđuje adresu linkom, a zaboravljena lozinka se postavlja 
    servisi ne šalju ili poruke završe u neželjenoj pošti.
 2. **Nalog kod servisa za poštu** koji nudi SMTP na portu 587, obrađuje podatke u Evropskoj uniji
    (politika privatnosti to navodi) i dozvoljava da se praćenje klikova isključi, na primer
-   Scaleway Transactional Email ili Mailjet (poređenje je u [uputstvu](uputstvo-hetzner.md#9-pošta)).
+   Scaleway Transactional Email ili Mailjet (poređenje je u [uputstvu](uputstvo-hetzner.md#10-pošta)).
    Hetzner blokira odlazne portove 25 i 465, a 587 je otvoren.
 3. **DNS.** Dodaj SPF, DKIM i DMARC zapise koje servis prikaže; za DMARC počni sa `p=none`. U
    postavkama servisa **isključi praćenje klikova i otvaranja**: praćenje klikova prepisuje link i
