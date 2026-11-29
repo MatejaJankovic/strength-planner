@@ -104,6 +104,10 @@ public class CustomTemplateService : ICustomTemplateService
         template.Days.Clear();
         FillDays(template, request);
 
+        // Mora izričito: novi dani već nose ključ, pa bi ih EF, nađene samo preko praćenog
+        // šablona, uzeo za postojeće redove i pokušao da ih ažurira umesto da ih upiše.
+        _db.UserWorkoutTemplateDays.AddRange(template.Days);
+
         await _db.SaveChangesAsync(cancellationToken);
 
         return await GetByIdAsync(userId, template.Id, cancellationToken);
