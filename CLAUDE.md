@@ -41,7 +41,7 @@ npm --prefix strength-planner-web run build
 Angular dev server: start it through the `web` configuration in `.claude/launch.json`
 (preview tooling), never with a bare `npm start` in a background shell.
 
-EF Core migrations use the **local** tool pinned in `.config/dotnet-tools.json` (8.0.10),
+EF Core migrations use the **local** tool pinned in `.config/dotnet-tools.json` (10.0.15),
 not a globally installed `dotnet-ef`:
 
 ```bash
@@ -52,7 +52,7 @@ dotnet dotnet-ef database update --project src/StrengthPlanner.Infrastructure --
 
 ## Environment
 
-- .NET SDK 8.0.x (pinned by `global.json`), Node ≥ 22, PostgreSQL 18 running locally.
+- .NET SDK 10.0.x (pinned by `global.json`), Node ≥ 22, PostgreSQL 18 running locally.
 - Local dev connection string and JWT key live in **user-secrets** for
   `StrengthPlanner.API` — not in `appsettings.json`, and never committed.
 - Frontend stores the access JWT under `strength-planner.token` and the refresh token under

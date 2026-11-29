@@ -6,7 +6,7 @@ kako da napreduje sledeći trening (progresivno opterećenje + auto-regulacija).
 
 ## Tehnološki stek
 
-- **Backend:** ASP.NET Core Web API (.NET 8, C#)
+- **Backend:** ASP.NET Core Web API (.NET 10, C#)
 - **Baza:** PostgreSQL
 - **ORM:** Entity Framework Core (Npgsql)
 - **Auth:** ASP.NET Core Identity + JWT
@@ -27,7 +27,7 @@ Zavisnosti idu ka unutra: `API → Infrastructure → Application → Domain`.
 
 ## Preduslovi
 
-- .NET SDK 8.x (repo sadrži `global.json` koji pinuje SDK na `8.0.x`)
+- .NET SDK 10.x (repo sadrži `global.json` koji pinuje SDK na `10.0.x`)
 - PostgreSQL za lokalni razvoj bez Docker-a
 - Docker Desktop za pokretanje celog sistema jednom komandom
 

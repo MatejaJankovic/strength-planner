@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
@@ -13,21 +13,10 @@
     <PackageReference Include="coverlet.collector" Version="6.0.0" />
     <!-- Zbog ServiceHarness: pravi AppDbContext nad SQLite-om u memoriji, jer servisi koriste
          ExecuteUpdate, ExecuteDelete i transakcije, koje EF InMemory nema. -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.10" />
-    <!-- Stiže tranzitivno kroz EF Sqlite u verziji 2.1.6, čija nativna biblioteka nosi
-         objavljenu ranjivost (GHSA-2m69-gcr7-jv3q), pa bi provera zavisnosti u CI-ju pala.
-         2.1.14 je čista. Ne isporučuje se - ovo je test projekat. -->
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="xunit" Version="2.5.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
-
-    <!-- Stižu tranzitivno kroz stariji xunit/coverlet lanac u verziji 4.3.0, koja nosi
-         objavljene ranjivosti. U net8.0 su ionako deo okvira; eksplicitna referenca samo
-         diže razrešenu verziju. Ne isporučuje se — ovo je test projekat — ali skenere
-         zavisnosti nema smisla ostavljati crvenim. -->
-    <PackageReference Include="System.Net.Http" Version="4.3.4" />
-    <PackageReference Include="System.Text.RegularExpressions" Version="4.3.1" />
   </ItemGroup>
 
   <ItemGroup>

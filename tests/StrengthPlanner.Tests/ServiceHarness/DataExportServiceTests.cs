@@ -147,7 +147,7 @@ public class DataExportServiceTests : IDisposable
     {
         using var db = _database.NewContext();
         return db.Model.GetEntityTypes()
-            .Where(entity => entity.GetQueryFilter() is not null)
+            .Where(entity => entity.GetDeclaredQueryFilters().Count > 0)
             .Select(entity => entity.ClrType.Name)
             .ToList();
     }
@@ -316,7 +316,7 @@ public class DataExportServiceTests : IDisposable
     {
         using var db = _database.NewContext();
         var unfiltered = db.Model.GetEntityTypes()
-            .Where(entity => entity.GetQueryFilter() is null)
+            .Where(entity => entity.GetDeclaredQueryFilters().Count == 0)
             .Select(entity => entity.ClrType);
 
         Assert.Equal(
