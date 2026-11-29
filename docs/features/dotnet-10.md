@@ -19,3 +19,13 @@ Pre objavljivanja aplikacija prelazi na aktuelno izdanje sa dugoročnom podrško
 Pravila aplikacije se ne menjaju, a nema ni nove migracije.
 
 ## Provera
+
+- Svi testovi prolaze na .NET 10, nema izmena modela koje bi tražile migraciju, a nijedan paket
+  nema objavljenu ranjivost.
+- Na privremenoj Docker postavci podaci su napravljeni prethodnom verzijom, pa su na istim
+  volumenima pokrenute nove slike: stara prijava i stari token za obnavljanje i dalje važe,
+  izvoz podataka se razlikuje samo u spisku prijava, a trening se završava i ispravlja.
+- Ograničenje broja zahteva i dalje broji pravu adresu iza nginx-a, i kada zahtev sam navede
+  drugu. Swagger u razvoju prikazuje prijavu tokenom. Provera web slike i compose postavke prolazi.
+- U pregledaču na 375 px: prijava, trening sa upisom serije, plan, profil i analitika, bez
+  grešaka u konzoli.
