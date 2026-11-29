@@ -14,20 +14,29 @@ nego što je učenje granica uvedeno.
 
 ## Rešenje
 
-`VolumeLandmarkService.AdaptPendingWeeksAsync` upisuje posle svake nedelje, pa sledeća čita
-granice koje je prethodna ostavila i nastavlja od njih. Oba pozivaoca (završetak treninga i
-ispravka) već drže transakciju, pa se i dalje upisuje sve ili ništa.
+`VolumeLandmarkService` uz redove iz baze uzima i one koje je ranija nedelja istog obračuna tek
+dodala, pa kasnija nedelja nastavlja od njih umesto da doda drugi.
 
 ## Provera
 
 - `SessionCompletionTests`: neobračunata nedelja pa završetak sledeće, i ista dva obračuna kroz
-  ispravku; obe nedelje se broje, jedna za drugom.
+  ispravku; obe nedelje se broje, jedna za drugom. Treći test drži da se nedelja ocenjuje prema
+  granicama pod kojima je odrađena, pri završetku i pri ispravci.
 - Na PostgreSQL-u, na privremenoj Docker postavci: sa starom slikom API-ja završetak vraća 500
   (`23505`, `IX_UserVolumeLandmarks_UserId_MuscleGroupId`) i na ekranu piše „Greška na
-  serveru“; sa ispravkom isti trening se iz aplikacije završava, a obe nedelje su obračunate.
-  Stanje neobračunate nedelje namešteno je upitom u toj privremenoj bazi.
+  serveru“; sa ispravkom se isti trening završava, a obe nedelje su obračunate. Stanje
+  neobračunate nedelje namešteno je upitom u toj privremenoj bazi.
+
+## Šta je pregled našao
+
+Prva verzija je upisivala granice posle svake nedelje. Ocena umora, koja dolazi odmah zatim,
+tada je čitala MRV koji je ista nedelja upravo spustila, pa je jedna naporna nedelja računata
+dvaput: 19 serija sa četiri otkaza ocenjeno je 0,605 umesto 0,568 i pretvaralo narednu nedelju
+u deload. To bi pogodilo svaki završetak nedelje blizu MRV-a, ne samo retki slučaj sa dve
+nedelje. Upis je uklonjen.
 
 ## Ograničenja
 
-Dva istovremena zahteva koji prvi put pomeraju isti mišić iz različitih nedelja i dalje mogu da
-se sudare na istom indeksu. Tada jedan zahtev ne uspe, a ponovljen prolazi.
+Dva istovremena zahteva koji obračunavaju različite nedelje i dalje se mogu sudariti: ako mišić
+još nema lični red, jedan zahtev ne uspe, a ponovljen prolazi; ako ga ima, pomeraj jedne nedelje
+može da se izgubi.
