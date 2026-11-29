@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using StrengthPlanner.API.Errors;
 using StrengthPlanner.API.Security;
 using StrengthPlanner.Application.Interfaces;
@@ -212,15 +212,13 @@ builder.Services.AddSwaggerGen(options =>
         In = ParameterLocation.Header,
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
-        BearerFormat = "JWT",
-        Reference = new OpenApiReference
-        {
-            Type = ReferenceType.SecurityScheme,
-            Id = JwtBearerDefaults.AuthenticationScheme
-        }
+        BearerFormat = "JWT"
     };
     options.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, scheme);
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement { { scheme, Array.Empty<string>() } });
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference(JwtBearerDefaults.AuthenticationScheme, document)] = []
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -372,7 +370,7 @@ var forwardedHeaders = new ForwardedHeadersOptions
     ForwardLimit = builder.Configuration.GetValue("Security:ProxyCount", defaultValue: 1)
 };
 
-forwardedHeaders.KnownNetworks.Clear();
+forwardedHeaders.KnownIPNetworks.Clear();
 forwardedHeaders.KnownProxies.Clear();
 
 // Privatni opsezi (RFC 1918): tu žive Docker mreže u kojima stoji nginx.
@@ -392,8 +390,7 @@ foreach (var (prefix, length) in new (string Prefix, int Length)[]
              ("192.168.0.0", 16)
          })
 {
-    forwardedHeaders.KnownNetworks.Add(
-        new Microsoft.AspNetCore.HttpOverrides.IPNetwork(System.Net.IPAddress.Parse(prefix), length));
+    forwardedHeaders.KnownIPNetworks.Add(new System.Net.IPNetwork(System.Net.IPAddress.Parse(prefix), length));
 }
 
 app.UseForwardedHeaders(forwardedHeaders);

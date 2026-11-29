@@ -38,7 +38,7 @@ docker compose up --build
 
 Zatim otvori `http://localhost:8080`.
 
-Za razvojni režim (bez Docker-a) potrebni su lokalni PostgreSQL, .NET SDK 8 i Node ≥ 22:
+Za razvojni režim (bez Docker-a) potrebni su lokalni PostgreSQL, .NET SDK 10 i Node ≥ 22:
 
 ```bash
 dotnet run --project src/StrengthPlanner.API

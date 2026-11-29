@@ -103,7 +103,7 @@ public class OwnershipFilterTests
 
         Assert.NotNull(entity);
 
-        var filter = entity.GetQueryFilter();
+        var filter = entity.GetDeclaredQueryFilters().SingleOrDefault()?.Expression;
         Assert.True(
             filter is not null,
             $"{entityType.Name} nosi korisničke podatke, a nema filter vlasništva: upit koji "
@@ -127,7 +127,7 @@ public class OwnershipFilterTests
         var entity = Model.FindEntityType(entityType);
 
         Assert.NotNull(entity);
-        Assert.Null(entity.GetQueryFilter());
+        Assert.Empty(entity.GetDeclaredQueryFilters());
     }
 
     /// <summary>
