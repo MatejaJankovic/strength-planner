@@ -37,6 +37,5 @@ nedelje. Upis je uklonjen.
 
 ## Ograničenja
 
-Dva istovremena zahteva koji obračunavaju različite nedelje i dalje se mogu sudariti: ako mišić
-još nema lični red, jedan zahtev ne uspe, a ponovljen prolazi; ako ga ima, pomeraj jedne nedelje
-može da se izgubi.
+Sudar dva istovremena zahteva koji obračunavaju različite nedelje rešen je kasnije, zasebno:
+[Istovremeni obračuni](concurrent-week-close.md).

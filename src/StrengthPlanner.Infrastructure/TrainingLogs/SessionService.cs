@@ -111,6 +111,7 @@ public class SessionService : ISessionService
         CancellationToken cancellationToken = default)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
         await ApplyPendingCorrectionsAsync(userId, sessionId, cancellationToken);
 
@@ -307,6 +308,7 @@ public class SessionService : ISessionService
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
         await ApplyPendingCorrectionsAsync(userId, sessionId, cancellationToken);
 

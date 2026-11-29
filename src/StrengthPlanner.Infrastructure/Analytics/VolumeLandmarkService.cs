@@ -72,9 +72,10 @@ public sealed class VolumeLandmarkService
     /// <summary>
     /// Pomera granice na osnovu svake nedelje mezociklusa koja je u celosti odrađena a
     /// još nije obračunata. Radi se nad celim mezociklusom, a ne samo nad nedeljom kojoj
-    /// pripada upravo završena sesija, da nedelja ne bi trajno propala ako dva zahteva
-    /// istovremeno završe njene poslednje dve sesije i nijedan je ne vidi kao gotovu.
-    /// Deload nedelje se preskaču: namerno su submaksimalne, pa o toleranciji ne govore.
+    /// pripada upravo završena sesija, da nedelja koju je raniji obračun preskočio ne bi
+    /// trajno propala. Pozivalac drži zaključavanje naloga (AccountTrainingLock), pa dva
+    /// obračuna istog naloga ne teku uporedo. Deload nedelje se preskaču: namerno su
+    /// submaksimalne, pa o toleranciji ne govore.
     ///
     /// Ništa ne upisuje: ocena umora, koja sledi, poredi nedelju sa upisanim granicama, dakle
     /// sa onima pod kojima je odrađena, a ne sa onima koje je ista nedelja upravo pomerila.

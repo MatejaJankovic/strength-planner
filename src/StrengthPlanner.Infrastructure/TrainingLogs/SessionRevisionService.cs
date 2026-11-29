@@ -53,6 +53,7 @@ public class SessionRevisionService : ISessionRevisionService
         await using var transaction = ownsTransaction
             ? await _db.Database.BeginTransactionAsync(cancellationToken)
             : null;
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
         var session = await _db.WorkoutSessions
             .Include(workoutSession => workoutSession.TrainingWeek)
