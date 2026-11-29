@@ -18,14 +18,14 @@
     </button>
   </section>
 } @else {
-  @if (saveError(); as message) {
-    <p class="alert alert--error" role="alert">
-      <mat-icon aria-hidden="true">error_outline</mat-icon>
-      <span>{{ message }}</span>
-    </p>
-  }
-
   @if (!isEditorOpen()) {
+    @if (saveError(); as message) {
+      <p class="alert alert--error" role="alert">
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
+        <span>{{ message }}</span>
+      </p>
+    }
+
     @if (templates().length === 0) {
       <section class="card">
         <h2 class="card__title">Još nemaš svoj šablon</h2>
@@ -264,6 +264,14 @@
 
     @if (saveBlockedReason(); as reason) {
       <p class="card__hint" role="status">{{ reason }}</p>
+    }
+
+    <!-- Uz dugme, a ne na vrhu ekrana: na telefonu se čuva sa dna dugačkog editora. -->
+    @if (saveError(); as message) {
+      <p class="alert alert--error" role="alert">
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
+        <span>{{ message }}</span>
+      </p>
     }
 
     <div class="pagebar">

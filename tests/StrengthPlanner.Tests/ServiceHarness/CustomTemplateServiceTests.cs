@@ -1,4 +1,6 @@
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using StrengthPlanner.Application.DTOs.Templates;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Domain.Entities;
@@ -176,6 +178,159 @@ public class CustomTemplateServiceTests
         Assert.Equal(0, await db.UserWorkoutTemplateDays.CountAsync());
         // Povučen plan ostaje kakav je bio.
         Assert.Equal(created.Key, (await db.MacrocycleBlocks.SingleAsync()).TemplateKey);
+    }
+
+    /// <summary>
+    /// Dva uređaja čuvaju isti šablon: drugi je pročitao redove pre nego što ih je prvi zamenio.
+    /// Pre je to bila greška servera; sada je sukob, a u bazi ostaje cela verzija onog koji je
+    /// stigao prvi.
+    /// </summary>
+    [Fact]
+    public async Task Update_OvertakenByAnotherUpdate_Conflicts_AndKeepsTheOtherVersion()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+        var first = Request("Prvi", Day("Noge", Item(exercises.Squat, 4, 3, 6)));
+        var second = Request("Drugi", Day("Ramena", Item(exercises.Raise, 5, 10, 15)));
+
+        await using var db = database.NewContext(new BeforeWriting(() => UpdateAsync(database, created.Id, first)));
+        var error = await Assert.ThrowsAsync<TrainingLogException>(
+            () => new CustomTemplateService(db).UpdateAsync(database.UserId, created.Id, second));
+
+        Assert.Equal(TrainingLogErrorType.Conflict, error.ErrorType);
+        AssertContent(first, await ReadAsync(database, created.Id));
+        await AssertRowsAsync(database, templates: 1, days: 1, exercises: 1);
+    }
+
+    [Fact]
+    public async Task Update_OfATemplateDeletedMeanwhile_Conflicts_AndBringsNothingBack()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+
+        await using var db = database.NewContext(new BeforeWriting(() => DeleteAsync(database, created.Id)));
+        var error = await Assert.ThrowsAsync<TrainingLogException>(() => new CustomTemplateService(db)
+            .UpdateAsync(database.UserId, created.Id, Request("Novo", Day("Noge", Item(exercises.Squat, 4, 3, 6)))));
+
+        Assert.Equal(TrainingLogErrorType.Conflict, error.ErrorType);
+        await AssertRowsAsync(database, templates: 0, days: 0, exercises: 0);
+    }
+
+    [Fact]
+    public async Task Delete_OfATemplateDeletedMeanwhile_Conflicts()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+
+        await using var db = database.NewContext(new BeforeWriting(() => DeleteAsync(database, created.Id)));
+        var error = await Assert.ThrowsAsync<TrainingLogException>(
+            () => new CustomTemplateService(db).DeleteAsync(database.UserId, created.Id));
+
+        Assert.Equal(TrainingLogErrorType.Conflict, error.ErrorType);
+        await AssertRowsAsync(database, templates: 0, days: 0, exercises: 0);
+    }
+
+    /// <summary>
+    /// Spisak na drugom uređaju još prikazuje obrisan šablon. Odgovor mora da se razlikuje od
+    /// odbijenog brisanja, jer ekran na njega ne sme da kaže da šablon čeka blok plana.
+    /// </summary>
+    [Fact]
+    public async Task Delete_OfATemplateThatIsAlreadyGone_IsNotFound()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+        await DeleteAsync(database, created.Id);
+
+        var error = await Assert.ThrowsAsync<TrainingLogException>(() => DeleteAsync(database, created.Id));
+
+        Assert.Equal(TrainingLogErrorType.NotFound, error.ErrorType);
+    }
+
+    private static async Task AssertRowsAsync(SqliteDatabase database, int templates, int days, int exercises)
+    {
+        await using var db = database.NewContext();
+        Assert.Equal(templates, await db.UserWorkoutTemplates.CountAsync());
+        Assert.Equal(days, await db.UserWorkoutTemplateDays.CountAsync());
+        Assert.Equal(exercises, await db.UserWorkoutTemplateExercises.CountAsync());
+    }
+
+    /// <summary>
+    /// Redosled upisa pri izmeni: prvo red samog šablona, tek onda dani. Na PostgreSQL-u od toga
+    /// zavisi da istovremeno brisanje i izmena ne završe zastojem; SQLite zastoj ne ume da pokaže,
+    /// pa test drži redosled.
+    /// </summary>
+    [Fact]
+    public async Task Update_LocksTheTemplateRow_BeforeItWritesAnythingElse()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var request = Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8)));
+        var created = await CreateAsync(database, request);
+        var writes = new RecordedWrites();
+
+        await using var db = database.NewContext(writes);
+        await new CustomTemplateService(db).UpdateAsync(database.UserId, created.Id, request);
+
+        var (text, inTransaction) = writes.All[0];
+        Assert.StartsWith("UPDATE \"UserWorkoutTemplates\"", text.TrimStart());
+        Assert.True(inTransaction);
+    }
+
+    /// <summary>
+    /// Drugi zahtev koji se desi između čitanja i upisa, jednom: pre nego što prvi otvori
+    /// transakciju, odnosno pre čuvanja ako je i ne otvara.
+    /// </summary>
+    private sealed class BeforeWriting(Func<Task> otherRequest)
+        : SaveChangesInterceptor, IDbTransactionInterceptor
+    {
+        private bool _done;
+
+        public async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
+            DbConnection connection,
+            TransactionStartingEventData eventData,
+            InterceptionResult<DbTransaction> result,
+            CancellationToken cancellationToken = default)
+        {
+            await RunOnceAsync();
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            await RunOnceAsync();
+            return result;
+        }
+
+        private async Task RunOnceAsync()
+        {
+            if (!_done)
+            {
+                _done = true;
+                await otherRequest();
+            }
+        }
+    }
+
+    private sealed class RecordedWrites : DbCommandInterceptor
+    {
+        public List<(string Text, bool InTransaction)> All { get; } = new();
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            All.Add((command.CommandText, command.Transaction is not null));
+            return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 
     private static async Task AddPlanWaitingOnAsync(SqliteDatabase database, string templateKey, bool isActive)

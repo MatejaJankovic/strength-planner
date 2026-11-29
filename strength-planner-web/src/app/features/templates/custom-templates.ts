@@ -28,6 +28,19 @@ interface DraftDay {
   exercises: DraftExercise[];
 }
 
+/** Upis je izgubio trku sa drugim zahtevom nad istim šablonom (409). */
+function isClash(err: unknown): boolean {
+  return err instanceof HttpErrorResponse && err.status === 409;
+}
+
+/**
+ * Brisanje nije imalo šta da obriše: šablon je uklonio drugi zahtev, u istom trenutku (409) ili
+ * ranije, dok je ovaj ekran još prikazivao stari spisak (404).
+ */
+function isAlreadyGone(err: unknown): boolean {
+  return isClash(err) || (err instanceof HttpErrorResponse && err.status === 404);
+}
+
 @Component({
   selector: 'app-custom-templates',
   imports: [MatIconModule, Loading],
@@ -135,6 +148,17 @@ export class CustomTemplates {
           extractErrorMessage(err, 'Ne mogu da učitam šablone. Proveri vezu i pokušaj ponovo.'),
         );
       },
+    });
+  }
+
+  /**
+   * Osvežava samo spisak, bez ekrana za učitavanje: otvoren editor i uneto ostaju. Neuspeh se
+   * ne prijavljuje, jer poruka zbog koje se osvežava već stoji na ekranu.
+   */
+  private refreshTemplates(): void {
+    this.customTemplateService.list().subscribe({
+      next: (templates) => this.templates.set(templates),
+      error: () => undefined,
     });
   }
 
@@ -369,6 +393,16 @@ export class CustomTemplates {
       },
       error: (err: unknown) => {
         this.saving.set(false);
+
+        if (isClash(err)) {
+          this.saveError.set(
+            'Šablon nije sačuvan jer je u istom trenutku izmenjen ili obrisan na drugom mestu. ' +
+              'Ako ga sačuvaš ponovo, tvoja verzija zamenjuje tu izmenu.',
+          );
+          this.refreshTemplates();
+          return;
+        }
+
         this.saveError.set(
           this.templateErrorMessage(
             err,
@@ -407,6 +441,14 @@ export class CustomTemplates {
       error: (err: unknown) => {
         this.deletingId.set(null);
         this.confirmingDeleteId.set(null);
+
+        // Spisak na ekranu više ne opisuje ono što je na serveru.
+        if (isAlreadyGone(err)) {
+          this.saveError.set('Šablon je već obrisan na drugom mestu.');
+          this.load();
+          return;
+        }
+
         this.saveError.set(
           this.templateErrorMessage(
             err,

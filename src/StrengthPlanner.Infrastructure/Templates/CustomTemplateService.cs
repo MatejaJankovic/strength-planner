@@ -95,6 +95,22 @@ public class CustomTemplateService : ICustomTemplateService
 
         var name = await ValidateAsync(userId, request, cancellationToken);
 
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Red šablona se zaključava pre bilo kog upisa, izmenom koja ništa ne menja. Bez toga
+        // brisanje istog šablona i ova izmena drže po red koji onom drugom treba (brisanje
+        // šablon pa dane, izmena dane pa šablon), i baza jedno prekine kao zastoj.
+        var stillThere = await _db.UserWorkoutTemplates
+            .Where(candidate => candidate.Id == templateId && candidate.UserId == userId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(candidate => candidate.Name, candidate => candidate.Name),
+                cancellationToken);
+
+        if (stillThere == 0)
+        {
+            throw Clash();
+        }
+
         template.Name = name;
 
         // Dani se zamenjuju u celosti. Spajanje po rednom broju bi štedelo par redova, a
@@ -108,7 +124,8 @@ public class CustomTemplateService : ICustomTemplateService
         // šablona, uzeo za postojeće redove i pokušao da ih ažurira umesto da ih upiše.
         _db.UserWorkoutTemplateDays.AddRange(template.Days);
 
-        await _db.SaveChangesAsync(cancellationToken);
+        await SaveOrReportClashAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return await GetByIdAsync(userId, template.Id, cancellationToken);
     }
@@ -122,7 +139,9 @@ public class CustomTemplateService : ICustomTemplateService
             .FirstOrDefaultAsync(
                 template => template.Id == templateId && template.UserId == userId,
                 cancellationToken)
-            ?? throw new MesocycleGenerationException("Šablon ne postoji.");
+            // Nije odbijanje radnje nego odgovor da nema šta da se obriše: ekran po tome zna da
+            // spisak koji prikazuje više ne važi.
+            ?? throw new TrainingLogException(TrainingLogErrorType.NotFound, "Šablon ne postoji.");
 
         // Već generisan mezociklus ne zavisi od šablona - vežbe su prepisane u plan. Blok
         // aktivnog plana koji tek čeka svoj red zavisi, jer se generiše iz ključa tek tada.
@@ -144,8 +163,28 @@ public class CustomTemplateService : ICustomTemplateService
         }
 
         _db.UserWorkoutTemplates.Remove(template);
-        await _db.SaveChangesAsync(cancellationToken);
+        await SaveOrReportClashAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// Izmena i brisanje upisuju na osnovu redova koje su pročitali. Ako ih je drugi zahtev u
+    /// međuvremenu zamenio ili obrisao, upis ne nađe svoj red i ceo se poništava: to je sukob
+    /// koji korisnik može da reši ponovnim pokušajem, a ne greška servera.
+    /// </summary>
+    private async Task SaveOrReportClashAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw Clash();
+        }
+    }
+
+    private static TrainingLogException Clash() =>
+        new(TrainingLogErrorType.Conflict, "Šablon je u međuvremenu izmenjen ili obrisan.");
 
     private IQueryable<UserWorkoutTemplate> QueryFor(Guid userId)
     {
