@@ -45,13 +45,13 @@ Lozinke i ključeve ne šalji nikome porukom i ne upisuj ih u fajlove koji idu u
 - [ ] 3. Pregled servera (ništa se ne menja)
 - [ ] 4. Prijava na server: lozinka ili ključ
 - [ ] 5. Ažuriranje i swap
-- [ ] 6. Oslobađanje portova 80 i 443
-- [ ] 7. Docker
-- [ ] 8. Kod aplikacije
-- [ ] 9. Domen
-- [ ] 10. Pošta (može i kasnije)
-- [ ] 11. Rezervne kopije (preporučeno)
-- [ ] 12. Fajl `.env`
+- [ ] 6. Docker
+- [ ] 7. Kod aplikacije
+- [ ] 8. Domen
+- [ ] 9. Pošta (može i kasnije)
+- [ ] 10. Rezervne kopije (preporučeno)
+- [ ] 11. Fajl `.env`
+- [ ] 12. Gradnja i oslobađanje portova 80 i 443
 - [ ] 13. Prvo pokretanje
 - [ ] 14. Provere
 - [ ] 15. Posle puštanja i nove verzije
@@ -81,6 +81,10 @@ Lozinke i ključeve ne šalji nikome porukom i ne upisuj ih u fajlove koji idu u
    lozinkama. Ako su već uključene, **nemoj ih sam gasiti**: gašenje odmah i trajno briše postojeće
    kopije. O tome odlučuje vlasnik servera.
 3. **Firewalls** → klikni na zid primenjen na server.
+
+   **Na serveru koji već radi, sada samo prepiši pravila** i proveri da propuštaju TCP 22, 80 i 443.
+   Druga pravila ne briši i nov zid ne primenjuj dok sa vlasnikom ne utvrdiš koji su portovi u
+   upotrebi (to se vidi u koraku 3). Pravila ispod važe za server na kom radi samo ova aplikacija.
    - Pod **Resources** treba da stoji samo ovaj server. Ako zid štiti još nešto, ne menjaj ga: skini
      server sa njega i napravi nov zid.
    - Na strani servera, pod **Firewalls**, ne sme da bude još neki zid (pravila se sabiraju).
@@ -140,12 +144,14 @@ Poruka da neka naredba ili fajl ne postoji (`not found`, `No such file`, `no cro
 |---|---|---|
 | prve tri linije | Ubuntu 22.04 ili noviji | stani i pitaj za pomoć |
 | `df -h /` | bar 15 GB slobodno (procena) | oslobodi prostor uz dogovor sa vlasnikom |
-| `ss -tlnp` | koji programi slušaju na `:80` i `:443` | zapiši ih: korak 6 |
+| `ss -tlnp` | koji programi slušaju na `:80` i `:443` | zapiši ih: korak 12 |
+| `ss -tlnp` | niko ne sluša na `:5000` | zapamti: u koraku 11 postavi `API_PORT` |
+| `id deploy` | `no such user` | nalog već postoji: ne pravi ga i ne diraj, pitaj vlasnika |
 | `docker ps -a` | prazno, ili Docker ne postoji | postojeće kontejnere zapiši; ne briši ih |
 | `ssh-keygen -lf` | spisak ključeva koji imaju root pristup | nepoznat ključ prijavi vlasniku |
 | `ufw status` | `inactive` ili ga nema | ako je `active`, dozvoli portove: `ufw allow 80/tcp` i `ufw allow 443/tcp` |
 
-Ako nisi siguran šta neki red znači, sačuvaj ceo ispis i pitaj pre koraka 5. U njemu nema lozinki.
+Ako nisi siguran šta neki red znači, sačuvaj ceo ispis i pitaj pre koraka 4. U njemu nema lozinki.
 
 ## 4. Prijava na server: lozinka ili ključ
 
@@ -299,71 +305,25 @@ sudo reboot
 
 Sačekaj minut, pa se prijavi ponovo kao u koraku 2 (kao `root`, ili kao `deploy` posle 4B).
 
-## 6. Oslobađanje portova 80 i 443
-
-Aplikacija ima sopstveni web server (Caddy) kom trebaju portovi 80 i 443. Ako server već služi
-neki sajt ili HTTPS sertifikat, nešto ih zauzima i mora da se zaustavi. **Zaustavlja se, ne
-briše**: sve može da se vrati. Sajt koji je tu radio prestaje da se prikazuje, pa se prvo dogovori
-sa vlasnikom.
-
-**SERVER**
-
-```bash
-sudo ss -tlnp | grep -E ':(80|443)\s'
-```
-
-Ako ne ispisuje ništa, idi na korak 7. Inače, u `users:(("...` piše ko sluša:
-
-| Piše | Zaustavljanje | Vraćanje |
-|---|---|---|
-| `nginx` | `sudo systemctl disable --now nginx` | `sudo systemctl enable --now nginx` |
-| `apache2` | `sudo systemctl disable --now apache2` | `sudo systemctl enable --now apache2` |
-| `caddy` | `sudo systemctl disable --now caddy` | `sudo systemctl enable --now caddy` |
-| `docker-proxy` | vidi ispod | vidi ispod |
-| nešto drugo | stani i pitaj šta je to | |
-
-Za `docker-proxy`: `docker ps` pokazuje koji kontejner drži port (kolona `PORTS`). Zaustavi ga bez
-brisanja, umesto `IME` upiši njegovo ime:
-
-```bash
-sudo docker update --restart=no IME
-sudo docker stop IME
-```
-
-Vraćanje: `sudo docker update --restart=unless-stopped IME` i `sudo docker start IME`.
-
-Ako je postojeći sertifikat obnavljao `certbot`, zaustavi i to, jer ume sam da pokrene stari web
-server. Pogledaj kako se zove tajmer, pa ga isključi:
-
-```bash
-systemctl list-timers --all --no-pager | grep -i certbot
-sudo systemctl disable --now certbot.timer
-```
-
-Ako se tajmer zove drugačije (na primer `snap.certbot.renew.timer`), upiši to ime.
-
-Proveri ponovo, i posle restarta servera:
-
-```bash
-sudo ss -tlnp | grep -E ':(80|443)\s'
-```
-
-**Uspeh:** nema ispisa.
-
-## 7. Docker
+## 6. Docker
 
 **SERVER** — prvo proveri da li već postoji:
 
 ```bash
 docker compose version
+docker buildx version
+ls /etc/apt/sources.list.d/
 ```
 
-- Ispisuje verziju **2.24 ili noviju**: preskoči instalaciju, pokreni samo
+- Compose je **2.24 ili noviji**, a `buildx` **0.17 ili noviji**: preskoči instalaciju, pokreni samo
   `sudo apt install git`.
 - Docker postoji, ali je verzija starija ili `docker compose` ne postoji: uz dogovor sa vlasnikom
   prvo ukloni pakete navedene pod „Uninstall old versions“ u
   [zvaničnom uputstvu](https://docs.docker.com/engine/install/ubuntu/), pa instaliraj.
 - Ne postoji: instaliraj.
+- Ako u ispisu poslednje naredbe već stoji `docker.list` (starije dodat Docker repozitorijum), uz
+  dogovor sa vlasnikom ga prvo skloni, inače `apt update` prijavljuje sukob:
+  `sudo mv /etc/apt/sources.list.d/docker.list ~/docker.list.stari`
 
 ```bash
 sudo apt update
@@ -399,24 +359,47 @@ sudo docker run --rm hello-world
 
 **Uspeh:** verzija 2.24 ili novija i poruka `Hello from Docker!`.
 
-## 8. Kod aplikacije
+## 7. Kod aplikacije
+
+Repozitorijum je na GitHub-u. Ako je privatan, serveru treba **ključ samo za čitanje** (deploy
+key); GitHub lozinka naloga ne radi. Isto radi i za javan repozitorijum.
+
+**SERVER** — napravi ključ i ispiši javni deo:
+
+```bash
+ssh-keygen -t ed25519 -N '' -f ~/.ssh/github_sp
+cat ~/.ssh/github_sp.pub
+```
+
+**PREGLEDAČ** — na GitHub strani repozitorijuma: **Settings → Deploy keys → Add deploy key**. Naslov
+po želji, nalepi ispisani red, **Allow write access ne štikliraj**, pa **Add key**. Ko ima root na
+serveru može da pročita ovaj ključ, a njime može samo da čita ovaj repozitorijum.
 
 **SERVER**
 
 ```bash
 cd ~
-git clone https://github.com/MatejaJankovic/strength-planner.git strengthplanner
-cd strengthplanner
-ls
+GIT_SSH_COMMAND='ssh -i ~/.ssh/github_sp -o IdentitiesOnly=yes' git clone git@github.com:MatejaJankovic/strength-planner.git strengthplanner
 ```
 
-**Uspeh:** među fajlovima su `docker-compose.yml`, `.env.example` (vidi se sa `ls -a`) i folder
-`deploy`.
+Pri prvom povezivanju ssh prikaže otisak GitHub-a. Odgovori `yes` samo ako je
+`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` (ED25519, GitHub ga
+[objavljuje](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)).
+
+```bash
+cd ~/strengthplanner
+git config core.sshCommand 'ssh -i ~/.ssh/github_sp -o IdentitiesOnly=yes'
+git pull
+ls -a
+```
+
+**Uspeh:** `git pull` kaže `Already up to date.`, a među fajlovima su `docker-compose.yml`,
+`.env.example` i folder `deploy`.
 
 **Sve sledeće naredbe na serveru pokreću se iz ovog foldera.** Posle nove prijave prvo upiši
 `cd ~/strengthplanner`.
 
-## 9. Domen
+## 8. Domen
 
 Domen mora da pokazuje na server **samo A zapisom** (IPv4), bez AAAA (razlog je u
 [Bezbednoj isporuci](deployment-security.md#tls)). Aplikacija pregledaču nalaže HTTPS i za sve
@@ -448,10 +431,11 @@ Resolve-DnsName tvoj-domen.rs -Type AAAA
 
 **Uspeh:** prva naredba ispisuje adresu servera; druga ne ispisuje nijednu IPv6 adresu.
 
-## 10. Pošta
+## 9. Pošta
 
 Bez pošte aplikacija radi, ali nema potvrde adrese ni zaboravljene lozinke. **Ako je preskačeš**,
-redove `MAIL_` u koraku 12 ostavi prazne i idi na korak 11; možeš je dodati kasnije.
+redove `MAIL_` u koraku 11 ostavi prazne i idi na korak 10; kako se dodaje kasnije piše u
+koraku 15.
 
 Servis mora da **ne prepisuje linkove**, jer bi kroz njega prošao token za novu lozinku.
 
@@ -490,12 +474,12 @@ Servis mora da **ne prepisuje linkove**, jer bi kroz njega prošao token za novu
 Scaleway adrese primalaca, naslove i IP adresu slanja čuva dok je domen aktivan. Kada korisnik
 traži brisanje svih podataka, brisanje tih zapisa tražiš od njihove podrške.
 
-## 11. Rezervne kopije
+## 10. Rezervne kopije
 
 Aplikacija svake noći šalje šifrovanu kopiju baze na **Storage Box**, prostor odvojen od servera.
 Bez toga kvar ili brisanje servera znači gubitak svih naloga i treninga.
 
-**Ako ih preskačeš:** u koraku 12 u redu `COMPOSE_FILE` izostavi `docker-compose.backup.yml`. Tekst
+**Ako ih preskačeš:** u koraku 11 u redu `COMPOSE_FILE` izostavi `docker-compose.backup.yml`. Tekst
 politike privatnosti tada nije tačan, jer navodi da kopije postoje: mora da se izmeni pre nego što
 aplikaciju koristi iko osim tebe.
 
@@ -556,35 +540,45 @@ Host storagebox
   ServerAliveCountMax 3
 ```
 
-## 12. Fajl `.env`
+## 11. Fajl `.env`
 
 U njemu su sve lozinke i postavke servera. Ne ide u git i ne šalje se nikome.
 
-**SERVER** — napravi ga i upiši nasumične lozinke (naredbe ih upisuju same, ništa ne prepisuješ):
+**SERVER** — ceo ovaj blok pravi fajl i upisuje nasumične lozinke, ništa ne prepisuješ. Ako
+`.env` već postoji, blok ga ne dira: baza pamti lozinku iz prvog pokretanja, a bez prvobitne
+`RESTIC_PASSWORD` stare kopije ne mogu da se pročitaju.
 
 ```bash
 cd ~/strengthplanner
-cp .env.example .env
-chmod 600 .env
-sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
-sed -i "s|^APP_DB_PASSWORD=.*|APP_DB_PASSWORD=$(openssl rand -hex 24)|" .env
-sed -i "s|^JWT_KEY=.*|JWT_KEY=$(openssl rand -base64 48)|" .env
-sed -i "s|^RESTIC_PASSWORD=.*|RESTIC_PASSWORD=$(openssl rand -base64 32)|" .env
+if [ -e .env ]; then
+  echo ".env vec postoji, nista nije menjano"
+else
+  cp .env.example .env
+  chmod 600 .env
+  sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
+  sed -i "s|^APP_DB_PASSWORD=.*|APP_DB_PASSWORD=$(openssl rand -hex 24)|" .env
+  sed -i "s|^JWT_KEY=.*|JWT_KEY=$(openssl rand -base64 48)|" .env
+  sed -i "s|^RESTIC_PASSWORD=.*|RESTIC_PASSWORD=$(openssl rand -base64 32)|" .env
+  echo ".env je napravljen"
+fi
 ```
-
-Ove četiri naredbe pokreni **samo jednom**, pre prvog pokretanja: baza zapamti lozinku iz prvog
-pokretanja, a bez prvobitne `RESTIC_PASSWORD` stare kopije ne mogu da se pročitaju.
 
 Dodaj red koji kaže koji se fajlovi koriste. **Sa rezervnim kopijama:**
 
 ```bash
-echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml:docker-compose.backup.yml' >> .env
+grep -q '^COMPOSE_FILE=' .env || echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml:docker-compose.backup.yml' >> .env
 ```
 
 **Bez rezervnih kopija** (umesto prethodnog):
 
 ```bash
-echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml' >> .env
+grep -q '^COMPOSE_FILE=' .env || echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml' >> .env
+```
+
+Ako je u koraku 3 neko već slušao na portu 5000, prebaci API na slobodan port:
+
+```bash
+sed -i 's|^API_PORT=.*|API_PORT=5001|' .env
 ```
 
 Zatim otvori fajl i popuni ostalo:
@@ -601,33 +595,100 @@ Kroz fajl se krećeš strelicama; vrednost se piše odmah iza `=`, bez razmaka.
 | `TLS_EMAIL=` | tvoja adresa za obaveštenja o sertifikatu |
 | `PRIVACY_CONTROLLER_NAME=` | ko odgovara za podatke, pod navodnicima: `"Ime Prezime"` (javno na `/privacy`) |
 | `PRIVACY_CONTACT_EMAIL=` | adresa za pitanja o podacima (javna) |
-| `MAIL_HOST=` do `MAIL_PROVIDER_NAME=` | vrednosti iz koraka 10, ili sve ostavi prazno (`MAIL_PORT=587` može da ostane) |
+| `MAIL_HOST=` do `MAIL_PROVIDER_NAME=` | vrednosti iz koraka 9, ili sve ostavi prazno (`MAIL_PORT=587` može da ostane) |
 
 Sačuvaj sa `Ctrl+O`, Enter, i izađi sa `Ctrl+X`. Provera da ništa obavezno ne nedostaje:
 
 ```bash
 docker compose config --quiet && echo ispravno
+docker compose config --services
 ```
 
-**Uspeh:** ispiše `ispravno`. Ako ispiše `Postavi ...`, taj red u `.env` je prazan.
+**Uspeh:** ispiše `ispravno`, pa spisak `db`, `api`, `web`, `caddy` (i `backup`, sa kopijama).
+Redosled nije bitan. Ako `caddy` nedostaje, nema reda `COMPOSE_FILE`. Ako ispiše `Postavi ...`, taj
+red u `.env` je prazan: otvori `nano .env` i popuni ga.
 
 **Sačuvaj kopiju celog fajla u menadžer lozinki** (ispiši ga sa `cat .env`). Kopije baze ga ne
 sadrže, a bez `RESTIC_PASSWORD` ni ti ne možeš da pročitaš kopije.
 
+## 12. Gradnja i oslobađanje portova 80 i 443
+
+**Prvo izgradi aplikaciju.** Postojeći sajt za to vreme i dalje radi. Gradnja preuzima slike i
+pakete i traje nekoliko minuta; ne prekidaj je.
+
+**SERVER**
+
+```bash
+cd ~/strengthplanner
+docker compose build
+docker compose pull db caddy
+```
+
+**Tek sada oslobodi portove**, neposredno pre pokretanja. Aplikacija ima sopstveni web server
+(Caddy) kom trebaju portovi 80 i 443. Ako server već služi neki sajt ili HTTPS sertifikat, nešto
+ih zauzima i mora da se zaustavi. **Zaustavlja se, ne briše**: sve može da se vrati. Sajt koji je
+tu radio prestaje da se prikazuje, pa se prvo dogovori sa vlasnikom. Ako odustaneš pre nego što
+aplikacija proradi, vrati ga naredbom iz kolone „Vraćanje“.
+
+**SERVER**
+
+```bash
+sudo ss -tlnp | grep -E ':(80|443)\s'
+```
+
+Ako ne ispisuje ništa, idi na korak 13. Inače, u `users:(("...` piše ko sluša:
+
+| Piše | Zaustavljanje | Vraćanje |
+|---|---|---|
+| `nginx` | `sudo systemctl disable --now nginx` | `sudo systemctl enable --now nginx` |
+| `apache2` | `sudo systemctl disable --now apache2` | `sudo systemctl enable --now apache2` |
+| `caddy` | `sudo systemctl disable --now caddy` | `sudo systemctl enable --now caddy` |
+| `docker-proxy` | vidi ispod | vidi ispod |
+| nešto drugo | stani i pitaj šta je to | |
+
+Za `docker-proxy`: `docker ps` pokazuje koji kontejner drži port (kolona `PORTS`). Zaustavi ga bez
+brisanja, umesto `IME` upiši njegovo ime:
+
+```bash
+sudo docker update --restart=no IME
+sudo docker stop IME
+```
+
+Vraćanje: `sudo docker update --restart=unless-stopped IME` i `sudo docker start IME`.
+
+Ako je postojeći sertifikat obnavljao `certbot`, zaustavi i to, jer ume sam da pokrene stari web
+server. Pogledaj da li postoji i kako se zove:
+
+```bash
+systemctl list-timers --all --no-pager | grep -i certbot
+```
+
+- `certbot.timer`: `sudo systemctl disable --now certbot.timer` (vraćanje:
+  `sudo systemctl enable --now certbot.timer`).
+- `snap.certbot.renew.timer`: `sudo snap disable certbot` (vraćanje: `sudo snap enable certbot`).
+- Nema ispisa: nastavi.
+
+Proveri ponovo, i posle restarta servera:
+
+```bash
+sudo ss -tlnp | grep -E ':(80|443)\s'
+```
+
+**Uspeh:** nema ispisa.
+
 ## 13. Prvo pokretanje
 
-Pre ovoga mora da bude: domen pokazuje na server (korak 9), portovi 80 i 443 slobodni (korak 6) i
+Pre ovoga mora da bude: domen pokazuje na server (korak 8), portovi 80 i 443 slobodni (korak 12) i
 zid propušta 80 i 443 (korak 1).
 
 **SERVER**
 
 ```bash
 cd ~/strengthplanner
-docker compose up -d --build
+docker compose up -d
 ```
 
-Prva gradnja preuzima slike i pakete i traje nekoliko minuta. Završava se redovima `Started` (ili
-`Healthy`) za kontejnere. Ne prekidaj je.
+Završava se redovima `Started` (ili `Healthy`) za kontejnere.
 
 ```bash
 docker compose ps
@@ -703,6 +764,12 @@ docker compose run --rm backup verify.sh
   test -f /var/run/reboot-required && sudo reboot
   ```
 
+- **Kopije dodate kasnije:** uradi korak 10, pa `nano .env` i u postojeći red `COMPOSE_FILE` na
+  kraj dopiši `:docker-compose.backup.yml`. `RESTIC_PASSWORD` je već upisana; ne pravi novu. Zatim
+  `docker compose up -d --build`, `docker compose logs backup`, i obe provere iz koraka 14. Ako si
+  menjao tekst politike privatnosti, vrati ga.
+- **Pošta dodata kasnije:** uradi korak 9, popuni redove `MAIL_` u `.env`, pa
+  `docker compose up -d` i `docker compose logs api --tail 30`.
 - **Nadzor kopija:** napravi proveru koja javlja kada javljanje izostane (na primer
   Healthchecks.io) sa periodom od jednog dana, njenu adresu upiši u `BACKUP_PING_URL` u `.env`, pa
   `docker compose up -d`.
@@ -716,15 +783,16 @@ Prvo pogledaj zapise: `docker compose ps` i `docker compose logs api --tail 50` 
 
 | Poruka ili pojava | Uzrok i šta uraditi |
 |---|---|
-| `port is already allocated` ili `address already in use` | nešto drži port 80 ili 443: korak 6 |
-| `Postavi ...` pri `docker compose` | prazan red u `.env`: korak 12 |
+| `port is already allocated` ili `address already in use` | poruka navodi port: za 80 i 443 korak 12, za 5000 `API_PORT` u `.env` (korak 11) |
+| `Postavi ...` pri `docker compose` | prazan red u `.env`: `nano .env` i popuni ga (korak 11) |
 | `api` se stalno restartuje | `docker compose logs api` kaže koja postavka fali (na primer napola popunjena pošta) |
 | `password authentication failed` | lozinka baze promenjena posle prvog pokretanja; vrati prvobitnu iz menadžera lozinki |
-| Caddy: `challenge failed` | domen ne pokazuje na server, postoji AAAA zapis ili zid ne propušta 80 i 443: koraci 1 i 9 |
+| Caddy: `challenge failed` | domen ne pokazuje na server, postoji AAAA zapis ili zid ne propušta 80 i 443: koraci 1 i 8 |
 | Pregledač upozorava na sertifikat | sertifikat još nije izdat; pogledaj zapise Caddy-ja |
 | `502 Bad Gateway` odmah po pokretanju | API se još podiže; sačekaj pola minuta |
-| `permission denied ... docker.sock` | korisnik nije u grupi `docker`, ili se nisi prijavio ponovo: korak 7 |
-| Kopija ne uspeva | proveri `secrets/backup-ssh/config` i ključ: korak 11 |
+| `permission denied ... docker.sock` | korisnik nije u grupi `docker`, ili se nisi prijavio ponovo: korak 6 |
+| Kopija ne uspeva | proveri `secrets/backup-ssh/config` i ključ: korak 10 |
+| `git pull` ili `git clone` traži lozinku ili kaže `Permission denied (publickey)` | deploy ključ nije dodat ili se ne koristi: korak 7 |
 
 `docker compose down -v` **briše bazu**. Ne koristi ga na serveru sa korisnicima.
 
@@ -789,6 +857,7 @@ Dogovorite se:
 - [Ubuntu: SSH](https://ubuntu.com/server/docs/how-to/security/openssh-server/),
   [automatske nadogradnje](https://documentation.ubuntu.com/security/security-updates/),
   [Docker](https://docs.docker.com/engine/install/ubuntu/)
+- GitHub: [deploy ključevi](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
 - Scaleway: [počinjanje](https://www.scaleway.com/en/docs/transactional-email/quickstart/),
   [SMTP](https://www.scaleway.com/en/docs/transactional-email/reference-content/smtp-configuration/),
   [dozvole](https://www.scaleway.com/en/docs/iam/reference-content/permission-sets/)
