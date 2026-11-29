@@ -28,7 +28,8 @@ U samoj ispravci ništa. Uz nju su ispravljene tri starije greške oko šablona:
 - šablon koji čeka blok povučenog plana nije mogao nikad da se obriše: nov plan povlači stari,
   a stari se u aplikaciji više ne vidi. Sada brisanje zadržava samo blok aktivnog plana;
 - odbijeno čuvanje ili brisanje pisalo je „Blok nije mogao da se napravi.“, jer server svako
-  odbijanje šalje pod istim opštim naslovom. Ekran šablona sada ima svoje poruke;
+  odbijanje šalje pod istim opštim naslovom. Ekran šablona sada ima svoje poruke, a ikonica uz
+  dužu poruku više nije odsečena;
 - prazna stavka (`null`) u spisku dana ili vežbi davala je grešku servera umesto odbijanja.
 
 Naziv šablona na ekranu plana je uvek trenutni, pa posle preimenovanja i već napravljen blok
@@ -44,3 +45,5 @@ nosi novo ime, dok mezociklus zadržava ime pod kojim je napravljen.
 - U aplikaciji, na razvojnoj bazi: napravljen šablon, pa promenjeni ime i broj serija i dodati
   vežba i dan; `PUT` vraća 200, a izmena stoji i posle ponovnog učitavanja. Plan napravljen iz
   izmenjenog šablona nosi te vežbe i serije.
+- U aplikaciji: brisanje šablona koji čeka drugi blok plana ispisuje novu poruku; kada nov plan
+  povuče taj plan, isto brisanje uspeva.
