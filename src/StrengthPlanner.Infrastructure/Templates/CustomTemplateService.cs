@@ -95,6 +95,22 @@ public class CustomTemplateService : ICustomTemplateService
 
         var name = await ValidateAsync(userId, request, cancellationToken);
 
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Red šablona se zaključava pre bilo kog upisa, izmenom koja ništa ne menja. Bez toga
+        // brisanje istog šablona i ova izmena drže po red koji onom drugom treba (brisanje
+        // šablon pa dane, izmena dane pa šablon), i baza jedno prekine kao zastoj.
+        var stillThere = await _db.UserWorkoutTemplates
+            .Where(candidate => candidate.Id == templateId && candidate.UserId == userId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(candidate => candidate.Name, candidate => candidate.Name),
+                cancellationToken);
+
+        if (stillThere == 0)
+        {
+            throw Clash();
+        }
+
         template.Name = name;
 
         // Dani se zamenjuju u celosti. Spajanje po rednom broju bi štedelo par redova, a
@@ -109,6 +125,7 @@ public class CustomTemplateService : ICustomTemplateService
         _db.UserWorkoutTemplateDays.AddRange(template.Days);
 
         await SaveOrReportClashAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return await GetByIdAsync(userId, template.Id, cancellationToken);
     }
@@ -160,11 +177,12 @@ public class CustomTemplateService : ICustomTemplateService
         }
         catch (DbUpdateConcurrencyException)
         {
-            throw new TrainingLogException(
-                TrainingLogErrorType.Conflict,
-                "Šablon je u međuvremenu izmenjen ili obrisan.");
+            throw Clash();
         }
     }
+
+    private static TrainingLogException Clash() =>
+        new(TrainingLogErrorType.Conflict, "Šablon je u međuvremenu izmenjen ili obrisan.");
 
     private IQueryable<UserWorkoutTemplate> QueryFor(Guid userId)
     {
