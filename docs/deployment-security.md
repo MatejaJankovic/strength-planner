@@ -3,6 +3,8 @@
 Šta je u isporuci već podešeno, i šta moraš da uradiš sam pre nego što aplikacija postane
 dostupna sa interneta.
 
+Redosled koraka na Hetzner-u, od praznog projekta: [uputstvo](uputstvo-hetzner.md).
+
 ## TLS
 
 `docker compose up` diže aplikaciju na čistom HTTP-u. Lokalno je to u redu. Čim je adresa
@@ -279,8 +281,9 @@ poštom nov nalog potvrđuje adresu linkom, a zaboravljena lozinka se postavlja 
 
 1. **Domen.** Poruke moraju da idu sa adrese na tvom domenu. Sa besplatnom adresom (Gmail i slične)
    servisi ne šalju ili poruke završe u neželjenoj pošti.
-2. **Nalog kod servisa za poštu** koji nudi SMTP na portu 587 i obrađuje podatke u Evropskoj uniji
-   (politika privatnosti to navodi), na primer Scaleway Transactional Email, Brevo ili Mailjet.
+2. **Nalog kod servisa za poštu** koji nudi SMTP na portu 587, obrađuje podatke u Evropskoj uniji
+   (politika privatnosti to navodi) i dozvoljava da se praćenje klikova isključi, na primer
+   Scaleway Transactional Email ili Mailjet (poređenje je u [uputstvu](uputstvo-hetzner.md#9-pošta)).
    Hetzner blokira odlazne portove 25 i 465, a 587 je otvoren.
 3. **DNS.** Dodaj SPF, DKIM i DMARC zapise koje servis prikaže; za DMARC počni sa `p=none`. U
    postavkama servisa **isključi praćenje klikova i otvaranja**: praćenje klikova prepisuje link i
