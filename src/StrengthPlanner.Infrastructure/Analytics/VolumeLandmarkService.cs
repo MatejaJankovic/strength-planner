@@ -75,6 +75,8 @@ public sealed class VolumeLandmarkService
     /// pripada upravo završena sesija, da nedelja ne bi trajno propala ako dva zahteva
     /// istovremeno završe njene poslednje dve sesije i nijedan je ne vidi kao gotovu.
     /// Deload nedelje se preskaču: namerno su submaksimalne, pa o toleranciji ne govore.
+    ///
+    /// Upisuje posle svake nedelje, pa je pozivalac dužan da poziv drži u transakciji.
     /// </summary>
     public async Task AdaptPendingWeeksAsync(
         Guid userId,
@@ -101,6 +103,11 @@ public sealed class VolumeLandmarkService
         foreach (var weekId in pendingWeekIds)
         {
             await AdaptWeekAsync(userId, mesocycleId, weekId, completedAt, cancellationToken);
+
+            // Sledeća nedelja čita granice iz baze i nastavlja od onoga što je ova ostavila. Bez
+            // upisa ne vidi red koji je ova tek dodala, pa dodaje drugi za isti mišić, a jedinstveni
+            // indeks onda obara ceo završetak treninga - i svaki sledeći pokušaj.
+            await _db.SaveChangesAsync(cancellationToken);
         }
     }
 
