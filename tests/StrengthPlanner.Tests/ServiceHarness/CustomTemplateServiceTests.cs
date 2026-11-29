@@ -233,6 +233,23 @@ public class CustomTemplateServiceTests
         await AssertRowsAsync(database, templates: 0, days: 0, exercises: 0);
     }
 
+    /// <summary>
+    /// Spisak na drugom uređaju još prikazuje obrisan šablon. Odgovor mora da se razlikuje od
+    /// odbijenog brisanja, jer ekran na njega ne sme da kaže da šablon čeka blok plana.
+    /// </summary>
+    [Fact]
+    public async Task Delete_OfATemplateThatIsAlreadyGone_IsNotFound()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+        await DeleteAsync(database, created.Id);
+
+        var error = await Assert.ThrowsAsync<TrainingLogException>(() => DeleteAsync(database, created.Id));
+
+        Assert.Equal(TrainingLogErrorType.NotFound, error.ErrorType);
+    }
+
     private static async Task AssertRowsAsync(SqliteDatabase database, int templates, int days, int exercises)
     {
         await using var db = database.NewContext();

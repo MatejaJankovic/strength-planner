@@ -139,7 +139,9 @@ public class CustomTemplateService : ICustomTemplateService
             .FirstOrDefaultAsync(
                 template => template.Id == templateId && template.UserId == userId,
                 cancellationToken)
-            ?? throw new MesocycleGenerationException("Šablon ne postoji.");
+            // Nije odbijanje radnje nego odgovor da nema šta da se obriše: ekran po tome zna da
+            // spisak koji prikazuje više ne važi.
+            ?? throw new TrainingLogException(TrainingLogErrorType.NotFound, "Šablon ne postoji.");
 
         // Već generisan mezociklus ne zavisi od šablona - vežbe su prepisane u plan. Blok
         // aktivnog plana koji tek čeka svoj red zavisi, jer se generiše iz ključa tek tada.
