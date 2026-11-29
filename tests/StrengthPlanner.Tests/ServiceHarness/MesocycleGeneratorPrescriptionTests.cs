@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using StrengthPlanner.Application.DTOs.Mesocycles;
+using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.Templates;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Domain.Enums;
@@ -210,6 +211,34 @@ public class MesocycleGeneratorPrescriptionTests
                 plan.BaseRepRangeMax,
                 plan.TargetRir))
             .ToListAsync();
+    }
+
+    /// <summary>
+    /// Ugrađen šablon nad bazom bez njegovih vežbi je kvar, a ne greška korisnika. Izvorni izuzetak mora
+    /// da ostane unutra: po njemu API zna da ga zabeleži kao grešku.
+    /// </summary>
+    [Fact]
+    public async Task ATemplateWhoseExercisesAreMissing_KeepsTheFaultInside()
+    {
+        using var database = new SqliteDatabase();
+        await using var db = database.NewContext();
+        var generator = new MesocycleGenerator(
+            db,
+            new WeeklySetPlanner(db, new VolumeLandmarkService(db), new WeeklyVolumeTargetResolver(db)),
+            new WorkoutTemplateResolver(db));
+
+        var error = await Assert.ThrowsAsync<MesocycleGenerationException>(() => generator.GenerateAsync(
+            database.UserId,
+            new GenerateMesocycleRequest
+            {
+                Name = "Blok",
+                TemplateKey = WorkoutTemplateCatalog.GetAll()[0].Key,
+                Goal = Goal.Hypertrophy,
+                SetAllocation = SetAllocation.TargetVolume,
+                StartDate = new DateTime(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc)
+            }));
+
+        Assert.IsType<MissingTemplateExercisesException>(error.InnerException);
     }
 
     private sealed record PlanRow(

@@ -213,6 +213,7 @@ počela.
 | [Izvoz podataka](data-export.md) | Korisnik u Podešavanjima preuzima podatke koje baza čuva uz njegov nalog | #141 |
 | [Provera veza pri vraćanju](restore-connection-check.md) | Vraćanje baze više ne odbija rad zbog kratkih internih veza | #142 |
 | [PostgreSQL 18](postgres-18.md) | Isporuka na istoj verziji baze kao razvoj, uz uputstvo za prenos sa 16 | #143 |
+| [Zapisi o odbijanjima](expected-refusal-logging.md) | Očekivano odbijanje je jedan red u zapisima, a ne neobrađena greška | #148 |
 | [Izmena ličnog šablona](custom-template-edit.md) | Čuvanje izmenjenog šablona više ne vraća grešku servera | #144 |
 | [Istovremeno čuvanje šablona](template-concurrent-save.md) | Sukob dva zahteva nad istim šablonom je poruka korisniku, a ne greška servera | #147 |
 | [Dve neobračunate nedelje](volume-limits-two-weeks.md) | Završetak treninga više ne pada kada granice volumena obračunavaju dve nedelje odjednom | #145 |
