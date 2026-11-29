@@ -9,7 +9,9 @@ namespace StrengthPlanner.API.Errors;
 ///
 /// Dve su vrste. Odbijanje je odgovor aplikacije na zahtev koji ne može da prođe (pravilo
 /// treninga, nepostojeći zapis, sukob sa trenutnim stanjem): očekivano je, pa se beleži jednim
-/// redom nivoa Information. Sve ostalo je greška i beleži se kao i do sada, sa celim tragom.
+/// redom nivoa Information. Sve ostalo je greška i beleži se kao i do sada, sa celim tragom, pa i
+/// odbijanje koje u sebi nosi drugi izuzetak: iza njega stoji kvar, na primer šablon čije vežbe
+/// nisu u bazi.
 /// Ranije je i odbijanje prolazilo kroz ASP.NET rukovalac greškama, koji svaki izuzetak zapiše
 /// kao neobrađen, pa se prava greška nije razlikovala od običnog 404.
 /// </summary>
@@ -45,23 +47,36 @@ public static class ApiErrorHandling
                 var problemDetails = CreateProblemDetails(context, includeDetails, refusal);
 
                 // Razlog je jedino mesto na kom se u isporuci vidi zašto je odbijeno, jer ga
-                // odgovor tada ne nosi. Prelom reda se uklanja: u poruci ume da stoji naziv koji
-                // je korisnik uneo, a on ne sme da napravi nov red u zapisu.
+                // odgovor tada ne nosi. U poruci ume da stoji tekst koji je korisnik uneo, pa se
+                // iz nje uklanjaju prelomi reda i upravljački znaci: njima bi mogao da napravi lažan
+                // red ili da u terminalu sakrije prethodne.
                 logger.LogInformation(
                     "{Method} {Path} refused with {Status}: {Reason}",
                     context.Request.Method,
                     context.Request.Path,
                     problemDetails.Status,
-                    refusal.Message.ReplaceLineEndings(" "));
+                    SingleLine(refusal.Message));
 
                 context.Response.Clear();
+                ForbidCaching(context.Response);
                 await WriteAsync(context, problemDetails);
             }
         });
     }
 
     private static bool IsRefusal(Exception exception) =>
-        exception is TrainingLogException or MesocycleGenerationException;
+        exception is TrainingLogException or MesocycleGenerationException { InnerException: null };
+
+    private static string SingleLine(string reason) =>
+        new(reason.ReplaceLineEndings(" ").Select(character => char.IsControl(character) ? ' ' : character).ToArray());
+
+    /// <summary>Ista zaglavlja koja na greške stavlja i ASP.NET rukovalac.</summary>
+    private static void ForbidCaching(HttpResponse response)
+    {
+        response.Headers.CacheControl = "no-cache,no-store";
+        response.Headers.Pragma = "no-cache";
+        response.Headers.Expires = "-1";
+    }
 
     private static ProblemDetails CreateProblemDetails(HttpContext context, bool includeDetails, Exception? exception)
     {

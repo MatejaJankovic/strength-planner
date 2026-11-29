@@ -53,7 +53,7 @@ public class MesocycleGenerator : IMesocycleGenerator
         }
         catch (MissingTemplateExercisesException exception)
         {
-            throw new MesocycleGenerationException(exception.Message);
+            throw new MesocycleGenerationException(exception.Message, exception);
         }
 
         if (template is null)
