@@ -3,7 +3,7 @@
 Šta je u isporuci već podešeno, i šta moraš da uradiš sam pre nego što aplikacija postane
 dostupna sa interneta.
 
-Redosled koraka na Hetzner-u, od praznog projekta: [uputstvo](uputstvo-hetzner.md).
+Redosled koraka na Hetzner-u, za nov ili postojeći server: [uputstvo](uputstvo-hetzner.md).
 
 ## TLS
 
