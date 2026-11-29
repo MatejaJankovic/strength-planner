@@ -85,6 +85,188 @@ public class SessionCompletionTests
     }
 
     /// <summary>
+    /// Dve odrađene a neobračunate nedelje obračunavaju se istim završetkom. Prva pravi lični red
+    /// granica, a druga mora da ga nađe i nastavi od njega: dok ga nije videla, dodavala je drugi
+    /// red za isti mišić, jedinstveni indeks ga je odbijao i trening nije mogao da se završi ni iz
+    /// kog pokušaja.
+    /// </summary>
+    [Fact]
+    public async Task Completing_WithAnEarlierWeekNotYetCounted_CountsBothWeeks_OneAfterTheOther()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await PrepareAnUncountedHardWeekBeforeTheOneInProgressAsync(database, seed);
+
+        var result = await CompleteAsync(database, seed.WeekTwoSession);
+
+        Assert.Equal(SessionStatus.Completed.ToString(), result.Status);
+        await AssertBothWeeksCountedAsync(database, seed);
+    }
+
+    /// <summary>
+    /// Ista dva obračuna idu i kroz ispravku završenog treninga: ona uzima nazad svoju nedelju, pa
+    /// obračunava sve neobračunate.
+    /// </summary>
+    [Fact]
+    public async Task Correcting_WithAnEarlierWeekNotYetCounted_CountsBothWeeks_OneAfterTheOther()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await PrepareAnUncountedHardWeekBeforeTheOneInProgressAsync(database, seed);
+        await CompleteAsync(database, seed.WeekTwoSession);
+
+        await using (var db = database.NewContext())
+        {
+            db.VolumeLandmarkChanges.RemoveRange(await db.VolumeLandmarkChanges.ToListAsync());
+            db.UserVolumeLandmarks.RemoveRange(await db.UserVolumeLandmarks.ToListAsync());
+            foreach (var week in await db.TrainingWeeks.ToListAsync())
+            {
+                week.VolumeAdaptedAt = null;
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        await using (var context = database.NewContext())
+        {
+            await NewRevisionService(context).ReviseAsync(database.UserId, seed.WeekTwoSession, CancellationToken.None);
+        }
+
+        await AssertBothWeeksCountedAsync(database, seed);
+    }
+
+    /// <summary>
+    /// Ocena umora poredi nedelju sa granicama pod kojima je odrađena. Ista nedelja ovde spušta
+    /// MRV sa 20 na 19; da ocena čita već spušten, 19 serija bi bilo ceo MRV i naredna nedelja bi
+    /// postala deload zbog toga što je ova jednom već uračunata. Isto važi za ispravku bez izmena.
+    /// </summary>
+    [Fact]
+    public async Task ClosingAWeek_ScoresItAgainstTheLimitsItWasTrainedUnder()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+
+        await using (var db = database.NewContext())
+        {
+            var squatPlan = await db.ExercisePlans
+                .Include(plan => plan.SetLogs)
+                .SingleAsync(plan => plan.WorkoutSessionId == seed.WeekOneSession && plan.ExerciseId == seed.Squat);
+            db.SetLogs.RemoveRange(squatPlan.SetLogs);
+
+            // Devetnaest serija na MRV-u od 20, četiri do otkaza: naporno, ali ispod praga deload-a.
+            for (var number = 1; number <= 19; number++)
+            {
+                db.SetLogs.Add(new SetLog
+                {
+                    Id = Guid.NewGuid(),
+                    ExercisePlanId = squatPlan.Id,
+                    SetNumber = number,
+                    WeightKg = 100m,
+                    Reps = 10,
+                    Rir = 0,
+                    IsFailure = number <= 4,
+                    PerformedAt = DateTime.UtcNow
+                });
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        await CompleteAsync(database, seed.WeekOneSession);
+        await AssertScoredAgainstTwentyAsync(database, seed);
+
+        await using (var context = database.NewContext())
+        {
+            await NewRevisionService(context).ReviseAsync(database.UserId, seed.WeekOneSession, CancellationToken.None);
+        }
+
+        await AssertScoredAgainstTwentyAsync(database, seed);
+    }
+
+    private static async Task AssertScoredAgainstTwentyAsync(SqliteDatabase database, Seed seed)
+    {
+        await using var read = database.NewContext();
+        Assert.Equal(19, Assert.Single(await read.UserVolumeLandmarks.ToListAsync()).Mrv);
+
+        var scored = await read.TrainingWeeks.SingleAsync(week => week.Id == seed.WeekOne);
+        // Sa MRV-om 20 ocena je 0,568; sa 19 bi bila 0,605, preko praga od 0,60.
+        Assert.InRange(scored.FatigueScore!.Value, 0.55m, 0.59m);
+
+        var next = await read.TrainingWeeks.SingleAsync(week => week.Id == seed.WeekTwo);
+        Assert.False(next.IsDeload);
+    }
+
+    private static SessionRevisionService NewRevisionService(AppDbContext context)
+    {
+        var landmarks = new VolumeLandmarkService(context);
+        return new SessionRevisionService(
+            context,
+            landmarks,
+            new DeloadService(context, landmarks),
+            new WeeklySetPlanner(context, landmarks, new WeeklyVolumeTargetResolver(context)));
+    }
+
+    /// <summary>
+    /// Prva nedelja je odrađena, a obračun ju je preskočio; trening druge je u toku. Obe nose po
+    /// dvadeset serija do otkaza ispod opsega, što je znak da je gornja granica previsoka.
+    /// </summary>
+    private static async Task PrepareAnUncountedHardWeekBeforeTheOneInProgressAsync(
+        SqliteDatabase database,
+        Seed seed)
+    {
+        await using var db = database.NewContext();
+        var sessions = await db.WorkoutSessions
+            .Include(session => session.ExercisePlans)
+            .Where(session => session.Id == seed.WeekOneSession || session.Id == seed.WeekTwoSession)
+            .ToDictionaryAsync(session => session.Id);
+
+        sessions[seed.WeekOneSession].Status = SessionStatus.Completed;
+        sessions[seed.WeekTwoSession].Status = SessionStatus.InProgress;
+
+        foreach (var session in sessions.Values)
+        {
+            var squatPlan = session.ExercisePlans.Single(plan => plan.ExerciseId == seed.Squat);
+            for (var number = 4; number <= 23; number++)
+            {
+                db.SetLogs.Add(new SetLog
+                {
+                    Id = Guid.NewGuid(),
+                    ExercisePlanId = squatPlan.Id,
+                    SetNumber = number,
+                    WeightKg = 100m,
+                    Reps = 5,
+                    Rir = 0,
+                    IsFailure = true,
+                    PerformedAt = DateTime.UtcNow
+                });
+            }
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Seed je MRV 20; svaka nedelja ga spušta za jedan, druga od onoga što je prva ostavila.
+    /// </summary>
+    private static async Task AssertBothWeeksCountedAsync(SqliteDatabase database, Seed seed)
+    {
+        await using var read = database.NewContext();
+        Assert.Equal(18, Assert.Single(await read.UserVolumeLandmarks.ToListAsync()).Mrv);
+
+        var changes = await read.VolumeLandmarkChanges.ToListAsync();
+        Assert.Equal(
+            [(seed.WeekOne, -1), (seed.WeekTwo, -1)],
+            changes
+                .OrderBy(change => change.TrainingWeekId == seed.WeekOne ? 0 : 1)
+                .Select(change => (change.TrainingWeekId, change.MrvDelta)));
+
+        var counted = await read.TrainingWeeks
+            .Where(week => week.Id == seed.WeekOne || week.Id == seed.WeekTwo)
+            .ToListAsync();
+        Assert.All(counted, week => Assert.NotNull(week.VolumeAdaptedAt));
+    }
+
+    /// <summary>
     /// Završen trening se ne završava drugi put: obračun (procena, progresija, granice) bi se
     /// ponovio, a zapisi udvostručili.
     /// </summary>

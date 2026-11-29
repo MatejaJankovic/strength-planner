@@ -75,6 +75,9 @@ public sealed class VolumeLandmarkService
     /// pripada upravo završena sesija, da nedelja ne bi trajno propala ako dva zahteva
     /// istovremeno završe njene poslednje dve sesije i nijedan je ne vidi kao gotovu.
     /// Deload nedelje se preskaču: namerno su submaksimalne, pa o toleranciji ne govore.
+    ///
+    /// Ništa ne upisuje: ocena umora, koja sledi, poredi nedelju sa upisanim granicama, dakle
+    /// sa onima pod kojima je odrađena, a ne sa onima koje je ista nedelja upravo pomerila.
     /// </summary>
     public async Task AdaptPendingWeeksAsync(
         Guid userId,
@@ -171,6 +174,14 @@ public sealed class VolumeLandmarkService
         var personal = await _db.UserVolumeLandmarks
             .Where(landmark => landmark.UserId == userId)
             .ToDictionaryAsync(landmark => landmark.MuscleGroupId, cancellationToken);
+
+        // Red koji je ranija nedelja iz istog obračuna tek dodala još nije u bazi, pa ga upit ne
+        // vraća. Bez njega bi ova dodala drugi za isti mišić, a jedinstveni indeks bi oborio ceo
+        // završetak treninga - i svaki sledeći pokušaj.
+        foreach (var added in _db.UserVolumeLandmarks.Local.Where(landmark => landmark.UserId == userId))
+        {
+            personal.TryAdd(added.MuscleGroupId, added);
+        }
 
         foreach (var (muscleGroupId, response) in responses)
         {
