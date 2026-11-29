@@ -6,12 +6,11 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using StrengthPlanner.API.Errors;
 using StrengthPlanner.API.Security;
-using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.Interfaces;
 using StrengthPlanner.Infrastructure;
 using StrengthPlanner.Infrastructure.Authentication;
@@ -411,19 +410,7 @@ if (requireHttps)
     app.UseHttpsRedirection();
 }
 
-app.UseExceptionHandler(exceptionHandlerApp =>
-{
-    exceptionHandlerApp.Run(async context =>
-    {
-        var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-        var problemDetails = CreateProblemDetails(context, app.Environment.IsDevelopment(), exception);
-
-        context.Response.StatusCode = problemDetails.Status ?? StatusCodes.Status500InternalServerError;
-        context.Response.ContentType = "application/problem+json";
-
-        await context.Response.WriteAsJsonAsync(problemDetails);
-    });
-});
+app.UseApiErrorHandling(includeDetails: app.Environment.IsDevelopment());
 
 // ---------------------------------------------------------------------------
 // HTTP request pipeline.
@@ -444,25 +431,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
-
-static ProblemDetails CreateProblemDetails(HttpContext context, bool includeDetails, Exception? exception)
-{
-    var (status, title) = exception switch
-    {
-        TrainingLogException { ErrorType: TrainingLogErrorType.Validation } => (StatusCodes.Status400BadRequest, "Validation failed."),
-        MesocycleGenerationException => (StatusCodes.Status400BadRequest, "Mesocycle generation failed."),
-        TrainingLogException { ErrorType: TrainingLogErrorType.NotFound } => (StatusCodes.Status404NotFound, "Resource was not found."),
-        TrainingLogException { ErrorType: TrainingLogErrorType.Conflict } => (StatusCodes.Status409Conflict, "Request conflicts with current state."),
-        UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized."),
-        ArgumentException => (StatusCodes.Status400BadRequest, "Invalid request."),
-        _ => (StatusCodes.Status500InternalServerError, "Unexpected server error.")
-    };
-
-    return new ProblemDetails
-    {
-        Status = status,
-        Title = title,
-        Detail = includeDetails ? exception?.Message : title,
-        Instance = context.Request.Path
-    };
-}
