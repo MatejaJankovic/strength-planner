@@ -17,6 +17,9 @@ Upis koji je izgubio trku i dalje se ceo poništava, ali server odgovara sukobom
 ništa nije sačuvano, odnosno obrisano, zato što je šablon u istom trenutku menjan na drugom
 mestu. Pri čuvanju uneto ostaje u editoru; pri brisanju se spisak ponovo učitava.
 
+Poruka o neuspelom čuvanju sada stoji uz dugme „Sačuvaj šablon“. Ranije je stajala na vrhu
+ekrana, pa se na telefonu, sa dna editora, nije videla.
+
 ## Provera
 
 - `CustomTemplateServiceTests`: izmena koju je pretekla druga izmena, izmena obrisanog šablona i

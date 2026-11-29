@@ -303,6 +303,23 @@ describe('CustomTemplates - editor ličnog šablona', () => {
     expect(instance.days().length).toBe(1);
   });
 
+  it('poruka o neuspelom čuvanju stoji neposredno iznad dugmeta, i to samo tu', () => {
+    const instance = component();
+    instance.startEdit({ id: 't1', key: 'custom:t1', name: 'Moj plan', days: [] });
+    instance.addDay();
+    instance.addExercise(0, 'ex-squat');
+
+    instance.save();
+    http
+      .expectOne((candidate) => candidate.method === 'PUT')
+      .flush(clash, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    const alerts = (fixture.nativeElement as HTMLElement).querySelectorAll('[role="alert"]');
+    expect(alerts.length).toBe(1);
+    expect(alerts[0].nextElementSibling?.textContent).toContain('Sačuvaj šablon');
+  });
+
   it('sukob pri brisanju ponovo učitava spisak i zadržava poruku', () => {
     const instance = component();
 
