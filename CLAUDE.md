@@ -317,8 +317,9 @@ as measured. It was not. A stuck dev server was failing to compile a stylesheet 
 not exist yet, so the lazy import rejected and the router fell to the catch-all. The order
 was restored, then changed again on its own merits with an honest comment.
 
-**Do not commit a document that lists unfixed weaknesses of the live app: this repository is
-public.** Security notes describe what is closed and how it is verified; anything still open
+**Do not commit a document that lists unfixed weaknesses of the live app.** This repository
+has been private since 29 November 2026; it was public before that and can be made public
+again. Security notes describe what is closed and how it is verified; anything still open
 is stated at a level useful to the owner, not to an attacker.
 
 Round 8 also added `shared/styles/_form-shell.scss` and
