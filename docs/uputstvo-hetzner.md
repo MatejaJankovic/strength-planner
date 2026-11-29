@@ -193,6 +193,10 @@ obriši ga.
   name servere onima koje zona prikaže. Ako to ne uradiš za 28 dana, zona se briše. Za `.rs`
   domen izmena ide preko registra i može da traži potvrdu mejlom.
 
+  Prazna Hetzner zona zamenjuje **sve** postojeće zapise domena. Ako se domen već koristi (pošta,
+  drugi sajt), pre zamene name servera prepiši sve njegove zapise u novu zonu, a DNSSEC kod
+  registra isključi, inače domen može da prestane da se razrešava.
+
 Promena može da traje i do 48 sati. Provera: prva komanda pokazuje adresu servera, a druga ne
 sme da pokaže nijednu IPv6 adresu.
 
@@ -225,15 +229,17 @@ ovo važi za ceo boks, a vraćanje snapshot-a vraća ceo boks unazad, pa se dogo
 
 Zatim na serveru uradi korake 2 i 3 iz
 [Rezervnih kopija](deployment-security.md#podešavanje-sa-hetzner-storage-box-om) (ključ i
-`config`). Otisak ključa servera uporedi sa onim koji Hetzner
-[objavljuje](https://docs.hetzner.com/storage/storage-box/general):
+`config`).
+
+**Pre nego što upišeš lozinku**, pri komandi `install-ssh-key` ssh prikaže otisak ključa i pita da
+li da nastavi. Odgovori `yes` samo ako se otisak poklapa sa onim koji Hetzner
+[objavljuje](https://docs.hetzner.com/storage/storage-box/general). Za ED25519 je na dan provere
+bio `SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM`. Ako se ne slaže, stani. Isto uporedi i
+ono što je zapisao `ssh-keyscan`:
 
 ```bash
 ssh-keygen -lf secrets/backup-ssh/known_hosts
 ```
-
-Za ED25519 je na dan provere bio `SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM`. Ako se ne
-slaže, stani i proveri na toj strani.
 
 ## 9. Pošta
 
@@ -250,7 +256,7 @@ Servis mora da **ne prepisuje linkove**, jer bi kroz njega prošao token za novu
 Koraci za Scaleway:
 
 1. Registracija na scaleway.com; tip organizacije **Personal project**; adresa i kartica (probna
-   naplata od 1 EUR se vraća).
+   naplata od 1 EUR se vraća; virtuelne pripejd kartice ne prolaze).
 2. Konzola → **Domains & Web Hosting → Transactional Email** → plan **Essential** → dodaj domen
    koji se nalazi van Scaleway-a. Poseban poddomen za slanje (na primer `posta.tvoj-domen.rs`)
    drži ove zapise odvojeno od ostale pošte.
@@ -258,7 +264,8 @@ Koraci za Scaleway:
    `p=none`) i **MX**. Ako to ime već prima poštu, zadrži postojeći MX. Ako ne prima, MX je
    `blackhole.tem.scaleway.com.` (sve što tu stigne se gubi). SPF zapis sme da bude samo jedan po
    imenu.
-4. Sačekaj da domen bude potvrđen (do 48 sati).
+4. U konzoli potvrdi da su zapisi dodati i klikni **Verify domain**, pa sačekaj potvrdu (do 48
+   sati).
 5. **IAM:** napravi aplikaciju, polisu sa dozvolom `TransactionalEmailEmailSmtpCreate` za taj
    projekat i API ključ. Izaberi da ključ ne ističe, ili zapiši datum: istekao ključ tiho
    zaustavlja poruke za lozinku. Tajni ključ se prikazuje jednom.
@@ -349,6 +356,15 @@ Prva gradnja preuzima slike i pakete i traje nekoliko minuta.
   periodom od jednog dana, i njenu adresu upiši u `BACKUP_PING_URL`, pa `docker compose up -d`.
 - Nova verzija: [koraci](deployment-security.md#nova-verzija). Push na `main` sam po sebi ništa
   ne menja na serveru.
+- Jednom mesečno ažuriraj server; automatske nadogradnje ne obuhvataju Docker i ne restartuju
+  mašinu. Posle restarta kontejneri se podižu sami.
+
+  ```bash
+  sudo apt update && sudo apt upgrade
+  test -f /var/run/reboot-required && sudo reboot
+  ```
+
+  Posle nove verzije aplikacije stare slike briše `docker image prune`.
 - Obaveze oko podataka korisnika: [Politika privatnosti](deployment-security.md#politika-privatnosti).
 
 ## Izvori

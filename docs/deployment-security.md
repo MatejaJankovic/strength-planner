@@ -429,10 +429,10 @@ Box-a.
 
 ## Šta ostaje na tebi
 
-- **Nadogradnja osnovnih imidža.** `postgres:18`, `caddy:2-alpine`, `aspnet:8.0` i
-  `nginx-unprivileged:1.27` dobijaju bezbednosne ispravke; povremeno prođi kroz korake iz
-  odeljka „Nova verzija“. Nova glavna verzija baze (19) nije obična nadogradnja: podaci se
-  prenose dumpom, kao pri „Prelasku sa verzije 16“.
+- **Nadogradnja osnovnih imidža.** Povremeno prođi kroz korake iz odeljka „Nova verzija“, pa
+  proveri da li su verzije u compose fajlovima i Dockerfile-ovima još podržane: oznaka verzije
+  koju proizvođač više ne održava ne donosi nove ispravke. Nova glavna verzija baze (19) nije
+  obična nadogradnja: podaci se prenose dumpom, kao pri „Prelasku sa verzije 16“.
 - **Migracije se izvršavaju pri svakom startu API-ja.** Zgodno za demo. Za pravu produkciju je
   uobičajeno razdvojiti korak migracije od pokretanja aplikacije, da nadogradnja ne bi menjala
   šemu u trenutku kad se dižu instance.
