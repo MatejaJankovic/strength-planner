@@ -104,6 +104,10 @@ public class CustomTemplateService : ICustomTemplateService
         template.Days.Clear();
         FillDays(template, request);
 
+        // Mora izričito: novi dani već nose ključ, pa bi ih EF, nađene samo preko praćenog
+        // šablona, uzeo za postojeće redove i pokušao da ih ažurira umesto da ih upiše.
+        _db.UserWorkoutTemplateDays.AddRange(template.Days);
+
         await _db.SaveChangesAsync(cancellationToken);
 
         return await GetByIdAsync(userId, template.Id, cancellationToken);
@@ -121,12 +125,14 @@ public class CustomTemplateService : ICustomTemplateService
             ?? throw new MesocycleGenerationException("Šablon ne postoji.");
 
         // Već generisan mezociklus ne zavisi od šablona - vežbe su prepisane u plan. Blok
-        // koji tek čeka svoj red zavisi, jer se generiše iz ključa tek tada.
+        // aktivnog plana koji tek čeka svoj red zavisi, jer se generiše iz ključa tek tada.
+        // Povučen plan se ne nastavlja i ne vidi se u aplikaciji, pa ne sme da drži šablon.
         var key = CustomTemplateKey.For(templateId);
         var isWaitedOn = await _db.MacrocycleBlocks
             .AnyAsync(
                 block => block.TemplateKey == key
                          && block.MesocycleId == null
+                         && block.Macrocycle.IsActive
                          && block.Macrocycle.UserId == userId,
                 cancellationToken);
 
@@ -165,6 +171,12 @@ public class CustomTemplateService : ICustomTemplateService
         if (name.Length == 0)
         {
             throw new MesocycleGenerationException("Unesi naziv šablona.");
+        }
+
+        // Anotacije na DTO-u propuštaju null kao stavku spiska.
+        if (request.Days.Any(day => day is null || day.Exercises.Any(exercise => exercise is null)))
+        {
+            throw new MesocycleGenerationException("Šablon sadrži prazan dan ili praznu vežbu.");
         }
 
         foreach (var day in request.Days)

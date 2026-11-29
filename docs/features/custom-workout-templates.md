@@ -110,8 +110,9 @@ i 1.800 snaga (3-6), nijedan nije ostao na nuli.
 ## Brisanje šablona
 
 Već generisan mezociklus ne zavisi od šablona: vežbe, serije i opsezi su prepisani u plan.
-Blok dugoročnog plana koji **još čeka svoj red** zavisi, jer se generiše iz ključa tek tada.
+Blok aktivnog plana koji **još čeka svoj red** zavisi, jer se generiše iz ključa tek tada.
 Brisanje takvog šablona se zato odbija sa objašnjenjem, umesto da plan kasnije pukne.
+Povučen plan se ne nastavlja, pa šablon ne zadržava.
 
 ## Provera
 

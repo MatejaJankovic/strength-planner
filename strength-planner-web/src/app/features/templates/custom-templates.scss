@@ -35,6 +35,11 @@
   padding: 0.6rem 0.75rem;
 }
 
+/* Duža poruka inače stisne ikonicu, pa od nje ostane odsečen luk. */
+.alert mat-icon {
+  flex: none;
+}
+
 .alert--error {
   background: color-mix(in srgb, var(--color-above) 12%, transparent);
   color: var(--color-above);

@@ -213,6 +213,7 @@ počela.
 | [Izvoz podataka](data-export.md) | Korisnik u Podešavanjima preuzima podatke koje baza čuva uz njegov nalog | #141 |
 | [Provera veza pri vraćanju](restore-connection-check.md) | Vraćanje baze više ne odbija rad zbog kratkih internih veza | #142 |
 | [PostgreSQL 18](postgres-18.md) | Isporuka na istoj verziji baze kao razvoj, uz uputstvo za prenos sa 16 | #143 |
+| [Izmena ličnog šablona](custom-template-edit.md) | Čuvanje izmenjenog šablona više ne vraća grešku servera | #144 |
 
 ## Ako čitaš samo jedno
 

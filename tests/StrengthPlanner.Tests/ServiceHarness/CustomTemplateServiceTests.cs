@@ -1,0 +1,265 @@
+using Microsoft.EntityFrameworkCore;
+using StrengthPlanner.Application.DTOs.Templates;
+using StrengthPlanner.Application.Exceptions;
+using StrengthPlanner.Domain.Entities;
+using StrengthPlanner.Domain.Enums;
+using StrengthPlanner.Infrastructure.Templates;
+
+namespace StrengthPlanner.Tests.ServiceHarness;
+
+/// <summary>
+/// Izmena ličnog šablona nije radila od uvođenja šablona: novi dani su dodavani u praćeni
+/// šablon sa već dodeljenim ključem, pa ih je EF pokušavao da ažurira umesto da upiše, i
+/// svako „Sačuvaj šablon" posle „Izmeni" vraćalo je grešku servera. Nijedan test nije zvao
+/// <c>UpdateAsync</c>. Svaki poziv ovde ide kroz svoj kontekst, kao zaseban zahtev.
+/// </summary>
+public class CustomTemplateServiceTests
+{
+    private readonly record struct Exercises(Guid Bench, Guid Squat, Guid Raise);
+
+    [Fact]
+    public async Task Update_WithTheSameContent_Succeeds()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var request = Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8)));
+        var created = await CreateAsync(database, request);
+
+        var updated = await UpdateAsync(database, created.Id, request);
+
+        Assert.Equal(created.Id, updated.Id);
+        Assert.Equal(created.Key, updated.Key);
+        AssertContent(request, updated);
+        AssertContent(request, await ReadAsync(database, created.Id));
+    }
+
+    /// <summary>
+    /// Dani i vežbe se zamenjuju u celosti: posle izmene postoji tačno ono što je poslato, a
+    /// stari redovi ne ostaju u bazi.
+    /// </summary>
+    [Fact]
+    public async Task Update_ReplacesDaysAndExercises_AndLeavesNoOldRows()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request(
+            "Moj šablon",
+            Day("Dan 1", Item(exercises.Bench, 3, 6, 8), Item(exercises.Raise, 4, 12, 20)),
+            Day("Dan 2", Item(exercises.Squat, 5, 5, 5))));
+
+        var changed = Request(
+            "Novo ime",
+            Day("Noge", Item(exercises.Squat, 4, 3, 6)),
+            Day("Dan 1", Item(exercises.Raise, 2, 10, 15), Item(exercises.Bench, 6, 5, 5)),
+            Day("Treći dan", Item(exercises.Bench, 2, 8, 12)));
+
+        AssertContent(changed, await UpdateAsync(database, created.Id, changed));
+        AssertContent(changed, await ReadAsync(database, created.Id));
+
+        await using var db = database.NewContext();
+        Assert.Equal(1, await db.UserWorkoutTemplates.CountAsync());
+        Assert.Equal(3, await db.UserWorkoutTemplateDays.CountAsync());
+        Assert.Equal(4, await db.UserWorkoutTemplateDays.SelectMany(day => day.Exercises).CountAsync());
+    }
+
+    [Fact]
+    public async Task Update_CanBeRepeated_AndCanShrinkTheTemplate()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+
+        await UpdateAsync(database, created.Id, Request(
+            "Moj šablon",
+            Day("Dan 1", Item(exercises.Bench, 3, 6, 8), Item(exercises.Squat, 3, 6, 8)),
+            Day("Dan 2", Item(exercises.Raise, 3, 10, 20))));
+        var last = Request("Moj šablon", Day("Dan 2", Item(exercises.Raise, 5, 10, 15)));
+        await UpdateAsync(database, created.Id, last);
+
+        AssertContent(last, await ReadAsync(database, created.Id));
+
+        await using var db = database.NewContext();
+        Assert.Equal(1, await db.UserWorkoutTemplateDays.CountAsync());
+        Assert.Equal(1, await db.UserWorkoutTemplateDays.SelectMany(day => day.Exercises).CountAsync());
+    }
+
+    [Fact]
+    public async Task Update_RefusedByValidation_LeavesTheTemplateAsItWas()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var original = Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8)));
+        var created = await CreateAsync(database, original);
+
+        await Assert.ThrowsAsync<MesocycleGenerationException>(() => UpdateAsync(
+            database,
+            created.Id,
+            Request("Drugo ime", Day("Dan 1", Item(exercises.Bench, 3, 8, 6)))));
+
+        AssertContent(original, await ReadAsync(database, created.Id));
+    }
+
+    [Fact]
+    public async Task Update_OfSomeoneElsesTemplate_IsRefused()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var original = Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8)));
+        var created = await CreateAsync(database, original);
+        var stranger = database.AddUser();
+
+        await using (var db = database.NewContextFor(stranger))
+        {
+            await Assert.ThrowsAsync<MesocycleGenerationException>(() => new CustomTemplateService(db)
+                .UpdateAsync(stranger, created.Id, Request("Tuđe", Day("Dan 1", Item(exercises.Squat, 3, 6, 8)))));
+        }
+
+        AssertContent(original, await ReadAsync(database, created.Id));
+    }
+
+    /// <summary>Ručno sastavljen zahtev sme da nosi null u spisku; to je odbijanje, ne pad servera.</summary>
+    [Fact]
+    public async Task Save_WithAnEmptyDayOrExercise_IsRefused()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var original = Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8)));
+        var created = await CreateAsync(database, original);
+        SaveCustomTemplateRequest[] broken =
+        [
+            // U zagradama, jer bi goli null bio ceo spisak, a ne jedna prazna stavka.
+            Request("Prazan dan", [null!]),
+            Request("Prazna vežba", Day("Dan 1", [null!]))
+        ];
+
+        foreach (var request in broken)
+        {
+            await Assert.ThrowsAsync<MesocycleGenerationException>(() => CreateAsync(database, request));
+            await Assert.ThrowsAsync<MesocycleGenerationException>(
+                () => UpdateAsync(database, created.Id, request));
+        }
+
+        AssertContent(original, await ReadAsync(database, created.Id));
+    }
+
+    [Fact]
+    public async Task Delete_OfATemplateAWaitingBlockOfTheActivePlanUses_IsRefused()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+        await AddPlanWaitingOnAsync(database, created.Key, isActive: true);
+
+        await Assert.ThrowsAsync<MesocycleGenerationException>(() => DeleteAsync(database, created.Id));
+
+        AssertContent(
+            Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))),
+            await ReadAsync(database, created.Id));
+    }
+
+    /// <summary>
+    /// Nov plan povlači prethodni. Njegov blok se nikad ne generiše, a ekran ga ne prikazuje, pa
+    /// bi šablon koji on čeka bio neobrisiv zauvek.
+    /// </summary>
+    [Fact]
+    public async Task Delete_OfATemplateOnlyARetiredPlanWaitsOn_Succeeds()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+        await AddPlanWaitingOnAsync(database, created.Key, isActive: false);
+
+        await DeleteAsync(database, created.Id);
+
+        await using var db = database.NewContext();
+        Assert.Equal(0, await db.UserWorkoutTemplates.CountAsync());
+        Assert.Equal(0, await db.UserWorkoutTemplateDays.CountAsync());
+        // Povučen plan ostaje kakav je bio.
+        Assert.Equal(created.Key, (await db.MacrocycleBlocks.SingleAsync()).TemplateKey);
+    }
+
+    private static async Task AddPlanWaitingOnAsync(SqliteDatabase database, string templateKey, bool isActive)
+    {
+        await using var db = database.NewContext();
+        db.Macrocycles.Add(new Macrocycle
+        {
+            Id = Guid.NewGuid(),
+            UserId = database.UserId,
+            Name = "Plan",
+            StartDate = new DateTime(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc),
+            IsActive = isActive,
+            Blocks =
+            [
+                new MacrocycleBlock
+                {
+                    Id = Guid.NewGuid(),
+                    Order = 1,
+                    Goal = Goal.Hypertrophy,
+                    TemplateKey = templateKey
+                }
+            ]
+        });
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task DeleteAsync(SqliteDatabase database, Guid templateId)
+    {
+        await using var db = database.NewContext();
+        await new CustomTemplateService(db).DeleteAsync(database.UserId, templateId);
+    }
+
+    private static Exercises AddExercises(SqliteDatabase database) => new(
+        database.AddExercise("Bench Press"),
+        database.AddExercise("Back Squat"),
+        database.AddExercise("Lateral Raise", ExerciseType.Isolation, "Dumbbell"));
+
+    private static async Task<CustomTemplateDto> CreateAsync(
+        SqliteDatabase database,
+        SaveCustomTemplateRequest request)
+    {
+        await using var db = database.NewContext();
+        return await new CustomTemplateService(db).CreateAsync(database.UserId, request);
+    }
+
+    private static async Task<CustomTemplateDto> UpdateAsync(
+        SqliteDatabase database,
+        Guid templateId,
+        SaveCustomTemplateRequest request)
+    {
+        await using var db = database.NewContext();
+        return await new CustomTemplateService(db).UpdateAsync(database.UserId, templateId, request);
+    }
+
+    private static async Task<CustomTemplateDto> ReadAsync(SqliteDatabase database, Guid templateId)
+    {
+        await using var db = database.NewContext();
+        return await new CustomTemplateService(db).GetByIdAsync(database.UserId, templateId);
+    }
+
+    private static void AssertContent(SaveCustomTemplateRequest expected, CustomTemplateDto actual)
+    {
+        Assert.Equal(expected.Name, actual.Name);
+        Assert.Equal(
+            Lines(expected.Days.Select(day => (day.Name, day.Exercises.Select(exercise =>
+                (exercise.ExerciseId, exercise.Sets, exercise.RepRangeMin, exercise.RepRangeMax))))),
+            Lines(actual.Days.Select(day => (day.Name, day.Exercises.Select(exercise =>
+                (exercise.ExerciseId, exercise.Sets, exercise.RepRangeMin, exercise.RepRangeMax))))));
+    }
+
+    /// <summary>Jedan red po vežbi, redom kojim stoje, pa poređenje hvata i pogrešan redosled.</summary>
+    private static List<string> Lines(
+        IEnumerable<(string Day, IEnumerable<(Guid Id, int Sets, int Min, int Max)> Exercises)> days) =>
+        days
+            .SelectMany((day, dayIndex) => day.Exercises.Select(exercise =>
+                $"{dayIndex} {day.Day}: {exercise.Id} {exercise.Sets}x{exercise.Min}-{exercise.Max}"))
+            .ToList();
+
+    private static SaveCustomTemplateRequest Request(string name, params SaveCustomTemplateDayDto[] days) =>
+        new() { Name = name, Days = [.. days] };
+
+    private static SaveCustomTemplateDayDto Day(string name, params SaveCustomTemplateExerciseDto[] exercises) =>
+        new() { Name = name, Exercises = [.. exercises] };
+
+    private static SaveCustomTemplateExerciseDto Item(Guid exerciseId, int sets, int min, int max) =>
+        new() { ExerciseId = exerciseId, Sets = sets, RepRangeMin = min, RepRangeMax = max };
+}

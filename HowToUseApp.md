@@ -449,8 +449,9 @@ za one koji tek treba da se naprave:
   kad je napravljen, pa izmena šablona ne dira blok koji je u toku.
 - **Blok dugoročnog plana koji čeka svoj red — menja se.** On se generiše tek kad mu dođe
   red, iz šablona kakav bude tada.
-- **Brisanje takvog šablona aplikacija odbija**, uz poruku da ga koristi blok koji još nije
-  generisan. Prvo obriši taj plan, ili sačekaj da blok bude odrađen.
+- **Brisanje takvog šablona aplikacija odbija** dok ga čeka blok tekućeg plana koji još nije
+  generisan. Prvo obriši taj plan, ili sačekaj da blok bude napravljen. Raniji plan koji je
+  novi plan zamenio šablon više ne zadržava.
 
 ---
 
@@ -1292,8 +1293,8 @@ Ugrađeni šabloni nose raspored vežbi, a ne nameru o volumenu, i u periodizova
 doslovno propisivali nedelje iznad MRV-a, pa se uvek prilagođavaju ciljnom volumenu.
 
 **Ne mogu da obrišem lični šablon.**
-Koristi ga blok dugoročnog plana koji još nije generisan. Obriši taj plan ili sačekaj da
-blok bude odrađen, pa će brisanje proći.
+Koristi ga blok tekućeg plana koji još nije generisan. Obriši taj plan ili sačekaj da
+blok bude napravljen, pa će brisanje proći.
 
 **Volumen mi je stalno „iznad" za neku grupu.**
 Znači da prelaziš svoj MRV. Granice se same spuštaju posle završenih nedelja, ali možeš i
