@@ -69,6 +69,7 @@ public class OneRepMaxService : IOneRepMaxService
         await using var transaction = _db.Database.CurrentTransaction is null
             ? await _db.Database.BeginTransactionAsync(cancellationToken)
             : null;
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
         _db.OneRepMaxRecords.Add(record);
         await _db.SaveChangesAsync(cancellationToken);
@@ -136,6 +137,7 @@ public class OneRepMaxService : IOneRepMaxService
         await using var transaction = _db.Database.CurrentTransaction is null
             ? await _db.Database.BeginTransactionAsync(cancellationToken)
             : null;
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
         _db.OneRepMaxRecords.Add(record);
         await _db.SaveChangesAsync(cancellationToken);
@@ -157,6 +159,7 @@ public class OneRepMaxService : IOneRepMaxService
         await using var transaction = _db.Database.CurrentTransaction is null
             ? await _db.Database.BeginTransactionAsync(cancellationToken)
             : null;
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
         var exerciseId = await _db.OneRepMaxRecords
             .Where(record => record.Id == recordId && record.UserId == userId)

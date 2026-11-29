@@ -116,8 +116,12 @@ public class VolumeService : IVolumeService
 
     public async Task ResetLandmarksAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+
         await _landmarks.ResetAsync(userId, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static string GetStatus(decimal sets, int mev, int mrv)

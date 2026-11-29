@@ -56,6 +56,14 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
         Guid exerciseId,
         CancellationToken cancellationToken = default)
     {
+        // Zamena i balansiranje idu zajedno ili nikako: blok sa zamenjenom vežbom a bez
+        // prebalansiranih nedelja bi nosio volumen stare vežbe. U transakciji je i provera da na
+        // vežbi nema serije, pa serija upisana u međuvremenu ne završi na novoj vežbi.
+        await using var transaction = _db.Database.CurrentTransaction is null
+            ? await _db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+
         var plan = await LoadReplaceablePlanAsync(userId, exercisePlanId, cancellationToken);
         var exercises = await LoadExercisesAsync(userId, cancellationToken);
 
@@ -65,13 +73,6 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
                 TrainingLogErrorType.Validation,
                 "Ova vežba ne može da zameni planiranu: mora da radi isti mišić, da bude istog tipa i da je blok propisuje isto.");
         }
-
-        // Zamena i balansiranje idu zajedno ili nikako: blok sa zamenjenom vežbom a bez
-        // prebalansiranih nedelja bi nosio volumen stare vežbe. U transakciji je i provera da na
-        // vežbi nema serije, pa serija upisana u međuvremenu ne završi na novoj vežbi.
-        await using var transaction = _db.Database.CurrentTransaction is null
-            ? await _db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
 
         // Isti dan bloka od ovog treninga do kraja, u treninzima koji još čekaju. Ovaj plan je
         // uključen i kad je njegov trening započet, ako na njemu još nema serije.

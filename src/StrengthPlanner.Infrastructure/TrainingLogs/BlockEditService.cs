@@ -111,6 +111,7 @@ public sealed class BlockEditService : IBlockEditService
         await using var transaction = _db.Database.CurrentTransaction is null
             ? await _db.Database.BeginTransactionAsync(cancellationToken)
             : null;
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
         var context = await LoadEditableSessionAsync(userId, sessionId, cancellationToken);
 
@@ -207,6 +208,7 @@ public sealed class BlockEditService : IBlockEditService
         await using var transaction = _db.Database.CurrentTransaction is null
             ? await _db.Database.BeginTransactionAsync(cancellationToken)
             : null;
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
         var plan = await _db.ExercisePlans
             .AsNoTracking()

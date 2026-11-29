@@ -1,0 +1,268 @@
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using StrengthPlanner.Application.DTOs.OneRepMax;
+using StrengthPlanner.Application.Exceptions;
+using StrengthPlanner.Domain.Entities;
+using StrengthPlanner.Infrastructure.Analytics;
+using StrengthPlanner.Infrastructure.Mesocycles;
+using StrengthPlanner.Infrastructure.OneRepMax;
+using StrengthPlanner.Infrastructure.Persistence;
+using StrengthPlanner.Infrastructure.TrainingLogs;
+
+namespace StrengthPlanner.Tests.ServiceHarness;
+
+/// <summary>
+/// Završavanje, preskakanje i ispravka treninga, vraćanje granica volumena, izmena vežbi u bloku i
+/// upis maksimuma prepisuju trening naloga na osnovu pročitanog, zato čekaju jedno na drugo
+/// (<see cref="AccountTrainingLock"/>). Samo čekanje SQLite u memoriji ne može da pokaže - provereno je
+/// na PostgreSQL-u - ali može ono od čega zavisi: da je zaključavanje prva naredba transakcije. Kasnije
+/// uzeto, ne bi štitilo ono što je pre njega pročitano, a dva zahteva bi mogla da čekaju jedan drugog.
+/// </summary>
+public class AccountTrainingLockTests
+{
+    [Fact]
+    public async Task Completing_LocksTheAccount_BeforeAnythingElse()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await Assert.ThrowsAsync<TrainingLogException>(() => SessionCompletionTests.NewService(context)
+            .CompleteAsync(database.UserId, Guid.NewGuid(), null, CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+    }
+
+    [Fact]
+    public async Task Skipping_LocksTheAccount_BeforeAnythingElse()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await Assert.ThrowsAsync<TrainingLogException>(() => SessionCompletionTests.NewService(context)
+            .SkipAsync(database.UserId, Guid.NewGuid(), CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+    }
+
+    [Fact]
+    public async Task Correcting_LocksTheAccount_BeforeAnythingElse()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+        var landmarks = new VolumeLandmarkService(context);
+        var revisions = new SessionRevisionService(
+            context,
+            landmarks,
+            new DeloadService(context, landmarks),
+            new WeeklySetPlanner(context, landmarks, new WeeklyVolumeTargetResolver(context)));
+
+        await Assert.ThrowsAsync<TrainingLogException>(
+            () => revisions.ReviseAsync(database.UserId, Guid.NewGuid(), CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+    }
+
+    [Fact]
+    public async Task ResettingTheVolumeLimits_LocksTheAccount_BeforeAnythingElse()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await NewVolumeService(context).ResetLandmarksAsync(database.UserId, CancellationToken.None);
+
+        AssertLockedFirst(database, commands);
+    }
+
+    /// <summary>Zaključavanje je otvorilo transakciju, pa vraćanje mora i da je potvrdi.</summary>
+    [Fact]
+    public async Task ResettingTheVolumeLimits_IsStillSaved()
+    {
+        using var database = new SqliteDatabase();
+        var muscleGroupId = Guid.NewGuid();
+        await using (var seed = database.NewContext())
+        {
+            seed.MuscleGroups.Add(new MuscleGroup { Id = muscleGroupId, Name = "Quads" });
+            seed.UserVolumeLandmarks.Add(new UserVolumeLandmark
+            {
+                Id = Guid.NewGuid(),
+                UserId = database.UserId,
+                MuscleGroupId = muscleGroupId,
+                Mev = 8,
+                Mav = 12,
+                Mrv = 20,
+                UpdatedAt = DateTime.UtcNow
+            });
+            await seed.SaveChangesAsync();
+        }
+
+        await using (var context = database.NewContext())
+        {
+            await NewVolumeService(context).ResetLandmarksAsync(database.UserId, CancellationToken.None);
+        }
+
+        await using var read = database.NewContext();
+        Assert.Equal(0, await read.UserVolumeLandmarks.CountAsync());
+    }
+
+    [Fact]
+    public async Task AddingAnExercise_LocksTheAccount_BeforeItWrites()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await Assert.ThrowsAsync<TrainingLogException>(() => NewBlockEditService(context)
+            .AddExerciseAsync(database.UserId, Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+    }
+
+    [Fact]
+    public async Task RemovingAnExercise_LocksTheAccount_BeforeItWrites()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await Assert.ThrowsAsync<TrainingLogException>(() => NewBlockEditService(context)
+            .RemoveExerciseAsync(database.UserId, Guid.NewGuid(), CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+    }
+
+    [Fact]
+    public async Task SwappingAnExercise_LocksTheAccount_BeforeItReadsThePlan()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+        var landmarks = new VolumeLandmarkService(context);
+        var substitutions = new ExerciseSubstitutionService(
+            context,
+            new WeeklySetPlanner(context, landmarks, new WeeklyVolumeTargetResolver(context)));
+
+        await Assert.ThrowsAsync<TrainingLogException>(() => substitutions
+            .SubstituteAsync(database.UserId, Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+        Assert.True(commands.All[0].InTransaction);
+    }
+
+    [Fact]
+    public async Task RecordingAMaximum_LocksTheAccount_BeforeItWrites()
+    {
+        using var database = new SqliteDatabase();
+        var exerciseId = database.AddExercise("Back Squat");
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await new OneRepMaxService(context).AddManualAsync(
+            database.UserId,
+            new CreateOneRepMaxRequest { ExerciseId = exerciseId, ValueKg = 100m });
+
+        AssertLockedFirst(database, commands);
+    }
+
+    [Fact]
+    public async Task RecordingATestSet_LocksTheAccount_BeforeItWrites()
+    {
+        using var database = new SqliteDatabase();
+        var exerciseId = database.AddExercise("Back Squat");
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await new OneRepMaxService(context).AddFromSetAsync(
+            database.UserId,
+            new CreateOneRepMaxFromSetRequest { ExerciseId = exerciseId, WeightKg = 100m, Reps = 5, Rir = 0 });
+
+        AssertLockedFirst(database, commands);
+    }
+
+    [Fact]
+    public async Task DeletingAMaximum_LocksTheAccount_BeforeItWrites()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await Assert.ThrowsAsync<TrainingLogException>(() => new OneRepMaxService(context)
+            .DeleteAsync(database.UserId, Guid.NewGuid(), CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+    }
+
+    [Fact]
+    public async Task TheLock_IsRefused_OutsideATransaction()
+    {
+        using var database = new SqliteDatabase();
+        await using var context = database.NewContext();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => AccountTrainingLock.AcquireAsync(context, database.UserId, CancellationToken.None));
+    }
+
+    private static VolumeService NewVolumeService(AppDbContext context) => new(
+        context,
+        new VolumeLandmarkService(context),
+        new WeeklyVolumeTargetResolver(context));
+
+    private static BlockEditService NewBlockEditService(AppDbContext context)
+    {
+        var landmarks = new VolumeLandmarkService(context);
+        return new BlockEditService(
+            context,
+            new WeeklySetPlanner(context, landmarks, new WeeklyVolumeTargetResolver(context)));
+    }
+
+    /// <summary>
+    /// Prva naredba u transakciji zaključava red baš ovog naloga, a pre nje se ništa ne upisuje.
+    /// </summary>
+    private static void AssertLockedFirst(SqliteDatabase database, RecordedCommands commands)
+    {
+        var first = commands.All.FindIndex(command => command.InTransaction);
+        Assert.True(first >= 0, "No command ran inside a transaction.");
+        Assert.All(commands.All.Take(first), command => Assert.StartsWith("SELECT", command.Text.TrimStart()));
+
+        var (text, _, parameters) = commands.All[first];
+        Assert.StartsWith("UPDATE \"AspNetUsers\"", text.TrimStart());
+        Assert.Contains("\"Id\" = @", text);
+        Assert.Contains(
+            parameters,
+            value => string.Equals(value, database.UserId.ToString(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private sealed class RecordedCommands : DbCommandInterceptor
+    {
+        public List<(string Text, bool InTransaction, string[] Parameters)> All { get; } = new();
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            Record(command);
+            return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            Record(command);
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        private void Record(DbCommand command) => All.Add((
+            command.CommandText,
+            command.Transaction is not null,
+            command.Parameters.Cast<DbParameter>().Select(parameter => $"{parameter.Value}").ToArray()));
+    }
+}
