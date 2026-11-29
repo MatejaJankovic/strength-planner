@@ -1,148 +1,129 @@
 # Od Hetzner servera do aplikacije na internetu
 
-Redosled koraka za postavljanje na Hetzner. Zašto su postavke takve piše u
-[Bezbedna isporuka](deployment-security.md); ovde je samo šta se klikće i kuca, tim redom.
+Korak po korak, redom. Zašto su postavke takve piše u [Bezbednoj isporuci](deployment-security.md).
 
-Nazivi dugmadi i planova provereni su 29. 11. 2026. na zvaničnim stranama, ali **nijedan korak
-ovde nije isproban na pravom serveru**. Hetzner menja konzolu, pa naziv na ekranu može da se
-razlikuje.
+Nazivi u Hetzner konzoli i kod drugih servisa provereni su 29. 11. 2026. na njihovim stranama, ali
+**nijedan korak nije isproban na pravom serveru**. Ako se ekran ne poklapa sa tekstom, stani i
+proveri pre nego što nastaviš.
 
-Komande u blokovima `powershell` pokreću se na tvom računaru, a u blokovima `bash` na serveru.
-`ADRESA_SERVERA` zameni IPv4 adresom svog servera.
+## Kako se čita
 
-Uputstvo pokriva dva početka: **nov server** koji tek praviš i **postojeći, prazan server** do kog
-si dobio root pristup. Koraci koji važe samo za jedan od njih to i kažu.
+Svaki korak počinje oznakom **gde** se radi:
 
-## 0. Šta ti treba
-
-- domen ili poddomen (sopstveni, ili dobijen od vlasnika domena),
-- Hetzner nalog sa projektom, ili poziv u tuđ projekat (uz postojeći server i root pristup),
-- platna kartica za servis za poštu,
-- menadžer lozinki.
-
-## 1. Pristup projektu
-
-Ako projekat pripada drugoj osobi, vlasnik u [Hetzner konzoli](https://console.hetzner.com)
-otvara projekat, pa **Security → Members → Add Member**, upisuje tvoju adresu i bira ulogu. Ti
-prihvataš poziv iz poruke. Ne moraš da budeš Hetzner kupac: dovoljan je nalog sa adresom i
-lozinkom. Uključi dvofaktorsku prijavu.
-
-| Uloga | Šta ti treba |
+| Oznaka | Šta znači |
 |---|---|
-| **Member** | server, zaštitni zid i Storage Box; DNS zonu ne može da napravi |
-| **Admin** | sve to i DNS zone u Hetzner-u, uz upravljanje članovima |
-| **Restricted** | nije dovoljna: ne može da napravi server |
+| **PREGLEDAČ** | Hetzner konzola ili sajt nekog servisa |
+| **RAČUNAR** | PowerShell na tvom računaru (blokovi `powershell`) |
+| **SERVER** | prozor u kom si prijavljen na server preko SSH (blokovi `bash`) |
 
-Pre nego što nastavite, dogovorite sledeće:
+**Kako se dolazi na SERVER:** na računaru otvoriš PowerShell, upišeš `ssh root@ADRESA_SERVERA` i
+prijaviš se. Od tog trenutka sve što kucaš u tom prozoru izvršava se na serveru, dok ne upišeš
+`exit`. Red se tada završava znakom `#` ili `$`, a počinje imenom korisnika i servera (na primer
+`root@server:~#`). Ako vidiš `PS C:\...>`, i dalje si na svom računaru.
 
-- **Računi idu vlasniku projekta**, za sve u projektu. Server se naplaćuje dok postoji, i kada
-  je ugašen.
-- **Vlasnik ima tehnički pristup podacima**: iz konzole može da resetuje root lozinku, pokrene
-  server u rescue režimu ili napravi snapshot diska. Tekst politike privatnosti navodi tebe kao
-  odgovornog za podatke i Hetzner kao mesto čuvanja.
-- **Ugovor o obradi podataka (DPA)** sa Hetzner-om zaključuje onaj čiji je nalog, na
-  <https://accounts.hetzner.com/account/dpa>. Proverite da li postoji i da li obuhvata podatke
-  korisnika aplikacije. Ovo nije pravni savet.
-- Poseban projekat samo za ovu aplikaciju drži je odvojeno od ostalog (preporuka, nije uslov).
+- Tekst se u taj prozor lepi **desnim klikom** (ili `Ctrl+V`).
+- Dok kucaš lozinku **ništa se ne prikazuje**, ni zvezdice. To je u redu: ukucaj je i pritisni
+  Enter.
+- `Ctrl+C` prekida naredbu koja se vrti.
+- Naredbe iz jednog bloka možeš da nalepiš odjednom. Pročitaj ispis pre sledećeg koraka.
 
-Uputstvo pretpostavlja **server samo za ovu aplikaciju**, nov ili postojeći na kom ništa drugo ne
-radi. Ako na njemu nešto već sluša na portovima 80 ili 443, Caddy ne može da se pokrene.
+U naredbama zameni:
 
-## 2. SSH ključ na tvom računaru
+| Piše | Upiši |
+|---|---|
+| `ADRESA_SERVERA` | IPv4 adresu servera |
+| `tvoj-domen.rs` | domen ili poddomen na kom će aplikacija raditi |
+| `uXXXXXX` | korisničko ime svog Storage Box-a |
 
-```powershell
-ssh-keygen -t ed25519
-```
+Lozinke i ključeve ne šalji nikome porukom i ne upisuj ih u fajlove koji idu u git.
 
-Prihvati ponuđenu putanju (ako fajl već postoji, nemoj ga prepisati) i zadaj lozinku ključa.
-Javni deo ispisuje:
+## Redosled
 
-```powershell
-Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub
-```
+- [ ] 0. Priprema
+- [ ] 1. Provere u Hetzner konzoli
+- [ ] 2. Prva prijava na server
+- [ ] 3. Pregled servera (ništa se ne menja)
+- [ ] 4. Prijava na server: lozinka ili ključ
+- [ ] 5. Ažuriranje i swap
+- [ ] 6. Docker
+- [ ] 7. Kod aplikacije
+- [ ] 8. Domen
+- [ ] 9. Pošta (može i kasnije)
+- [ ] 10. Rezervne kopije (preporučeno)
+- [ ] 11. Fajl `.env`
+- [ ] 12. Gradnja i oslobađanje portova 80 i 443
+- [ ] 13. Prvo pokretanje
+- [ ] 14. Provere
+- [ ] 15. Posle puštanja i nove verzije
 
-Fajl bez `.pub` se nikome ne šalje.
+## 0. Priprema
 
-- **Nov server:** u konzoli **Security → SSH Keys → Add SSH Key** nalepi taj jedan red. Ključ mora
-  da postoji **pre** pravljenja servera, jer ga konzola posle ne dodaje.
-- **Postojeći server:** konzola ovde ne pomaže; ključ dodaješ sam, u koraku 5.
+- Server na Hetzner-u. Ako ga tek praviš, prvo prođi [Dodatak A](#dodatak-a-nov-server). Ako je u
+  tuđem projektu, pročitaj [Dodatak B](#dodatak-b-tuđ-projekat-i-tuđ-server).
+- IPv4 adresa servera i root pristup (lozinka ili SSH ključ).
+- Domen ili poddomen.
+- Menadžer lozinki.
+- Za poštu: platna kartica. Za kopije: Storage Box (plaća se mesečno).
 
-## 3. Zaštitni zid
+## 1. Provere u Hetzner konzoli
 
-**Nov server:** **Firewalls → Create Firewall**.
+**PREGLEDAČ** — <https://console.hetzner.com> → projekat.
 
-**Postojeći server:** pre bilo kakve izmene proveri sledeće i dogovori se sa vlasnikom.
+1. **Servers** → klikni na server. Proveri:
+   - **Location** je Falkenstein, Nuremberg ili Helsinki (Evropska unija; politika privatnosti to
+     obećava),
+   - **x86**, sa bar **4 GB** memorije (ARM nije isproban; 4 GB je procena, gradnja na serveru nije
+     merena),
+   - gore desno je prekidač **ON** (server radi),
+   - zapiši IPv4 adresu.
+2. Na istoj strani, pod **Options**, dugme za **Backups** treba da kaže **Enable**, što znači da su
+   isključene. Ne uključuj ih i ne pravi snapshot-ove: to su nešifrovane slike diska sa bazom i
+   lozinkama. Ako su već uključene, **nemoj ih sam gasiti**: gašenje odmah i trajno briše postojeće
+   kopije. O tome odlučuje vlasnik servera.
+3. **Firewalls** → klikni na zid primenjen na server.
 
-- Na zidu, pod **Resources**, sme da stoji **samo ovaj server**, bez izbora po oznakama (label
-  selector). Zid koji štiti još nešto ne menjaj: skini sa njega ovaj server i napravi poseban.
-- Na strani servera, pod **Firewalls**, ne sme da bude još neki zid, jer se pravila svih
-  primenjenih zidova sabiraju.
-- Prepiši zatečena pravila, da bi mogao da ih vratiš.
-- Ako server nema zid, napravi nov i primeni ga na njega.
+   **Na serveru koji već radi, sada samo prepiši pravila** i proveri da propuštaju TCP 22, 80 i 443.
+   Druga pravila ne briši i nov zid ne primenjuj dok sa vlasnikom ne utvrdiš koji su portovi u
+   upotrebi (to se vidi u koraku 3). Pravila ispod važe za server na kom radi samo ova aplikacija.
+   - Pod **Resources** treba da stoji samo ovaj server. Ako zid štiti još nešto, ne menjaj ga: skini
+     server sa njega i napravi nov zid.
+   - Na strani servera, pod **Firewalls**, ne sme da bude još neki zid (pravila se sabiraju).
+   - Prepiši zatečena pravila, da bi mogao da ih vratiš.
+   - **Inbound** treba da ima tačno ova tri pravila, sva sa bilo koje IPv4 i IPv6 adrese:
 
-Ulazna pravila (Inbound), sva tri sa bilo koje IPv4 i IPv6 adrese, i nijedno drugo:
+     | Protokol | Port | Za šta |
+     |---|---|---|
+     | TCP | 22 | SSH |
+     | TCP | 80 | sertifikat i preusmeravanje na HTTPS |
+     | TCP | 443 | aplikacija |
 
-| Protokol | Port | Za šta |
-|---|---|---|
-| TCP | 22 | SSH |
-| TCP | 80 | izdavanje sertifikata i preusmeravanje na HTTPS |
-| TCP | 443 | aplikacija |
+   - **Outbound** ostavi prazan: dok nema pravila, sav izlazni saobraćaj je dozvoljen. Ako pravila
+     postoje, moraju da propuštaju TCP 80, 443, 587 i 23, DNS (TCP i UDP 53) i tačno vreme
+     (UDP 123), pa ih je najjednostavnije ukloniti.
+   - Ako server nema zid: **Firewalls → Create Firewall**, dodaj ova pravila i primeni ga na server.
 
-Izlazna pravila (Outbound) **ne dodaj**: dok ih nema, sav izlazni saobraćaj je dozvoljen. Ako ih
-postojeći zid ima, moraju da propuštaju bar TCP 80, 443, 587 (pošta) i 23 (Storage Box), DNS (TCP
-i UDP 53) i tačno vreme (UDP 123), pa ih je najjednostavnije ukloniti. SSH možeš da ograničiš na
-svoju adresu, ali kad se ona promeni, pravilo moraš da ispraviš u konzoli.
+## 2. Prva prijava na server
 
-## 4. Server
-
-### Postojeći server
-
-Na strani servera u konzoli proveri:
-
-- **Location** je u Evropskoj uniji (Falkenstein, Nuremberg ili Helsinki), a tip je x86 sa bar
-  4 GB memorije.
-- **Backups** su isključeni (dugme kaže **Enable**), a posle postavljanja aplikacije ne pravi
-  snapshot-ove. To su nešifrovane slike diska sa bazom i sa `.env`. Ako su Backups uključeni,
-  **nemoj ih sam gasiti**: gašenje odmah i trajno briše sve postojeće kopije servera. Odluku
-  donosi vlasnik, koji pre toga može da sačuva potrebnu kopiju kao snapshot.
-- Vlasnik potvrđuje da na serveru ništa ne radi i da smeš da menjaš prijavu i zaštitni zid.
-
-Zapiši IPv4 adresu i pređi na korak 5.
-
-### Nov server
-
-**Servers → Add server**:
-
-- **Location:** Falkenstein, Nuremberg ili Helsinki. Politika privatnosti obećava Evropsku uniju.
-- **Image:** Ubuntu 24.04 (LTS).
-- **Type:** x86 sa 4 GB memorije, na primer CX23 ili CPX22. Ne ARM (CAX): nije isproban. Koji se
-  plan trenutno može poručiti i koliko košta vidi se tek u konzoli. 4 GB je procena: gradnja na
-  serveru nije merena.
-- **Networking:** javni IPv4 i IPv6 mogu da ostanu.
-- **SSH keys:** štikliraj svoj.
-- **Firewalls:** izaberi onaj iz koraka 3.
-- **Backups:** **ne uključuj**, i ne pravi snapshot-ove servera. To su nešifrovane slike diska sa
-  bazom i sa `.env`, a politika privatnosti kaže da su kopije šifrovane.
-
-Zapiši IPv4 adresu servera.
-
-## 5. Prvo povezivanje
+**RAČUNAR** — otvori PowerShell (Start → upiši `powershell`).
 
 ```powershell
 ssh root@ADRESA_SERVERA
 ```
 
-Pri prvom povezivanju ssh prikaže otisak ključa servera i pita da li da nastavi. Ako znaš root
-lozinku, uporedi otisak pre nego što odgovoriš `yes`: u konzoli otvori server, klikni na dugme
-`>_` (konzola u pregledaču), prijavi se i pokreni
-`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+- Pri prvoj prijavi pita `Are you sure you want to continue connecting?` i prikaže otisak servera.
+  Ako hoćeš da ga proveriš: u konzoli na strani servera klikni dugme `>_`, prijavi se kao root i
+  pokreni `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Otisci treba da budu isti. Zatim
+  upiši `yes`.
+- Upiši root lozinku (ne vidi se) i pritisni Enter.
 
-### Postojeći server sa root lozinkom
+**Uspeh:** red sada počinje sa `root@...` i završava se sa `#`. Od sada si na serveru.
 
-Lozinku ukucaj sam kada je ssh zatraži; ne šalji je porukom i ne upisuj je u fajl. Root prozor u
-kom radiš ne zatvaraj dok ne završiš ceo korak 5.
+**Ako ne ide:** `Permission denied` znači pogrešnu lozinku; `Connection timed out` znači pogrešnu
+adresu, ugašen server ili zid bez pravila za port 22.
 
-**Prvo samo pogledaj šta je na serveru.** Ništa od ovoga ne menja sistem:
+## 3. Pregled servera
+
+**SERVER** — ove naredbe **ništa ne menjaju**. Pokreni ih i pročitaj ispis.
 
 ```bash
 head -3 /etc/os-release; nproc; free -h; df -h /; swapon --show
@@ -153,26 +134,68 @@ ssh-keygen -lf /root/.ssh/authorized_keys
 sshd -T | grep -iE '^(passwordauthentication|permitrootlogin|kbdinteractiveauthentication|pubkeyauthentication|authorizedkeysfile)'
 ufw status
 crontab -l
+systemctl list-timers --all --no-pager
 systemctl list-units --type=service --state=running --no-pager
 ```
 
-Poruka da neka naredba ili fajl ne postoji je u redu. Stani i pitaj vlasnika ako:
+Poruka da neka naredba ili fajl ne postoji (`not found`, `No such file`, `no crontab`) nije greška.
 
-- sistem nije Ubuntu 22.04 ili noviji,
-- nešto sluša na portu 80 ili 443, ili postoje kontejneri ili volumeni,
-- nalog `deploy` već postoji (`id deploy` ga ispisuje),
-- `pubkeyauthentication` nije `yes`, ili `authorizedkeysfile` ne sadrži `.ssh/authorized_keys`.
+| Šta gledaš | Šta treba | Ako nije tako |
+|---|---|---|
+| prve tri linije | Ubuntu 22.04 ili noviji | stani i pitaj za pomoć |
+| `df -h /` | bar 15 GB slobodno (procena) | oslobodi prostor uz dogovor sa vlasnikom |
+| `ss -tlnp` | koji programi slušaju na `:80` i `:443` | zapiši ih: korak 12 |
+| `ss -tlnp` | niko ne sluša na `:5000` | zapamti: u koraku 11 postavi `API_PORT` |
+| `id deploy` | `no such user` | nalog već postoji: ne pravi ga i ne diraj, pitaj vlasnika |
+| `docker ps -a` | prazno, ili Docker ne postoji | postojeće kontejnere zapiši; ne briši ih |
+| `ssh-keygen -lf` | spisak ključeva koji imaju root pristup | nepoznat ključ prijavi vlasniku |
+| `ufw status` | `inactive` ili ga nema | ako je `active`, dozvoli portove: `ufw allow 80/tcp` i `ufw allow 443/tcp` |
 
-**Ključevi koji već postoje daju root pristup.** Pokaži vlasniku ispis `ssh-keygen -lf`. Ključ
-koji ne prepoznaje ukloni, uz njegovu saglasnost, iz `/root/.ssh/authorized_keys`.
+Ako nisi siguran šta neki red znači, sačuvaj ceo ispis i pitaj pre koraka 4. U njemu nema lozinki.
 
-Zatim dodaj svoj ključ. Na računaru, u drugom prozoru:
+## 4. Prijava na server: lozinka ili ključ
+
+Botovi na internetu neprestano pokušavaju da pogode root lozinku. Izaberi jedan put.
+
+### 4A. Zadržati prijavu lozinkom
+
+Ovde se ništa u prijavi ne menja. Dva uslova:
+
+- lozinka je **nasumična i dugačka, bar 20 znakova**, i stoji u menadžeru lozinki. Ako nije,
+  promeni je naredbom `passwd` (uz dogovor sa vlasnikom).
+- preporučeno: uključi `fail2ban`, koji privremeno blokira adrese sa kojih stižu promašene lozinke.
+
+**SERVER**
+
+```bash
+apt update
+apt install fail2ban
+systemctl enable --now fail2ban
+fail2ban-client status sshd
+```
+
+**Uspeh:** ispis počinje sa `Status for the jail: sshd`. Ako i ti pogrešiš lozinku više puta
+zaredom, tvoja adresa biva blokirana na deset minuta; tada sačekaj, ili iz konzole u pregledaču
+pokreni `fail2ban-client unban --all`.
+
+U daljim koracima radiš kao `root`. Preskoči 4B i idi na korak 5.
+
+### 4B. Preći na prijavu ključem (sigurnije)
+
+**RAČUNAR** — napravi ključ. Ako `id_ed25519` već postoji, nemoj ga prepisati.
+
+```powershell
+ssh-keygen -t ed25519
+```
+
+Prihvati ponuđenu putanju i zadaj lozinku ključa. Zatim, u drugom PowerShell prozoru, pošalji
+**javni** deo na server:
 
 ```powershell
 scp $env:USERPROFILE\.ssh\id_ed25519.pub root@ADRESA_SERVERA:/tmp/kljuc.pub
 ```
 
-Na serveru ga dopiši uz postojeće ključeve (tuđi ostaju). Fajl `/tmp/kljuc.pub` još ne briši:
+**SERVER** — dopiši ga uz postojeće ključeve (tuđi ostaju). Fajl `/tmp/kljuc.pub` još ne briši:
 
 ```bash
 mkdir -p ~/.ssh && chmod 700 ~/.ssh
@@ -181,68 +204,45 @@ chmod 600 ~/.ssh/authorized_keys
 ssh-keygen -lf ~/.ssh/authorized_keys
 ```
 
-U novom prozoru proveri prijavu **samo ključem**:
+**RAČUNAR** — u novom prozoru proveri prijavu samo ključem:
 
 ```powershell
 ssh -o PreferredAuthentications=publickey root@ADRESA_SERVERA
 ```
 
-Treba da zatraži lozinku **ključa** (`Enter passphrase for key`), ili da te pusti bez pitanja ako
-je ključ već otključan. Ako odbije prijavu, stani: dok ovo ne radi, ne menjaj lozinku ni
-postavke prijave.
+Treba da zatraži lozinku **ključa** (`Enter passphrase for key`). **Ako odbije prijavu, stani**: ne
+menjaj lozinku ni postavke.
 
-**Pitaj vlasnika da li mu treba SSH pristup.**
+Ako server ima vlasnika koji se prijavljuje preko SSH, prvo se dogovorite: ili ti pošalje svoj
+`.pub` ključ koji dopišeš u isti fajl (pa proverite da radi), ili mu javiš novu root lozinku za
+konzolu u pregledaču. Zatim po dogovoru promeni root lozinku naredbom `passwd`.
 
-- **Treba mu:** neka ti pošalje svoj javni ključ (`.pub`), dopiši ga u isti fajl i neka proveri da
-  se njime prijavljuje. Niže tada izaberi `prohibit-password`.
-- **Dovoljna mu je konzola u pregledaču:** za nju treba root lozinka, pa mu javi novu ili je on
-  sam resetuje iz Hetzner konzole.
-
-Pošto je root lozinku poznavao još neko, promeni je (uz dogovor sa vlasnikom) i sačuvaj u
-menadžeru lozinki. Posle isključivanja prijave lozinkom služi samo za konzolu u pregledaču.
-
-```bash
-passwd
-```
-
-### Svoj nalog i zatvaranje prijave lozinkom
-
-Napravi svoj nalog:
+**SERVER** — napravi svoj nalog (`adduser` traži lozinku; zapamti je, traži je `sudo`):
 
 ```bash
 adduser deploy
 usermod -aG sudo deploy
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-```
-
-Daj mu ključ. **Nov server** (root ima samo tvoj ključ):
-
-```bash
-install -m 600 -o deploy -g deploy /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys
-```
-
-**Postojeći server** (samo tvoj ključ, bez tuđih):
-
-```bash
 tr -d '\r' < /tmp/kljuc.pub > /home/deploy/.ssh/authorized_keys
 chown deploy:deploy /home/deploy/.ssh/authorized_keys
 chmod 600 /home/deploy/.ssh/authorized_keys
 rm /tmp/kljuc.pub
 ```
 
-**Ne zatvaraj root prozor.** U drugom proveri da se novi nalog prijavljuje **ključem**:
+**Ne zatvaraj root prozor.** **RAČUNAR**, novi prozor:
 
 ```powershell
 ssh -o PreferredAuthentications=publickey deploy@ADRESA_SERVERA
 ```
 
+Tu pokreni `sudo whoami`. Kad ispiše `root`, **SERVER**:
+
 ```bash
-sudo whoami
+sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
 ```
 
-Lozinka naloga sme da se traži tek za `sudo`. Ako prijava ne uspe ključem, stani i ne diraj
-postavke prijave. Kad `sudo whoami` ispiše `root`, isključi prijavu lozinkom i prijavu kao root. U
-fajl koji otvori prva komanda upiši tri reda:
+Upiši tri reda (za vlasnika kom treba SSH ključem umesto trećeg: `PermitRootLogin
+prohibit-password`), pa sačuvaj sa `Ctrl+O`, Enter, i izađi sa `Ctrl+X`:
 
 ```text
 PasswordAuthentication no
@@ -250,30 +250,44 @@ KbdInteractiveAuthentication no
 PermitRootLogin no
 ```
 
-Ako vlasniku postojećeg servera treba SSH pristup, umesto poslednjeg reda upiši
-`PermitRootLogin prohibit-password`.
-
 ```bash
-sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
 sudo sshd -t
 sudo systemctl restart ssh
 sudo sshd -T | grep -iE '^(passwordauthentication|permitrootlogin|kbdinteractiveauthentication)'
 ```
 
-Ispis mora da odgovara upisanom (`prohibit-password` se ispisuje kao `without-password`). Pre
-zatvaranja starih prozora još jednom se prijavi iz novog.
+**Uspeh:** `sshd -t` ne ispisuje ništa, a poslednja naredba ispisuje upisane vrednosti
+(`prohibit-password` se prikazuje kao `without-password`). Pre zatvaranja starih prozora prijavi se
+još jednom iz novog. U daljim koracima radiš kao `deploy`.
 
-Ažuriraj sistem i proveri automatske bezbednosne nadogradnje (u fajlu treba da stoje dve
-vrednosti `"1"`; ako fajla nema, `sudo apt install unattended-upgrades`):
+## 5. Ažuriranje i swap
+
+**SERVER**
 
 ```bash
 sudo apt update
 sudo apt upgrade
+```
+
+Na pitanje `Do you want to continue?` odgovori `Y`. Ako se pojavi prozor o izmenjenom
+konfiguracionom fajlu, izaberi **keep the local version currently installed**. Ako pita koje
+servise da restartuje, potvrdi ponuđeno sa Enter.
+
+Automatske bezbednosne nadogradnje:
+
+```bash
 cat /etc/apt/apt.conf.d/20auto-upgrades
 ```
 
-Dodaj 4 GB swap prostora, da gradnja ne ostane bez memorije (mera opreza). Ako
-`swapon --show` već ispisuje swap, preskoči ove komande osim restarta:
+Treba da ima dva reda sa `"1"`. Ako fajla nema: `sudo apt install unattended-upgrades`.
+
+Swap (pomoćna memorija na disku, da gradnja ne ostane bez memorije). Prvo proveri:
+
+```bash
+swapon --show
+```
+
+Ako ispisuje nešto, swap već postoji i sledeći blok preskoči. Ako ne ispisuje ništa:
 
 ```bash
 sudo fallocate -l 4G /swapfile
@@ -281,16 +295,35 @@ sudo chmod 600 /swapfile
 sudo mkswap /swapfile
 sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+Restart (veza se prekida, to je očekivano):
+
+```bash
 sudo reboot
 ```
 
-## 6. Docker i kod
+Sačekaj minut, pa se prijavi ponovo kao u koraku 2 (kao `root`, ili kao `deploy` posle 4B).
 
-Po [zvaničnom uputstvu](https://docs.docker.com/engine/install/ubuntu/). Ako Docker već postoji i
-`docker compose version` pokazuje 2.24 ili noviju, instalaciju preskoči i pokreni samo
-`sudo apt install git` i `sudo usermod -aG docker deploy`. Ako postoji, ali je stariji ili nema
-`docker compose`, uz dogovor sa vlasnikom prvo ukloni pakete navedene u zvaničnom uputstvu pod
-„Uninstall old versions“, pa nastavi.
+## 6. Docker
+
+**SERVER** — prvo proveri da li već postoji:
+
+```bash
+docker compose version
+docker buildx version
+ls /etc/apt/sources.list.d/
+```
+
+- Compose je **2.24 ili noviji**, a `buildx` **0.17 ili noviji**: preskoči instalaciju, pokreni samo
+  `sudo apt install git`.
+- Docker postoji, ali je verzija starija ili `docker compose` ne postoji: uz dogovor sa vlasnikom
+  prvo ukloni pakete navedene pod „Uninstall old versions“ u
+  [zvaničnom uputstvu](https://docs.docker.com/engine/install/ubuntu/), pa instaliraj.
+- Ne postoji: instaliraj.
+- Ako u ispisu poslednje naredbe već stoji `docker.list` (starije dodat Docker repozitorijum), uz
+  dogovor sa vlasnikom ga prvo skloni, inače `apt update` prijavljuje sukob:
+  `sudo mv /etc/apt/sources.list.d/docker.list ~/docker.list.stari`
 
 ```bash
 sudo apt update
@@ -308,45 +341,85 @@ Signed-By: /etc/apt/keyrings/docker.asc
 EOF
 sudo apt update
 sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+**Samo ako radiš kao `deploy`** (4B), dozvoli mu Docker i prijavi se ponovo (`exit`, pa `ssh`).
+Članstvo u grupi `docker` daje prava ravna root-u.
+
+```bash
 sudo usermod -aG docker deploy
 ```
 
-Odjavi se i prijavi ponovo (članstvo u grupi `docker` daje prava ravna root-u). `docker compose
-version` treba da pokaže 2.24 ili noviju. Zatim preuzmi kod, adresom sa GitHub strane
-repozitorijuma:
+Provera:
 
 ```bash
-git clone ADRESA_REPOZITORIJUMA strengthplanner
-cd strengthplanner
+docker compose version
+sudo docker run --rm hello-world
 ```
 
-Sve sledeće komande pokreću se iz tog foldera.
+**Uspeh:** verzija 2.24 ili novija i poruka `Hello from Docker!`.
 
-## 7. Domen
+## 7. Kod aplikacije
 
-Dodaj **samo A zapis** (IPv4) ka adresi servera, **bez AAAA** (razlog je u
-[Bezbednoj isporuci](deployment-security.md#tls)). Ako registar već ima AAAA zapis za to ime,
-obriši ga.
+Repozitorijum je na GitHub-u. Ako je privatan, serveru treba **ključ samo za čitanje** (deploy
+key); GitHub lozinka naloga ne radi. Isto radi i za javan repozitorijum.
 
-- **Poddomen domena koji već stoji u Hetzner DNS-u** (na primer tuđ domen u istom projektu, uz
-  saglasnost vlasnika): **DNS** → zona → dodaj A zapis sa imenom poddomena (na primer `trening`) i
-  adresom servera. Postojeće zapise ne diraj. Ako zona ima CAA zapise, dodaj nov CAA zapis samo za
-  poddomen (ime `trening`, vrednost `0 issue "letsencrypt.org"`). Aplikacija se tada otvara na `trening.domen.rs`; tu punu adresu upisuj
-  svuda gde uputstvo kaže `tvoj-domen.rs`. Tuđ osnovni domen ne koristi: aplikacija pregledaču
-  nalaže HTTPS i za sve poddomene adrese na kojoj radi.
-- **Najjednostavnije za sopstveni domen:** zapis dodaj u panelu registra. Za to ne treba nikakva
-  Hetzner uloga.
-- **Ili Hetzner DNS** (traži ulogu Admin, ili da zonu napravi vlasnik): **DNS → Add zone** →
-  upiši domen → prazna zona. U zoni dodaj A zapis sa imenom `@`. Zatim kod registra zameni
-  name servere onima koje zona prikaže. Ako to ne uradiš za 28 dana, zona se briše. Za `.rs`
-  domen izmena ide preko registra i može da traži potvrdu mejlom.
+**SERVER** — napravi ključ i ispiši javni deo:
 
-  Prazna Hetzner zona zamenjuje **sve** postojeće zapise domena. Ako se domen već koristi (pošta,
-  drugi sajt), pre zamene name servera prepiši sve njegove zapise u novu zonu, a DNSSEC kod
-  registra isključi, inače domen može da prestane da se razrešava.
+```bash
+ssh-keygen -t ed25519 -N '' -f ~/.ssh/github_sp
+cat ~/.ssh/github_sp.pub
+```
 
-Promena može da traje i do 48 sati. Provera: prva komanda pokazuje adresu servera, a druga ne
-sme da pokaže nijednu IPv6 adresu.
+**PREGLEDAČ** — na GitHub strani repozitorijuma: **Settings → Deploy keys → Add deploy key**. Naslov
+po želji, nalepi ispisani red, **Allow write access ne štikliraj**, pa **Add key**. Ko ima root na
+serveru može da pročita ovaj ključ, a njime može samo da čita ovaj repozitorijum.
+
+**SERVER**
+
+```bash
+cd ~
+GIT_SSH_COMMAND='ssh -i ~/.ssh/github_sp -o IdentitiesOnly=yes' git clone git@github.com:MatejaJankovic/strength-planner.git strengthplanner
+```
+
+Pri prvom povezivanju ssh prikaže otisak GitHub-a. Odgovori `yes` samo ako je
+`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` (ED25519, GitHub ga
+[objavljuje](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)).
+
+```bash
+cd ~/strengthplanner
+git config core.sshCommand 'ssh -i ~/.ssh/github_sp -o IdentitiesOnly=yes'
+git pull
+ls -a
+```
+
+**Uspeh:** `git pull` kaže `Already up to date.`, a među fajlovima su `docker-compose.yml`,
+`.env.example` i folder `deploy`.
+
+**Sve sledeće naredbe na serveru pokreću se iz ovog foldera.** Posle nove prijave prvo upiši
+`cd ~/strengthplanner`.
+
+## 8. Domen
+
+Domen mora da pokazuje na server **samo A zapisom** (IPv4), bez AAAA (razlog je u
+[Bezbednoj isporuci](deployment-security.md#tls)). Aplikacija pregledaču nalaže HTTPS i za sve
+poddomene adrese na kojoj radi, pa tuđ osnovni domen koristi samo uz dogovor sa vlasnikom; inače
+koristi poddomen.
+
+**PREGLEDAČ** — tamo gde se vodi DNS domena:
+
+- **Domen već pokazuje na ovaj server:** proveri da postoji A zapis sa adresom servera. Ako postoji
+  AAAA zapis za isto ime, obriši ga (uz dogovor sa vlasnikom).
+- **Poddomen domena koji je u Hetzner DNS-u** (potrebna uloga Admin): **DNS** → zona → dodaj A
+  zapis sa imenom poddomena (na primer `trening`) i adresom servera. Postojeće zapise ne diraj. Ako
+  zona ima CAA zapise, dodaj CAA zapis i za poddomen (ime `trening`, vrednost
+  `0 issue "letsencrypt.org"`). Aplikacija se tada otvara na `trening.domen.rs`, i to je tvoj
+  `tvoj-domen.rs`.
+- **Sopstveni domen:** A zapis dodaj u panelu registra. Ako ga prebacuješ na Hetzner DNS, prazna
+  zona zamenjuje **sve** postojeće zapise: prvo ih prepiši u novu zonu i kod registra isključi
+  DNSSEC.
+
+**RAČUNAR** — provera (promena ume da traje i do 48 sati):
 
 ```powershell
 Resolve-DnsName tvoj-domen.rs -Type A
@@ -356,42 +429,13 @@ Resolve-DnsName tvoj-domen.rs -Type A
 Resolve-DnsName tvoj-domen.rs -Type AAAA
 ```
 
-## 8. Storage Box za kopije
-
-**Storage Boxes → Create Storage Box**:
-
-- **Location:** u Nemačkoj ili Finskoj.
-- **Type:** najmanji je dovoljan za ovu aplikaciju (procena).
-- **Access:** dugačka nasumična lozinka, u menadžeru lozinki.
-- **SSH support:** uključi (otvara port 23). **External reachability** je potrebna samo za pristup
-  izvan Hetzner mreže; ako veza sa servera ne uspe, uključi i nju.
-
-Ako koristiš **postojeći Storage Box u zajedničkom projektu**, za ovu aplikaciju napravi
-**sub-account** sa sopstvenim folderom i SSH pristupom, i u koracima ispod koristi njegovo ime
-(`uXXXXXX-subX`) i adresu (`uXXXXXX-subX.your-storagebox.de`). Ko upravlja projektom i dalje vidi
-sve.
-
-**Snapshots → Enable automatic snapshots:** samo dnevni, najviše **7**. Bez nedeljnih, mesečnih i
-ručnih: politika privatnosti obećava da obrisani podaci nestaju iz kopija. Na zajedničkom boksu
-ovo važi za ceo boks, a vraćanje snapshot-a vraća ceo boks unazad, pa se dogovorite.
-
-Zatim na serveru uradi korake 2 i 3 iz
-[Rezervnih kopija](deployment-security.md#podešavanje-sa-hetzner-storage-box-om) (ključ i
-`config`).
-
-**Pre nego što upišeš lozinku**, pri komandi `install-ssh-key` ssh prikaže otisak ključa i pita da
-li da nastavi. Odgovori `yes` samo ako se otisak poklapa sa onim koji Hetzner
-[objavljuje](https://docs.hetzner.com/storage/storage-box/general). Za ED25519 je na dan provere
-bio `SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM`. Ako se ne slaže, stani. Isto uporedi i
-ono što je zapisao `ssh-keyscan`:
-
-```bash
-ssh-keygen -lf secrets/backup-ssh/known_hosts
-```
+**Uspeh:** prva naredba ispisuje adresu servera; druga ne ispisuje nijednu IPv6 adresu.
 
 ## 9. Pošta
 
-Bez pošte aplikacija radi, ali nema potvrde adrese ni zaboravljene lozinke.
+Bez pošte aplikacija radi, ali nema potvrde adrese ni zaboravljene lozinke. **Ako je preskačeš**,
+redove `MAIL_` u koraku 11 ostavi prazne i idi na korak 10; kako se dodaje kasnije piše u
+koraku 15.
 
 Servis mora da **ne prepisuje linkove**, jer bi kroz njega prošao token za novu lozinku.
 
@@ -401,22 +445,22 @@ Servis mora da **ne prepisuje linkove**, jer bi kroz njega prošao token za novu
 | Mailjet | može da se isključi u postavkama naloga; proveri na besplatnom planu | uslovi ga namenjuju profesionalnoj upotrebi |
 | Brevo | isključuje se samo na zahtev, za Enterprise | nemoj ga koristiti za ovo |
 
-Koraci za Scaleway:
+**PREGLEDAČ** — koraci za Scaleway:
 
-1. Registracija na scaleway.com; tip organizacije **Personal project**; adresa i kartica (probna
+1. Registruj se na scaleway.com; tip organizacije **Personal project**; adresa i kartica (probna
    naplata od 1 EUR se vraća; virtuelne pripejd kartice ne prolaze).
 2. Konzola → **Domains & Web Hosting → Transactional Email** → plan **Essential** → dodaj domen
-   koji se nalazi van Scaleway-a. Poseban poddomen za slanje (na primer `posta.tvoj-domen.rs`)
-   drži ove zapise odvojeno od ostale pošte.
+   koji se nalazi van Scaleway-a. Upiši poseban poddomen za slanje, na primer
+   `posta.tvoj-domen.rs`.
 3. U DNS dodaj zapise tačno onako kako ih konzola prikaže: **SPF**, **DKIM**, **DMARC** (počni sa
-   `p=none`) i **MX**. Ako to ime već prima poštu, zadrži postojeći MX. Ako ne prima, MX je
+   `p=none`) i **MX**. Ako to ime već prima poštu, zadrži postojeći MX; ako ne prima, MX je
    `blackhole.tem.scaleway.com.` (sve što tu stigne se gubi). SPF zapis sme da bude samo jedan po
    imenu.
-4. U konzoli potvrdi da su zapisi dodati i klikni **Verify domain**, pa sačekaj potvrdu (do 48
-   sati).
+4. U konzoli potvrdi da su zapisi dodati i klikni **Verify domain**. Potvrda ume da traje i do 48
+   sati.
 5. **IAM:** napravi aplikaciju, polisu sa dozvolom `TransactionalEmailEmailSmtpCreate` za taj
-   projekat i API ključ. Izaberi da ključ ne ističe, ili zapiši datum: istekao ključ tiho
-   zaustavlja poruke za lozinku. Tajni ključ se prikazuje jednom.
+   projekat i API ključ. Izaberi da ne ističe, ili zapiši datum: istekao ključ tiho zaustavlja
+   poruke za lozinku. Tajni ključ se prikazuje jednom: odmah ga sačuvaj.
 
 | `.env` | Vrednost |
 |---|---|
@@ -430,81 +474,289 @@ Koraci za Scaleway:
 Scaleway adrese primalaca, naslove i IP adresu slanja čuva dok je domen aktivan. Kada korisnik
 traži brisanje svih podataka, brisanje tih zapisa tražiš od njihove podrške.
 
-## 10. `.env` i prvo pokretanje
+## 10. Rezervne kopije
+
+Aplikacija svake noći šalje šifrovanu kopiju baze na **Storage Box**, prostor odvojen od servera.
+Bez toga kvar ili brisanje servera znači gubitak svih naloga i treninga.
+
+**Ako ih preskačeš:** u koraku 11 u redu `COMPOSE_FILE` izostavi `docker-compose.backup.yml`. Tekst
+politike privatnosti tada nije tačan, jer navodi da kopije postoje: mora da se izmeni pre nego što
+aplikaciju koristi iko osim tebe.
+
+Cena najmanjeg paketa (BX11, 1 TB) na dan provere bila je 3,20 € mesečno bez PDV-a, bez minimalnog
+ugovora ([stranica](https://www.hetzner.com/storage/storage-box/)); jednokratnu naknadu proveri pri
+poručivanju. Plaća vlasnik projekta.
+
+**PREGLEDAČ** — **Storage Boxes → Create Storage Box**:
+
+- **Location:** Nemačka ili Finska.
+- **Type:** BX11.
+- **Access:** dugačka nasumična lozinka, u menadžeru lozinki.
+- **SSH support:** uključi (otvara port 23). **External reachability** uključi samo ako veza sa
+  servera ne uspe.
+- Posle pravljenja zapiši korisničko ime (`uXXXXXX`) i adresu (`uXXXXXX.your-storagebox.de`).
+- **Snapshots → Enable automatic snapshots:** samo dnevni, najviše **7**. Bez nedeljnih, mesečnih i
+  ručnih: politika privatnosti obećava da obrisani podaci nestaju iz kopija.
+
+Na **postojećem** Storage Box-u u zajedničkom projektu napravi **sub-account** sa svojim folderom i
+SSH pristupom i koristi njegovo ime (`uXXXXXX-subX`) i adresu. Snapshot-ovi tada važe za ceo boks,
+pa se dogovorite.
+
+**SERVER** — napravi ključ kojim server pristupa boksu:
 
 ```bash
-cp .env.example .env
-chmod 600 .env
-openssl rand -hex 24      # POSTGRES_PASSWORD
-openssl rand -hex 24      # APP_DB_PASSWORD (druga vrednost)
-openssl rand -base64 48   # JWT_KEY
-openssl rand -base64 32   # RESTIC_PASSWORD
+cd ~/strengthplanner
+mkdir -p secrets/backup-ssh && chmod 700 secrets secrets/backup-ssh
+ssh-keygen -t ed25519 -N '' -f secrets/backup-ssh/id_ed25519
+cat secrets/backup-ssh/id_ed25519.pub | ssh -p23 uXXXXXX@uXXXXXX.your-storagebox.de install-ssh-key
+```
+
+**Pre nego što upišeš lozinku boksa**, ssh prikaže otisak ključa i pita da li da nastavi. Odgovori
+`yes` samo ako se poklapa sa onim koji Hetzner
+[objavljuje](https://docs.hetzner.com/storage/storage-box/general); za ED25519 je na dan provere
+bio `SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM`.
+
+```bash
+ssh-keyscan -p 23 -t ed25519 uXXXXXX.your-storagebox.de > secrets/backup-ssh/known_hosts
+ssh-keygen -lf secrets/backup-ssh/known_hosts
+```
+
+Drugi red mora da pokaže isti otisak. Zatim napravi fajl sa postavkama veze:
+
+```bash
+nano secrets/backup-ssh/config
+```
+
+Nalepi ovo, zameni `uXXXXXX` na oba mesta, sačuvaj (`Ctrl+O`, Enter, `Ctrl+X`):
+
+```text
+Host storagebox
+  HostName uXXXXXX.your-storagebox.de
+  Port 23
+  User uXXXXXX
+  IdentityFile ~/.ssh/id_ed25519
+  ConnectTimeout 30
+  ServerAliveInterval 60
+  ServerAliveCountMax 3
+```
+
+## 11. Fajl `.env`
+
+U njemu su sve lozinke i postavke servera. Ne ide u git i ne šalje se nikome.
+
+**SERVER** — ceo ovaj blok pravi fajl i upisuje nasumične lozinke, ništa ne prepisuješ. Ako
+`.env` već postoji, blok ga ne dira: baza pamti lozinku iz prvog pokretanja, a bez prvobitne
+`RESTIC_PASSWORD` stare kopije ne mogu da se pročitaju.
+
+```bash
+cd ~/strengthplanner
+if [ -e .env ]; then
+  echo ".env vec postoji, nista nije menjano"
+else
+  cp .env.example .env
+  chmod 600 .env
+  sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
+  sed -i "s|^APP_DB_PASSWORD=.*|APP_DB_PASSWORD=$(openssl rand -hex 24)|" .env
+  sed -i "s|^JWT_KEY=.*|JWT_KEY=$(openssl rand -base64 48)|" .env
+  sed -i "s|^RESTIC_PASSWORD=.*|RESTIC_PASSWORD=$(openssl rand -base64 32)|" .env
+  echo ".env je napravljen"
+fi
+```
+
+Dodaj red koji kaže koji se fajlovi koriste. **Sa rezervnim kopijama:**
+
+```bash
+grep -q '^COMPOSE_FILE=' .env || echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml:docker-compose.backup.yml' >> .env
+```
+
+**Bez rezervnih kopija** (umesto prethodnog):
+
+```bash
+grep -q '^COMPOSE_FILE=' .env || echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml' >> .env
+```
+
+Ako je u koraku 3 neko već slušao na portu 5000, prebaci API na slobodan port:
+
+```bash
+sed -i 's|^API_PORT=.*|API_PORT=5001|' .env
+```
+
+Zatim otvori fajl i popuni ostalo:
+
+```bash
 nano .env
 ```
 
-Popuni ili izmeni:
+Kroz fajl se krećeš strelicama; vrednost se piše odmah iza `=`, bez razmaka.
+
+| Red | Šta upisati |
+|---|---|
+| `APP_DOMAIN=` | `tvoj-domen.rs`, bez `https://` i bez `/` |
+| `TLS_EMAIL=` | tvoja adresa za obaveštenja o sertifikatu |
+| `PRIVACY_CONTROLLER_NAME=` | ko odgovara za podatke, pod navodnicima: `"Ime Prezime"` (javno na `/privacy`) |
+| `PRIVACY_CONTACT_EMAIL=` | adresa za pitanja o podacima (javna) |
+| `MAIL_HOST=` do `MAIL_PROVIDER_NAME=` | vrednosti iz koraka 9, ili sve ostavi prazno (`MAIL_PORT=587` može da ostane) |
+
+Sačuvaj sa `Ctrl+O`, Enter, i izađi sa `Ctrl+X`. Provera da ništa obavezno ne nedostaje:
 
 ```bash
-POSTGRES_PASSWORD=...
-APP_DB_PASSWORD=...
-JWT_KEY=...
-RESTIC_PASSWORD=...
-COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml:docker-compose.backup.yml
-APP_DOMAIN=tvoj-domen.rs
-TLS_EMAIL=...
-PRIVACY_CONTROLLER_NAME="..."
-PRIVACY_CONTACT_EMAIL=...
-# i redovi MAIL_ iz koraka 9
+docker compose config --quiet && echo ispravno
+docker compose config --services
 ```
 
-`PRIVACY_CONTROLLER_NAME` i `PRIVACY_CONTACT_EMAIL` su javni na strani `/privacy`.
+**Uspeh:** ispiše `ispravno`, pa spisak `db`, `api`, `web`, `caddy` (i `backup`, sa kopijama).
+Redosled nije bitan. Ako `caddy` nedostaje, nema reda `COMPOSE_FILE`. Ako ispiše `Postavi ...`, taj
+red u `.env` je prazan: otvori `nano .env` i popuni ga.
 
-**Ceo `.env` prepiši u menadžer lozinki.** Kopije baze ga ne sadrže, a bez `RESTIC_PASSWORD`
-niko ne može da ih pročita.
+**Sačuvaj kopiju celog fajla u menadžer lozinki** (ispiši ga sa `cat .env`). Kopije baze ga ne
+sadrže, a bez `RESTIC_PASSWORD` ni ti ne možeš da pročitaš kopije.
 
-Kada DNS pokazuje na server:
+## 12. Gradnja i oslobađanje portova 80 i 443
+
+**Prvo izgradi aplikaciju.** Postojeći sajt za to vreme i dalje radi. Gradnja preuzima slike i
+pakete i traje nekoliko minuta; ne prekidaj je.
+
+**SERVER**
 
 ```bash
-docker compose up -d --build
+cd ~/strengthplanner
+docker compose build
+docker compose pull db caddy
+```
+
+**Tek sada oslobodi portove**, neposredno pre pokretanja. Aplikacija ima sopstveni web server
+(Caddy) kom trebaju portovi 80 i 443. Ako server već služi neki sajt ili HTTPS sertifikat, nešto
+ih zauzima i mora da se zaustavi. **Zaustavlja se, ne briše**: sve može da se vrati. Sajt koji je
+tu radio prestaje da se prikazuje, pa se prvo dogovori sa vlasnikom. Ako odustaneš pre nego što
+aplikacija proradi, vrati ga naredbom iz kolone „Vraćanje“.
+
+**SERVER**
+
+```bash
+sudo ss -tlnp | grep -E ':(80|443)\s'
+```
+
+Ako ne ispisuje ništa, idi na korak 13. Inače, u `users:(("...` piše ko sluša:
+
+| Piše | Zaustavljanje | Vraćanje |
+|---|---|---|
+| `nginx` | `sudo systemctl disable --now nginx` | `sudo systemctl enable --now nginx` |
+| `apache2` | `sudo systemctl disable --now apache2` | `sudo systemctl enable --now apache2` |
+| `caddy` | `sudo systemctl disable --now caddy` | `sudo systemctl enable --now caddy` |
+| `docker-proxy` | vidi ispod | vidi ispod |
+| nešto drugo | stani i pitaj šta je to | |
+
+Za `docker-proxy`: `docker ps` pokazuje koji kontejner drži port (kolona `PORTS`). Zaustavi ga bez
+brisanja, umesto `IME` upiši njegovo ime:
+
+```bash
+sudo docker update --restart=no IME
+sudo docker stop IME
+```
+
+Vraćanje: `sudo docker update --restart=unless-stopped IME` i `sudo docker start IME`.
+
+Ako je postojeći sertifikat obnavljao `certbot`, zaustavi i to, jer ume sam da pokrene stari web
+server. Pogledaj da li postoji i kako se zove:
+
+```bash
+systemctl list-timers --all --no-pager | grep -i certbot
+```
+
+- `certbot.timer`: `sudo systemctl disable --now certbot.timer` (vraćanje:
+  `sudo systemctl enable --now certbot.timer`).
+- `snap.certbot.renew.timer`: `sudo snap disable certbot` (vraćanje: `sudo snap enable certbot`).
+- Nema ispisa: nastavi.
+
+Proveri ponovo, i posle restarta servera:
+
+```bash
+sudo ss -tlnp | grep -E ':(80|443)\s'
+```
+
+**Uspeh:** nema ispisa.
+
+## 13. Prvo pokretanje
+
+Pre ovoga mora da bude: domen pokazuje na server (korak 8), portovi 80 i 443 slobodni (korak 12) i
+zid propušta 80 i 443 (korak 1).
+
+**SERVER**
+
+```bash
+cd ~/strengthplanner
+docker compose up -d
+```
+
+Završava se redovima `Started` (ili `Healthy`) za kontejnere.
+
+```bash
 docker compose ps
-docker compose logs api caddy backup
 ```
 
-Prva gradnja preuzima slike i pakete i traje nekoliko minuta.
+**Uspeh:** `db`, `api`, `web` i `caddy` (i `backup`, ako je uključen) imaju status `Up`.
 
-## 11. Provere
+```bash
+docker compose logs api --tail 30
+docker compose logs caddy --tail 40
+```
 
-- `https://tvoj-domen.rs` se otvara, a `http://` preusmerava na njega:
+**Uspeh:** u zapisima API-ja je `Application started`, a u zapisima Caddy-ja
+`certificate obtained successfully` (ume da potraje minut).
 
-  ```powershell
-  curl.exe -I http://tvoj-domen.rs
-  ```
+Sa kopijama, na novoj instalaciji `docker compose logs backup` kaže da baza još nema nijedan nalog.
+To je očekivano.
 
-  ```powershell
-  curl.exe -I https://tvoj-domen.rs
-  ```
+## 14. Provere
 
-  Drugi odgovor mora da nosi `Strict-Transport-Security`.
-- Pročitaj ceo tekst na `/privacy`.
-- Napravi nalog, otvori link iz poruke, zatraži novu lozinku. Pogledaj i neželjenu poštu. U
-  izvornom tekstu poruke link mora da vodi pravo na tvoj domen.
-- Prva kopija i proba vraćanja, na serveru:
+**RAČUNAR**
+
+```powershell
+curl.exe -I http://tvoj-domen.rs
+```
+
+```powershell
+curl.exe -I https://tvoj-domen.rs
+```
+
+Prva naredba daje preusmeravanje na `https://`, a druga `200` i red `Strict-Transport-Security`.
+
+**PREGLEDAČ**
+
+- Otvori `https://tvoj-domen.rs` i pročitaj ceo tekst na `/privacy`.
+- Napravi nalog i prijavi se.
+- Sa poštom: otvori link iz poruke, pa zatraži novu lozinku. Pogledaj i neželjenu poštu. Link mora
+  da vodi pravo na tvoj domen.
+- Na telefonu instaliraj aplikaciju (meni pregledača → dodaj na početni ekran) i postavi sliku
+  profila snimljenu telefonom.
+
+**SERVER** — sa kopijama, tek pošto postoji bar jedan nalog:
+
+```bash
+cd ~/strengthplanner
+docker compose run --rm backup backup.sh
+docker compose run --rm backup verify.sh
+```
+
+**Uspeh:** `Kopija je sačuvana` i `Proba vraćanja uspela`.
+
+## 15. Posle puštanja i nove verzije
+
+- **Nova verzija** (posle spajanja izmena u `main`; server se ne ažurira sam). Sa kopijama prva
+  naredba čuva stanje pre izmene; bez kopija je preskoči.
 
   ```bash
-  docker compose run --rm backup backup.sh
-  docker compose run --rm backup verify.sh
+  cd ~/strengthplanner
+  docker compose run --rm backup backup.sh keep
+  git pull
+  docker compose pull db caddy
+  docker compose build --pull
+  docker compose up -d
   ```
 
-  Treba da pišu „Kopija je sačuvana“ i „Proba vraćanja uspela“.
-- Na telefonu instaliraj aplikaciju i postavi sliku profila snimljenu telefonom.
-
-## 12. Posle puštanja
-
-- Napravi proveru u nadzoru koji javlja kada javljanje izostane (na primer Healthchecks.io), sa
-  periodom od jednog dana, i njenu adresu upiši u `BACKUP_PING_URL`, pa `docker compose up -d`.
-- Nova verzija: [koraci](deployment-security.md#nova-verzija). Push na `main` sam po sebi ništa
-  ne menja na serveru.
-- Jednom mesečno ažuriraj server; automatske nadogradnje ne obuhvataju Docker i ne restartuju
+  Posle toga stare slike briše `docker image prune`. Kopiju napravljenu sa `keep` obriši najkasnije
+  za 30 dana ([Politika privatnosti](deployment-security.md#politika-privatnosti)).
+- **Jednom mesečno** ažuriraj server; automatske nadogradnje ne obuhvataju Docker i ne restartuju
   mašinu. Posle restarta kontejneri se podižu sami.
 
   ```bash
@@ -512,8 +764,86 @@ Prva gradnja preuzima slike i pakete i traje nekoliko minuta.
   test -f /var/run/reboot-required && sudo reboot
   ```
 
-  Posle nove verzije aplikacije stare slike briše `docker image prune`.
-- Obaveze oko podataka korisnika: [Politika privatnosti](deployment-security.md#politika-privatnosti).
+- **Kopije dodate kasnije:** uradi korak 10, pa `nano .env` i u postojeći red `COMPOSE_FILE` na
+  kraj dopiši `:docker-compose.backup.yml`. `RESTIC_PASSWORD` je već upisana; ne pravi novu. Zatim
+  `docker compose up -d --build`, `docker compose logs backup`, i obe provere iz koraka 14. Ako si
+  menjao tekst politike privatnosti, vrati ga.
+- **Pošta dodata kasnije:** uradi korak 9, popuni redove `MAIL_` u `.env`, pa
+  `docker compose up -d` i `docker compose logs api --tail 30`.
+- **Nadzor kopija:** napravi proveru koja javlja kada javljanje izostane (na primer
+  Healthchecks.io) sa periodom od jednog dana, njenu adresu upiši u `BACKUP_PING_URL` u `.env`, pa
+  `docker compose up -d`.
+- **Obaveze oko podataka korisnika:**
+  [Politika privatnosti](deployment-security.md#politika-privatnosti).
+
+## Kada nešto ne radi
+
+Prvo pogledaj zapise: `docker compose ps` i `docker compose logs api --tail 50` (umesto `api` i
+`caddy`, `web`, `db`, `backup`).
+
+| Poruka ili pojava | Uzrok i šta uraditi |
+|---|---|
+| `port is already allocated` ili `address already in use` | poruka navodi port: za 80 i 443 korak 12, za 5000 `API_PORT` u `.env` (korak 11) |
+| `Postavi ...` pri `docker compose` | prazan red u `.env`: `nano .env` i popuni ga (korak 11) |
+| `api` se stalno restartuje | `docker compose logs api` kaže koja postavka fali (na primer napola popunjena pošta) |
+| `password authentication failed` | lozinka baze promenjena posle prvog pokretanja; vrati prvobitnu iz menadžera lozinki |
+| Caddy: `challenge failed` | domen ne pokazuje na server, postoji AAAA zapis ili zid ne propušta 80 i 443: koraci 1 i 8 |
+| Pregledač upozorava na sertifikat | sertifikat još nije izdat; pogledaj zapise Caddy-ja |
+| `502 Bad Gateway` odmah po pokretanju | API se još podiže; sačekaj pola minuta |
+| `permission denied ... docker.sock` | korisnik nije u grupi `docker`, ili se nisi prijavio ponovo: korak 6 |
+| Kopija ne uspeva | proveri `secrets/backup-ssh/config` i ključ: korak 10 |
+| `git pull` ili `git clone` traži lozinku ili kaže `Permission denied (publickey)` | deploy ključ nije dodat ili se ne koristi: korak 7 |
+
+`docker compose down -v` **briše bazu**. Ne koristi ga na serveru sa korisnicima.
+
+## Dodatak A: nov server
+
+**RAČUNAR** — napravi ključ (`ssh-keygen -t ed25519`) i ispiši javni deo:
+
+```powershell
+Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub
+```
+
+**PREGLEDAČ** — redom:
+
+1. **Security → SSH Keys → Add SSH Key**, nalepi taj red. Ključ mora da postoji pre pravljenja
+   servera.
+2. **Firewalls → Create Firewall** sa pravilima iz koraka 1.
+3. **Servers → Add server:** lokacija u EU; image **Ubuntu 24.04**; tip x86 sa 4 GB (na primer CX23
+   ili CPX22; šta se može poručiti i cena vide se u konzoli); javni IPv4 i IPv6 mogu da ostanu;
+   štikliraj svoj ključ i zid; **Backups ne uključuj**.
+4. Zapiši IPv4 adresu.
+
+Zatim idi redom od koraka 2. Prijava traži lozinku ključa, a ne root lozinku. U koraku 4 idi na 4B,
+bez slanja ključa i bez promene root lozinke: ključ je već na serveru, pa nalog `deploy` dobija
+kopiju root fajla:
+
+```bash
+adduser deploy
+usermod -aG sudo deploy
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+install -m 600 -o deploy -g deploy /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys
+```
+
+## Dodatak B: tuđ projekat i tuđ server
+
+Vlasnik te dodaje u projekat: **Security → Members → Add Member**. Ne moraš da budeš Hetzner kupac.
+
+| Uloga | Šta ti treba |
+|---|---|
+| **Member** | server, zaštitni zid i Storage Box; DNS zonu ne može da napravi |
+| **Admin** | sve to i DNS zone u Hetzner-u, uz upravljanje članovima |
+| **Restricted** | nije dovoljna: ne može da napravi server |
+
+Dogovorite se:
+
+- **Računi idu vlasniku projekta**, za sve u njemu. Server se naplaćuje dok postoji.
+- **Vlasnik ima tehnički pristup podacima:** iz konzole može da resetuje root lozinku, pokrene
+  rescue režim ili napravi snapshot diska. Politika privatnosti navodi tebe kao odgovornog za
+  podatke i Hetzner kao mesto čuvanja.
+- **Ugovor o obradi podataka (DPA)** sa Hetzner-om zaključuje onaj čiji je nalog, na
+  <https://accounts.hetzner.com/account/dpa>. Ovo nije pravni savet.
+- Smeš li da zaustaviš ono što na serveru radi, menjaš zid, DNS i prijavu.
 
 ## Izvori
 
@@ -525,7 +855,9 @@ Prva gradnja preuzima slike i pakete i traje nekoliko minuta.
   [DNS](https://docs.hetzner.com/networking/dns/getting-started/creating-a-zone),
   [obrada podataka](https://docs.hetzner.com/general/company-and-policy/data-protection-at-hetzner/)
 - [Ubuntu: SSH](https://ubuntu.com/server/docs/how-to/security/openssh-server/),
-  [automatske nadogradnje](https://documentation.ubuntu.com/security/security-updates/)
+  [automatske nadogradnje](https://documentation.ubuntu.com/security/security-updates/),
+  [Docker](https://docs.docker.com/engine/install/ubuntu/)
+- GitHub: [deploy ključevi](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
 - Scaleway: [počinjanje](https://www.scaleway.com/en/docs/transactional-email/quickstart/),
   [SMTP](https://www.scaleway.com/en/docs/transactional-email/reference-content/smtp-configuration/),
   [dozvole](https://www.scaleway.com/en/docs/iam/reference-content/permission-sets/)
