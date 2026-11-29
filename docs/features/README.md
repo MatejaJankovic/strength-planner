@@ -218,7 +218,7 @@ počela.
 | [Istovremeni obračuni](concurrent-week-close.md) | Završavanje, preskakanje i ispravka treninga istog naloga čekaju jedno na drugo | #146 |
 | [Istovremeno čuvanje šablona](template-concurrent-save.md) | Sukob dva zahteva nad istim šablonom je poruka korisniku, a ne greška servera | #147 |
 | [Zapisi o odbijanjima](expected-refusal-logging.md) | Očekivano odbijanje je jedan red u zapisima, a ne neobrađena greška | #148 |
-| [.NET 10 i nginx 1.30](dotnet-10.md) | Prelazak na aktuelno izdanje sa dugoročnom podrškom pre objavljivanja | PRNUM |
+| [.NET 10 i nginx 1.30](dotnet-10.md) | Prelazak na aktuelno izdanje sa dugoročnom podrškom pre objavljivanja | #150 |
 
 ## Ako čitaš samo jedno
 
