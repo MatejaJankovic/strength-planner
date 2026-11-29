@@ -1,4 +1,4 @@
-# Od praznog projekta do aplikacije na internetu
+# Od Hetzner servera do aplikacije na internetu
 
 Redosled koraka za postavljanje na Hetzner. Zašto su postavke takve piše u
 [Bezbedna isporuka](deployment-security.md); ovde je samo šta se klikće i kuca, tim redom.
@@ -8,11 +8,15 @@ ovde nije isproban na pravom serveru**. Hetzner menja konzolu, pa naziv na ekran
 razlikuje.
 
 Komande u blokovima `powershell` pokreću se na tvom računaru, a u blokovima `bash` na serveru.
+`ADRESA_SERVERA` zameni IPv4 adresom svog servera.
+
+Uputstvo pokriva dva početka: **nov server** koji tek praviš i **postojeći, prazan server** do kog
+si dobio root pristup. Koraci koji važe samo za jedan od njih to i kažu.
 
 ## 0. Šta ti treba
 
-- domen (kupljen kod bilo kog registra),
-- Hetzner nalog sa projektom, ili poziv u tuđ projekat,
+- domen ili poddomen (sopstveni, ili dobijen od vlasnika domena),
+- Hetzner nalog sa projektom, ili poziv u tuđ projekat (uz postojeći server i root pristup),
 - platna kartica za servis za poštu,
 - menadžer lozinki.
 
@@ -41,8 +45,8 @@ Pre nego što nastavite, dogovorite sledeće:
   korisnika aplikacije. Ovo nije pravni savet.
 - Poseban projekat samo za ovu aplikaciju drži je odvojeno od ostalog (preporuka, nije uslov).
 
-Uputstvo pretpostavlja **nov server samo za ovu aplikaciju**. Na serveru na kom nešto već sluša
-na portovima 80 ili 443 Caddy ne može da se pokrene.
+Uputstvo pretpostavlja **server samo za ovu aplikaciju**, nov ili postojeći na kom ništa drugo ne
+radi. Ako na njemu nešto već sluša na portovima 80 ili 443, Caddy ne može da se pokrene.
 
 ## 2. SSH ključ na tvom računaru
 
@@ -57,13 +61,26 @@ Javni deo ispisuje:
 Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub
 ```
 
-U konzoli: **Security → SSH Keys → Add SSH Key** i nalepi taj jedan red. Fajl bez `.pub` se
-nikome ne šalje. Ključ mora da postoji **pre** pravljenja servera: konzola ga posle ne dodaje.
+Fajl bez `.pub` se nikome ne šalje.
+
+- **Nov server:** u konzoli **Security → SSH Keys → Add SSH Key** nalepi taj jedan red. Ključ mora
+  da postoji **pre** pravljenja servera, jer ga konzola posle ne dodaje.
+- **Postojeći server:** konzola ovde ne pomaže; ključ dodaješ sam, u koraku 5.
 
 ## 3. Zaštitni zid
 
-**Firewalls → Create Firewall**. Ulazna pravila (Inbound), sva tri sa bilo koje IPv4 i IPv6
-adrese:
+**Nov server:** **Firewalls → Create Firewall**.
+
+**Postojeći server:** pre bilo kakve izmene proveri sledeće i dogovori se sa vlasnikom.
+
+- Na zidu, pod **Resources**, sme da stoji **samo ovaj server**, bez izbora po oznakama (label
+  selector). Zid koji štiti još nešto ne menjaj: skini sa njega ovaj server i napravi poseban.
+- Na strani servera, pod **Firewalls**, ne sme da bude još neki zid, jer se pravila svih
+  primenjenih zidova sabiraju.
+- Prepiši zatečena pravila, da bi mogao da ih vratiš.
+- Ako server nema zid, napravi nov i primeni ga na njega.
+
+Ulazna pravila (Inbound), sva tri sa bilo koje IPv4 i IPv6 adrese, i nijedno drugo:
 
 | Protokol | Port | Za šta |
 |---|---|---|
@@ -71,10 +88,28 @@ adrese:
 | TCP | 80 | izdavanje sertifikata i preusmeravanje na HTTPS |
 | TCP | 443 | aplikacija |
 
-Izlazna pravila (Outbound) **ne dodaj**: dok ih nema, sav izlazni saobraćaj je dozvoljen. SSH
-možeš da ograničiš na svoju adresu, ali kad se ona promeni, pravilo moraš da ispraviš u konzoli.
+Izlazna pravila (Outbound) **ne dodaj**: dok ih nema, sav izlazni saobraćaj je dozvoljen. Ako ih
+postojeći zid ima, moraju da propuštaju bar TCP 80, 443, 587 (pošta) i 23 (Storage Box), DNS (TCP
+i UDP 53) i tačno vreme (UDP 123), pa ih je najjednostavnije ukloniti. SSH možeš da ograničiš na
+svoju adresu, ali kad se ona promeni, pravilo moraš da ispraviš u konzoli.
 
 ## 4. Server
+
+### Postojeći server
+
+Na strani servera u konzoli proveri:
+
+- **Location** je u Evropskoj uniji (Falkenstein, Nuremberg ili Helsinki), a tip je x86 sa bar
+  4 GB memorije.
+- **Backups** su isključeni (dugme kaže **Enable**), a posle postavljanja aplikacije ne pravi
+  snapshot-ove. To su nešifrovane slike diska sa bazom i sa `.env`. Ako su Backups uključeni,
+  **nemoj ih sam gasiti**: gašenje odmah i trajno briše sve postojeće kopije servera. Odluku
+  donosi vlasnik, koji pre toga može da sačuva potrebnu kopiju kao snapshot.
+- Vlasnik potvrđuje da na serveru ništa ne radi i da smeš da menjaš prijavu i zaštitni zid.
+
+Zapiši IPv4 adresu i pređi na korak 5.
+
+### Nov server
 
 **Servers → Add server**:
 
@@ -97,35 +132,136 @@ Zapiši IPv4 adresu servera.
 ssh root@ADRESA_SERVERA
 ```
 
-Na serveru napravi svoj nalog i prekopiraj mu ključ:
+Pri prvom povezivanju ssh prikaže otisak ključa servera i pita da li da nastavi. Ako znaš root
+lozinku, uporedi otisak pre nego što odgovoriš `yes`: u konzoli otvori server, klikni na dugme
+`>_` (konzola u pregledaču), prijavi se i pokreni
+`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+
+### Postojeći server sa root lozinkom
+
+Lozinku ukucaj sam kada je ssh zatraži; ne šalji je porukom i ne upisuj je u fajl. Root prozor u
+kom radiš ne zatvaraj dok ne završiš ceo korak 5.
+
+**Prvo samo pogledaj šta je na serveru.** Ništa od ovoga ne menja sistem:
+
+```bash
+head -3 /etc/os-release; nproc; free -h; df -h /; swapon --show
+ss -tlnp
+command -v docker && docker ps -a && docker volume ls
+ls /home; id deploy
+ssh-keygen -lf /root/.ssh/authorized_keys
+sshd -T | grep -iE '^(passwordauthentication|permitrootlogin|kbdinteractiveauthentication|pubkeyauthentication|authorizedkeysfile)'
+ufw status
+crontab -l
+systemctl list-units --type=service --state=running --no-pager
+```
+
+Poruka da neka naredba ili fajl ne postoji je u redu. Stani i pitaj vlasnika ako:
+
+- sistem nije Ubuntu 22.04 ili noviji,
+- nešto sluša na portu 80 ili 443, ili postoje kontejneri ili volumeni,
+- nalog `deploy` već postoji (`id deploy` ga ispisuje),
+- `pubkeyauthentication` nije `yes`, ili `authorizedkeysfile` ne sadrži `.ssh/authorized_keys`.
+
+**Ključevi koji već postoje daju root pristup.** Pokaži vlasniku ispis `ssh-keygen -lf`. Ključ
+koji ne prepoznaje ukloni, uz njegovu saglasnost, iz `/root/.ssh/authorized_keys`.
+
+Zatim dodaj svoj ključ. Na računaru, u drugom prozoru:
+
+```powershell
+scp $env:USERPROFILE\.ssh\id_ed25519.pub root@ADRESA_SERVERA:/tmp/kljuc.pub
+```
+
+Na serveru ga dopiši uz postojeće ključeve (tuđi ostaju). Fajl `/tmp/kljuc.pub` još ne briši:
+
+```bash
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
+(echo; tr -d '\r' < /tmp/kljuc.pub) >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+ssh-keygen -lf ~/.ssh/authorized_keys
+```
+
+U novom prozoru proveri prijavu **samo ključem**:
+
+```powershell
+ssh -o PreferredAuthentications=publickey root@ADRESA_SERVERA
+```
+
+Treba da zatraži lozinku **ključa** (`Enter passphrase for key`), ili da te pusti bez pitanja ako
+je ključ već otključan. Ako odbije prijavu, stani: dok ovo ne radi, ne menjaj lozinku ni
+postavke prijave.
+
+**Pitaj vlasnika da li mu treba SSH pristup.**
+
+- **Treba mu:** neka ti pošalje svoj javni ključ (`.pub`), dopiši ga u isti fajl i neka proveri da
+  se njime prijavljuje. Niže tada izaberi `prohibit-password`.
+- **Dovoljna mu je konzola u pregledaču:** za nju treba root lozinka, pa mu javi novu ili je on
+  sam resetuje iz Hetzner konzole.
+
+Pošto je root lozinku poznavao još neko, promeni je (uz dogovor sa vlasnikom) i sačuvaj u
+menadžeru lozinki. Posle isključivanja prijave lozinkom služi samo za konzolu u pregledaču.
+
+```bash
+passwd
+```
+
+### Svoj nalog i zatvaranje prijave lozinkom
+
+Napravi svoj nalog:
 
 ```bash
 adduser deploy
 usermod -aG sudo deploy
-rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
 ```
 
-**Ne zatvaraj taj prozor.** U drugom proveri da novi nalog radi:
+Daj mu ključ. **Nov server** (root ima samo tvoj ključ):
+
+```bash
+install -m 600 -o deploy -g deploy /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys
+```
+
+**Postojeći server** (samo tvoj ključ, bez tuđih):
+
+```bash
+tr -d '\r' < /tmp/kljuc.pub > /home/deploy/.ssh/authorized_keys
+chown deploy:deploy /home/deploy/.ssh/authorized_keys
+chmod 600 /home/deploy/.ssh/authorized_keys
+rm /tmp/kljuc.pub
+```
+
+**Ne zatvaraj root prozor.** U drugom proveri da se novi nalog prijavljuje **ključem**:
 
 ```powershell
-ssh deploy@ADRESA_SERVERA
+ssh -o PreferredAuthentications=publickey deploy@ADRESA_SERVERA
 ```
 
 ```bash
 sudo whoami
 ```
 
-Kad ispiše `root`, isključi prijavu lozinkom i prijavu kao root. U fajl koji otvori prva komanda
-upiši dva reda: `PasswordAuthentication no` i `PermitRootLogin no`.
+Lozinka naloga sme da se traži tek za `sudo`. Ako prijava ne uspe ključem, stani i ne diraj
+postavke prijave. Kad `sudo whoami` ispiše `root`, isključi prijavu lozinkom i prijavu kao root. U
+fajl koji otvori prva komanda upiši tri reda:
+
+```text
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+```
+
+Ako vlasniku postojećeg servera treba SSH pristup, umesto poslednjeg reda upiši
+`PermitRootLogin prohibit-password`.
 
 ```bash
 sudo nano /etc/ssh/sshd_config.d/00-hardening.conf
 sudo sshd -t
 sudo systemctl restart ssh
-sudo sshd -T | grep -iE 'passwordauthentication|permitrootlogin'
+sudo sshd -T | grep -iE '^(passwordauthentication|permitrootlogin|kbdinteractiveauthentication)'
 ```
 
-Obe vrednosti moraju da budu `no`. Pre zatvaranja starih prozora još jednom se prijavi iz novog.
+Ispis mora da odgovara upisanom (`prohibit-password` se ispisuje kao `without-password`). Pre
+zatvaranja starih prozora još jednom se prijavi iz novog.
 
 Ažuriraj sistem i proveri automatske bezbednosne nadogradnje (u fajlu treba da stoje dve
 vrednosti `"1"`; ako fajla nema, `sudo apt install unattended-upgrades`):
@@ -136,7 +272,8 @@ sudo apt upgrade
 cat /etc/apt/apt.conf.d/20auto-upgrades
 ```
 
-Dodaj 4 GB swap prostora, da gradnja ne ostane bez memorije (mera opreza):
+Dodaj 4 GB swap prostora, da gradnja ne ostane bez memorije (mera opreza). Ako
+`swapon --show` već ispisuje swap, preskoči ove komande osim restarta:
 
 ```bash
 sudo fallocate -l 4G /swapfile
@@ -149,7 +286,11 @@ sudo reboot
 
 ## 6. Docker i kod
 
-Po [zvaničnom uputstvu](https://docs.docker.com/engine/install/ubuntu/):
+Po [zvaničnom uputstvu](https://docs.docker.com/engine/install/ubuntu/). Ako Docker već postoji i
+`docker compose version` pokazuje 2.24 ili noviju, instalaciju preskoči i pokreni samo
+`sudo apt install git` i `sudo usermod -aG docker deploy`. Ako postoji, ali je stariji ili nema
+`docker compose`, uz dogovor sa vlasnikom prvo ukloni pakete navedene u zvaničnom uputstvu pod
+„Uninstall old versions“, pa nastavi.
 
 ```bash
 sudo apt update
@@ -187,7 +328,14 @@ Dodaj **samo A zapis** (IPv4) ka adresi servera, **bez AAAA** (razlog je u
 [Bezbednoj isporuci](deployment-security.md#tls)). Ako registar već ima AAAA zapis za to ime,
 obriši ga.
 
-- **Najjednostavnije:** zapis dodaj u panelu registra. Za to ne treba nikakva Hetzner uloga.
+- **Poddomen domena koji već stoji u Hetzner DNS-u** (na primer tuđ domen u istom projektu, uz
+  saglasnost vlasnika): **DNS** → zona → dodaj A zapis sa imenom poddomena (na primer `trening`) i
+  adresom servera. Postojeće zapise ne diraj. Ako zona ima CAA zapise, dodaj nov CAA zapis samo za
+  poddomen (ime `trening`, vrednost `0 issue "letsencrypt.org"`). Aplikacija se tada otvara na `trening.domen.rs`; tu punu adresu upisuj
+  svuda gde uputstvo kaže `tvoj-domen.rs`. Tuđ osnovni domen ne koristi: aplikacija pregledaču
+  nalaže HTTPS i za sve poddomene adrese na kojoj radi.
+- **Najjednostavnije za sopstveni domen:** zapis dodaj u panelu registra. Za to ne treba nikakva
+  Hetzner uloga.
 - **Ili Hetzner DNS** (traži ulogu Admin, ili da zonu napravi vlasnik): **DNS → Add zone** →
   upiši domen → prazna zona. U zoni dodaj A zapis sa imenom `@`. Zatim kod registra zameni
   name servere onima koje zona prikaže. Ako to ne uradiš za 28 dana, zona se briše. Za `.rs`
