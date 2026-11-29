@@ -283,6 +283,39 @@ describe('CustomTemplates - editor ličnog šablona', () => {
     expect(instance.saveError()).toContain('najviše 20');
   });
 
+  /** Odgovor kada je drugi zahtev u istom trenutku izmenio ili obrisao šablon. */
+  const clash = { title: 'Request conflicts with current state.', status: 409 };
+
+  it('sukob pri izmeni kaže da se pokuša ponovo i čuva uneto u editoru', () => {
+    const instance = component();
+    instance.startEdit({ id: 't1', key: 'custom:t1', name: 'Moj plan', days: [] });
+    instance.addDay();
+    instance.addExercise(0, 'ex-squat');
+
+    instance.save();
+    http
+      .expectOne((candidate) => candidate.method === 'PUT')
+      .flush(clash, { status: 409, statusText: 'Conflict' });
+
+    expect(instance.saveError()).toContain('Šablon nije sačuvan');
+    expect(instance.saveError()).toContain('na drugom mestu');
+    expect(instance.editingId()).toBe('t1');
+    expect(instance.days().length).toBe(1);
+  });
+
+  it('sukob pri brisanju ponovo učitava spisak i zadržava poruku', () => {
+    const instance = component();
+
+    instance.confirmDelete('t1');
+    http
+      .expectOne((candidate) => candidate.method === 'DELETE')
+      .flush(clash, { status: 409, statusText: 'Conflict' });
+    http.expectOne((candidate) => candidate.url.endsWith('/templates/custom')).flush([]);
+
+    expect(instance.saveError()).toContain('Šablon nije obrisan');
+    expect(instance.saveError()).toContain('na drugom mestu');
+  });
+
   it('druge greške ostaju opšte', () => {
     const instance = component();
 

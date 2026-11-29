@@ -28,6 +28,11 @@ interface DraftDay {
   exercises: DraftExercise[];
 }
 
+/** Upis je izgubio trku sa drugim zahtevom nad istim šablonom (409). */
+function isClash(err: unknown): boolean {
+  return err instanceof HttpErrorResponse && err.status === 409;
+}
+
 @Component({
   selector: 'app-custom-templates',
   imports: [MatIconModule, Loading],
@@ -372,6 +377,8 @@ export class CustomTemplates {
         this.saveError.set(
           this.templateErrorMessage(
             err,
+            'Šablon nije sačuvan jer je u istom trenutku izmenjen ili obrisan na drugom mestu. ' +
+              'Pokušaj ponovo.',
             editingId
               ? 'Šablon nije sačuvan. Možda je u međuvremenu obrisan: osveži ekran i pokušaj ponovo.'
               : `Šablon nije sačuvan. Proveri podatke; ličnih šablona može biti najviše ${this.limits.maxTemplates}.`,
@@ -410,11 +417,18 @@ export class CustomTemplates {
         this.saveError.set(
           this.templateErrorMessage(
             err,
+            'Šablon nije obrisan jer je u istom trenutku izmenjen ili obrisan na drugom mestu. ' +
+              'Proveri spisak i pokušaj ponovo.',
             'Šablon nije obrisan. Ako ga čeka blok plana koji još nije napravljen, obriši taj plan ' +
               'ili sačekaj da blok bude napravljen.',
             'Šablon nije obrisan.',
           ),
         );
+
+        // Spisak na ekranu više ne opisuje ono što je na serveru.
+        if (isClash(err)) {
+          this.load();
+        }
       },
     });
   }
@@ -423,7 +437,16 @@ export class CustomTemplates {
    * Server svako odbijanje šablona šalje pod istim opštim naslovom, koji se drugde čita kao
    * greška o bloku, a razlog u produkciji ne stiže. Zato ekran sam kaže šta je mogao da bude.
    */
-  private templateErrorMessage(err: unknown, refused: string, fallback: string): string {
+  private templateErrorMessage(
+    err: unknown,
+    clash: string,
+    refused: string,
+    fallback: string,
+  ): string {
+    if (isClash(err)) {
+      return clash;
+    }
+
     if (err instanceof HttpErrorResponse && err.error?.title === 'Mesocycle generation failed.') {
       return refused;
     }

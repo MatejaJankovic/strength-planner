@@ -108,7 +108,7 @@ public class CustomTemplateService : ICustomTemplateService
         // šablona, uzeo za postojeće redove i pokušao da ih ažurira umesto da ih upiše.
         _db.UserWorkoutTemplateDays.AddRange(template.Days);
 
-        await _db.SaveChangesAsync(cancellationToken);
+        await SaveOrReportClashAsync(cancellationToken);
 
         return await GetByIdAsync(userId, template.Id, cancellationToken);
     }
@@ -144,7 +144,26 @@ public class CustomTemplateService : ICustomTemplateService
         }
 
         _db.UserWorkoutTemplates.Remove(template);
-        await _db.SaveChangesAsync(cancellationToken);
+        await SaveOrReportClashAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Izmena i brisanje upisuju na osnovu redova koje su pročitali. Ako ih je drugi zahtev u
+    /// međuvremenu zamenio ili obrisao, upis ne nađe svoj red i ceo se poništava: to je sukob
+    /// koji korisnik može da reši ponovnim pokušajem, a ne greška servera.
+    /// </summary>
+    private async Task SaveOrReportClashAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new TrainingLogException(
+                TrainingLogErrorType.Conflict,
+                "Šablon je u međuvremenu izmenjen ili obrisan.");
+        }
     }
 
     private IQueryable<UserWorkoutTemplate> QueryFor(Guid userId)
