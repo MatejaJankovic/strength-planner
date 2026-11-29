@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StrengthPlanner.Application.DTOs.Templates;
 using StrengthPlanner.Application.Exceptions;
+using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Domain.Enums;
 using StrengthPlanner.Infrastructure.Templates;
 
@@ -114,6 +115,97 @@ public class CustomTemplateServiceTests
         }
 
         AssertContent(original, await ReadAsync(database, created.Id));
+    }
+
+    /// <summary>Ručno sastavljen zahtev sme da nosi null u spisku; to je odbijanje, ne pad servera.</summary>
+    [Fact]
+    public async Task Save_WithAnEmptyDayOrExercise_IsRefused()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var original = Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8)));
+        var created = await CreateAsync(database, original);
+        SaveCustomTemplateRequest[] broken =
+        [
+            // U zagradama, jer bi goli null bio ceo spisak, a ne jedna prazna stavka.
+            Request("Prazan dan", [null!]),
+            Request("Prazna vežba", Day("Dan 1", [null!]))
+        ];
+
+        foreach (var request in broken)
+        {
+            await Assert.ThrowsAsync<MesocycleGenerationException>(() => CreateAsync(database, request));
+            await Assert.ThrowsAsync<MesocycleGenerationException>(
+                () => UpdateAsync(database, created.Id, request));
+        }
+
+        AssertContent(original, await ReadAsync(database, created.Id));
+    }
+
+    [Fact]
+    public async Task Delete_OfATemplateAWaitingBlockOfTheActivePlanUses_IsRefused()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+        await AddPlanWaitingOnAsync(database, created.Key, isActive: true);
+
+        await Assert.ThrowsAsync<MesocycleGenerationException>(() => DeleteAsync(database, created.Id));
+
+        AssertContent(
+            Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))),
+            await ReadAsync(database, created.Id));
+    }
+
+    /// <summary>
+    /// Nov plan povlači prethodni. Njegov blok se nikad ne generiše, a ekran ga ne prikazuje, pa
+    /// bi šablon koji on čeka bio neobrisiv zauvek.
+    /// </summary>
+    [Fact]
+    public async Task Delete_OfATemplateOnlyARetiredPlanWaitsOn_Succeeds()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+        await AddPlanWaitingOnAsync(database, created.Key, isActive: false);
+
+        await DeleteAsync(database, created.Id);
+
+        await using var db = database.NewContext();
+        Assert.Equal(0, await db.UserWorkoutTemplates.CountAsync());
+        Assert.Equal(0, await db.UserWorkoutTemplateDays.CountAsync());
+        // Povučen plan ostaje kakav je bio.
+        Assert.Equal(created.Key, (await db.MacrocycleBlocks.SingleAsync()).TemplateKey);
+    }
+
+    private static async Task AddPlanWaitingOnAsync(SqliteDatabase database, string templateKey, bool isActive)
+    {
+        await using var db = database.NewContext();
+        db.Macrocycles.Add(new Macrocycle
+        {
+            Id = Guid.NewGuid(),
+            UserId = database.UserId,
+            Name = "Plan",
+            StartDate = new DateTime(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc),
+            IsActive = isActive,
+            Blocks =
+            [
+                new MacrocycleBlock
+                {
+                    Id = Guid.NewGuid(),
+                    Order = 1,
+                    Goal = Goal.Hypertrophy,
+                    TemplateKey = templateKey
+                }
+            ]
+        });
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task DeleteAsync(SqliteDatabase database, Guid templateId)
+    {
+        await using var db = database.NewContext();
+        await new CustomTemplateService(db).DeleteAsync(database.UserId, templateId);
     }
 
     private static Exercises AddExercises(SqliteDatabase database) => new(

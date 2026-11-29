@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -369,7 +370,13 @@ export class CustomTemplates {
       error: (err: unknown) => {
         this.saving.set(false);
         this.saveError.set(
-          extractErrorMessage(err, 'Šablon nije sačuvan. Proveri podatke i pokušaj ponovo.'),
+          this.templateErrorMessage(
+            err,
+            editingId
+              ? 'Šablon nije sačuvan. Možda je u međuvremenu obrisan: osveži ekran i pokušaj ponovo.'
+              : `Šablon nije sačuvan. Proveri podatke; ličnih šablona može biti najviše ${this.limits.maxTemplates}.`,
+            'Šablon nije sačuvan. Proveri podatke i pokušaj ponovo.',
+          ),
         );
       },
     });
@@ -400,9 +407,28 @@ export class CustomTemplates {
       error: (err: unknown) => {
         this.deletingId.set(null);
         this.confirmingDeleteId.set(null);
-        this.saveError.set(extractErrorMessage(err, 'Šablon nije obrisan.'));
+        this.saveError.set(
+          this.templateErrorMessage(
+            err,
+            'Šablon nije obrisan. Ako ga čeka blok plana koji još nije napravljen, obriši taj plan ' +
+              'ili sačekaj da blok bude napravljen.',
+            'Šablon nije obrisan.',
+          ),
+        );
       },
     });
+  }
+
+  /**
+   * Server svako odbijanje šablona šalje pod istim opštim naslovom, koji se drugde čita kao
+   * greška o bloku, a razlog u produkciji ne stiže. Zato ekran sam kaže šta je mogao da bude.
+   */
+  private templateErrorMessage(err: unknown, refused: string, fallback: string): string {
+    if (err instanceof HttpErrorResponse && err.error?.title === 'Mesocycle generation failed.') {
+      return refused;
+    }
+
+    return extractErrorMessage(err, fallback);
   }
 
   protected goToPlan(): void {

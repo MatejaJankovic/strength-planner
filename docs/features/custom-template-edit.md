@@ -21,11 +21,26 @@ Posle popunjavanja dana, `CustomTemplateService.UpdateAsync` ih izričito dodaje
 Već napravljen blok plana se izmenom ne menja: vežbe su prepisane u plan. Blok koji tek čeka
 svoj red generiše se iz izmenjenog šablona.
 
+## Šta je pregled našao
+
+U samoj ispravci ništa. Uz nju su ispravljene tri starije greške oko šablona:
+
+- šablon koji čeka blok povučenog plana nije mogao nikad da se obriše: nov plan povlači stari,
+  a stari se u aplikaciji više ne vidi. Sada brisanje zadržava samo blok aktivnog plana;
+- odbijeno čuvanje ili brisanje pisalo je „Blok nije mogao da se napravi.“, jer server svako
+  odbijanje šalje pod istim opštim naslovom. Ekran šablona sada ima svoje poruke;
+- prazna stavka (`null`) u spisku dana ili vežbi davala je grešku servera umesto odbijanja.
+
+Naziv šablona na ekranu plana je uvek trenutni, pa posle preimenovanja i već napravljen blok
+nosi novo ime, dok mezociklus zadržava ime pod kojim je napravljen.
+
 ## Provera
 
 - `CustomTemplateServiceTests`: izmena istim sadržajem, zamena i preraspodela dana i vežbi bez
-  zaostalih redova, dve izmene zaredom sa smanjivanjem, odbijena izmena i tuđ šablon. Na starom
-  kodu padaju 3 od 5.
+  zaostalih redova, dve izmene zaredom sa smanjivanjem, odbijena izmena i tuđ šablon; prazna
+  stavka u zahtevu; brisanje dok šablon čeka blok aktivnog, odnosno povučenog plana. Bez
+  izričitog dodavanja dana padaju 3 testa.
+- `custom-templates.spec.ts`: poruke pri odbijenom brisanju, izmeni i pravljenju.
 - U aplikaciji, na razvojnoj bazi: napravljen šablon, pa promenjeni ime i broj serija i dodati
   vežba i dan; `PUT` vraća 200, a izmena stoji i posle ponovnog učitavanja. Plan napravljen iz
   izmenjenog šablona nosi te vežbe i serije.

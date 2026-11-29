@@ -84,6 +84,7 @@ export interface WorkoutTemplateDto {
  * šire granice ovde znače da korisnik unese broj koji mu propis nedelje tiho promeni.
  */
 export const TEMPLATE_LIMITS = {
+  maxTemplates: 20,
   maxDays: 7,
   maxExercisesPerDay: 12,
   minSets: 2,

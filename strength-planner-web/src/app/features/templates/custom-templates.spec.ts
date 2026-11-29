@@ -217,4 +217,80 @@ describe('CustomTemplates - editor ličnog šablona', () => {
     // ExerciseService ga kešira posle prvog učitavanja i vraća iz signala.
     http.expectOne((candidate) => candidate.url.endsWith('/templates/custom')).flush([]);
   });
+
+  /** Odgovor kojim server odbija svaku radnju nad šablonom; u produkciji ne nosi razlog. */
+  const refusal = {
+    title: 'Mesocycle generation failed.',
+    detail: 'Mesocycle generation failed.',
+    status: 400,
+  };
+
+  it('odbijeno brisanje govori o šablonu i o bloku koji ga čeka', () => {
+    const instance = component();
+
+    instance.confirmDelete('t1');
+    http
+      .expectOne((candidate) => candidate.method === 'DELETE')
+      .flush(refusal, { status: 400, statusText: 'Bad Request' });
+
+    expect(instance.saveError()).toContain('Šablon nije obrisan');
+    expect(instance.saveError()).toContain('blok');
+    expect(instance.saveError()).not.toContain('Blok nije mogao da se napravi');
+  });
+
+  it('odbijena izmena kaže da šablon nije sačuvan i ostavlja editor otvoren', () => {
+    const instance = component();
+    instance.startEdit({
+      id: 't1',
+      key: 'custom:t1',
+      name: 'Moj plan',
+      days: [
+        {
+          name: 'Dan 1',
+          exercises: [
+            {
+              exerciseId: 'ex-squat',
+              exerciseName: 'Back Squat',
+              sets: 3,
+              repRangeMin: 8,
+              repRangeMax: 12,
+            },
+          ],
+        },
+      ],
+    });
+
+    instance.save();
+    http
+      .expectOne((candidate) => candidate.method === 'PUT')
+      .flush(refusal, { status: 400, statusText: 'Bad Request' });
+
+    expect(instance.saveError()).toContain('Šablon nije sačuvan');
+    expect(instance.saveError()).toContain('obrisan');
+    expect(instance.editingId()).toBe('t1');
+  });
+
+  it('odbijeno pravljenje pominje najveći broj šablona', () => {
+    const instance = component();
+    buildTwoDays();
+    instance.name.set('Moj plan');
+
+    instance.save();
+    http
+      .expectOne((candidate) => candidate.method === 'POST')
+      .flush(refusal, { status: 400, statusText: 'Bad Request' });
+
+    expect(instance.saveError()).toContain('najviše 20');
+  });
+
+  it('druge greške ostaju opšte', () => {
+    const instance = component();
+
+    instance.confirmDelete('t1');
+    http
+      .expectOne((candidate) => candidate.method === 'DELETE')
+      .flush({ title: 'Unexpected server error.' }, { status: 500, statusText: 'Server Error' });
+
+    expect(instance.saveError()).toBe('Greška na serveru. Pokušaj ponovo.');
+  });
 });
