@@ -215,7 +215,7 @@ počela.
 | [PostgreSQL 18](postgres-18.md) | Isporuka na istoj verziji baze kao razvoj, uz uputstvo za prenos sa 16 | #143 |
 | [Izmena ličnog šablona](custom-template-edit.md) | Čuvanje izmenjenog šablona više ne vraća grešku servera | #144 |
 | [Dve neobračunate nedelje](volume-limits-two-weeks.md) | Završetak treninga više ne pada kada granice volumena obračunavaju dve nedelje odjednom | #145 |
-| [Istovremeno čuvanje šablona](template-concurrent-save.md) | Sukob dva zahteva nad istim šablonom je poruka korisniku, a ne greška servera | PRNUM |
+| [Istovremeno čuvanje šablona](template-concurrent-save.md) | Sukob dva zahteva nad istim šablonom je poruka korisniku, a ne greška servera | #147 |
 
 ## Ako čitaš samo jedno
 
