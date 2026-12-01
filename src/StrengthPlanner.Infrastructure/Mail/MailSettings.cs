@@ -79,8 +79,8 @@ public class MailSettings
             return "Pošta je isključena (Mail:Host nije postavljen).";
 
         var way = IsSet(PickupDirectory)
-            ? $"upisuje se u folder {PickupDirectory}"
-            : $"šalje se preko {Host}:{Port}";
+            ? $"se upisuje u folder {PickupDirectory}"
+            : $"se šalje preko {Host}:{Port}";
 
         return $"Pošta {way}, sa adrese {From}; linkovi počinju sa {LinkBaseUrl}; "
                + $"najviše {DailyLimit} poruka dnevno.";
