@@ -108,6 +108,7 @@ internal sealed class FakeSmtpServer : IDisposable
                     await secured.AuthenticateAsServerAsync(_certificate);
                     stream = secured;
                     encrypted = true;
+                    Note("tls established");
                     break;
                 case "AUTH":
                     await WriteAsync(stream, "235 accepted");
@@ -126,6 +127,7 @@ internal sealed class FakeSmtpServer : IDisposable
                     }
 
                     Data = message.ToString();
+                    Note($"data {message.Length} chars");
                     await WriteAsync(stream, "250 queued");
                     break;
                 case "QUIT":
@@ -137,6 +139,8 @@ internal sealed class FakeSmtpServer : IDisposable
                     break;
             }
         }
+
+        Note("client closed");
     }
 
     public void Dispose()
