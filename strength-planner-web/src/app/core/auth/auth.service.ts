@@ -251,7 +251,9 @@ export class AuthService {
   deleteAccount(dto: DeleteAccountDto): Observable<void> {
     return this.http
       .post<void>(`${this.apiUrl}/auth/delete-account`, dto)
-      .pipe(tap(() => this.endSession()));
+      // Po završetku, ne po odgovoru: `endSession()` javlja kraj prijave, što presretač pretvara u
+      // otkazivanje zahteva, a otkazan zahtev ne isporučuje vrednost koju još nosi.
+      .pipe(tap({ complete: () => this.endSession() }));
   }
 
   /**

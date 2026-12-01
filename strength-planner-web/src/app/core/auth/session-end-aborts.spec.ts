@@ -48,6 +48,8 @@ describe('zahtevi u toku kada prijava prestane', () => {
     }
   });
 
+  // Otkazan zahtev se ne može dovršiti (`flush` nad njim baca), pa je `cancelled` ono što ovde zaista tvrdi:
+  // da odgovor ne stigne do keša, jer zahtev više ne postoji. Provere keša ispod njega opisuju posledicu.
   it('odgovor stigao posle odjave ne puni keš vežbi', () => {
     const exercises = TestBed.inject(ExerciseService);
     let delivered = false;
@@ -110,6 +112,46 @@ describe('zahtevi u toku kada prijava prestane', () => {
     await settle();
 
     expect(errors.length).toBe(1);
+  });
+
+  it('ponovljen zahtev posle obnavljanja se otkazuje kada se prijava ugasi', async () => {
+    const exercises = TestBed.inject(ExerciseService);
+    exercises.load().subscribe();
+
+    http
+      .expectOne((request) => request.url.endsWith('/exercises'))
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+    http.expectOne((request) => request.url.endsWith('/auth/refresh')).flush({
+      userId: 'lifter',
+      email: 'a@primer.com',
+      token: `header.${btoa(JSON.stringify({ sub: 'lifter', issue: 2 }))}.signature`,
+      expiresAt: '',
+      refreshToken: 'refresh-2',
+    });
+    await settle();
+
+    const repeated = http.expectOne((request) => request.url.endsWith('/exercises'));
+    auth.endSession();
+
+    expect(repeated.cancelled).toBe(true);
+  });
+
+  it('brisanje naloga isporučuje svoj odgovor, pa tek onda gasi prijavu', () => {
+    const delivered: unknown[] = [];
+    let completed = false;
+    auth.deleteAccount({ currentPassword: 'lozinka', confirmation: 'OBRIŠI' }).subscribe({
+      next: (value) => delivered.push(value),
+      complete: () => (completed = true),
+    });
+
+    http
+      .expectOne((request) => request.url.endsWith('/auth/delete-account'))
+      .flush(null, { status: 200, statusText: 'OK' });
+
+    expect(delivered.length).toBe(1);
+    expect(completed).toBe(true);
+    expect(storage.accessToken()).toBeNull();
   });
 
   it('odgovor koji stigne dok je prijava na snazi puni keš kao i ranije', () => {
