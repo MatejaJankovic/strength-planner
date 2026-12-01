@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { catchError, switchMap, takeUntil, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { accountOf, AuthTokenStorage } from './auth-token-storage';
 import { SessionEndedError, SessionRefresher } from './session-refresher';
@@ -30,7 +30,12 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   const sent = storage.accessToken();
 
+  // Prekida se samo slanje, ne i obrada greške ispod: zahtev koji sam završi prijavu (401 koji se ne
+  // može obnoviti) mora da dobije svoju grešku, a ne tišinu.
+  const sessionEnded$ = authService.sessionEnded$;
+
   return next(withToken(request, sent)).pipe(
+    takeUntil(sessionEnded$),
     catchError((error: unknown) => {
       if (!isUnauthorized(error)) {
         return throwError(() => error);
@@ -60,6 +65,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
           }
 
           return next(withToken(request, token)).pipe(
+            takeUntil(sessionEnded$),
             catchError((repeated: unknown) => {
               if (isUnauthorized(repeated) && storage.accessToken() === token) {
                 authService.endSession();
