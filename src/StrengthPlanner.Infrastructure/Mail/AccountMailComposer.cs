@@ -18,7 +18,8 @@ public record ComposedMail(OutgoingMail Mail, MailTicket? Ticket);
 /// message goes to the address stored on the account, never to the one that was typed.
 ///
 /// A message carries no name the lifter chose: whoever registers an address could otherwise put their
-/// own text into a mail sent to it.
+/// own text into a mail sent to it. The text and the HTML of a message are made from the same
+/// <see cref="MailContent"/>, so they say the same.
 /// </summary>
 public class AccountMailComposer
 {
@@ -66,63 +67,89 @@ public class AccountMailComposer
         // da se prijavi, što još ne može.
         var awaiting = !user.EmailConfirmed && user.EmailConfirmationRequestedAtUtc is not null;
 
-        var mail = request.Kind switch
+        var content = request.Kind switch
         {
-            AccountMailKind.AlreadyRegistered when awaiting => new OutgoingMail(
-                user.Email,
+            AccountMailKind.AlreadyRegistered when awaiting => new MailContent(
                 "Nalog čeka potvrdu",
-                Text(
-                    "Neko je pokušao da napravi nalog u aplikaciji Strength Planner sa ovom adresom, a nalog već "
-                    + "postoji i čeka potvrdu. Novi nalog nije napravljen.",
-                    "Potvrdi ga ovim linkom i lozinkom izabranom pri prvoj registraciji (link važi najviše "
-                    + $"{Hours(AccountMailPolicy.ConfirmationLifetime)}):",
-                    Link("confirm-email", user, await _userManager.GenerateEmailConfirmationTokenAsync(user)),
-                    "Ako tu lozinku ne znaš, postavi novu:",
-                    $"{BaseUrl}/forgot-password",
-                    "Ako nalog nije tvoj, zanemari poruku.")),
+                "Nalog sa ovom adresom već postoji i čeka potvrdu.",
+                new MailBlock[]
+                {
+                    new MailParagraph(
+                        $"Neko je pokušao da napravi nalog u aplikaciji {MailBranding.AppName} sa ovom adresom, a nalog "
+                        + "već postoji i čeka potvrdu. Novi nalog nije napravljen."),
+                    new MailParagraph(
+                        "Potvrdi ga lozinkom izabranom pri prvoj registraciji (važi najviše "
+                        + $"{Hours(AccountMailPolicy.ConfirmationLifetime)}):"),
+                    new MailAction(
+                        "Potvrdi adresu",
+                        Link("confirm-email", user, await _userManager.GenerateEmailConfirmationTokenAsync(user))),
+                    new MailParagraph("Ako tu lozinku ne znaš, postavi novu:"),
+                    new MailAction("Postavi novu lozinku", $"{BaseUrl}/forgot-password", Primary: false),
+                    new MailParagraph("Ako nalog nije tvoj, zanemari poruku.")
+                }),
 
-            AccountMailKind.PasswordReset => new OutgoingMail(
-                user.Email,
+            AccountMailKind.PasswordReset => new MailContent(
                 "Nova lozinka",
-                Text(
-                    "Za ovu adresu je zatražena nova lozinka u aplikaciji Strength Planner.",
-                    $"Postavi je na ovom linku (važi {Hours(AccountMailPolicy.PasswordResetLifetime)}):",
-                    Link("reset-password", user, await _userManager.GeneratePasswordResetTokenAsync(user)),
-                    "Ako zahtev nije od tebe, zanemari poruku. Lozinka ostaje ista.")),
+                $"Link za novu lozinku važi {Hours(AccountMailPolicy.PasswordResetLifetime)}.",
+                new MailBlock[]
+                {
+                    new MailParagraph($"Za ovu adresu je zatražena nova lozinka u aplikaciji {MailBranding.AppName}."),
+                    new MailParagraph($"Postavi novu lozinku (važi {Hours(AccountMailPolicy.PasswordResetLifetime)}):"),
+                    new MailAction(
+                        "Postavi novu lozinku",
+                        Link("reset-password", user, await _userManager.GeneratePasswordResetTokenAsync(user))),
+                    new MailParagraph("Ako zahtev nije od tebe, zanemari poruku. Lozinka ostaje ista.")
+                }),
 
-            AccountMailKind.Confirmation => new OutgoingMail(
-                user.Email,
+            AccountMailKind.Confirmation => new MailContent(
                 "Potvrdi email adresu",
-                Text(
-                    "Za ovu adresu je napravljen nalog u aplikaciji Strength Planner.",
-                    "Potvrdi adresu na ovom linku i upiši lozinku koju imaš za nalog (link važi najviše "
-                    + $"{Hours(AccountMailPolicy.ConfirmationLifetime)}):",
-                    Link("confirm-email", user, await _userManager.GenerateEmailConfirmationTokenAsync(user)),
-                    "Ako nalog nije tvoj, zanemari poruku. Nalog koji se ne potvrdi briše se "
-                    + $"{AccountMailPolicy.UnconfirmedAccountLifetime.Days} dana posle registracije.")),
+                "Potvrdi adresu da bi nalog mogao da se koristi.",
+                new MailBlock[]
+                {
+                    new MailParagraph($"Za ovu adresu je napravljen nalog u aplikaciji {MailBranding.AppName}."),
+                    new MailParagraph(
+                        "Potvrdi adresu i upiši lozinku koju imaš za nalog (važi najviše "
+                        + $"{Hours(AccountMailPolicy.ConfirmationLifetime)}):"),
+                    new MailAction(
+                        "Potvrdi adresu",
+                        Link("confirm-email", user, await _userManager.GenerateEmailConfirmationTokenAsync(user))),
+                    new MailParagraph(
+                        "Ako nalog nije tvoj, zanemari poruku. Nalog koji se ne potvrdi briše se "
+                        + $"{AccountMailPolicy.UnconfirmedAccountLifetime.Days} dana posle registracije.")
+                }),
 
-            AccountMailKind.AlreadyRegistered => new OutgoingMail(
-                user.Email,
+            AccountMailKind.AlreadyRegistered => new MailContent(
                 "Nalog već postoji",
-                Text(
-                    "Neko je pokušao da napravi nalog u aplikaciji Strength Planner sa ovom adresom, a nalog "
-                    + "već postoji. Novi nalog nije napravljen i ništa nije promenjeno.",
-                    "Ako je pokušaj tvoj, prijavi se ili postavi novu lozinku:",
-                    $"{BaseUrl}/forgot-password",
-                    "Ako nije, zanemari poruku.")),
+                "Novi nalog nije napravljen i ništa nije promenjeno.",
+                new MailBlock[]
+                {
+                    new MailParagraph(
+                        $"Neko je pokušao da napravi nalog u aplikaciji {MailBranding.AppName} sa ovom adresom, a nalog "
+                        + "već postoji. Novi nalog nije napravljen i ništa nije promenjeno."),
+                    new MailParagraph("Ako je pokušaj tvoj, prijavi se ili postavi novu lozinku:"),
+                    new MailAction("Postavi novu lozinku", $"{BaseUrl}/forgot-password"),
+                    new MailParagraph("Ako nije, zanemari poruku.")
+                }),
 
-            AccountMailKind.PasswordChanged => new OutgoingMail(
-                user.Email,
+            AccountMailKind.PasswordChanged => new MailContent(
                 "Lozinka je promenjena",
-                Text(
-                    "Lozinka tvog naloga u aplikaciji Strength Planner upravo je promenjena preko linka iz poruke, "
-                    + "i svi uređaji su odjavljeni.",
-                    "Ako to nije bio tvoj zahtev, odmah postavi novu lozinku:",
-                    $"{BaseUrl}/forgot-password",
-                    "Proveri i ko ima pristup tvojoj pošti.")),
+                "Lozinka tvog naloga je promenjena i svi uređaji su odjavljeni.",
+                new MailBlock[]
+                {
+                    new MailParagraph(
+                        $"Lozinka tvog naloga u aplikaciji {MailBranding.AppName} upravo je promenjena preko linka iz poruke, "
+                        + "i svi uređaji su odjavljeni."),
+                    new MailParagraph("Ako to nije bio tvoj zahtev, odmah postavi novu lozinku:"),
+                    new MailAction("Postavi novu lozinku", $"{BaseUrl}/forgot-password"),
+                    new MailParagraph("Proveri i ko ima pristup tvojoj pošti.")
+                }),
 
             _ => null
         };
+
+        var mail = content is null
+            ? null
+            : new OutgoingMail(user.Email, content.Subject, MailRenderer.Plain(content), MailRenderer.Html(content));
 
         return mail is null ? null : new ComposedMail(mail, ticket);
     }
@@ -140,6 +167,4 @@ public class AccountMailComposer
         var hours = (int)lifetime.TotalHours;
         return hours switch { 1 => "1 sat", 24 => "24 sata", _ => $"{hours} sati" };
     }
-
-    private static string Text(params string[] paragraphs) => "Zdravo,\n\n" + string.Join("\n\n", paragraphs) + "\n";
 }

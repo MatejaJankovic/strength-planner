@@ -9,6 +9,23 @@ namespace StrengthPlanner.Infrastructure.Mail;
 
 internal static class MailMessages
 {
+    // Tekst je uvek tu, a HTML ide uz njega: klijent bira šta prikazuje. Logo je deo poruke (cid:), pa se
+    // ništa ne učitava sa spoljašnje adrese.
+    private static MimeEntity BuildBody(OutgoingMail mail)
+    {
+        if (mail.HtmlBody is null)
+            return new TextPart("plain") { Text = mail.Body };
+
+        var builder = new BodyBuilder { TextBody = mail.Body, HtmlBody = mail.HtmlBody };
+        if (mail.HtmlBody.Contains($"cid:{MailBranding.LogoContentId}", StringComparison.Ordinal))
+        {
+            var logo = builder.LinkedResources.Add("logo.png", EmailLogo.Bytes, ContentType.Parse("image/png"));
+            logo.ContentId = MailBranding.LogoContentId;
+        }
+
+        return builder.ToMessageBody();
+    }
+
     public static MimeMessage Build(OutgoingMail mail, string from)
     {
         var message = new MimeMessage();
@@ -19,7 +36,7 @@ internal static class MailMessages
         message.MessageId = MimeUtils.GenerateMessageId(((MailboxAddress)message.From[0]).Domain);
         // Automatski odgovori ("na odmoru sam") se na ovako označenu poruku ne šalju.
         message.Headers.Add(HeaderId.AutoSubmitted, "auto-generated");
-        message.Body = new TextPart("plain") { Text = mail.Body };
+        message.Body = BuildBody(mail);
         return message;
     }
 }

@@ -221,6 +221,7 @@ počela.
 | [.NET 10 i nginx 1.30](dotnet-10.md) | Prelazak na aktuelno izdanje sa dugoročnom podrškom pre objavljivanja | #150 |
 | [Pošta spremna za pravi servis](mail-provider-readiness.md) | Resend i Brevo provereni; dnevna granica i lokacija podataka iz podešavanja, probna poruka, SMTP kodovi u zapisima | #154 |
 | [Politika prati rezervne kopije](privacy-follows-backups.md) | Kopije se pominju samo na serveru koji ih pravi | #155 |
+| [Izgled poruka o nalogu](html-account-mail.md) | HTML poruke prilagođene Gmail-u: logo, dugme umesto linka, tekst kao rezerva | |
 
 ## Ako čitaš samo jedno
 
