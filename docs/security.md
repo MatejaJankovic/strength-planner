@@ -537,12 +537,6 @@ Navedeno svesno, da ne izgleda kao da je pokriveno, i na nivou posla koji treba 
   menjaju ponašanje prijave, pa je to zaseban posao.
 - **Zatečene kratke lozinke ostaju.** Pravilo važi kad se lozinka postavlja, ne kad se
   proverava.
-- **Zahtevi započeti pre odjave se pri odjavi ne prekidaju.** Treba ih prekinuti na samoj
-  odjavi (na primer `takeUntil` na događaj odjave u interceptoru), a servisi koji keširaju
-  lične podatke (`ExerciseService`, `OneRepMaxService`) treba da odbace odgovor iz prethodne
-  sesije. Gotovo je kad posle odjave nijedan keš ne nosi podatke prethodnog naloga.
-  Otkazivanje pretplata u komponentama (`takeUntilDestroyed`) je korisno pospremanje, ali
-  ovo samo ne zatvara; zaseban posao.
 - **Izdavanje sertifikata preko Let's Encrypt-a** je probano na pravom domenu 1. 12. 2026:
   `http://` preusmerava na `https://` (308), a odgovor nosi `Strict-Transport-Security` i ostala
   zaglavlja iz ovog dokumenta. Obnavljanje (posle oko 60 dana) tek treba da se desi; Caddy ga radi
