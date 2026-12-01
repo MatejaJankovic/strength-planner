@@ -5,7 +5,8 @@
 Za korake pri isporuci (TLS, sertifikati, nadogradnja postojeće baze) vidi
 [`deployment-security.md`](deployment-security.md).
 
-> **Napomena o ovom dokumentu.** Repozitorijum je javan. Zato ovde stoji šta je *zatvoreno*
+> **Napomena o ovom dokumentu.** Repozitorijum je privatan od 29. 11. 2026, a pre toga je bio
+> javan i može ponovo da postane. Zato ovde stoji šta je *zatvoreno*
 > i kako se to proverava, a ne uputstvo za iskorišćavanje onoga što nije. Detalji koji bi
 > nekome skratili posao namerno izostaju; sve što ostaje otvoreno navedeno je na nivou koji
 > vlasniku govori šta da uradi, a napadaču ne daje ništa što ne bi ionako probao.

@@ -26,7 +26,7 @@ ikonicu font ima sličicu).
 - Stranica `/privacy`, otvorena i bez naloga; link stoji na prijavi, na poslednjem koraku
   registracije i u Podešavanjima.
 - Ime rukovaoca i kontakt adresa dolaze iz podešavanja servera (`PRIVACY_CONTROLLER_NAME`,
-  `PRIVACY_CONTACT_EMAIL`, preko `GET /api/privacy`), pa ne stoje u javnom repozitorijumu. TLS
+  `PRIVACY_CONTACT_EMAIL`, preko `GET /api/privacy`), pa ne stoje u repozitorijumu. TLS
   varijanta se bez njih ne diže (`scripts/check-compose.py` to proverava).
 - Stranica nosi i odeljak „Nije zdravstveni savet“.
 
