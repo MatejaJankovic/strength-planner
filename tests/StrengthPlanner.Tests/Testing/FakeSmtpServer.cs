@@ -38,15 +38,50 @@ internal sealed class FakeSmtpServer : IDisposable
     /// <summary>The message as it went over the wire.</summary>
     public string? Data { get; private set; }
 
+    /// <summary>
+    /// What the server saw, in order, with the failure that stopped it. A test that times out waiting for this
+    /// server says nothing about which side stopped answering; this does.
+    /// </summary>
+    public string Describe(Task serving)
+    {
+        lock (_transcript)
+            return $"server task {serving.Status}{(serving.Exception is { } failure ? $" ({failure.GetBaseException().Message})" : "")}; "
+                + $"saw [{string.Join(" | ", _transcript)}]";
+    }
+
+    private readonly List<string> _transcript = new();
+
+    private void Note(string text)
+    {
+        lock (_transcript)
+            _transcript.Add(text);
+    }
+
     public async Task ServeAsync()
     {
+        try
+        {
+            await ServeCoreAsync();
+        }
+        catch (Exception exception)
+        {
+            Note($"failed: {exception.GetType().Name}: {exception.Message}");
+            throw;
+        }
+    }
+
+    private async Task ServeCoreAsync()
+    {
         using var client = await _listener.AcceptTcpClientAsync();
+        Note("accepted");
         Stream stream = client.GetStream();
         var encrypted = false;
         await WriteAsync(stream, "220 localhost ESMTP");
+        Note("greeted");
 
         while (await ReadLineAsync(stream) is { } line)
         {
+            Note(encrypted ? $"tls:{line.Split(' ')[0]}" : line.Split(' ')[0]);
             if (encrypted)
                 EncryptedCommands.Add(line);
 
@@ -73,6 +108,7 @@ internal sealed class FakeSmtpServer : IDisposable
                     await secured.AuthenticateAsServerAsync(_certificate);
                     stream = secured;
                     encrypted = true;
+                    Note("tls established");
                     break;
                 case "AUTH":
                     await WriteAsync(stream, "235 accepted");
@@ -91,6 +127,7 @@ internal sealed class FakeSmtpServer : IDisposable
                     }
 
                     Data = message.ToString();
+                    Note($"data {message.Length} chars");
                     await WriteAsync(stream, "250 queued");
                     break;
                 case "QUIT":
@@ -102,6 +139,8 @@ internal sealed class FakeSmtpServer : IDisposable
                     break;
             }
         }
+
+        Note("client closed");
     }
 
     public void Dispose()
