@@ -63,7 +63,8 @@ Lozinke i ključeve ne šalji nikome porukom i ne upisuj ih u fajlove koji idu u
 - IPv4 adresa servera i root pristup (lozinka ili SSH ključ).
 - Domen ili poddomen.
 - Menadžer lozinki.
-- Za poštu: platna kartica. Za kopije: Storage Box (plaća se mesečno).
+- Za poštu: nalog kod servisa za poštu (korak 9; za neke treba platna kartica). Za kopije: Storage
+  Box (plaća se mesečno).
 
 ## 1. Provere u Hetzner konzoli
 
@@ -439,19 +440,65 @@ koraku 15.
 
 Servis mora da **ne prepisuje linkove**, jer bi kroz njega prošao token za novu lozinku.
 
-| Servis | Praćenje klikova | Napomena |
-|---|---|---|
-| **Scaleway Transactional Email** (predlog) | ne prati i ne prepisuje linkove, [po njihovoj politici](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/) | obrada u Francuskoj; traži karticu |
-| Mailjet | može da se isključi u postavkama naloga; proveri na besplatnom planu | uslovi ga namenjuju profesionalnoj upotrebi |
-| Brevo | isključuje se samo na zahtev, za Enterprise | nemoj ga koristiti za ovo |
+| Servis | Praćenje klikova | Gde čuva podatke | Napomena |
+|---|---|---|---|
+| **Resend** | [isključeno dok ga sam ne uključiš](https://resend.com/docs/dashboard/domains/tracking) | [u SAD](https://resend.com/security/gdpr), bez obzira na izabrani region slanja | bez kartice i bez odobravanja; besplatno 100 poruka dnevno i 3000 mesečno; poruke i zapise čuva 30 dana |
+| **Scaleway Transactional Email** | [ne prati i ne prepisuje linkove](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/) | u Francuskoj | traži karticu |
+| Mailjet | može da se isključi u postavkama naloga; proveri na besplatnom planu | proveri | uslovi ga namenjuju profesionalnoj upotrebi |
+| Brevo | [na besplatnom planu se ne isključuje](https://community.brevo.com/t/no-way-to-disable-by-option-tracking-in-transactional-e-mail/201?page=2), samo se anonimizuje | u Evropskoj uniji | nemoj ga koristiti za ovo; [uslovi](https://www.brevo.com/legal/termsofuse/) (tačka 1.3) isključuju neprofesionalnu upotrebu, a besplatne poruke nose Brevo oznaku |
 
-**PREGLEDAČ** — koraci za Scaleway:
+Stanje na stranicama servisa 1. decembra 2026; uslovi se menjaju, pa ih proveri pre otvaranja naloga.
+
+**Izbor:** ako smeju da se čuvaju u SAD, **Resend** je najjednostavniji. Politika privatnosti to
+tada kaže (`MAIL_DATA_LOCATION=US`); da li je prenos u SAD u redu po Zakonu o zaštiti podataka o
+ličnosti, procenjuje onaj ko odgovara za podatke. Ako podaci moraju da ostanu u Evropskoj uniji,
+uzmi **Scaleway**.
+
+U oba slučaja poruke idu sa posebnog poddomena, na primer `posta.tvoj-domen.rs`, da reputacija
+slanja ne zavisi od ostatka domena. DNS zapise dodaješ tamo gde se vodi DNS domena (korak 8).
+
+### 9a. Resend
+
+**PREGLEDAČ**
+
+1. Registruj se na resend.com (moraš da imaš 18 godina).
+2. **Domains → Add Domain** → `posta.tvoj-domen.rs`, region **eu-west-1** (određuje samo odakle se
+   šalje; podaci su i tada u SAD).
+3. U DNS dodaj zapise tačno onako kako ih Resend prikaže: **MX** i **TXT** (SPF) na `send.posta`, i
+   **TXT** (DKIM) na `resend._domainkey.posta`. U Hetzner DNS-u ime se piše bez domena, a vrednost
+   MX zapisa sa tačkom na kraju
+   ([Resend za Hetzner](https://www.resend.com/docs/knowledge-base/hetzner)).
+4. Dodaj i **DMARC**, ako ga domen još nema: **TXT** na `_dmarc`, vrednost `v=DMARC1; p=none;`.
+5. Klikni **Verify** i sačekaj da status bude *Verified* (obično nekoliko minuta, najviše 72 sata).
+6. U postavkama domena proveri da su **Click Tracking** i **Open Tracking** isključeni. **Nemoj
+   dodavati poddomen za praćenje** (tracking subdomain): jednom dodat više ne može da se ukloni.
+7. **API Keys → Create API Key**: dozvola **Sending access**, ograničena na taj domen. Ključ se
+   prikazuje jednom: odmah ga sačuvaj u menadžer lozinki.
+
+| `.env` | Vrednost |
+|---|---|
+| `MAIL_HOST` | `smtp.resend.com` |
+| `MAIL_PORT` | `587` |
+| `MAIL_USER` | `resend` (baš ta reč) |
+| `MAIL_PASSWORD` | API ključ |
+| `MAIL_FROM` | `"Strength Planner <no-reply@posta.tvoj-domen.rs>"` |
+| `MAIL_PROVIDER_NAME` | `Resend` |
+| `MAIL_DATA_LOCATION` | `US` |
+| `MAIL_DAILY_LIMIT` | `90` (ispod Resend-ovih 100 dnevno) |
+
+Resend traži da se manje od 4 % poruka odbije kao nedostavljivo, i može da zaustavi nalog. Uz mali
+broj poruka i jedna pogrešno otkucana adresa to pređe, pa posle prvih registracija pogledaj
+**Emails** u Resend-u. Kada korisnik traži brisanje svih podataka, zapisi se brišu sami posle 30
+dana; ranije brisanje tražiš od njihove podrške.
+
+### 9b. Scaleway
+
+**PREGLEDAČ**
 
 1. Registruj se na scaleway.com; tip organizacije **Personal project**; adresa i kartica (probna
    naplata od 1 EUR se vraća; virtuelne pripejd kartice ne prolaze).
 2. Konzola → **Domains & Web Hosting → Transactional Email** → plan **Essential** → dodaj domen
-   koji se nalazi van Scaleway-a. Upiši poseban poddomen za slanje, na primer
-   `posta.tvoj-domen.rs`.
+   koji se nalazi van Scaleway-a. Upiši poddomen za slanje, na primer `posta.tvoj-domen.rs`.
 3. U DNS dodaj zapise tačno onako kako ih konzola prikaže: **SPF**, **DKIM**, **DMARC** (počni sa
    `p=none`) i **MX**. Ako to ime već prima poštu, zadrži postojeći MX; ako ne prima, MX je
    `blackhole.tem.scaleway.com.` (sve što tu stigne se gubi). SPF zapis sme da bude samo jedan po
@@ -468,8 +515,10 @@ Servis mora da **ne prepisuje linkove**, jer bi kroz njega prošao token za novu
 | `MAIL_PORT` | `587` |
 | `MAIL_USER` | Project ID (na strani domena u konzoli) |
 | `MAIL_PASSWORD` | tajni ključ |
-| `MAIL_FROM` | `Strength Planner <no-reply@posta.tvoj-domen.rs>` |
+| `MAIL_FROM` | `"Strength Planner <no-reply@posta.tvoj-domen.rs>"` |
 | `MAIL_PROVIDER_NAME` | `Scaleway` |
+| `MAIL_DATA_LOCATION` | `EU` |
+| `MAIL_DAILY_LIMIT` | `90`; proveri da ne prelazi ono što plan dozvoljava ili što želiš da platiš |
 
 Scaleway adrese primalaca, naslove i IP adresu slanja čuva dok je domen aktivan. Kada korisnik
 traži brisanje svih podataka, brisanje tih zapisa tražiš od njihove podrške.
@@ -595,7 +644,7 @@ Kroz fajl se krećeš strelicama; vrednost se piše odmah iza `=`, bez razmaka.
 | `TLS_EMAIL=` | tvoja adresa za obaveštenja o sertifikatu |
 | `PRIVACY_CONTROLLER_NAME=` | ko odgovara za podatke, pod navodnicima: `"Ime Prezime"` (javno na `/privacy`) |
 | `PRIVACY_CONTACT_EMAIL=` | adresa za pitanja o podacima (javna) |
-| `MAIL_HOST=` do `MAIL_PROVIDER_NAME=` | vrednosti iz koraka 9, ili sve ostavi prazno (`MAIL_PORT=587` može da ostane) |
+| `MAIL_HOST=` do `MAIL_DAILY_LIMIT=` | vrednosti iz koraka 9, ili sve ostavi prazno (`MAIL_PORT=587` i `MAIL_DAILY_LIMIT=90` mogu da ostanu) |
 
 Sačuvaj sa `Ctrl+O`, Enter, i izađi sa `Ctrl+X`. Provera da ništa obavezno ne nedostaje:
 
@@ -724,11 +773,24 @@ Prva naredba daje preusmeravanje na `https://`, a druga `200` i red `Strict-Tran
 **PREGLEDAČ**
 
 - Otvori `https://tvoj-domen.rs` i pročitaj ceo tekst na `/privacy`.
-- Napravi nalog i prijavi se.
-- Sa poštom: otvori link iz poruke, pa zatraži novu lozinku. Pogledaj i neželjenu poštu. Link mora
-  da vodi pravo na tvoj domen.
+- **Bez pošte:** napravi nalog; odmah si prijavljen.
+- **Sa poštom:** prvo pošalji probnu poruku (naredba ispod), pa napravi nalog, otvori link iz poruke,
+  potvrdi adresu lozinkom i na kraju zatraži novu lozinku preko „Zaboravljena lozinka?“. Pogledaj i
+  neželjenu poštu. Svaki link mora da vodi pravo na tvoj domen.
 - Na telefonu instaliraj aplikaciju (meni pregledača → dodaj na početni ekran) i postavi sliku
   profila snimljenu telefonom.
+
+**SERVER** — sa poštom, probna poruka (umesto `adresa@primer.rs` upiši svoju):
+
+```bash
+cd ~/strengthplanner
+docker compose run --rm --no-deps api send-test-mail adresa@primer.rs
+```
+
+**Uspeh:** ispiše `Servis je prihvatio poruku`, poruka stigne, a link u njoj vodi na
+`https://tvoj-domen.rs/privacy#provera=ceo-link`. Ako vodi na adresu servisa za poštu, uključeno je
+praćenje klikova: isključi ga pre nego što iko napravi nalog. Ako ispiše `Poruka nije poslata`, iza
+toga piše šta je server odgovorio (vidi „Kada nešto ne radi“).
 
 **SERVER** — sa kopijama, tek pošto postoji bar jedan nalog:
 
@@ -768,7 +830,8 @@ docker compose run --rm backup verify.sh
   kraj dopiši `:docker-compose.backup.yml`. `RESTIC_PASSWORD` je već upisana; ne pravi novu. Zatim
   `docker compose up -d --build`, `docker compose logs backup`, i obe provere iz koraka 14. Ako si
   menjao tekst politike privatnosti, vrati ga.
-- **Pošta dodata kasnije:** uradi korak 9, popuni redove `MAIL_` u `.env`, pa
+- **Pošta dodata kasnije:** uradi korak 9, popuni redove `MAIL_` u `.env` (ako `.env` nema redove
+  `MAIL_DATA_LOCATION` i `MAIL_DAILY_LIMIT`, dodaj ih), pa probnu poruku iz koraka 14,
   `docker compose up -d` i `docker compose logs api --tail 30`.
 - **Nadzor kopija:** napravi proveru koja javlja kada javljanje izostane (na primer
   Healthchecks.io) sa periodom od jednog dana, njenu adresu upiši u `BACKUP_PING_URL` u `.env`, pa
@@ -791,6 +854,11 @@ Prvo pogledaj zapise: `docker compose ps` i `docker compose logs api --tail 50` 
 | Pregledač upozorava na sertifikat | sertifikat još nije izdat; pogledaj zapise Caddy-ja |
 | `502 Bad Gateway` odmah po pokretanju | API se još podiže; sačekaj pola minuta |
 | `permission denied ... docker.sock` | korisnik nije u grupi `docker`, ili se nisi prijavio ponovo: korak 6 |
+| Poruka ne stiže | `docker compose logs api` i probna poruka iz koraka 14; pogledaj neželjenu poštu i spisak poslatih poruka u servisu |
+| `AuthenticationException` pri slanju | pogrešan `MAIL_USER` ili `MAIL_PASSWORD` (za Resend je korisnik reč `resend`) |
+| `SenderNotAccepted` pri slanju | domen iz `MAIL_FROM` nije potvrđen kod servisa, ili je adresa van tog domena |
+| `because of the sending limits (DailyLimit)` | potrošen `MAIL_DAILY_LIMIT`; sačekaj, ili ga povećaj ako plan servisa to dozvoljava |
+| Korisnik ne može da potvrdi adresu jer pošta ne radi | privremeno isprazni redove `MAIL_` (`MAIL_PORT` i `MAIL_DAILY_LIMIT` mogu da ostanu), `docker compose up -d`; kada se korisnik prijavi, nalog više ne traži potvrdu. Zatim vrati vrednosti |
 | Kopija ne uspeva | proveri `secrets/backup-ssh/config` i ključ: korak 10 |
 | `git pull` ili `git clone` traži lozinku ili kaže `Permission denied (publickey)` | deploy ključ nije dodat ili se ne koristi: korak 7 |
 
@@ -858,6 +926,10 @@ Dogovorite se:
   [automatske nadogradnje](https://documentation.ubuntu.com/security/security-updates/),
   [Docker](https://docs.docker.com/engine/install/ubuntu/)
 - GitHub: [deploy ključevi](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
+- Resend: [SMTP](https://resend.com/docs/send-with-smtp),
+  [ograničenja](https://resend.com/docs/knowledge-base/account-quotas-and-limits),
+  [praćenje](https://resend.com/docs/dashboard/domains/tracking),
+  [gde su podaci](https://resend.com/security/gdpr)
 - Scaleway: [počinjanje](https://www.scaleway.com/en/docs/transactional-email/quickstart/),
   [SMTP](https://www.scaleway.com/en/docs/transactional-email/reference-content/smtp-configuration/),
   [dozvole](https://www.scaleway.com/en/docs/iam/reference-content/permission-sets/)
