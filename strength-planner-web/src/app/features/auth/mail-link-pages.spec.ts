@@ -185,6 +185,23 @@ describe('Ekrani za poštu', () => {
     expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
   });
 
+  it('posle odbijene potvrde kaže kako se dobija nov link, a pre toga ne', () => {
+    const fixture = open(ConfirmEmail);
+    expect(text(fixture)).not.toContain('Link je istekao?');
+
+    type(fixture, '#ce-password', 'DovoljnoDugaLozinka1');
+    press(fixture);
+    post('/auth/confirm-email').flush(
+      { errors: ['Link nije ispravan ili je istekao. Zatraži novu poruku.'] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('Link je istekao?');
+    expect(text(fixture)).toContain('Pošalji link ponovo');
+    expect(fixture.nativeElement.querySelector('a[href="/login"]')).not.toBeNull();
+  });
+
   it('ako prijava posle potvrde ne uspe, ostaje ručna prijava sa unosom maksimuma', () => {
     const fixture = open(ConfirmEmail);
     type(fixture, '#ce-password', 'DovoljnoDugaLozinka1');
