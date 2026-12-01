@@ -1,0 +1,60 @@
+# Plan i lični šabloni pod zaključavanjem naloga
+
+## Problem
+
+`AccountTrainingLock` (#146) je zaključavao nalog za radnje koje prepisuju trening. Ostala su tri mesta
+koja isto čitaju pa upisuju na osnovu pročitanog, a bila su izvan njega; sva tri su zapisana kao poznata
+posle pregleda #146 i #147:
+
+- **Plan i šablon koji se briše.** Pravljenje plana proverava da li šablon postoji, a brisanje šablona proverava
+  da li ga neki plan čeka. Svako je gledalo stanje koje ono drugo još nije promenilo, pa je plan mogao da izabere
+  šablon u trenutku kad se briše. Blok bi tada večno čekao na šablon kojeg nema.
+- **Granica od dvadeset šablona.** Proverava se brojanjem pa upisom; dva zahteva uporedo su oba brojala 19.
+- **Brisanje plana tokom završetka treninga.** Završetak može da otvori sledeći blok upravo tog plana.
+
+## Rešenje
+
+`MacrocycleService.CreateAsync` i `DeleteAsync`, `CustomTemplateService.CreateAsync` i `DeleteAsync` otvaraju
+transakciju i prvo zaključaju nalog, kao i ostale radnje. Sve što čitaju čitaju posle toga:
+
+- pri pravljenju plana provera da li šablon postoji i pripada nalogu sada je iza zaključavanja;
+- pri brisanju plana i šablona red se čita tek posle zaključavanja.
+
+Izmena šablona (`UpdateAsync`) ostaje pod zaključavanjem reda samog šablona (#147) i ne uzima nalog: bila bi
+dvostruko zaključavanje bez dobiti, a zastoja nema jer ona nikad ne traži red naloga.
+
+**Brisanje naloga (`AccountEraser`) takođe zaključava nalog, prvo.** To je našao pregled i nije bilo u prvoj verziji:
+eraser je brisao šablone pa nalog, a novo brisanje šablona drži nalog pa traži šablon. Dva zahteva istog naloga
+(brisanje šablona i brisanje naloga) bi tada držala po jedan red koji onom drugom treba, i baza bi jedan prekinula
+posle sekundu-dve. Pre ove izmene brisanje šablona nije držalo nalog, pa kruga nije bilo; uveli smo ga mi, i zatvorili
+ga istim redosledom svuda (nalog, pa ostalo).
+
+Jedna posledica: brisanje šablona koji je drugi zahtev obrisao pre njegovog zaključavanja sada je `NotFound`,
+a ne `Conflict`. Drugi zahtev je završen pre nego što ovaj čita, pa nema zastarelog reda. Ekran na oba odgovora
+kaže da je šablon već obrisan (#147), pa se korisniku ne menja ništa.
+
+## Provera
+
+- `AccountTrainingLockTests`: pet novih testa, po jedan za svaku radnju (plan: pravljenje i brisanje; šablon:
+  pravljenje i brisanje; brisanje naloga). Zaključavanje mora biti prva naredba u transakciji i prva naredba uopšte;
+  test pravljenja plana još traži da se provera šablona vidi kao upit posle zaključavanja.
+- `Delete_OfATemplateDeletedMeanwhile`, koji je tvrdio `Conflict`, sada tvrdi `NotFound`. Putanja koja daje
+  `Conflict` (upis ne nađe red) ostaje u kodu kao zaštita i ima svoj test, sa hvatanjem tek pri čuvanju
+  (`Delete_OfATemplateDeletedBetweenTheReadAndTheSave_Conflicts`).
+- Vraćanje na committed stablu, svih pet zaključavanja zamenjeno praznim pozivom: padaju tačno ti testovi (vidi
+  merenje ispod).
+- Ceo server: 2128 testova prolazi.
+
+## Poznata ograničenja
+
+- **Dva zahteva uporedo nisu izvršena na PostgreSQL-u.** SQLite iz testova to ne pokazuje, a ova izmena koristi
+  isti mehanizam kao #146 (koji je tako proveren). Redosled zaključavanja je proveren čitanjem: brisanje šablona
+  drži nalog pa traži šablon, izmena drži šablon i nikad ne traži nalog, pa kruga čekanja nema.
+- **Popravka bloka pri čitanju plana** (`EnsureCurrentBlockAsync`, pri svakom čitanju aktivnog plana) ne zaključava
+  nalog i ovim se ne serijalizuje. Ona upisuje i u bloku i u mezociklusu; brisanje plana briše blokove pa
+  mezocikluse, što je obrnut redosled, pa trka popravke i brisanja plana i dalje može da završi greškom. Isto je bilo
+  i pre ove izmene. Zatvara se uzimanjem zaključavanja u `RegenerateBlockAsync`; nije urađeno u ovom PR-u.
+- `AccountTrainingLock.AcquireAsync` ne gleda broj izmenjenih redova: zahtev koji je čekao na nalog koji je u
+  međuvremenu obrisan upisaće šablon bez vlasnika (šabloni nose goli Guid bez stranog ključa). Isto je bilo i pre.
+- Pravljenje i brisanje plana unutar tuđe transakcije (`CurrentTransaction` već otvoren) ne zaključava: tada
+  zaključavanje mora da je uzeo pozivalac. Danas takvog pozivaoca nema (poziva ih samo kontroler).

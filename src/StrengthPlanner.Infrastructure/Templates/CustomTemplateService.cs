@@ -49,6 +49,12 @@ public class CustomTemplateService : ICustomTemplateService
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Granica od dvadeset šablona se proverava brojanjem, pa dva zahteva uporedo prođu oba. Pod
+        // zaključavanjem naloga drugi čeka, pa broji i ono što je prvi upisao.
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+
         var count = await _db.UserWorkoutTemplates
             .CountAsync(template => template.UserId == userId, cancellationToken);
 
@@ -73,6 +79,7 @@ public class CustomTemplateService : ICustomTemplateService
 
         _db.UserWorkoutTemplates.Add(template);
         await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return await GetByIdAsync(userId, template.Id, cancellationToken);
     }
@@ -135,6 +142,12 @@ public class CustomTemplateService : ICustomTemplateService
         Guid templateId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Isto zaključavanje kao pri pravljenju plana: plan koji bira ovaj šablon i njegovo brisanje
+        // ne mogu da se mimoiđu. Šablon se čita tek posle njega.
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+
         var template = await _db.UserWorkoutTemplates
             .FirstOrDefaultAsync(
                 template => template.Id == templateId && template.UserId == userId,
@@ -164,6 +177,7 @@ public class CustomTemplateService : ICustomTemplateService
 
         _db.UserWorkoutTemplates.Remove(template);
         await SaveOrReportClashAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     /// <summary>

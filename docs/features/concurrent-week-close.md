@@ -35,4 +35,4 @@ onom drugom treba i da čekaju zauvek.
 
 ## Ograničenja
 
-Plan koji se briše ili pravi dok se trening istog naloga završava ovim nije obuhvaćen.
+Plan koji se briše ili pravi dok se trening istog naloga završava ovim nije bio obuhvaćen; zatvoreno u [account-lock-plans-and-templates.md](account-lock-plans-and-templates.md).

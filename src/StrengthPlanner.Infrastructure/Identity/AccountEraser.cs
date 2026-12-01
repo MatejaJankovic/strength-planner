@@ -37,6 +37,11 @@ public class AccountEraser
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
+        // Isti redosled kao svaka radnja nad nalogom: prvo nalog, pa ostalo. Brisanje ličnog šablona drži nalog
+        // pa traži šablon; ovo je brisalo šablone pa tražilo nalog, i dva zahteva istog naloga bi čekala jedan
+        // drugog dok baza jedan ne prekine.
+        await AccountTrainingLock.AcquireAsync(_db, user.Id, cancellationToken);
+
         // Filteri vlasništva se ovde isključuju, a vlasnik se navodi izričito: nalog briše i pozadinski
         // posao, koji nema prijavljenog korisnika, pa bi filter sakrio baš redove koje treba obrisati.
         await _db.UserWorkoutTemplates

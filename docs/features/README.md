@@ -222,6 +222,7 @@ počela.
 |---|---|---|
 | [Dve sitne ispravke iz starijih rundi](small-leftovers.md) | Završava se samo trening u toku; engleski naslovi grešaka na ekranu | #131 |
 | [Odjava prekida zahteve u toku](logout-inflight-requests.md) | Odgovor koji stigne posle odjave više ne puni keš podacima prethodnog naloga | #158 |
+| [Plan i šabloni pod zaključavanjem naloga](account-lock-plans-and-templates.md) | Pravljenje plana, brisanje ličnog šablona, granica od dvadeset i brisanje plana čekaju jedno na drugo | #159 |
 | [Isporuka na serveru](compose-production-readiness.md) | Port mimo HTTPS-a, restart, rotacija zapisa, otpremanje i prikaz slike profila iza nginx-a | #133 |
 | [CI i zavisnosti](ci-and-dependencies.md) | Angular 22.3, bez `overrides` bloka, noviji akcijski koraci i izuzeci za lozinke iz testova | #134 |
 | [Rezervne kopije](database-backup.md) | Noćna šifrovana kopija van servera, nedeljna proba vraćanja, oporavak jednom naredbom | #136 |
