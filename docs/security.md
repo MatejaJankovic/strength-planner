@@ -186,6 +186,8 @@ Važi kada server šalje poštu (`docs/deployment-security.md`, „Pošta").
   lozinke se ne zadržava, ali se računa u zbir. Neposlata poruka se ne računa, osim kada je server
   konačno odbije (odgovor 5xx); izuzetak je odbijen pošiljalac na samom početku slanja, što je greška
   podešavanja. Dostignuta granica se beleži u zapisima.
+- Poruke su i HTML, ali bez ičega spoljašnjeg: logo je u poruci, nema skripte ni sličice za praćenje, a
+  tekstualna verzija ide uz njega.
 - Zapisi o slanju nose vrstu poruke, vrstu greške i SMTP kodove, nikad adresu, link ni tekst koji je
   server vratio.
 - SMTP samo sa STARTTLS-om; bez njega ne odlaze ni lozinka ni poruka. Napola popunjena podešavanja

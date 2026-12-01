@@ -81,13 +81,24 @@ public static class MailTestCommand
         return Sent;
     }
 
-    // Link ima isti oblik kao pravi (deo iza znaka #), da se vidi da li ga servis prepisuje.
-    private static OutgoingMail Message(string recipient, MailSettings settings) => new(
-        recipient,
-        "Probna poruka",
-        "Zdravo,\n\n"
-        + "Ovo je probna poruka aplikacije Strength Planner. Ako je čitaš, slanje radi.\n\n"
-        + "Link ispod mora da vodi pravo na adresu aplikacije i da se završava sa #provera=ceo-link. "
-        + "Ako vodi na adresu servisa za poštu, uključeno je praćenje klikova i mora da se isključi:\n\n"
-        + $"{settings.LinkBaseUrl!.TrimEnd('/')}/privacy#provera=ceo-link\n");
+    // Poruka ima isti izgled kao prava, i link isti oblik (deo iza znaka #), da se vidi da li ga servis prepisuje.
+    private static OutgoingMail Message(string recipient, MailSettings settings)
+    {
+        var address = $"{settings.LinkBaseUrl!.TrimEnd('/')}/privacy#provera=ceo-link";
+        var content = new MailContent(
+            "Probna poruka",
+            "Ako je čitaš, slanje radi.",
+            new MailBlock[]
+            {
+                new MailParagraph($"Ovo je probna poruka aplikacije {MailBranding.AppName}. Ako je čitaš, slanje radi."),
+                new MailParagraph(
+                    "Link ispod mora da vodi pravo na adresu aplikacije i da se završava sa #provera=ceo-link. "
+                    + "Ako vodi na adresu servisa za poštu, uključeno je praćenje klikova i mora da se isključi:"),
+                new MailAction("Otvori stranicu", address),
+                // Tekst pod dugmetom je ono što se očekuje; servis sa praćenjem klikova menja samo adresu dugmeta.
+                new MailParagraph($"Adresa dugmeta mora da glasi: {address}")
+            });
+
+        return new OutgoingMail(recipient, content.Subject, MailRenderer.Plain(content), MailRenderer.Html(content));
+    }
 }
