@@ -144,6 +144,8 @@
           najviše 7 dana. Nalog obrisan posle te kopije tada može ponovo da se pojavi; rukovalac ga
           ponovo briše. Ako to primetiš, javi se.
         </li>
+      } @else if (loadFailed()) {
+        <li>Podaci o rezervnim kopijama trenutno nisu dostupni. Otvori stranicu ponovo kasnije.</li>
       } @else if (notice()) {
         <li>
           Rezervne kopije baze se ne prave. Obrisani podaci zato ne ostaju u kopijama, a posle kvara ili

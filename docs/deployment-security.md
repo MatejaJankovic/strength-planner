@@ -40,11 +40,13 @@ Na serveru u `.env` upiši, uz `APP_DOMAIN` i `TLS_EMAIL`:
 COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml:docker-compose.backup.yml
 ```
 
-Tada svaka `docker compose` naredba koristi sve navedene fajlove. Bez toga obično `docker compose up -d`
+Bez rezervnih kopija red se završava drugim fajlom. Tada svaka `docker compose` naredba koristi sve navedene fajlove. Bez toga obično `docker compose up -d`
 napravi API ponovo **bez** postavki za TLS, dok stari Caddy nastavi da radi, pa se na prvi
 pogled ništa ne vidi.
 
 ### Nova verzija
+
+Prva naredba važi samo uz rezervne kopije; bez njih je preskoči.
 
 ```bash
 docker compose run --rm backup backup.sh keep
@@ -243,9 +245,18 @@ Stranica `/privacy` otvorena je i bez naloga. Pre puštanja:
    već pokriva: servis se pojavi kao primalac čim je pošta podešena. Ako je aplikacija tada već imala
    korisnike, obavesti ih o novom primaocu.
 4. **Tekst o kopijama prati server.** Sa `docker-compose.backup.yml` (on postavlja
-   `Privacy__Backups`) navodi kopije; bez njega kaže da se ne prave. Bez kopija ne uključuj „Backups“
-   ni snapshot-ove servera, ne čuvaj ručne dumpove baze, a ako isključiš kopije koje su već
-   pravljene, obriši ih iz skladišta; tačke 5 i 6 tada ne važe.
+   `Privacy__Backups`) navodi kopije; bez njega kaže da se ne prave. Bez kopija opcija „Backups“ i
+   snapshot-ovi servera moraju da budu isključeni i ne smeju da postoje, i ne čuvaj ručne dumpove
+   baze. Tačka 5 i vraćanje iz tačke 6 tada ne važe, a skripta za brisanje naloga iz tačke 6 važi i
+   dalje.
+   Kopije koje su već pravljene isključuješ ovim redom, jer kontejner `backup` nastavlja da radi i kada
+   fajl samo izbaciš iz `COMPOSE_FILE`:
+   - dok je fajl još u `COMPOSE_FILE`: `docker compose rm -sf backup`;
+   - izbaci ga iz `COMPOSE_FILE`, pa `docker compose up -d`;
+   - obriši skladište sa kopijama i njegove snapshot-ove.
+   Zato na serveru sa kopijama ne pokreći naredbe sa kraćim spiskom `-f` fajlova: API bi se napravio
+   ponovo bez oznake, a kopije bi se i dalje pravile. Ako već ima korisnika, posle svake takve promene
+   promeni i `PrivacyPolicy.Version` i obavesti ih.
    **Sa kopijama tekst obećava šifrovane kopije iz kojih obrisani podaci nestaju za najviše sedam
    meseci.** Zato:
    - na Storage Box-u drži najviše **7 dnevnih** snapshot-ova;

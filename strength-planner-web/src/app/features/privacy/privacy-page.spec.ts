@@ -145,6 +145,9 @@ describe('PrivacyPage', () => {
     fixture.detectChanges();
 
     expect(text()).toContain('trenutno nisu dostupni');
+    // Bez odgovora se o kopijama ne tvrdi ni da postoje ni da ih nema.
+    expect(text()).toContain('Podaci o rezervnim kopijama trenutno nisu dostupni');
+    expect(text()).not.toContain('se ne prave');
     expect(text()).toContain('Aplikacija ne zamenjuje trenera ni lekara');
     expect(text()).toContain('navršenih 16 godina');
   });
