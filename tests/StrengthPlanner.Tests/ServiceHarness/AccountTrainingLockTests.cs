@@ -9,6 +9,7 @@ using StrengthPlanner.Application.DTOs.Templates;
 using StrengthPlanner.Application.Templates;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Domain.Entities;
+using StrengthPlanner.Domain.Enums;
 using StrengthPlanner.Infrastructure.Analytics;
 using StrengthPlanner.Infrastructure.Identity;
 using StrengthPlanner.Infrastructure.Mesocycles;
@@ -231,6 +232,53 @@ public class AccountTrainingLockTests
         // Provera šablona je zaista stigla do baze, i to posle zaključavanja.
         Assert.Contains(commands.All.Skip(1), command => command.InTransaction
             && command.Text.Contains("UserWorkoutTemplates", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Čitanje aktivnog plana popravlja blok koji je ostao bez mezociklusa i pritom upisuje. Zaključavanje je prvi upis;
+    /// preuzimanje bloka sledi tek posle njega.
+    /// </summary>
+    [Fact]
+    public async Task RepairingABlockOnRead_LocksTheAccount_BeforeItClaimsTheBlock()
+    {
+        using var database = new SqliteDatabase();
+        await using (var seed = database.NewContext())
+        {
+            var macrocycle = new Macrocycle
+            {
+                Id = Guid.NewGuid(),
+                UserId = database.UserId,
+                Name = "Plan",
+                StartDate = new DateTime(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc),
+                IsActive = true
+            };
+            macrocycle.Blocks.Add(new MacrocycleBlock
+            {
+                Id = Guid.NewGuid(),
+                Order = 1,
+                Goal = Goal.Hypertrophy,
+                TemplateKey = "upper-lower",
+                SetAllocation = SetAllocation.TargetVolume
+            });
+            seed.Macrocycles.Add(macrocycle);
+            await seed.SaveChangesAsync();
+        }
+
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+        var generator = new MacrocycleAllocationTests.RecordingGenerator(context);
+
+        await new MacrocycleService(context, generator, new WorkoutTemplateResolver(context))
+            .GetActiveAsync(database.UserId);
+
+        AssertLockedFirst(database, commands);
+        Assert.Single(generator.Requests);
+
+        // Posle zaključavanja stiže preuzimanje bloka, ne pre njega.
+        var claim = commands.All.FindIndex(command => command.Text.Contains("\"MacrocycleBlocks\"", StringComparison.Ordinal)
+            && command.Text.TrimStart().StartsWith("UPDATE", StringComparison.Ordinal));
+        var lockIndex = commands.All.FindIndex(command => command.InTransaction);
+        Assert.True(claim > lockIndex, "The block was claimed before the account was locked.");
     }
 
     [Fact]

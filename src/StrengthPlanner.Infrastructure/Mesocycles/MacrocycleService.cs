@@ -263,6 +263,18 @@ public class MacrocycleService : IMacrocycleService
         Guid blockId,
         CancellationToken cancellationToken)
     {
+        // Popravka na čitanju upisuje u blok i u mezociklus, isto što i završetak treninga i brisanje plana, pa čeka
+        // na njih po nalogu. Zaključavanje je prvi upis, a uslovno preuzimanje bloka ide posle njega: ako je završetak
+        // u međuvremenu sam otvorio blok, preuzimanje ništa ne nađe i popravka odustaje.
+        await using var transaction = _db.Database.CurrentTransaction is null
+            ? await _db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
+        if (transaction is not null)
+        {
+            await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+        }
+
         var now = DateTime.UtcNow;
         var claimed = await _db.MacrocycleBlocks
             .Where(block => block.Id == blockId
@@ -300,6 +312,12 @@ public class MacrocycleService : IMacrocycleService
             // Šablon više nije generisiv (obrisana vežba). Plan ostaje kakav jeste;
             // čitanje ne sme da pukne zbog toga.
             _db.ChangeTracker.Clear();
+        }
+
+        // Potvrđuje se i posle neuspele generacije: preuzimanje bloka (GeneratedAt) je i ranije ostajalo upisano.
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
         }
     }
 

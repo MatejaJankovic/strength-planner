@@ -50,10 +50,11 @@ kaže da je šablon već obrisan (#147), pa se korisniku ne menja ništa.
 - **Dva zahteva uporedo nisu izvršena na PostgreSQL-u.** SQLite iz testova to ne pokazuje, a ova izmena koristi
   isti mehanizam kao #146 (koji je tako proveren). Redosled zaključavanja je proveren čitanjem: brisanje šablona
   drži nalog pa traži šablon, izmena drži šablon i nikad ne traži nalog, pa kruga čekanja nema.
-- **Popravka bloka pri čitanju plana** (`EnsureCurrentBlockAsync`, pri svakom čitanju aktivnog plana) ne zaključava
-  nalog i ovim se ne serijalizuje. Ona upisuje i u bloku i u mezociklusu; brisanje plana briše blokove pa
-  mezocikluse, što je obrnut redosled, pa trka popravke i brisanja plana i dalje može da završi greškom. Isto je bilo
-  i pre ove izmene. Zatvara se uzimanjem zaključavanja u `RegenerateBlockAsync`; nije urađeno u ovom PR-u.
+- **Popravka bloka pri čitanju plana** (`EnsureCurrentBlockAsync`) sada takođe zaključava nalog, ali samo kada
+  zaista popravlja (`RegenerateBlockAsync`), ne pri svakom čitanju. Zaključavanje je prvi upis, a uslovno
+  preuzimanje bloka ide posle njega: ako je završetak treninga u međuvremenu sam otvorio blok, preuzimanje ništa ne
+  nađe i popravka odustaje. Transakcija se potvrđuje i posle neuspele generacije, jer je preuzimanje (`GeneratedAt`)
+  i ranije ostajalo upisano. Test: `RepairingABlockOnRead_LocksTheAccount_BeforeItClaimsTheBlock`.
 - `AccountTrainingLock.AcquireAsync` ne gleda broj izmenjenih redova: zahtev koji je čekao na nalog koji je u
   međuvremenu obrisan upisaće šablon bez vlasnika (šabloni nose goli Guid bez stranog ključa). Isto je bilo i pre.
 - Pravljenje i brisanje plana unutar tuđe transakcije (`CurrentTransaction` već otvoren) ne zaključava: tada
