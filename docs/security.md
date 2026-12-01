@@ -518,7 +518,8 @@ repozitorijumu. Zato:
 pull request-ova, uz email za svaki; za projekat koji se još ne isporučuje to je bila buka
 koja zaklanja pravu poruku. Nadogradnja se za sada radi ručno kada skeniranje nešto prijavi
 (`npm outdated`, `dotnet list package --outdated`). To znači da **nalaz stoji dok ga vlasnik
-ne reši** — svesno, dok aplikacija nije javno dostupna.
+ne reši**. Odluka je doneta dok aplikacija nije bila javno dostupna; od 1. 12. 2026 jeste, pa je
+treba ponovo razmotriti. Ponedeljkovo skeniranje u CI-ju prijavljuje ranjivosti, ali ih ne popravlja.
 
 Ako zatreba ponovo, config vraća `git show 6e7d924^:.github/dependabot.yml`. Pre
 uključivanja spustiti `open-pull-requests-limit` i interval na mesečni, jer je nedeljni ritam
@@ -531,7 +532,7 @@ Microsoft paketa) obarala su build: velike verzije nisu bezbolne.
 
 Navedeno svesno, da ne izgleda kao da je pokriveno, i na nivou posla koji treba uraditi.
 
-- **Zaključavanje naloga posle promašaja treba doraditi** pre javnog puštanja: postepeno
+- **Zaključavanje naloga posle promašaja treba doraditi**: postepeno
   usporavanje umesto tvrdog zaključavanja, ili brojač vezan za par (nalog, adresa). Oba
   menjaju ponašanje prijave, pa je to zaseban posao.
 - **Zatečene kratke lozinke ostaju.** Pravilo važi kad se lozinka postavlja, ne kad se
@@ -542,11 +543,10 @@ Navedeno svesno, da ne izgleda kao da je pokriveno, i na nivou posla koji treba 
   sesije. Gotovo je kad posle odjave nijedan keš ne nosi podatke prethodnog naloga.
   Otkazivanje pretplata u komponentama (`takeUntilDestroyed`) je korisno pospremanje, ali
   ovo samo ne zatvara; zaseban posao.
-- **Izdavanje sertifikata preko Let's Encrypt-a nije probano**, jer traži pravi domen.
-  Compose fajlovi, Caddyfile i skripta za bazu pokrenuti su lokalno (sa
-  `APP_DOMAIN=localhost`, gde Caddy koristi sopstveni lokalni autoritet): `http://` preusmerava
-  na `https://`, a odgovor nosi `Strict-Transport-Security`. Posle prvog dizanja na serveru isto
-  proveriti na svom domenu.
+- **Izdavanje sertifikata preko Let's Encrypt-a** je probano na pravom domenu 1. 12. 2026:
+  `http://` preusmerava na `https://` (308), a odgovor nosi `Strict-Transport-Security` i ostala
+  zaglavlja iz ovog dokumenta. Obnavljanje (posle oko 60 dana) tek treba da se desi; Caddy ga radi
+  sam, a ako zataji, pregledači posle isteka počinju da upozoravaju posetioce.
 - **Ograničenje broja zahteva deli budžet po IP adresi.** Više korisnika iza istog NAT-a
   deli isti budžet.
 

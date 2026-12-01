@@ -45,7 +45,7 @@ Bezbednosne odluke: `docs/security.md`, „Pošta“. Podešavanje na serveru:
 
 ## Šta nije urađeno
 
-- Pravo slanje preko servisa za poštu nije probano: traži domen i nalog. Posle puštanja proveriti
-  ručno (isporuka u poštansko sanduče, SPF, DKIM, DMARC).
+- Pravo slanje je probano 1. 12. 2026 preko Scaleway-a (potvrda adrese, nova lozinka, Gmail sanduče, link
+  nepromenjen). Nije probano sa drugim servisom ni sa drugim primaocem od Gmail-a.
 - Nema promene email adrese.
 - Pogrešno otkucana adresa pri registraciji: nalog ostaje nepotvrđen i briše se posle 7 dana.

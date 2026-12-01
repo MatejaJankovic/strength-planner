@@ -84,6 +84,8 @@ Tri odvojena uzroka:
 > uzimaju u obzir samo sa privatnih adresa, pa se lanac ne može odglumiti sa petlje. Pre
 > oslanjanja uraditi `docker compose ... up` na domenu koji zaista pokazuje na tu mašinu i
 > proveriti da odgovor nosi `Strict-Transport-Security`.
+>
+> Urađeno 1. 12. 2026 na pravom domenu: vidi `docs/security.md`.
 
 ## Heširanje lozinki
 
