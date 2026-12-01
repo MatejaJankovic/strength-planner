@@ -442,27 +442,118 @@ Servis mora da **ne prepisuje linkove**, jer bi kroz njega prošao token za novu
 
 | Servis | Praćenje klikova | Gde čuva podatke | Napomena |
 |---|---|---|---|
-| **Resend** | [isključeno dok ga sam ne uključiš](https://resend.com/docs/dashboard/domains/tracking) | [u SAD](https://resend.com/security/gdpr), bez obzira na izabrani region slanja | bez kartice i bez odobravanja; besplatno 100 poruka dnevno i 3000 mesečno; poruke i zapise čuva 30 dana |
-| **Scaleway Transactional Email** | [ne prati i ne prepisuje linkove](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/) | u Francuskoj | traži karticu |
+| **Scaleway Transactional Email** (predlog) | [ne prati i ne prepisuje linkove](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/) | u Francuskoj | 300 poruka mesečno besplatno, preko toga 0,25 € na 1000; traži karticu |
+| Resend | [isključeno dok ga sam ne uključiš](https://resend.com/docs/dashboard/domains/tracking) | [u SAD](https://resend.com/security/gdpr), bez obzira na izabrani region slanja | bez kartice i bez odobravanja; besplatno 100 poruka dnevno i 3000 mesečno; poruke i zapise čuva 30 dana |
 | Mailjet | može da se isključi u postavkama naloga; proveri na besplatnom planu | proveri | uslovi ga namenjuju profesionalnoj upotrebi |
 | Brevo | [na besplatnom planu se ne isključuje](https://community.brevo.com/t/no-way-to-disable-by-option-tracking-in-transactional-e-mail/201?page=2), samo se anonimizuje | u Evropskoj uniji | nemoj ga koristiti za ovo; [uslovi](https://www.brevo.com/legal/termsofuse/) (tačka 1.3) isključuju neprofesionalnu upotrebu, a besplatne poruke nose Brevo oznaku |
 
-Stanje na stranicama servisa 1. decembra 2026; uslovi se menjaju, pa ih proveri pre otvaranja naloga.
+Stanje na stranicama servisa 1. decembra 2026; uslovi i cene se menjaju, pa ih proveri pre otvaranja
+naloga.
 
-**Izbor:** **Resend** je najjednostavniji za podešavanje, ali podatke čuva u SAD. Politika
-privatnosti to tada kaže (`MAIL_DATA_LOCATION=US`), ali ne navodi po kom osnovu se prenose. Resend
+**Izbor:** **Scaleway** drži podatke u Evropskoj uniji, pa politika privatnosti ne traži ništa novo.
+**Resend** je jednostavniji za otvaranje, ali podatke čuva u SAD. Politika privatnosti to tada kaže
+(`MAIL_DATA_LOCATION=US`), ali ne navodi po kom osnovu se prenose. Resend
 [ne potpisuje ugovore po propisima pojedinih zemalja](https://resend.com/security/gdpr), pa ni
 srpske standardne ugovorne klauzule, a klauzule iz njegovog
 [ugovora o obradi](https://resend.com/legal/dpa) odnose se na prenose iz Evropskog ekonomskog
 prostora, Ujedinjenog Kraljevstva i Švajcarske. Pre puštanja sa Resend-om onaj ko odgovara za
 podatke mora da utvrdi osnov prenosa (Zakon o zaštiti podataka o ličnosti, čl. 64–69) i da ga
-dopiše u politiku privatnosti. Sa servisom u Evropskoj uniji, kao što je **Scaleway**, to pitanje ne
-postoji.
+dopiše u politiku privatnosti.
 
 U oba slučaja poruke idu sa posebnog poddomena, na primer `posta.tvoj-domen.rs`, da reputacija
-slanja ne zavisi od ostatka domena. DNS zapise dodaješ tamo gde se vodi DNS domena (korak 8).
+slanja ne zavisi od ostatka domena.
 
-### 9a. Resend
+### 9a. Scaleway
+
+**Cena.** Plan **Essential** nema pretplatu: 300 poruka mesečno je besplatno, a svaka preko toga
+naplaćuje se automatski (0,25 € na 1000). Tvrde gornje granice troška nema, samo obaveštenja.
+Aplikacija zato dobija `MAIL_DAILY_LIMIT=9`, što je najviše 279 poruka u mesecu od 31 dana. Brojač
+se vraća na nulu kada se API ponovo pokrene, a probne poruke se ne broje, pa uključi i obaveštenje o
+potrošnji (korak 3 ispod). Ako ti 9 dnevno bude malo, i sa 90 dnevno trošak ostaje ispod 1 € mesečno.
+**Plan Scale ne biraj:** ima mesečnu pretplatu i obavezu od 30 dana.
+
+**PREGLEDAČ** — nalog:
+
+1. Registruj se na scaleway.com. Kod podataka o organizaciji izaberi **Personal project**. Telefon
+   nije obavezan.
+2. Dodaj karticu: **Add credit card**. Probna rezervacija od 1 € vraća se za nekoliko dana.
+   Virtuelne i pripejd kartice ne prolaze.
+3. Meni gore desno → **Billing** → **Consumption** → **Billing alerts** → **+ Create a billing
+   alert**: mesečni budžet 1 €, obaveštenje na email.
+
+**PREGLEDAČ** — domen:
+
+4. U bočnom meniju, pod **Domains & Web Hosting**, otvori **Transactional Email** → izaberi plan
+   **Essential** → **Add a domain external to Scaleway** → upiši `posta.tvoj-domen.rs` →
+   **Validate domain name**.
+5. Konzola prikazuje četiri zapisa (na stranici domena i na kartici **DNS records**). Sva četiri
+   dodaj u DNS po uputstvu ispod. Vrednosti uvek prepiši iz konzole.
+6. Kada ih dodaš, štikliraj da su dodati i klikni **Verify domain**. Potvrda ume da traje i do 48
+   sati.
+
+**PREGLEDAČ** — zapisi u Hetzner DNS-u (ako se DNS domena vodi drugde, dodaju se tamo):
+
+console.hetzner.com → projekat u kom je zona → u levom meniju **DNS** → klikni na zonu
+`tvoj-domen.rs`. U **Record overview** stoje postojeći zapisi: **ne menjaj ih**. Nov zapis se dodaje
+tako što u polju **Type** izabereš vrstu, popuniš ostala polja i klikneš **Add**.
+
+Polje **Name** upisuje se **bez domena**: Hetzner ga sam dopisuje. Ako Scaleway prikaže
+`nesto._domainkey.posta.tvoj-domen.rs`, u polje ide `nesto._domainkey.posta`.
+
+| Zapis | Type | Name | Value |
+|---|---|---|---|
+| SPF | TXT | `posta` | iz konzole, na primer `"v=spf1 include:_spf.tem.scaleway.com -all"` |
+| DKIM | TXT | iz konzole, bez domena (završava se sa `._domainkey.posta`) | iz konzole, pod navodnicima |
+| DMARC | TXT | `_dmarc.posta` | `"v=DMARC1; p=none"` |
+| MX | MX | `posta` | `blackhole.tem.scaleway.com.` sa tačkom na kraju, prioritet `10` |
+
+- TXT vrednost stoji pod navodnicima. Dugačak DKIM ključ deli se na delove od najviše 255 znakova,
+  svaki pod navodnicima, u **istom** zapisu: `"prvi deo" "drugi deo"`. Posle čuvanja proveri da
+  ništa nije odsečeno.
+- Ako forma za MX nema posebno polje za prioritet, u **Value** upiši
+  `10 blackhole.tem.scaleway.com.`
+- MX na `blackhole` znači da se pošta poslata na `posta.tvoj-domen.rs` gubi, što je za adresu
+  `no-reply` u redu. Ne dodaji ga na ime koje već prima poštu.
+
+**RAČUNAR** — provera:
+
+```powershell
+Resolve-DnsName posta.tvoj-domen.rs -Type TXT
+```
+
+```powershell
+Resolve-DnsName posta.tvoj-domen.rs -Type MX
+```
+
+```powershell
+Resolve-DnsName _dmarc.posta.tvoj-domen.rs -Type TXT
+```
+
+**PREGLEDAČ** — ključ za slanje:
+
+7. Meni gore desno → **IAM & API keys** → **Applications** → **Create application** (ime, na primer
+   `strengthplanner-posta`).
+8. **IAM** → **Policies** → **Create policy**: nosilac je ta aplikacija, dozvola
+   `TransactionalEmailEmailSmtpCreate`, obim samo taj projekat → **Create policy**.
+9. **IAM & API keys** → **API keys** → **Generate API key**, nosilac ta aplikacija. Rok: **Never**,
+   ili zapiši datum, jer istekao ključ zaustavlja poruke. Za Object Storage izaberi **No**.
+   **Secret key** se prikazuje samo jednom: odmah ga sačuvaj u menadžer lozinki. Ne šalji ga nikome.
+
+| `.env` | Vrednost |
+|---|---|
+| `MAIL_HOST` | `smtp.tem.scaleway.com` |
+| `MAIL_PORT` | `587` |
+| `MAIL_USER` | Project ID projekta u kom je domen (na strani domena u konzoli) |
+| `MAIL_PASSWORD` | secret key (korak 9) |
+| `MAIL_FROM` | `"Strength Planner <no-reply@posta.tvoj-domen.rs>"` |
+| `MAIL_PROVIDER_NAME` | `Scaleway` |
+| `MAIL_DATA_LOCATION` | `EU` |
+| `MAIL_DAILY_LIMIT` | `9` |
+
+Scaleway sadržaj poruke briše pošto je obradi, a adrese primalaca i zapise o slanju čuva dok je domen
+aktivan. Kada korisnik traži brisanje svih podataka, brisanje tih zapisa tražiš od njihove podrške.
+
+### 9b. Resend
 
 **PREGLEDAČ**
 
@@ -495,38 +586,6 @@ Resend traži da se manje od 4 % poruka odbije kao nedostavljivo, i može da zau
 broj poruka i jedna pogrešno otkucana adresa to pređe, pa posle prvih registracija pogledaj
 **Emails** u Resend-u. Kada korisnik traži brisanje svih podataka, zapisi se brišu sami posle 30
 dana; ranije brisanje tražiš od njihove podrške.
-
-### 9b. Scaleway
-
-**PREGLEDAČ**
-
-1. Registruj se na scaleway.com; tip organizacije **Personal project**; adresa i kartica (probna
-   naplata od 1 EUR se vraća; virtuelne pripejd kartice ne prolaze).
-2. Konzola → **Domains & Web Hosting → Transactional Email** → plan **Essential** → dodaj domen
-   koji se nalazi van Scaleway-a. Upiši poddomen za slanje, na primer `posta.tvoj-domen.rs`.
-3. U DNS dodaj zapise tačno onako kako ih konzola prikaže: **SPF**, **DKIM**, **DMARC** (počni sa
-   `p=none`) i **MX**. Ako to ime već prima poštu, zadrži postojeći MX; ako ne prima, MX je
-   `blackhole.tem.scaleway.com.` (sve što tu stigne se gubi). SPF zapis sme da bude samo jedan po
-   imenu.
-4. U konzoli potvrdi da su zapisi dodati i klikni **Verify domain**. Potvrda ume da traje i do 48
-   sati.
-5. **IAM:** napravi aplikaciju, polisu sa dozvolom `TransactionalEmailEmailSmtpCreate` za taj
-   projekat i API ključ. Izaberi da ne ističe, ili zapiši datum: istekao ključ tiho zaustavlja
-   poruke za lozinku. Tajni ključ se prikazuje jednom: odmah ga sačuvaj.
-
-| `.env` | Vrednost |
-|---|---|
-| `MAIL_HOST` | `smtp.tem.scaleway.com` |
-| `MAIL_PORT` | `587` |
-| `MAIL_USER` | Project ID (na strani domena u konzoli) |
-| `MAIL_PASSWORD` | tajni ključ |
-| `MAIL_FROM` | `"Strength Planner <no-reply@posta.tvoj-domen.rs>"` |
-| `MAIL_PROVIDER_NAME` | `Scaleway` |
-| `MAIL_DATA_LOCATION` | `EU` |
-| `MAIL_DAILY_LIMIT` | `90`; proveri da ne prelazi ono što plan dozvoljava ili što želiš da platiš |
-
-Scaleway adrese primalaca, naslove i IP adresu slanja čuva dok je domen aktivan. Kada korisnik
-traži brisanje svih podataka, brisanje tih zapisa tražiš od njihove podrške.
 
 ## 10. Rezervne kopije
 
@@ -649,7 +708,7 @@ Kroz fajl se krećeš strelicama; vrednost se piše odmah iza `=`, bez razmaka.
 | `TLS_EMAIL=` | tvoja adresa za obaveštenja o sertifikatu |
 | `PRIVACY_CONTROLLER_NAME=` | ko odgovara za podatke, pod navodnicima: `"Ime Prezime"` (javno na `/privacy`) |
 | `PRIVACY_CONTACT_EMAIL=` | adresa za pitanja o podacima (javna) |
-| `MAIL_HOST=` do `MAIL_DAILY_LIMIT=` | vrednosti iz koraka 9, ili sve ostavi prazno (`MAIL_PORT=587` i `MAIL_DAILY_LIMIT=90` mogu da ostanu) |
+| `MAIL_HOST=` do `MAIL_DAILY_LIMIT=` | vrednosti iz koraka 9, ili sve ostavi prazno (`MAIL_PORT` i `MAIL_DAILY_LIMIT` tada mogu da ostanu kakvi jesu) |
 
 Sačuvaj sa `Ctrl+O`, Enter, i izađi sa `Ctrl+X`. Provera da ništa obavezno ne nedostaje:
 
@@ -862,7 +921,7 @@ Prvo pogledaj zapise: `docker compose ps` i `docker compose logs api --tail 50` 
 | Poruka ne stiže | `docker compose logs api` i probna poruka iz koraka 14; pogledaj neželjenu poštu i spisak poslatih poruka u servisu |
 | `AuthenticationException` pri slanju | pogrešan `MAIL_USER` ili `MAIL_PASSWORD` (za Resend je korisnik reč `resend`) |
 | `SenderNotAccepted` ili `MessageNotAccepted` pri slanju | najčešće domen iz `MAIL_FROM` nije potvrđen kod servisa ili je adresa van tog domena; servis ume da odbije i iz drugog razloga, a probna poruka iz koraka 14 ispisuje njegov tekst |
-| `because of the sending limits (DailyLimit)` | potrošen je `MAIL_DAILY_LIMIT`, ili njegove tri četvrtine (68 od 90), a taj nalog je u poslednja 24 sata već dobio poruku: ostatak je samo za naloge koji nisu. Sačekaj, ili povećaj granicu ako plan servisa to dozvoljava |
+| `because of the sending limits (DailyLimit)` | potrošen je `MAIL_DAILY_LIMIT`, ili je ostala samo njegova poslednja četvrtina (sa 9 poslednje 2 poruke, sa 90 poslednje 22), a taj nalog je u poslednja 24 sata već dobio poruku: ostatak je samo za naloge koji nisu. Sačekaj, ili povećaj granicu ako plan to dozvoljava i prihvataš trošak |
 | Korisnik ne može da potvrdi adresu jer poruka ne stiže | [oslobodi samo taj nalog](#jedan-nalog-bez-potvrde-adrese) |
 | Kopija ne uspeva | proveri `secrets/backup-ssh/config` i ključ: korak 10 |
 | `git pull` ili `git clone` traži lozinku ili kaže `Permission denied (publickey)` | deploy ključ nije dodat ili se ne koristi: korak 7 |
@@ -952,6 +1011,9 @@ Dogovorite se:
   [ograničenja](https://resend.com/docs/knowledge-base/account-quotas-and-limits),
   [praćenje](https://resend.com/docs/dashboard/domains/tracking),
   [gde su podaci](https://resend.com/security/gdpr)
+- Hetzner DNS: [dodavanje zapisa](https://docs.hetzner.com/networking/dns/getting-started/adding-records/),
+  [imena zapisa](https://docs.hetzner.com/networking/dns/faq/records/),
+  [TXT](https://docs.hetzner.com/networking/dns/record-types/txt-record/)
 - Scaleway: [počinjanje](https://www.scaleway.com/en/docs/transactional-email/quickstart/),
   [SMTP](https://www.scaleway.com/en/docs/transactional-email/reference-content/smtp-configuration/),
   [dozvole](https://www.scaleway.com/en/docs/iam/reference-content/permission-sets/)
