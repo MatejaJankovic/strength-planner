@@ -220,6 +220,7 @@ počela.
 | [Zapisi o odbijanjima](expected-refusal-logging.md) | Očekivano odbijanje je jedan red u zapisima, a ne neobrađena greška | #148 |
 | [.NET 10 i nginx 1.30](dotnet-10.md) | Prelazak na aktuelno izdanje sa dugoročnom podrškom pre objavljivanja | #150 |
 | [Pošta spremna za pravi servis](mail-provider-readiness.md) | Resend i Brevo provereni; dnevna granica i lokacija podataka iz podešavanja, probna poruka, SMTP kodovi u zapisima | #154 |
+| [Politika prati rezervne kopije](privacy-follows-backups.md) | Kopije se pominju samo na serveru koji ih pravi | #155 |
 
 ## Ako čitaš samo jedno
 

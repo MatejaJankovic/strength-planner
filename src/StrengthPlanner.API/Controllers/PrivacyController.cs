@@ -34,6 +34,7 @@ public class PrivacyController : AuthorizedControllerBase
             Version = PrivacyPolicy.Version,
             ControllerName = Configured(_settings.ControllerName),
             ContactEmail = Configured(_settings.ContactEmail),
+            BackupsEnabled = _settings.Backups,
             EmailEnabled = _mail.Enabled,
             MailProviderName = _mail.Enabled ? Configured(_mail.ProviderName) : null,
             MailDataLocation = _mail.Enabled ? _mail.KnownDataLocation : null

@@ -38,6 +38,7 @@ describe('SettingsPage', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(SettingsPage);
     http.expectOne((request) => request.url.endsWith('/auth/options')).flush({ emailEnabled: false });
+    http.expectOne((request) => request.url.endsWith('/privacy')).flush({ backupsEnabled: false });
     fixture.detectChanges();
   });
 
@@ -61,6 +62,19 @@ describe('SettingsPage', () => {
 
     expect(fixture.nativeElement.textContent).not.toContain('Nema oporavka lozinke');
     expect(fixture.nativeElement.textContent).toContain('sa ekrana za prijavu');
+  });
+
+  it('rezervne kopije uz brisanje naloga pominje samo kada server kaže da ih pravi', () => {
+    // Odgovor iz beforeEach: kopije se ne prave.
+    expect(fixture.nativeElement.textContent).not.toContain('rezervnim kopijama');
+
+    // Nov ekran, da bi se videlo da rečenica dolazi iz odgovora servera, a ne iz ručno postavljenog polja.
+    const second = TestBed.createComponent(SettingsPage);
+    http.expectOne((request) => request.url.endsWith('/auth/options')).flush({ emailEnabled: false });
+    http.expectOne((request) => request.url.endsWith('/privacy')).flush({ backupsEnabled: true });
+    second.detectChanges();
+
+    expect(second.nativeElement.textContent).toContain('šifrovanim rezervnim kopijama');
   });
 
   // --- kopija podataka ---------------------------------------------------------

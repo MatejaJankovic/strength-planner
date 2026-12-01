@@ -10,6 +10,7 @@ import {
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { extractErrorMessage } from '../../core/api/http-error';
+import { PrivacyService } from '../../core/api/privacy.service';
 import { AuthService } from '../../core/auth/auth.service';
 import {
   ACCOUNT_DELETION_WORD,
@@ -39,6 +40,7 @@ const EXPORT_ADDRESS_LIFETIME_MS = 60_000;
 export class SettingsPage {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly privacy = inject(PrivacyService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
@@ -47,9 +49,16 @@ export class SettingsPage {
   /** Null dok server ne odgovori: tada se o oporavku lozinke ne tvrdi ništa. */
   protected readonly emailEnabled = signal<boolean | null>(null);
 
+  /** Kopije se pominju uz brisanje naloga samo kada server kaže da ih pravi. */
+  protected readonly backupsEnabled = signal(false);
+
   constructor() {
     this.auth.options().subscribe({
       next: (options) => this.emailEnabled.set(options.emailEnabled),
+      error: () => undefined,
+    });
+    this.privacy.notice().subscribe({
+      next: (notice) => this.backupsEnabled.set(notice.backupsEnabled),
       error: () => undefined,
     });
   }

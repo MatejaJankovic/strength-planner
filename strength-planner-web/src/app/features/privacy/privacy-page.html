@@ -81,8 +81,12 @@
   <section>
     <h2>Ko još ima pristup</h2>
     <p>
-      Server i rezervne kopije nalaze se kod kompanije Hetzner Online GmbH, u Evropskoj uniji, dakle van
-      Srbije. Rezervne kopije su šifrovane.
+      @if (notice()?.backupsEnabled) {
+        Server i rezervne kopije nalaze se kod kompanije Hetzner Online GmbH, u Evropskoj uniji, dakle
+        van Srbije. Rezervne kopije su šifrovane.
+      } @else {
+        Server se nalazi kod kompanije Hetzner Online GmbH, u Evropskoj uniji, dakle van Srbije.
+      }
       @if (notice()?.emailEnabled) {
         Poruke o nalogu (potvrda adrese, nova lozinka, obaveštenje o njenoj promeni i o pokušaju
         registracije sa tvojom adresom) šalje
@@ -129,16 +133,26 @@
           {{ unconfirmedDays }} dana posle registracije.
         </li>
       }
-      <li>
-        Rezervne kopije: obrisani podaci ostaju u njima dok kopije ne isteknu, oko šest meseci, a najviše
-        sedam. Kopiju koju rukovalac sam napravi pred novu verziju servisa briše najkasnije 30 dana posle
-        nje.
-      </li>
-      <li>
-        Ako se baza posle kvara ili greške vrati iz kopije, prethodno stanje baze ostaje na serveru
-        najviše 7 dana. Nalog obrisan posle te kopije tada može ponovo da se pojavi; rukovalac ga ponovo
-        briše. Ako to primetiš, javi se.
-      </li>
+      @if (notice()?.backupsEnabled) {
+        <li>
+          Rezervne kopije: obrisani podaci ostaju u njima dok kopije ne isteknu, oko šest meseci, a
+          najviše sedam. Kopiju koju rukovalac sam napravi pred novu verziju servisa briše najkasnije 30
+          dana posle nje.
+        </li>
+        <li>
+          Ako se baza posle kvara ili greške vrati iz kopije, prethodno stanje baze ostaje na serveru
+          najviše 7 dana. Nalog obrisan posle te kopije tada može ponovo da se pojavi; rukovalac ga
+          ponovo briše. Ako to primetiš, javi se.
+        </li>
+      } @else if (loadFailed()) {
+        <li>Podaci o rezervnim kopijama trenutno nisu dostupni. Otvori stranicu ponovo kasnije.</li>
+      } @else if (notice()) {
+        <li>
+          Rezervne kopije baze se ne prave. Obrisani podaci zato ne ostaju u kopijama, a posle kvara ili
+          brisanja servera nalog i treninzi ne mogu da se vrate. Kopiju svojih podataka preuzimaš u
+          Podešavanjima.
+        </li>
+      }
       <li>
         Prijave: do odjave. Prijava ističe posle 30 dana bez korišćenja, a istekli zapisi se brišu pri
         sledećoj prijavi na isti nalog.
