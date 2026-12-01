@@ -279,6 +279,10 @@ public class MacrocycleService : IMacrocycleService
         var claimed = await _db.MacrocycleBlocks
             .Where(block => block.Id == blockId
                             && block.Macrocycle.UserId == userId
+                            // Plan je pročitan kao aktivan pre zaključavanja; nov plan je u međuvremenu mogao da ga
+                            // povuče. Povučen plan se ne popravlja: generator bi njegovom bloku dao aktivan mezociklus
+                            // i ugasio mezociklus novog plana.
+                            && block.Macrocycle.IsActive
                             && block.MesocycleId == null)
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(block => block.GeneratedAt, now),
