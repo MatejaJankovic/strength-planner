@@ -26,6 +26,9 @@ internal sealed class FakeSmtpServer : IDisposable
     /// <summary>Close the connection instead of answering QUIT.</summary>
     public bool HangUpOnQuit { get; init; }
 
+    /// <summary>The command it stops answering at, keeping the connection open.</summary>
+    public string? SilentOn { get; init; }
+
     /// <summary>The answer to the sender's address; accepted unless a test says otherwise.</summary>
     public string MailFromReply { get; init; } = "250 ok";
 
@@ -48,6 +51,15 @@ internal sealed class FakeSmtpServer : IDisposable
                 EncryptedCommands.Add(line);
 
             var command = line.Split(' ')[0].ToUpperInvariant();
+            if (command == SilentOn)
+            {
+                while (await ReadLineAsync(stream) is not null)
+                {
+                }
+
+                return;
+            }
+
             switch (command)
             {
                 case "EHLO":

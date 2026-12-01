@@ -76,7 +76,10 @@ public class MailDeliveryTests
         Assert.Equal("auto-generated", message.Headers[HeaderId.AutoSubmitted]);
     }
 
-    /// <summary>A message the server accepted was sent; reporting it as failed would send it again.</summary>
+    /// <summary>
+    /// A message the server accepted was sent; reporting it as failed would send it again. MailKit gives
+    /// this on its own, and the test holds it to that.
+    /// </summary>
     [Fact]
     public async Task AServerThatHangsUpAfterAccepting_DoesNotMakeTheMessageFail()
     {
@@ -102,23 +105,27 @@ public class MailDeliveryTests
         Assert.Null(server.Data);
     }
 
-    [Fact]
-    public async Task AServerThatStaysSilent_IsGivenUpOn()
+    /// <summary>
+    /// One of four senders must not stay with a server that stops answering, before the connection is
+    /// encrypted or after.
+    /// </summary>
+    [Theory]
+    [InlineData("EHLO")]
+    [InlineData("AUTH")]
+    [InlineData("MAIL")]
+    public async Task AServerThatStopsAnswering_IsGivenUpOn(string silentOn)
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var accepted = listener.AcceptTcpClientAsync();
-        var sender = new SmtpMailSender(Options.Create(Settings(((IPEndPoint)listener.LocalEndpoint).Port)))
-        {
-            Timeout = TimeSpan.FromSeconds(1)
-        };
+        using var server = new FakeSmtpServer { SilentOn = silentOn };
+        var serving = server.ServeAsync();
+        var sender = Sender(server);
+        sender.Timeout = TimeSpan.FromSeconds(1);
 
         var sending = sender.SendAsync(Mail);
-        // Veza mora da stigne do servera, inače bi se merilo samo koliko traje spajanje.
-        using var connection = await accepted.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Same(sending, await Task.WhenAny(sending, Task.Delay(TimeSpan.FromSeconds(15))));
-        await Assert.ThrowsAsync<TimeoutException>(() => sending);
+        await Assert.ThrowsAnyAsync<Exception>(() => sending);
+        await serving.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Null(server.Data);
     }
 
     private sealed class RecordingLogger : ILogger<AccountMailWorker>

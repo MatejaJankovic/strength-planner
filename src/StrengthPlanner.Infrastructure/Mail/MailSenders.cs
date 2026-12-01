@@ -1,4 +1,3 @@
-using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -36,8 +35,8 @@ public class SmtpMailSender : IMailSender
     }
 
     /// <summary>
-    /// How long one whole exchange with the server may take. The timeout of the client covers only
-    /// blocking reads and writes, so without a deadline a server that goes silent would keep a sender.
+    /// How long the server may take to answer. It covers connecting and every later reply, so a server that
+    /// goes silent at any step costs one sender at most this long.
     /// </summary>
     internal TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
@@ -49,31 +48,12 @@ public class SmtpMailSender : IMailSender
         using var client = new SmtpClient { Timeout = (int)Timeout.TotalMilliseconds };
         PrepareClient?.Invoke(client);
 
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(Timeout);
-
-        try
-        {
-            // `StartTls`, a ne `StartTlsWhenAvailable`: drugo bi tiho prešlo na nešifrovan prenos.
-            await client.ConnectAsync(_settings.Host!, _settings.Port, SecureSocketOptions.StartTls, deadline.Token);
-            await client.AuthenticateAsync(_settings.User!, _settings.Password!, deadline.Token);
-            using var message = MailMessages.Build(mail, _settings.From!);
-            await client.SendAsync(message, deadline.Token);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw new TimeoutException($"The mail server did not finish within {Timeout.TotalSeconds:0} seconds.");
-        }
-
-        // Poruka je prihvaćena. Greška pri pozdravu ne sme da je prijavi kao neposlatu, jer bi se poslala
-        // ponovo.
-        try
-        {
-            await client.DisconnectAsync(quit: true, deadline.Token);
-        }
-        catch (Exception exception) when (exception is IOException or ProtocolException or OperationCanceledException)
-        {
-        }
+        // `StartTls`, a ne `StartTlsWhenAvailable`: drugo bi tiho prešlo na nešifrovan prenos.
+        await client.ConnectAsync(_settings.Host!, _settings.Port, SecureSocketOptions.StartTls, cancellationToken);
+        await client.AuthenticateAsync(_settings.User!, _settings.Password!, cancellationToken);
+        using var message = MailMessages.Build(mail, _settings.From!);
+        await client.SendAsync(message, cancellationToken);
+        await client.DisconnectAsync(quit: true, cancellationToken);
     }
 }
 
