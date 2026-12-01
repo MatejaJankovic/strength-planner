@@ -240,8 +240,17 @@ public class MailLayoutTests
             PrepareClient = client => client.ServerCertificateValidationCallback = (_, _, _, _) => true
         };
 
-        await sender.SendAsync(new OutgoingMail(
-            "to@example.test", content.Subject, MailRenderer.Plain(content), MailRenderer.Html(content)));
+        try
+        {
+            await sender.SendAsync(new OutgoingMail(
+                "to@example.test", content.Subject, MailRenderer.Plain(content), MailRenderer.Html(content)));
+        }
+        catch (Exception exception)
+        {
+            // Pao je jednom na CI-ju sa istekom od 30 s dok je lokalno uvek prolazio; ovo kaže koja strana je stala.
+            throw new InvalidOperationException($"Sending failed: {server.Describe(serving)}", exception);
+        }
+
         await serving.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.All(server.Data!.Split("\r\n"), line => Assert.True(line.Length <= 998, "A line is too long."));
