@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, map, Observable, of, tap } from 'rxjs';
+import { catchError, map, Observable, of, Subject, tap } from 'rxjs';
 import { API_BASE_URL } from '../api/api-base';
 import { ExerciseService } from '../api/exercise.service';
 import { MacrocycleService } from '../api/macrocycle.service';
@@ -40,6 +40,16 @@ export class AuthService {
   private readonly oneRepMaxService = inject(OneRepMaxService);
 
   readonly token = this.tokenStorage.token;
+
+  private readonly sessionEndedSubject = new Subject<void>();
+
+  /**
+   * Javlja se kada prijava prestane da važi ili kada se prijavi drugi nalog.
+   *
+   * Zahtev koji je tada još u toku pripada prethodnoj prijavi: njegov odgovor bi upisao podatke tog
+   * naloga u keševe koje je `resetUserCaches` upravo ispraznio. Presretač ga zato prekida.
+   */
+  readonly sessionEnded$ = this.sessionEndedSubject.asObservable();
 
   private readonly currentUserSignal = signal<CurrentUserDto | null>(null);
   readonly currentUser = this.currentUserSignal.asReadonly();
@@ -241,7 +251,9 @@ export class AuthService {
   deleteAccount(dto: DeleteAccountDto): Observable<void> {
     return this.http
       .post<void>(`${this.apiUrl}/auth/delete-account`, dto)
-      .pipe(tap(() => this.endSession()));
+      // Po završetku, ne po odgovoru: `endSession()` javlja kraj prijave, što presretač pretvara u
+      // otkazivanje zahteva, a otkazan zahtev ne isporučuje vrednost koju još nosi.
+      .pipe(tap({ complete: () => this.endSession() }));
   }
 
   /**
@@ -341,6 +353,9 @@ export class AuthService {
    * peti, dodat kasnije, neće biti pokriven dok se i tamo ne doda.
    */
   private resetUserCaches(): void {
+    // Prvo se prekidaju zahtevi u toku, pa se prazne keševi: obrnutim redom bi odgovor koji stigne
+    // između to dvoje ponovo napunio keš.
+    this.sessionEndedSubject.next();
     this.exerciseService.reset();
     this.mesocycleService.reset();
     this.macrocycleService.reset();
