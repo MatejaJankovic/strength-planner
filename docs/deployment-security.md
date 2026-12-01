@@ -61,10 +61,9 @@ docker compose up -d
 verzije, a naročito one sa migracijom, postoji stanje na koje se može vratiti. Kada nova verzija
 proradi, obriši je najkasnije za 30 dana (vidi „Politika privatnosti“).
 
-> **Pokrenuto lokalno**, sa `APP_DOMAIN=localhost`, gde Caddy izdaje sertifikat iz sopstvenog
-> lokalnog autoriteta: odgovor nosi `Strict-Transport-Security`, a `http://` preusmerava na
-> `https://`. Izdavanje preko Let's Encrypt-a traži pravi domen i nije probano; posle prvog
-> dizanja na serveru proveri ista dva ishoda na svom domenu.
+> **Pokrenuto lokalno** (`APP_DOMAIN=localhost`, sertifikat iz Caddy-jevog lokalnog autoriteta) i
+> **na pravom domenu** (1. 12. 2026, Let's Encrypt): odgovor nosi `Strict-Transport-Security`, a
+> `http://` preusmerava na `https://`. Posle svakog većeg menjanja proveri ista dva ishoda.
 
 HSTS namerno šalje Caddy, a ne nginx: preko čistog HTTP-a ga pregledači ignorišu, a ako se
 aplikacija ikada posluži preko HTTP-a posle HTTPS-a, zaključao bi je. Caddy je jedino mesto
@@ -465,7 +464,7 @@ Box-a.
 
 ## Poznata ograničenja
 
-- **Zaključavanje naloga posle promašaja treba doraditi** pre javnog puštanja: postepeno
+- **Zaključavanje naloga posle promašaja treba doraditi** (aplikacija je javna od 1. 12. 2026, a stavka je i dalje otvorena): postepeno
   usporavanje umesto tvrdog zaključavanja, ili brojač vezan za par (nalog, IP). Oba menjaju
   ponašanje prijave, pa nisu dirana.
 - **Zatečene kratke lozinke ostaju.** Pravilo o dužini važi kad se lozinka postavlja, ne kad

@@ -98,4 +98,10 @@ verziju 16, kontejner baze neće krenuti dok se stari podaci ne prenesu ili ne o
 ## Status
 
 Sistem sadrži backend, PostgreSQL perzistenciju, seed podatke, Angular frontend i
-Docker Compose konfiguraciju za lokalno pokretanje baze, API-ja i web aplikacije.
+Docker Compose konfiguraciju za pokretanje baze, API-ja i web aplikacije.
+
+Aplikacija je od 1. 12. 2026 puštena na internet (Hetzner server, Caddy sa Let's Encrypt
+sertifikatom, pošta preko Scaleway-a, bez rezervnih kopija baze). Redosled postavljanja je u
+[`docs/uputstvo-hetzner.md`](docs/uputstvo-hetzner.md), zašto su postavke takve u
+[`docs/deployment-security.md`](docs/deployment-security.md), a šta je urađeno i provereno u
+[`docs/security.md`](docs/security.md) i [`docs/features/README.md`](docs/features/README.md).

@@ -2,8 +2,10 @@
 
 Korak po korak, redom. Zašto su postavke takve piše u [Bezbednoj isporuci](deployment-security.md).
 
-Nazivi u Hetzner konzoli i kod drugih servisa provereni su 29. 11. 2026. na njihovim stranama, ali
-**nijedan korak nije isproban na pravom serveru**. Ako se ekran ne poklapa sa tekstom, stani i
+Nazivi u Hetzner konzoli i kod drugih servisa provereni su 29. 11. 2026. na njihovim stranama.
+Po ovom uputstvu je 1. 12. 2026 aplikacija puštena na postojeći server (korak 4A, Scaleway za poštu,
+bez rezervnih kopija); provere iz koraka 14 i probno ponovno pokretanje servera prošli su. Koraci 4B,
+10 i 9b (Resend) nisu izvršeni na pravom serveru. Ako se ekran ne poklapa sa tekstom, stani i
 proveri pre nego što nastaviš.
 
 ## Kako se čita

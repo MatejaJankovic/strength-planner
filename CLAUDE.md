@@ -317,6 +317,17 @@ as measured. It was not. A stuck dev server was failing to compile a stylesheet 
 not exist yet, so the lazy import rejected and the router fell to the catch-all. The order
 was restored, then changed again on its own merits with an honest comment.
 
+**Round 21 — before and after publishing (PRs #130 to #157).** Not a round of one theme, so the table is in
+[`docs/features/README.md`](docs/features/README.md) under "Pred objavljivanje" and "Posle objavljivanja".
+In short: container deployment hardening (#133), CI and dependencies (#134), nightly encrypted backup with a
+tested restore (#136), 30-day rotating refresh sessions (#135), privacy notice, consent and local fonts (#137),
+email confirmation and password reset (#138, #154, #156), production logging (#139), photo metadata removal
+(#140), data export (#141), PostgreSQL 18 (#143), three concurrency fixes (#144 to #148), .NET 10 and nginx 1.30
+(#150), and the Hetzner guide (#149, #151 to #153). Two things worth keeping: the **live server runs without
+backups by the owner's decision** (`docker-compose.backup.yml` is not in `COMPOSE_FILE`; the privacy notice
+follows the server, #155), and the app has been **live at the owner's domain since 1 December 2026**. What is
+still open is kept in `docs/security.md`, "Šta ostaje otvoreno", and nowhere else.
+
 **Do not commit a document that lists unfixed weaknesses of the live app.** This repository
 has been private since 29 November 2026; it was public before that and can be made public
 again. Security notes describe what is closed and how it is verified; anything still open

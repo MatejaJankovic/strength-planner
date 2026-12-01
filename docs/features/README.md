@@ -52,6 +52,24 @@ Analiza sa ishodom po stavci: [`../analiza-prirucnika.md`](../analiza-prirucnika
 | [Trening samo kroz plan](macrocycle-first.md) | Jedan ulaz umesto dva; brisanje na nivou plana, čime prestaje da se vraća obrisano | #46 |
 | [Pregled bloka](macrocycle-block-preview.md) | Klik na blok pokazuje šta nosi - propis ako je generisan, šablon ako čeka red | #47 |
 
+## Osmi krug — registracija i profil
+
+Redom, svaka grana spojena pre sledeće. Detalji o odlukama su u CLAUDE.md.
+
+| Grana | O čemu je | PR |
+|---|---|---|
+| [Registracija kao čarobnjak](registration-wizard.md) | Osam ekrana, po jedno pitanje; nalog nastaje posle poslednjeg pitanja, jednim zahtevom; dodata visina | #49 |
+| [Ime, slika i izmena profila](profile-identity.md) | Ime i slika na profilu, sve izmene na `/profile/edit`; tip slike se određuje iz bajtova | #50 |
+| [Profil kao raskrsnica](profile-dashboard.md) | Profil je pregled sa dashboard-om; podešavanja, vežbe, brisanje naloga | #51 |
+
+Pre revizije logike treninga spojene su još tri grane, koje ni jedan krug ne obuhvata:
+
+| Grana | O čemu je | PR |
+|---|---|---|
+| [Ko odlučuje o broju serija](set-allocation-choice.md) | Blok sam bira da li se brojevi iz šablona čuvaju ili balansiraju | #56 |
+| [Otkaz iz brojeva](effective-rir-below-range.md) | Serija ispod opsega sa nula u rezervi je otkaz i bez kvačice | #58 |
+| [Šabloni za noge sa dokazima](evidence-based-leg-templates.md) | Šest novih vežbi, dva šablona i zašto ne bro split | #59 |
+
 ## Deveti krug — logika progresije opterećenja
 
 Pregled logike treninga (odeljak A: sve što direktno menja predloženu težinu).
@@ -219,9 +237,16 @@ počela.
 | [Istovremeno čuvanje šablona](template-concurrent-save.md) | Sukob dva zahteva nad istim šablonom je poruka korisniku, a ne greška servera | #147 |
 | [Zapisi o odbijanjima](expected-refusal-logging.md) | Očekivano odbijanje je jedan red u zapisima, a ne neobrađena greška | #148 |
 | [.NET 10 i nginx 1.30](dotnet-10.md) | Prelazak na aktuelno izdanje sa dugoročnom podrškom pre objavljivanja | #150 |
-| [Pošta spremna za pravi servis](mail-provider-readiness.md) | Resend i Brevo provereni; dnevna granica i lokacija podataka iz podešavanja, probna poruka, SMTP kodovi u zapisima | #154 |
+| [Pošta spremna za pravi servis](mail-provider-readiness.md) | Resend i Brevo pregledani (izabran je Scaleway); dnevna granica i lokacija podataka iz podešavanja, probna poruka, SMTP kodovi u zapisima | #154 |
 | [Politika prati rezervne kopije](privacy-follows-backups.md) | Kopije se pominju samo na serveru koji ih pravi | #155 |
 | [Izgled poruka o nalogu](html-account-mail.md) | HTML poruke prilagođene Gmail-u: logo, dugme umesto linka, tekst kao rezerva | #156 |
+
+## Posle objavljivanja
+
+| Grana | O čemu je | PR |
+|---|---|---|
+| [Dve sitne ispravke iz starijih rundi](small-leftovers.md) | Završava se samo trening u toku; engleski naslovi grešaka na ekranu | #131 |
+| Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno
 
@@ -253,3 +278,7 @@ Pregled cele aplikacije, ispravke i ono što ostaje otvoreno:
 | `fix/session-data-leak` | Keširani maksimumi prethodnog korisnika preživljavali su odjavu | #12 |
 | `fix/account-security` | Lozinke, ograničenje zahteva, nabrajanje naloga, promena lozinke | #13 |
 | `fix/deployment-hardening` | Zaglavlja, kontejneri bez root-a, nalog baze, zavisnosti | #14 |
+| [`fix/row-level-security`](row-level-security.md) | Vlasništvo reda se proverava i u sloju podataka, ne samo u svakom upitu | #16 |
+| `fix/request-validation` | Neispravne vrednosti nabrajanja, neograničen email i lozinka, SQL u skripti baze | #17 |
+| [`fix/transport-and-abuse`](transport-and-abuse.md) | Zaglavlja i na API-ju, TLS jednom naredbom, iteracije heširanja, zaštita od automata | #18 |
+| `chore/supply-chain` | Razvojne zavisnosti, CI, gitleaks, obrisane rezervne grane | #19 |
