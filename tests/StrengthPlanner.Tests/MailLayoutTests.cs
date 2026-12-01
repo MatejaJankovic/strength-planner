@@ -28,6 +28,13 @@ public class MailLayoutTests
             new MailAction("Postavi novu lozinku", "https://app.example.test/forgot-password", Primary: false)
         });
 
+    // Pasusi poruke, bez napisa ispod dugmadi, onako kako ih čitalac vidi.
+    private static List<string> ParagraphsOf(string html) =>
+        Regex.Matches(html, "<p [^>]*>(.*?)</p>", RegexOptions.Singleline)
+            .Select(match => WebUtility.HtmlDecode(match.Groups[1].Value).Trim())
+            .Where(paragraph => !paragraph.StartsWith("Vodi na "))
+            .ToList();
+
     private static IEnumerable<string> Hrefs(string html) =>
         Regex.Matches(html, "href=\"([^\"]*)\"").Select(match => WebUtility.HtmlDecode(match.Groups[1].Value));
 
@@ -66,6 +73,20 @@ public class MailLayoutTests
         Assert.DoesNotContain("<script", html);
         Assert.DoesNotContain("<b>Naslov", html);
         Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;", html);
+    }
+
+    [Fact]
+    public void TheHtml_EncodesQuotesInALinkAndALabel()
+    {
+        var content = new MailContent(
+            "Naslov", "Pregled.",
+            new MailBlock[] { new MailAction("Dugme \"a\" 'b'", "https://app.example.test/x?a=\"1\"&b='2'") });
+
+        var html = MailRenderer.Html(content);
+
+        Assert.Equal(new[] { "https://app.example.test/x?a=\"1\"&b='2'" }, Hrefs(html));
+        Assert.Single(Regex.Matches(html, "href=\"[^\"]*\""));
+        Assert.Contains("Dugme &quot;a&quot; &#39;b&#39;</a>", html);
     }
 
     /// <summary>
@@ -166,6 +187,12 @@ public class MailLayoutTests
             var links = mail.Body.Split('\n').Where(line => line.StartsWith(AccountHarness.BaseUrl)).ToList();
             Assert.NotEmpty(links);
             Assert.Equal(links, Hrefs(mail.HtmlBody!));
+            // Isti pasusi istim redosledom, i pozdrav: ono što se čita u HTML-u je ono što piše u tekstu.
+            var plainParagraphs = mail.Body.Split(new[] { Environment.NewLine + Environment.NewLine, "\n\n" }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(paragraph => paragraph.Trim())
+                .Where(paragraph => !paragraph.StartsWith(AccountHarness.BaseUrl))
+                .ToList();
+            Assert.Equal(plainParagraphs, ParagraphsOf(mail.HtmlBody!));
             Assert.Contains($"<h1", mail.HtmlBody);
             Assert.Contains(WebUtility.HtmlEncode(mail.Subject), mail.HtmlBody);
             // Ni adresa ni ime koje je neko izabrao ne stoje u poruci: stiže na adresu koju možda ne drži onaj ko je upisao.

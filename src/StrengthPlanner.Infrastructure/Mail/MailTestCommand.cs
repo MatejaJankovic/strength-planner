@@ -84,6 +84,7 @@ public static class MailTestCommand
     // Poruka ima isti izgled kao prava, i link isti oblik (deo iza znaka #), da se vidi da li ga servis prepisuje.
     private static OutgoingMail Message(string recipient, MailSettings settings)
     {
+        var address = $"{settings.LinkBaseUrl!.TrimEnd('/')}/privacy#provera=ceo-link";
         var content = new MailContent(
             "Probna poruka",
             "Ako je čitaš, slanje radi.",
@@ -93,7 +94,9 @@ public static class MailTestCommand
                 new MailParagraph(
                     "Link ispod mora da vodi pravo na adresu aplikacije i da se završava sa #provera=ceo-link. "
                     + "Ako vodi na adresu servisa za poštu, uključeno je praćenje klikova i mora da se isključi:"),
-                new MailAction("Otvori stranicu", $"{settings.LinkBaseUrl!.TrimEnd('/')}/privacy#provera=ceo-link")
+                new MailAction("Otvori stranicu", address),
+                // Tekst pod dugmetom je ono što se očekuje; servis sa praćenjem klikova menja samo adresu dugmeta.
+                new MailParagraph($"Adresa dugmeta mora da glasi: {address}")
             });
 
         return new OutgoingMail(recipient, content.Subject, MailRenderer.Plain(content), MailRenderer.Html(content));

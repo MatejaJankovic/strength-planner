@@ -78,8 +78,8 @@ public class AccountMailComposer
                         $"Neko je pokušao da napravi nalog u aplikaciji {MailBranding.AppName} sa ovom adresom, a nalog "
                         + "već postoji i čeka potvrdu. Novi nalog nije napravljen."),
                     new MailParagraph(
-                        "Potvrdi ga lozinkom izabranom pri prvoj registraciji (važi najviše "
-                        + $"{Hours(AccountMailPolicy.ConfirmationLifetime)}):"),
+                        "Potvrdi ga lozinkom izabranom pri prvoj registraciji, u roku od "
+                        + $"{Hours(AccountMailPolicy.ConfirmationLifetime)}:"),
                     new MailAction(
                         "Potvrdi adresu",
                         Link("confirm-email", user, await _userManager.GenerateEmailConfirmationTokenAsync(user))),
@@ -94,7 +94,7 @@ public class AccountMailComposer
                 new MailBlock[]
                 {
                     new MailParagraph($"Za ovu adresu je zatražena nova lozinka u aplikaciji {MailBranding.AppName}."),
-                    new MailParagraph($"Postavi novu lozinku (važi {Hours(AccountMailPolicy.PasswordResetLifetime)}):"),
+                    new MailParagraph($"Postavi novu lozinku u roku od {Hours(AccountMailPolicy.PasswordResetLifetime)}:"),
                     new MailAction(
                         "Postavi novu lozinku",
                         Link("reset-password", user, await _userManager.GeneratePasswordResetTokenAsync(user))),
@@ -108,8 +108,8 @@ public class AccountMailComposer
                 {
                     new MailParagraph($"Za ovu adresu je napravljen nalog u aplikaciji {MailBranding.AppName}."),
                     new MailParagraph(
-                        "Potvrdi adresu i upiši lozinku koju imaš za nalog (važi najviše "
-                        + $"{Hours(AccountMailPolicy.ConfirmationLifetime)}):"),
+                        "Potvrdi adresu i upiši lozinku koju imaš za nalog, u roku od "
+                        + $"{Hours(AccountMailPolicy.ConfirmationLifetime)}:"),
                     new MailAction(
                         "Potvrdi adresu",
                         Link("confirm-email", user, await _userManager.GenerateEmailConfirmationTokenAsync(user))),

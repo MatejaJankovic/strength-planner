@@ -856,9 +856,11 @@ cd ~/strengthplanner
 docker compose run --rm --no-deps api send-test-mail adresa@primer.rs
 ```
 
-**Uspeh:** ispiše `Servis je prihvatio poruku`, poruka stigne (sa logom i dugmetom, kao prave poruke), a
-dugme vodi na `https://tvoj-domen.rs/privacy#provera=ceo-link`. Ako vodi na adresu servisa za poštu, uključeno je
-praćenje klikova: isključi ga pre nego što iko napravi nalog. Ako ispiše `Poruka nije poslata`, iza
+**Uspeh:** ispiše `Servis je prihvatio poruku`, poruka stigne (sa logom i dugmetom, kao prave poruke) i
+dugme vodi na adresu koja piše ispod njega, `https://tvoj-domen.rs/privacy#provera=ceo-link`. Proveri to
+dodirom na dugme ili držanjem prsta na njemu. Ako vodi na adresu servisa za poštu, uključeno je
+praćenje klikova: isključi ga pre nego što iko napravi nalog. Napis „Vodi na ...“ u pravim porukama
+prikazuje podešenu adresu, ne ono što servis uradi sa linkom. Ako ispiše `Poruka nije poslata`, iza
 toga piše šta je server odgovorio (vidi „Kada nešto ne radi“).
 
 **SERVER** — sa kopijama, tek pošto postoji bar jedan nalog:
