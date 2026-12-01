@@ -37,6 +37,8 @@ ENVIRONMENT = {
     "PRIVACY_CONTROLLER_NAME": "Check Person",
     "PRIVACY_CONTACT_EMAIL": "privacy@example.test",
     "MAIL_HOST": "mail.example.test",
+    "MAIL_DATA_LOCATION": "US",
+    "MAIL_DAILY_LIMIT": "42",
     "MAIL_LINK_BASE_URL": "https://wrong.example.test",
 }
 
@@ -114,8 +116,13 @@ def check_keys(config: dict) -> list[str]:
 def check_base(config: dict) -> list[str]:
     problems = check(config, public_services=set())
     problems += check_keys(config)
-    if (config["services"]["api"].get("environment") or {}).get("Mail__Host") != ENVIRONMENT["MAIL_HOST"]:
-        problems.append("api: MAIL_HOST ne stiže do kontejnera")
+    mail = config["services"]["api"].get("environment") or {}
+    for variable, key in (
+            ("MAIL_HOST", "Mail__Host"),
+            ("MAIL_DATA_LOCATION", "Mail__DataLocation"),
+            ("MAIL_DAILY_LIMIT", "Mail__DailyLimit")):
+        if str(mail.get(key)) != ENVIRONMENT[variable]:
+            problems.append(f"api: {variable} ne stiže do kontejnera")
 
     environment = config["services"]["api"].get("environment") or {}
     if str(environment.get("Security__RequireHttps", "")).lower() == "true":

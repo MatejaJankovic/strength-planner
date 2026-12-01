@@ -41,6 +41,12 @@
       <p class="auth__alt">
         Ne znaš lozinku? <a routerLink="/forgot-password">Postavi novu</a>
       </p>
+      @if (error()) {
+        <p class="auth__alt">
+          Link je istekao? <a routerLink="/login">Prijavi se</a>: posle neuspele prijave ponuđeno je
+          „Pošalji link ponovo“.
+        </p>
+      }
     } @else {
       <p class="auth__subtitle">Ova stranica se otvara linkom iz poruke. Otvori ga ponovo.</p>
       <p class="auth__alt"><a routerLink="/login">Nazad na prijavu</a></p>

@@ -141,6 +141,20 @@ public class PrivacyNoticeTests
         Assert.Null(silent.MailProviderName);
     }
 
+    [Theory]
+    [InlineData("us", "US")]
+    [InlineData("EU", "EU")]
+    [InlineData(null, null)]
+    public void TheNotice_SaysWhereTheMailServiceKeepsTheData(string? configured, string? reported)
+    {
+        var sending = Notice(
+            new PrivacySettings(), new MailSettings { Host = "mail.example.test", DataLocation = configured });
+        var silent = Notice(new PrivacySettings(), new MailSettings { DataLocation = configured });
+
+        Assert.Equal(reported, sending.MailDataLocation);
+        Assert.Null(silent.MailDataLocation);
+    }
+
     /// <summary>Compose passes an unset variable as an empty string.</summary>
     [Theory]
     [InlineData(null)]

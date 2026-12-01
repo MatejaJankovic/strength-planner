@@ -33,6 +33,7 @@ public class AccountMailTests
             Password = "secret",
             From = "Strength Planner <no-reply@example.test>",
             ProviderName = "Example Mail",
+            DataLocation = "EU",
             LinkBaseUrl = "https://app.example.test"
         };
         change?.Invoke(settings);
@@ -45,7 +46,7 @@ public class AccountMailTests
         // Compose šalje prazne vrednosti, a uz TLS i adresu linkova.
         var settings = new MailSettings
         {
-            Host = "", User = "", Password = "", From = "", ProviderName = "",
+            Host = "", User = "", Password = "", From = "", ProviderName = "", DataLocation = "",
             LinkBaseUrl = "https://app.example.test"
         };
 
@@ -76,6 +77,11 @@ public class AccountMailTests
         yield return Case("link with a fragment", settings => settings.LinkBaseUrl = "https://app.example.test/#a");
         yield return Case("link with a user", settings => settings.LinkBaseUrl = "https://a@app.example.test");
         yield return Case("port", settings => settings.Port = 0);
+        yield return Case("implicit TLS port", settings => settings.Port = 465);
+        yield return Case("the other implicit TLS port", settings => settings.Port = 2465);
+        yield return Case("no data location", settings => settings.DataLocation = "");
+        yield return Case("unknown data location", settings => settings.DataLocation = "Irska");
+        yield return Case("no daily limit", settings => settings.DailyLimit = 0);
         yield return Case("pickup next to a host", settings => settings.PickupDirectory = "mail");
     }
 
@@ -87,6 +93,25 @@ public class AccountMailTests
 
         Assert.True(
             Record.Exception(() => settings.Validate(isDevelopment: false)) is InvalidOperationException, name);
+    }
+
+    [Theory]
+    [InlineData("EU", "EU")]
+    [InlineData(" us ", "US")]
+    public void TheDataLocation_IsReadWhateverItsCase(string written, string known)
+    {
+        var settings = Smtp(settings => settings.DataLocation = written);
+
+        Assert.Equal(MailDelivery.Smtp, settings.Validate(isDevelopment: false));
+        Assert.Equal(known, settings.KnownDataLocation);
+    }
+
+    [Fact]
+    public void ADataLocationWithoutAHost_IsHalfASetup()
+    {
+        var settings = new MailSettings { DataLocation = "US" };
+
+        Assert.Throws<InvalidOperationException>(() => settings.Validate(isDevelopment: false));
     }
 
     [Fact]
@@ -128,11 +153,15 @@ public class AccountMailTests
         AccountMailKind kind = AccountMailKind.PasswordReset) =>
         throttle.TryAcquire(account, kind, out _) == MailPermit.Granted;
 
+    private static AccountMailThrottle Throttle(
+        TimeProvider clock, int dailyLimit = AccountMailPolicy.DefaultMessagesPerDay) =>
+        new(clock, Options.Create(new MailSettings { DailyLimit = dailyLimit }));
+
     [Fact]
     public void TheThrottle_SpacesMessages_AndStopsAtTheHourlyCount()
     {
         var clock = new SettableClock();
-        var throttle = new AccountMailThrottle(clock);
+        var throttle = Throttle(clock);
         var account = Guid.NewGuid();
 
         Assert.True(Send(throttle, account));
@@ -161,16 +190,17 @@ public class AccountMailTests
     public void TheDailyTotal_KeepsAPartForAccountsThatHadNothingYet()
     {
         var clock = new SettableClock();
-        var throttle = new AccountMailThrottle(clock);
+        var throttle = Throttle(clock);
         var busy = Guid.NewGuid();
         Assert.True(Send(throttle, busy));
-        var shared = AccountMailPolicy.MessagesPerDay - AccountMailPolicy.DailyReserveForNewRecipients;
+        const int limit = AccountMailPolicy.DefaultMessagesPerDay;
+        var shared = limit - AccountMailPolicy.DailyReserveForNewRecipients(limit);
         for (var sent = 1; sent < shared; sent++)
             Assert.True(Send(throttle, Guid.NewGuid()));
 
         clock.Now += AccountMailPolicy.CooldownPerAccount;
         Assert.Equal(MailPermit.DailyLimit, throttle.TryAcquire(busy, AccountMailKind.PasswordReset, out _));
-        for (var sent = shared; sent < AccountMailPolicy.MessagesPerDay; sent++)
+        for (var sent = shared; sent < limit; sent++)
             Assert.True(Send(throttle, Guid.NewGuid()));
 
         Assert.False(Send(throttle, Guid.NewGuid()));
@@ -178,12 +208,43 @@ public class AccountMailTests
         Assert.True(Send(throttle, busy));
     }
 
+    /// <summary>The server sets the day's total below the allowance of the mail service it uses.</summary>
+    [Fact]
+    public void TheDailyTotal_IsTheOneTheServerSets()
+    {
+        var clock = new SettableClock();
+        var throttle = Throttle(clock, dailyLimit: 8);
+        var busy = Guid.NewGuid();
+        Assert.True(Send(throttle, busy));
+        for (var sent = 1; sent < 6; sent++)
+            Assert.True(Send(throttle, Guid.NewGuid()));
+
+        clock.Now += AccountMailPolicy.CooldownPerAccount;
+        Assert.False(Send(throttle, busy));
+        Assert.True(Send(throttle, Guid.NewGuid()));
+        Assert.True(Send(throttle, Guid.NewGuid()));
+        Assert.Equal(
+            MailPermit.DailyLimit, throttle.TryAcquire(Guid.NewGuid(), AccountMailKind.Confirmation, out _));
+    }
+
+    /// <summary>The mail service counts the notices too, so the day's total has to.</summary>
+    [Fact]
+    public void ANoticeOfAChangedPassword_CountsTowardTheDay()
+    {
+        var throttle = Throttle(new SettableClock(), dailyLimit: 2);
+        Assert.True(Send(throttle, Guid.NewGuid(), AccountMailKind.PasswordChanged));
+        Assert.True(Send(throttle, Guid.NewGuid(), AccountMailKind.PasswordChanged));
+
+        Assert.Equal(
+            MailPermit.DailyLimit, throttle.TryAcquire(Guid.NewGuid(), AccountMailKind.PasswordReset, out _));
+    }
+
     [Fact]
     public void TheNoticeOfAChangedPassword_IsNeverHeldBack()
     {
-        var throttle = new AccountMailThrottle(new SettableClock());
+        var throttle = Throttle(new SettableClock());
         var account = Guid.NewGuid();
-        for (var sent = 0; sent < AccountMailPolicy.MessagesPerDay; sent++)
+        for (var sent = 0; sent < AccountMailPolicy.DefaultMessagesPerDay; sent++)
             Assert.True(Send(throttle, Guid.NewGuid()));
 
         Assert.True(Send(throttle, account, AccountMailKind.PasswordChanged));
@@ -234,11 +295,22 @@ public class AccountMailTests
     {
         using var app = new AccountHarness();
         var held = new TaskCompletionSource();
-        app.Sender.BeforeSend = mail => mail.To == "slow@example.test" ? held.Task : Task.CompletedTask;
+        var reached = new TaskCompletionSource();
+        app.Sender.BeforeSend = mail =>
+        {
+            if (mail.To != "slow@example.test")
+                return Task.CompletedTask;
+
+            reached.TrySetResult();
+            return held.Task;
+        };
         var worker = app.NewWorker();
         await worker.StartAsync(CancellationToken.None);
 
         await app.Register("slow@example.test");
+        // Tek kada prva poruka stoji kod slanja: do tada je njeno sastavljanje koristilo istu bazu u
+        // memoriji kao i druga registracija, pa je test povremeno padao.
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.Register("quick@example.test");
         for (var wait = 0; wait < 200 && app.Sender.Sent.Count == 0; wait++)
             await Task.Delay(25);

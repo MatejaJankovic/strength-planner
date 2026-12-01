@@ -68,6 +68,10 @@ services:
       Mail__Password: ${MAIL_PASSWORD:-}
       Mail__From: ${MAIL_FROM:-}
       Mail__ProviderName: ${MAIL_PROVIDER_NAME:-}
+      # Gde servis čuva podatke (EU ili US); to piše u politici privatnosti.
+      Mail__DataLocation: ${MAIL_DATA_LOCATION:-}
+      # Najviše poruka u 24 sata; mora da bude ispod dnevne kvote servisa.
+      Mail__DailyLimit: ${MAIL_DAILY_LIMIT:-90}
       Mail__LinkBaseUrl: ${MAIL_LINK_BASE_URL:-}
       # Ključevi kojima su zaštićeni linkovi iz poruka; u zasebnom volumenu, van baze i kopija.
       DataProtection__KeysPath: /keys

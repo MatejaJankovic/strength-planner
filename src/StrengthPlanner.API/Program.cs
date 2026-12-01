@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using StrengthPlanner.API.Errors;
@@ -18,6 +19,13 @@ using StrengthPlanner.Infrastructure.Mail;
 using StrengthPlanner.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Probna poruka sa podešavanjima ovog servera, bez pokretanja aplikacije i bez baze:
+// docker compose run --rm --no-deps api send-test-mail adresa
+if (MailTestCommand.Matches(args))
+{
+    return await MailTestCommand.RunAsync(args, builder.Configuration, builder.Environment.IsDevelopment(), Console.Out);
+}
 
 // ---------------------------------------------------------------------------
 // Kestrel ne objavljuje svoje ime.
@@ -332,6 +340,9 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
+// Da se iz zapisa odmah vidi da li i preko čega server šalje poštu.
+app.Logger.LogInformation("{Mail}", app.Services.GetRequiredService<IOptions<MailSettings>>().Value.Describe());
+
 // Folder u koji se ne može pisati mora da zaustavi pokretanje, a ne da se vidi tek kada poruka ne stigne.
 app.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("startup").Protect("probe");
 
@@ -428,3 +439,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+return 0;

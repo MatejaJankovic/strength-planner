@@ -276,8 +276,7 @@ među vežbačima (#93).
   (shoulder-heads.md), a leđa na latove i gornja leđa (back-heads.md): MRV 15 po glavi ima izvor (RP), a MEV i
   MAV su polovina nekadašnje zbirne grupe i nemaju ga. Opružači nisu zasebna glava (nema izvora za granice).
 
-Van obima su ostali: višejezičnost, talasasta periodizacija, rad bez mreže i
-slanje e-pošte.
+Van obima su ostali: višejezičnost, talasasta periodizacija i rad bez mreže.
 
 ## 13. Ostala mesta
 

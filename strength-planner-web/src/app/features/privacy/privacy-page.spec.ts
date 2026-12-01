@@ -26,7 +26,11 @@ describe('PrivacyPage', () => {
   function answer(
     controllerName: string | null,
     contactEmail: string | null,
-    mail: { emailEnabled?: boolean; mailProviderName?: string | null } = {},
+    mail: {
+      emailEnabled?: boolean;
+      mailProviderName?: string | null;
+      mailDataLocation?: 'EU' | 'US' | null;
+    } = {},
   ): void {
     http
       .expectOne((request) => request.url.endsWith('/privacy'))
@@ -54,6 +58,43 @@ describe('PrivacyPage', () => {
     expect(text()).toContain('šalje Primer Pošta');
     expect(text()).toContain('koji je nije potvrdio, briše se 7 dana posle registracije');
     expect(text()).toContain('o pokušaju registracije');
+  });
+
+  it('za servis u Evropskoj uniji to i kaže, bez pasusa o prenosu u SAD', () => {
+    answer('Primer Osoba', 'p@primer.com', {
+      emailEnabled: true,
+      mailProviderName: 'Primer Pošta',
+      mailDataLocation: 'EU',
+    });
+
+    expect(text()).toContain('šalje Primer Pošta, u Evropskoj uniji; njemu stižu');
+    expect(text()).not.toContain('Sjedinjenim Američkim Državama');
+  });
+
+  it('za servis u SAD ne tvrdi da je u Evropskoj uniji i opisuje prenos', () => {
+    answer('Primer Osoba', 'p@primer.com', {
+      emailEnabled: true,
+      mailProviderName: 'Primer Pošta',
+      mailDataLocation: 'US',
+    });
+
+    expect(text()).toContain('šalje Primer Pošta; njemu stižu');
+    expect(text()).toContain(
+      'Primer Pošta podatke iz poruka (tvoju email adresu, sadržaj poruke zajedno sa linkom i zapise o slanju) obrađuje i čuva u Sjedinjenim Američkim Državama',
+    );
+    // Zaštitu koju niko nije proverio politika ne sme da tvrdi.
+    expect(text()).not.toContain('ugovorne klauzule');
+  });
+
+  it('kada server ne kaže gde se podaci čuvaju, ne tvrdi ni jedno ni drugo', () => {
+    answer('Primer Osoba', 'p@primer.com', {
+      emailEnabled: true,
+      mailProviderName: 'Primer Pošta',
+      mailDataLocation: null,
+    });
+
+    expect(text()).toContain('šalje Primer Pošta; njemu stižu');
+    expect(text()).not.toContain('Sjedinjenim Američkim Državama');
   });
 
   it('bez pošte ne pominje ni servis ni brisanje nepotvrđenih naloga', () => {

@@ -281,22 +281,26 @@ poštom nov nalog potvrđuje adresu linkom, a zaboravljena lozinka se postavlja 
 
 1. **Domen.** Poruke moraju da idu sa adrese na tvom domenu. Sa besplatnom adresom (Gmail i slične)
    servisi ne šalju ili poruke završe u neželjenoj pošti.
-2. **Nalog kod servisa za poštu** koji nudi SMTP na portu 587, obrađuje podatke u Evropskoj uniji
-   (politika privatnosti to navodi) i dozvoljava da se praćenje klikova isključi, na primer
-   Scaleway Transactional Email ili Mailjet (poređenje je u [uputstvu](uputstvo-hetzner.md#9-pošta)).
-   Hetzner blokira odlazne portove 25 i 465, a 587 je otvoren.
+2. **Nalog kod servisa za poštu** koji nudi SMTP sa STARTTLS-om na portu 587 i kod kog je praćenje
+   klikova isključeno, na primer Resend (podaci u SAD) ili Scaleway Transactional Email (u Evropskoj
+   uniji); poređenje je u [uputstvu](uputstvo-hetzner.md#9-pošta). Gde servis čuva podatke upiši u
+   `MAIL_DATA_LOCATION` (`EU` ili `US`): politika privatnosti piše ono što je tu upisano. Hetzner
+   blokira odlazne portove 25 i 465, a 587 je otvoren.
 3. **DNS.** Dodaj SPF, DKIM i DMARC zapise koje servis prikaže; za DMARC počni sa `p=none`. U
    postavkama servisa **isključi praćenje klikova i otvaranja**: praćenje klikova prepisuje link i
    predaje servisu token iz njega.
-4. U `.env` upiši `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` i `MAIL_PROVIDER_NAME`, pa
-   `docker compose up -d`. Napola popunjeno zaustavlja API pri pokretanju, uz poruku šta nedostaje.
+4. U `.env` upiši `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_PROVIDER_NAME`,
+   `MAIL_DATA_LOCATION` i `MAIL_DAILY_LIMIT` (ispod dnevne kvote servisa; podrazumevano 90), pa
+   `docker compose run --rm --no-deps api send-test-mail tvoja@adresa.rs`: naredba šalje jednu poruku
+   sa istim podešavanjima i ispisuje odgovor servera. Zatim `docker compose up -d`. Napola popunjeno zaustavlja API pri pokretanju, uz poruku šta nedostaje.
    Adresu linkova uz `docker-compose.tls.yml` postavlja domen; bez tog fajla upiši i
    `MAIL_LINK_BASE_URL` (`https://…`, a `http://` samo za `localhost`).
 5. **Proveri na svom domenu:** napravi nalog, otvori link iz poruke, pa zatraži novu lozinku. Pogledaj
-   i neželjenu poštu. Ovo nijedan test ne može da proveri umesto tebe.
+   i neželjenu poštu; link mora da vodi pravo na tvoj domen. Ovo nijedan test ne može da proveri umesto
+   tebe.
 
-Ako slanje ne uspe, u zapisima API-ja piše vrsta poruke i vrsta greške, bez adrese i linka:
-`docker compose logs api`. Zahtevi koji čekaju slanje gube se pri ponovnom pokretanju, i korisnik ih
+Pri pokretanju API zapiše da li i preko čega šalje poštu. Za svaku poruku zapiše da je predata servisu,
+ili vrstu poruke, vrstu greške i SMTP kodove, bez adrese i linka: `docker compose logs api`. Zahtevi koji čekaju slanje gube se pri ponovnom pokretanju, i korisnik ih
 ponavlja.
 
 Ključevi kojima su zaštićeni linkovi stoje u volumenu `strengthplanner_keys` i **namerno nisu u

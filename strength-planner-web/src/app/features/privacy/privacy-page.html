@@ -86,9 +86,9 @@
       @if (notice()?.emailEnabled) {
         Poruke o nalogu (potvrda adrese, nova lozinka, obaveštenje o njenoj promeni i o pokušaju
         registracije sa tvojom adresom) šalje
-        <strong>{{ notice()?.mailProviderName ?? 'servis za slanje pošte' }}</strong>, u Evropskoj
-        uniji; njemu stižu tvoja email adresa i sadržaj poruke, a zapise o slanju čuva po svojim
-        pravilima.
+        <strong>{{ notice()?.mailProviderName ?? 'servis za slanje pošte' }}</strong
+        >@if (notice()?.mailDataLocation === 'EU') {, u Evropskoj uniji}; njemu stižu tvoja email adresa
+        i sadržaj poruke, a zapise o slanju čuva po svojim pravilima.
       }
       Podaci se ne prodaju, ne koriste za oglašavanje i ne dele ni sa kim drugim, osim kada to nalaže
       zakon.
@@ -96,8 +96,17 @@
     <p>
       Po članu 64 Zakona o zaštiti podataka o ličnosti smatra se da države članice Konvencije Saveta
       Evrope o zaštiti lica u odnosu na automatsku obradu ličnih podataka, među kojima su države Evropske
-      unije, obezbeđuju primereni nivo zaštite, pa za ovaj prenos nije potrebno posebno odobrenje.
+      unije, obezbeđuju primereni nivo zaštite, pa za prenos u njih nije potrebno posebno odobrenje.
     </p>
+    @if (notice()?.emailEnabled && notice()?.mailDataLocation === 'US') {
+      <p class="policy__abroad">
+        <strong>{{ notice()?.mailProviderName ?? 'Servis za slanje pošte' }}</strong> podatke iz poruka
+        (tvoju email adresu, sadržaj poruke zajedno sa linkom i zapise o slanju) obrađuje i čuva u
+        Sjedinjenim Američkim Državama, van Srbije i van Evropske unije, pa za taj prenos ne važi
+        prethodni pasus. Ostali podaci, kao što su profil i treninzi, ne šalju mu se. Za pojedinosti o
+        tom prenosu piši na kontakt adresu.
+      </p>
+    }
     <p>Stranice aplikacije ne učitavaju ništa sa tuđih servera: nema analitike, oglasa ni spoljnih fontova.</p>
   </section>
 

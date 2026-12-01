@@ -11,8 +11,9 @@ namespace StrengthPlanner.Infrastructure.Mail;
 /// waiting to be tried again does not hold up the others.
 ///
 /// A failure is logged and the next message is taken: an exception leaving a background service would
-/// stop the whole application. Logs carry the kind of message and the type of error, never the address,
-/// the link or the text of the error, which often quotes the recipient.
+/// stop the whole application. Logs carry the kind of message, the type of error and the codes the mail
+/// server answered with, never the address, the link or the text of the error, which often quotes the
+/// recipient.
 /// </summary>
 public class AccountMailWorker : BackgroundService
 {
@@ -45,6 +46,16 @@ public class AccountMailWorker : BackgroundService
     private static bool IsWorthRetrying(Exception exception) =>
         exception is not SmtpCommandException { StatusCode: >= (SmtpStatusCode)500 };
 
+    // Odbijen pošiljalac je greška podešavanja, a ne primaoca, pa ne troši korisnikovo ograničenje.
+    private static bool IsNotTheRecipientsFault(Exception exception) =>
+        IsWorthRetrying(exception)
+        || exception is SmtpCommandException { ErrorCode: SmtpErrorCode.SenderNotAccepted };
+
+    // Kodovi razlikuju pogrešan pošiljalac, odbijenog primaoca i potrošenu kvotu, a ne sadrže adresu.
+    private static string Describe(Exception exception) => exception is SmtpCommandException refusal
+        ? $"{nameof(SmtpCommandException)} {(int)refusal.StatusCode} {refusal.ErrorCode}"
+        : exception.GetType().Name;
+
     internal async Task HandleAsync(AccountMailRequest request, CancellationToken cancellationToken)
     {
         try
@@ -62,6 +73,7 @@ public class AccountMailWorker : BackgroundService
                 try
                 {
                     await sender.SendAsync(composed.Mail, cancellationToken);
+                    _logger.LogInformation("A {Kind} message was handed to the mail service.", request.Kind);
                     return;
                 }
                 catch (Exception exception) when (attempt < Attempts && IsWorthRetrying(exception)
@@ -69,14 +81,14 @@ public class AccountMailWorker : BackgroundService
                 {
                     _logger.LogWarning(
                         "Sending a {Kind} message failed ({Error}); attempt {Attempt} of {Attempts}.",
-                        request.Kind, exception.GetType().Name, attempt, Attempts);
+                        request.Kind, Describe(exception), attempt, Attempts);
                     await Task.Delay(RetryDelay * attempt, cancellationToken);
                 }
                 catch (Exception exception)
                 {
                     // Poruka koja nije otišla zbog prolazne smetnje ne troši korisnikovo ograničenje. Konačno
                     // odbijena i dalje se računa: inače bi svaki novi zahtev opet slao na istu adresu.
-                    if (composed.Ticket is not null && IsWorthRetrying(exception))
+                    if (composed.Ticket is not null && IsNotTheRecipientsFault(exception))
                         scope.ServiceProvider.GetRequiredService<AccountMailThrottle>().Release(composed.Ticket);
                     throw;
                 }
@@ -84,7 +96,7 @@ public class AccountMailWorker : BackgroundService
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            _logger.LogError("A {Kind} message was not sent ({Error}).", request.Kind, exception.GetType().Name);
+            _logger.LogError("A {Kind} message was not sent ({Error}).", request.Kind, Describe(exception));
         }
     }
 }

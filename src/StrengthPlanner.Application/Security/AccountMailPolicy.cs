@@ -28,14 +28,15 @@ public static class AccountMailPolicy
     public const int MessagesPerAccountPerHour = 3;
 
     /// <summary>
+    /// Najviše poruka u 24 sata, ukupno, ako server ne zada drugačije (<c>Mail:DailyLimit</c>). Čuva dnevnu
+    /// kvotu i ugled pošiljaoca od zatrpavanja, pa mora da bude ispod kvote servisa: najmanja među
+    /// razmatranim besplatnim planovima je 100 dnevno.
+    /// </summary>
+    public const int DefaultMessagesPerDay = 90;
+
+    /// <summary>
     /// Deo dnevnog zbira koji ostaje samo za naloge koji tog dana još nisu dobili nijednu poruku. Bez toga
     /// bi nekoliko tuđih naloga, tražeći poruke iznova, potrošilo sve i za sve ostale.
     /// </summary>
-    public const int DailyReserveForNewRecipients = 50;
-
-    /// <summary>
-    /// Najviše poruka u 24 sata, ukupno. Čuva dnevnu kvotu i ugled pošiljaoca od zatrpavanja; besplatni
-    /// planovi servisa za poštu dozvoljavaju nekoliko stotina dnevno.
-    /// </summary>
-    public const int MessagesPerDay = 200;
+    public static int DailyReserveForNewRecipients(int messagesPerDay) => messagesPerDay / 4;
 }

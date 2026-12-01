@@ -181,9 +181,13 @@ Važi kada server šalje poštu (`docs/deployment-security.md`, „Pošta").
 - Adresa linkova dolazi samo iz podešavanja, nikad iz zaglavlja zahteva.
 - Nova lozinka odjavljuje sve uređaje, otključava nalog i javlja se vlasniku.
 - Ograničenja: 5 zahteva za poruku u 15 minuta po adresi pošiljaoca, najviše 3 poruke iste vrste na sat
-  po nalogu (razmak 2 minuta) i 200 dnevno ukupno, od čega je 50 samo za naloge koji tog dana još nisu
-  dobili ništa. Obaveštenje o promeni lozinke se ne zadržava. Neposlata poruka se ne računa, a
-  dostignuta granica se beleži u zapisima.
+  po nalogu (razmak 2 minuta) i dnevni zbir koji zadaje server (`MAIL_DAILY_LIMIT`, podrazumevano
+  90), od čega je četvrtina samo za naloge koji tog dana još nisu dobili ništa. Obaveštenje o promeni
+  lozinke se ne zadržava, ali se računa u zbir. Neposlata poruka se ne računa, osim kada je server
+  konačno odbije (odgovor 5xx); izuzetak je odbijen pošiljalac na samom početku slanja, što je greška
+  podešavanja. Dostignuta granica se beleži u zapisima.
+- Zapisi o slanju nose vrstu poruke, vrstu greške i SMTP kodove, nikad adresu, link ni tekst koji je
+  server vratio.
 - SMTP samo sa STARTTLS-om; bez njega ne odlaze ni lozinka ni poruka. Napola popunjena podešavanja
   zaustavljaju pokretanje.
 - Ključevi linkova su u zasebnom volumenu, van baze i kopija.
