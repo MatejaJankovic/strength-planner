@@ -30,6 +30,7 @@ describe('PrivacyPage', () => {
       emailEnabled?: boolean;
       mailProviderName?: string | null;
       mailDataLocation?: 'EU' | 'US' | null;
+      backupsEnabled?: boolean;
     } = {},
   ): void {
     http
@@ -95,6 +96,32 @@ describe('PrivacyPage', () => {
 
     expect(text()).toContain('šalje Primer Pošta; njemu stižu');
     expect(text()).not.toContain('Sjedinjenim Američkim Državama');
+  });
+
+  it('sa rezervnim kopijama kaže gde su i koliko u njima traju obrisani podaci', () => {
+    answer('Primer Osoba', 'p@primer.com', { backupsEnabled: true });
+
+    expect(text()).toContain('Server i rezervne kopije nalaze se kod kompanije Hetzner');
+    expect(text()).toContain('oko šest meseci');
+    expect(text()).toContain('vrati iz kopije');
+    expect(text()).not.toContain('se ne prave');
+  });
+
+  it('bez rezervnih kopija ne obećava ih, i kaže šta to znači', () => {
+    answer('Primer Osoba', 'p@primer.com', { backupsEnabled: false });
+
+    expect(text()).toContain('Server se nalazi kod kompanije Hetzner');
+    expect(text()).toContain('Rezervne kopije baze se ne prave');
+    expect(text()).toContain('ne mogu da se vrate');
+    expect(text()).not.toContain('šifrovane');
+    expect(text()).not.toContain('oko šest meseci');
+    expect(text()).not.toContain('vrati iz kopije');
+  });
+
+  it('dok server ne odgovori, o kopijama ne tvrdi ništa', () => {
+    expect(text()).not.toContain('rezervne kopije');
+    expect(text()).not.toContain('Rezervne kopije');
+    answer(null, null);
   });
 
   it('bez pošte ne pominje ni servis ni brisanje nepotvrđenih naloga', () => {

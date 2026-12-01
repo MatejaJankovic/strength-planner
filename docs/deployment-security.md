@@ -242,7 +242,12 @@ Stranica `/privacy` otvorena je i bez naloga. Pre puštanja:
    (`features/privacy/privacy-page.html`) i datum u `PrivacyPolicy.Version`. Uključivanje pošte tekst
    već pokriva: servis se pojavi kao primalac čim je pošta podešena. Ako je aplikacija tada već imala
    korisnike, obavesti ih o novom primaocu.
-4. **Tekst obećava šifrovane kopije iz kojih obrisani podaci nestaju za najviše sedam meseci.** Zato:
+4. **Tekst o kopijama prati server.** Sa `docker-compose.backup.yml` (on postavlja
+   `Privacy__Backups`) navodi kopije; bez njega kaže da se ne prave. Bez kopija ne uključuj „Backups“
+   ni snapshot-ove servera, ne čuvaj ručne dumpove baze, a ako isključiš kopije koje su već
+   pravljene, obriši ih iz skladišta; tačke 5 i 6 tada ne važe.
+   **Sa kopijama tekst obećava šifrovane kopije iz kojih obrisani podaci nestaju za najviše sedam
+   meseci.** Zato:
    - na Storage Box-u drži najviše **7 dnevnih** snapshot-ova;
    - opciju „Backups“ i snapshot-ove samog servera nemoj uključivati: to su nešifrovane slike celog
      diska, sa bazom i sa `.env` u kom je lozinka kopija;

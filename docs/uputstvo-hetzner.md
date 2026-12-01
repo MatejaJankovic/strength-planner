@@ -592,9 +592,10 @@ dana; ranije brisanje tražiš od njihove podrške.
 Aplikacija svake noći šalje šifrovanu kopiju baze na **Storage Box**, prostor odvojen od servera.
 Bez toga kvar ili brisanje servera znači gubitak svih naloga i treninga.
 
-**Ako ih preskačeš:** u koraku 11 u redu `COMPOSE_FILE` izostavi `docker-compose.backup.yml`. Tekst
-politike privatnosti tada nije tačan, jer navodi da kopije postoje: mora da se izmeni pre nego što
-aplikaciju koristi iko osim tebe.
+**Ako ih preskačeš:** u koraku 11 u redu `COMPOSE_FILE` izostavi `docker-compose.backup.yml`. Ništa
+drugo ne menjaš: politika privatnosti i ekran za brisanje naloga tada sami kažu da kopija nema.
+Podaci koji se izgube sa serverom ne mogu da se vrate, pa to reci korisnicima. Ne pravi ni ručne
+kopije baze koje čuvaš, jer politika kaže da ih nema.
 
 Cena najmanjeg paketa (BX11, 1 TB) na dan provere bila je 3,20 € mesečno bez PDV-a, bez minimalnog
 ugovora ([stranica](https://www.hetzner.com/storage/storage-box/)); jednokratnu naknadu proveri pri
@@ -892,8 +893,8 @@ docker compose run --rm backup verify.sh
 
 - **Kopije dodate kasnije:** uradi korak 10, pa `nano .env` i u postojeći red `COMPOSE_FILE` na
   kraj dopiši `:docker-compose.backup.yml`. `RESTIC_PASSWORD` je već upisana; ne pravi novu. Zatim
-  `docker compose up -d --build`, `docker compose logs backup`, i obe provere iz koraka 14. Ako si
-  menjao tekst politike privatnosti, vrati ga.
+  `docker compose up -d --build`, `docker compose logs backup`, i obe provere iz koraka 14.
+  Politika privatnosti od tada sama navodi kopije; korisnicima koji već postoje javi.
 - **Pošta dodata kasnije:** uradi korak 9, popuni redove `MAIL_` u `.env` (ako `.env` nema redove
   `MAIL_DATA_LOCATION` i `MAIL_DAILY_LIMIT`, dodaj ih), pa probnu poruku iz koraka 14,
   `docker compose up -d` i `docker compose logs api --tail 30`.

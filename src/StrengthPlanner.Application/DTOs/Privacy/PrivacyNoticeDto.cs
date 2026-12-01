@@ -14,6 +14,9 @@ public class PrivacyNoticeDto
     /// <summary>Null when this server has not been configured with it.</summary>
     public string? ContactEmail { get; set; }
 
+    /// <summary>Whether the database is backed up, which decides how long deleted data lives on.</summary>
+    public bool BackupsEnabled { get; set; }
+
     /// <summary>Whether this server sends mail, which makes a mail service a recipient of addresses.</summary>
     public bool EmailEnabled { get; set; }
 

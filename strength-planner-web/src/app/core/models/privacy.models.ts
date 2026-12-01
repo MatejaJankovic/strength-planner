@@ -5,6 +5,8 @@ export interface PrivacyNoticeDto {
   /** Null kada server nema podešeno ko je rukovalac. */
   controllerName: string | null;
   contactEmail: string | null;
+  /** Server pravi rezervne kopije baze, pa obrisani podaci u njima traju dok one ne isteknu. */
+  backupsEnabled: boolean;
   /** Server šalje poštu, pa je servis za poštu primalac adrese. */
   emailEnabled: boolean;
   mailProviderName: string | null;

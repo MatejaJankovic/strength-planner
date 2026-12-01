@@ -155,6 +155,15 @@ public class PrivacyNoticeTests
         Assert.Null(silent.MailDataLocation);
     }
 
+    /// <summary>The notice promises copies, and for how long, only on a server that makes them.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheNotice_SaysWhetherBackupsAreMade(bool backups)
+    {
+        Assert.Equal(backups, Notice(new PrivacySettings { Backups = backups }).BackupsEnabled);
+    }
+
     /// <summary>Compose passes an unset variable as an empty string.</summary>
     [Theory]
     [InlineData(null)]

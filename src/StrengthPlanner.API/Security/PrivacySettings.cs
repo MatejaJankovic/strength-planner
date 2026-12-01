@@ -11,4 +11,11 @@ public class PrivacySettings
     public string? ControllerName { get; set; }
 
     public string? ContactEmail { get; set; }
+
+    /// <summary>
+    /// Whether this server backs its database up. <c>docker-compose.backup.yml</c> sets it together with
+    /// the backup service, so the privacy notice cannot promise copies that are not made, or leave out
+    /// ones that are.
+    /// </summary>
+    public bool Backups { get; set; }
 }

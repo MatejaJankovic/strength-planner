@@ -113,6 +113,15 @@ def check_keys(config: dict) -> list[str]:
     return [] if path and persisted else ["api: DataProtection__KeysPath mora da bude na trajnom volumenu"]
 
 
+def claims_backups(config: dict) -> bool:
+    return str((config["services"]["api"].get("environment") or {}).get("Privacy__Backups", "")).lower() == "true"
+
+
+def check_no_backups(config: dict) -> list[str]:
+    """Bez fajla sa kopijama politika privatnosti ne sme da ih obeća."""
+    return ["api: bez servisa za kopije Privacy__Backups ne sme da bude uključen"] if claims_backups(config) else []
+
+
 def check_base(config: dict) -> list[str]:
     problems = check(config, public_services=set())
     problems += check_keys(config)
@@ -166,6 +175,8 @@ def check_tls(config: dict) -> list[str]:
 def check_server(config: dict) -> list[str]:
     problems = check_tls(config)
 
+    if not claims_backups(config):
+        problems.append("api: uz kopije politika privatnosti mora da ih navede (Privacy__Backups)")
     backup = config["services"].get("backup") or {}
     if not (backup.get("healthcheck") or {}).get("test"):
         problems.append("backup: bez healthcheck-a se neuspele kopije ne vide")
@@ -182,6 +193,8 @@ def main() -> int:
     problems = [f"[bez TLS-a] {problem}" for problem in check_base(resolve(BASE))]
     problems += [f"[uz TLS] {problem}" for problem in check_tls(resolve(TLS))]
     problems += [f"[uz TLS i kopije] {problem}" for problem in check_server(resolve(SERVER))]
+    problems += [f"[bez TLS-a] {problem}" for problem in check_no_backups(resolve(BASE))]
+    problems += [f"[uz TLS] {problem}" for problem in check_no_backups(resolve(TLS))]
     problems += [f"[uz TLS] {problem}" for problem in check_required(TLS, PRIVACY_VARIABLES)]
 
     for problem in problems:

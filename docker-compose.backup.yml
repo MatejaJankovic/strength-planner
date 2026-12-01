@@ -15,6 +15,12 @@ x-logging: &logging
     max-file: "3"
 
 services:
+  # Politika privatnosti i brisanje naloga pominju kopije samo kada se zaista prave, a to je kada je
+  # ovaj fajl uključen.
+  api:
+    environment:
+      Privacy__Backups: "true"
+
   backup:
     build: ./deploy/backup
     restart: unless-stopped
