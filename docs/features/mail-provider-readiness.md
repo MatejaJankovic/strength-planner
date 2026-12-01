@@ -34,7 +34,9 @@ privatnosti. Alternativa u Evropskoj uniji ostaje Scaleway.
   servis prepisuje.
 - **Zapisi** o neuspehu nose SMTP kodove (na primer `550 SenderNotAccepted`), a uspeh se beleži. Adresa i
   tekst servera i dalje ne ulaze. Pri pokretanju piše preko čega se šalje.
-- **Odbijen pošiljalac** (pogrešno podešen domen) ne troši korisnikovo ograničenje.
+- **Odbijen pošiljalac** na početku slanja (`SenderNotAccepted`) ne troši korisnikovo ograničenje.
+  Servis koji isto odbije tek pošto primi poruku (`MessageNotAccepted`, po javnim zapisima tako radi
+  Resend) i dalje se računa: na tom koraku se odbija i zbog primaoca ili sadržaja.
 - Portovi 465 i 2465 zaustavljaju pokretanje, `Message-Id` nosi domen pošiljaoca, a stranica za
   potvrdu kaže kako se dobija nov link kada stari istekne.
 
@@ -56,4 +58,14 @@ privatnosti. Alternativa u Evropskoj uniji ostaje Scaleway.
 - Slanje preko pravog servisa i dalje traži domen, nalog i ključ; proverava se naredbom iznad.
 - Nije poznato koji SMTP kod Resend vraća kada se potroši kvota, ni šta radi sa linkom u poruci čistog
   teksta kada je praćenje uključeno.
-- Da li je prenos u SAD u redu po Zakonu o zaštiti podataka o ličnosti procenjuje rukovalac.
+- Osnov prenosa u SAD sa Resend-om nije utvrđen: Resend ne potpisuje srpske standardne klauzule, a
+  klauzule iz njegovog ugovora ne odnose se na prenos iz Srbije. Prva verzija politike ih je navodila
+  kao zaštitu; pregled je to oborio i rečenica je uklonjena. Servis u Evropskoj uniji nema to pitanje.
+
+## Šta je našao pregled
+
+Sedam nalaza, svi potvrđeni drugim agentom: rečenica o klauzulama (gore); savet da se zbog jednog
+korisnika isključi pošta, zamenjen skriptom za taj nalog (`deploy/skip-email-confirmation.sql`);
+`MessageNotAccepted` i tačnije značenje `DailyLimit` u uputstvu; test koji bi visio umesto da padne;
+stari test iz #138 koji je povremeno padao jer su registracija i slanje istovremeno koristili istu
+bazu u memoriji; prazna kolona u spisku.

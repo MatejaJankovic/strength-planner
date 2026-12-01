@@ -304,11 +304,12 @@ public class MailDeliveryTests
             ("Host", "127.0.0.1"), ("Port", ((IPEndPoint)listener.LocalEndpoint).Port.ToString()),
             ("User", "resend"), ("Password", "a-secret-key"), ("From", "a@example.test"),
             ("ProviderName", "Example Mail"), ("DataLocation", "US"), ("LinkBaseUrl", "https://app.example.test"));
-        await closing;
 
         Assert.Equal(MailTestCommand.NotSent, code);
         Assert.Contains("Poruka nije poslata:", output);
         Assert.DoesNotContain("a-secret-key", output);
+        // Posle provera, i sa rokom: da se naredba nije ni spojila, test bi inače čekao zauvek.
+        await closing.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
     [Fact]

@@ -82,7 +82,8 @@ describe('PrivacyPage', () => {
     expect(text()).toContain(
       'Primer Pošta podatke iz poruka (tvoju email adresu, sadržaj poruke zajedno sa linkom i zapise o slanju) obrađuje i čuva u Sjedinjenim Američkim Državama',
     );
-    expect(text()).toContain('standardne ugovorne klauzule Evropske unije');
+    // Zaštitu koju niko nije proverio politika ne sme da tvrdi.
+    expect(text()).not.toContain('ugovorne klauzule');
   });
 
   it('kada server ne kaže gde se podaci čuvaju, ne tvrdi ni jedno ni drugo', () => {

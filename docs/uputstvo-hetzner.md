@@ -449,10 +449,15 @@ Servis mora da **ne prepisuje linkove**, jer bi kroz njega prošao token za novu
 
 Stanje na stranicama servisa 1. decembra 2026; uslovi se menjaju, pa ih proveri pre otvaranja naloga.
 
-**Izbor:** ako smeju da se čuvaju u SAD, **Resend** je najjednostavniji. Politika privatnosti to
-tada kaže (`MAIL_DATA_LOCATION=US`); da li je prenos u SAD u redu po Zakonu o zaštiti podataka o
-ličnosti, procenjuje onaj ko odgovara za podatke. Ako podaci moraju da ostanu u Evropskoj uniji,
-uzmi **Scaleway**.
+**Izbor:** **Resend** je najjednostavniji za podešavanje, ali podatke čuva u SAD. Politika
+privatnosti to tada kaže (`MAIL_DATA_LOCATION=US`), ali ne navodi po kom osnovu se prenose. Resend
+[ne potpisuje ugovore po propisima pojedinih zemalja](https://resend.com/security/gdpr), pa ni
+srpske standardne ugovorne klauzule, a klauzule iz njegovog
+[ugovora o obradi](https://resend.com/legal/dpa) odnose se na prenose iz Evropskog ekonomskog
+prostora, Ujedinjenog Kraljevstva i Švajcarske. Pre puštanja sa Resend-om onaj ko odgovara za
+podatke mora da utvrdi osnov prenosa (Zakon o zaštiti podataka o ličnosti, čl. 64–69) i da ga
+dopiše u politiku privatnosti. Sa servisom u Evropskoj uniji, kao što je **Scaleway**, to pitanje ne
+postoji.
 
 U oba slučaja poruke idu sa posebnog poddomena, na primer `posta.tvoj-domen.rs`, da reputacija
 slanja ne zavisi od ostatka domena. DNS zapise dodaješ tamo gde se vodi DNS domena (korak 8).
@@ -856,11 +861,28 @@ Prvo pogledaj zapise: `docker compose ps` i `docker compose logs api --tail 50` 
 | `permission denied ... docker.sock` | korisnik nije u grupi `docker`, ili se nisi prijavio ponovo: korak 6 |
 | Poruka ne stiže | `docker compose logs api` i probna poruka iz koraka 14; pogledaj neželjenu poštu i spisak poslatih poruka u servisu |
 | `AuthenticationException` pri slanju | pogrešan `MAIL_USER` ili `MAIL_PASSWORD` (za Resend je korisnik reč `resend`) |
-| `SenderNotAccepted` pri slanju | domen iz `MAIL_FROM` nije potvrđen kod servisa, ili je adresa van tog domena |
-| `because of the sending limits (DailyLimit)` | potrošen `MAIL_DAILY_LIMIT`; sačekaj, ili ga povećaj ako plan servisa to dozvoljava |
-| Korisnik ne može da potvrdi adresu jer pošta ne radi | privremeno isprazni redove `MAIL_` (`MAIL_PORT` i `MAIL_DAILY_LIMIT` mogu da ostanu), `docker compose up -d`; kada se korisnik prijavi, nalog više ne traži potvrdu. Zatim vrati vrednosti |
+| `SenderNotAccepted` ili `MessageNotAccepted` pri slanju | najčešće domen iz `MAIL_FROM` nije potvrđen kod servisa ili je adresa van tog domena; servis ume da odbije i iz drugog razloga, a probna poruka iz koraka 14 ispisuje njegov tekst |
+| `because of the sending limits (DailyLimit)` | potrošen je `MAIL_DAILY_LIMIT`, ili njegove tri četvrtine (68 od 90), a taj nalog je u poslednja 24 sata već dobio poruku: ostatak je samo za naloge koji nisu. Sačekaj, ili povećaj granicu ako plan servisa to dozvoljava |
+| Korisnik ne može da potvrdi adresu jer poruka ne stiže | [oslobodi samo taj nalog](#jedan-nalog-bez-potvrde-adrese) |
 | Kopija ne uspeva | proveri `secrets/backup-ssh/config` i ključ: korak 10 |
 | `git pull` ili `git clone` traži lozinku ili kaže `Permission denied (publickey)` | deploy ključ nije dodat ili se ne koristi: korak 7 |
+
+### Jedan nalog bez potvrde adrese
+
+Radi ovo samo kada si proverio da adresa pripada osobi koja te pita (na primer piše ti sa nje).
+Nalog tada više ne traži potvrdu, pa se korisnik prijavljuje lozinkom i čišćenje ga ne briše. Ostali
+nalozi i registracije i dalje traže potvrdu. Ne isključuj poštu zbog jednog korisnika: dok je
+isključena, svaki nov nalog zauvek ostaje bez potvrde, i onaj sa tuđom adresom.
+
+**SERVER** — umesto `adresa@primer.rs` upiši adresu naloga:
+
+```bash
+cd ~/strengthplanner
+docker compose exec -T db sh -c 'psql -U "$APP_DB_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v email="$0"' adresa@primer.rs < deploy/skip-email-confirmation.sql
+```
+
+**Uspeh:** ispiše `UPDATE 1`. `UPDATE 0` znači da nalog sa tom adresom ne postoji ili potvrdu ne
+čeka.
 
 `docker compose down -v` **briše bazu**. Ne koristi ga na serveru sa korisnicima.
 

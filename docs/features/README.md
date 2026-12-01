@@ -219,7 +219,7 @@ počela.
 | [Istovremeno čuvanje šablona](template-concurrent-save.md) | Sukob dva zahteva nad istim šablonom je poruka korisniku, a ne greška servera | #147 |
 | [Zapisi o odbijanjima](expected-refusal-logging.md) | Očekivano odbijanje je jedan red u zapisima, a ne neobrađena greška | #148 |
 | [.NET 10 i nginx 1.30](dotnet-10.md) | Prelazak na aktuelno izdanje sa dugoročnom podrškom pre objavljivanja | #150 |
-| [Pošta spremna za pravi servis](mail-provider-readiness.md) | Resend i Brevo provereni; dnevna granica i lokacija podataka iz podešavanja, probna poruka, SMTP kodovi u zapisima | |
+| [Pošta spremna za pravi servis](mail-provider-readiness.md) | Resend i Brevo provereni; dnevna granica i lokacija podataka iz podešavanja, probna poruka, SMTP kodovi u zapisima | #154 |
 
 ## Ako čitaš samo jedno
 

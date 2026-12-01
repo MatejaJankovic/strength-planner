@@ -184,7 +184,8 @@ Važi kada server šalje poštu (`docs/deployment-security.md`, „Pošta").
   po nalogu (razmak 2 minuta) i dnevni zbir koji zadaje server (`MAIL_DAILY_LIMIT`, podrazumevano
   90), od čega je četvrtina samo za naloge koji tog dana još nisu dobili ništa. Obaveštenje o promeni
   lozinke se ne zadržava, ali se računa u zbir. Neposlata poruka se ne računa, osim kada je server
-  konačno odbije zbog primaoca, a dostignuta granica se beleži u zapisima.
+  konačno odbije (odgovor 5xx); izuzetak je odbijen pošiljalac na samom početku slanja, što je greška
+  podešavanja. Dostignuta granica se beleži u zapisima.
 - Zapisi o slanju nose vrstu poruke, vrstu greške i SMTP kodove, nikad adresu, link ni tekst koji je
   server vratio.
 - SMTP samo sa STARTTLS-om; bez njega ne odlaze ni lozinka ni poruka. Napola popunjena podešavanja

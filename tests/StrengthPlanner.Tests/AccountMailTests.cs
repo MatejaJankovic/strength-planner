@@ -295,11 +295,22 @@ public class AccountMailTests
     {
         using var app = new AccountHarness();
         var held = new TaskCompletionSource();
-        app.Sender.BeforeSend = mail => mail.To == "slow@example.test" ? held.Task : Task.CompletedTask;
+        var reached = new TaskCompletionSource();
+        app.Sender.BeforeSend = mail =>
+        {
+            if (mail.To != "slow@example.test")
+                return Task.CompletedTask;
+
+            reached.TrySetResult();
+            return held.Task;
+        };
         var worker = app.NewWorker();
         await worker.StartAsync(CancellationToken.None);
 
         await app.Register("slow@example.test");
+        // Tek kada prva poruka stoji kod slanja: do tada je njeno sastavljanje koristilo istu bazu u
+        // memoriji kao i druga registracija, pa je test povremeno padao.
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await app.Register("quick@example.test");
         for (var wait = 0; wait < 200 && app.Sender.Sent.Count == 0; wait++)
             await Task.Delay(25);
