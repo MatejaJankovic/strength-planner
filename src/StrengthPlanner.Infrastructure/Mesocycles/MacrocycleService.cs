@@ -48,13 +48,6 @@ public class MacrocycleService : IMacrocycleService
 
         foreach (var block in request.Blocks)
         {
-            // Ključ se proverava kroz resolver, ne kroz katalog: lični šablon je isto tako
-            // ispravan izbor za blok, a resolver ujedno odbija tuđi šablon.
-            if (await _templateResolver.NameForAsync(userId, block.TemplateKey, cancellationToken) is null)
-            {
-                throw new MesocycleGenerationException($"Unknown workout template: '{block.TemplateKey}'.");
-            }
-
             if (!Enum.IsDefined(block.Goal))
             {
                 throw new MesocycleGenerationException($"Unsupported goal: '{block.Goal}'.");
@@ -74,6 +67,24 @@ public class MacrocycleService : IMacrocycleService
         await using var transaction = _db.Database.CurrentTransaction is null
             ? await _db.Database.BeginTransactionAsync(cancellationToken)
             : null;
+
+        // Zaključavanje naloga je prvi upis. Provera šablona ide posle njega: brisanje ličnog šablona
+        // proverava da li ga neki plan čeka pod istim zaključavanjem, pa plan i brisanje ne mogu da se
+        // mimoiđu (plan bi inače ostao na šablonu kojeg više nema, a blok bi večno čekao).
+        if (transaction is not null)
+        {
+            await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+        }
+
+        foreach (var block in request.Blocks)
+        {
+            // Ključ se proverava kroz resolver, ne kroz katalog: lični šablon je isto tako
+            // ispravan izbor za blok, a resolver ujedno odbija tuđi šablon.
+            if (await _templateResolver.NameForAsync(userId, block.TemplateKey, cancellationToken) is null)
+            {
+                throw new MesocycleGenerationException($"Unknown workout template: '{block.TemplateKey}'.");
+            }
+        }
 
         var activePlans = await _db.Macrocycles
             .Where(macrocycle => macrocycle.UserId == userId && macrocycle.IsActive)
@@ -313,6 +324,17 @@ public class MacrocycleService : IMacrocycleService
         Guid macrocycleId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = _db.Database.CurrentTransaction is null
+            ? await _db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
+        // Plan i trening istog naloga ne smeju da se brišu i završavaju uporedo: završetak može da
+        // otvori sledeći blok upravo ovog plana. Zaključavanje je prvo, a plan se čita tek posle njega.
+        if (transaction is not null)
+        {
+            await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+        }
+
         var macrocycle = await _db.Macrocycles
             .Include(item => item.Blocks)
             .FirstOrDefaultAsync(
@@ -336,10 +358,6 @@ public class MacrocycleService : IMacrocycleService
         var mesocycles = await _db.Mesocycles
             .Where(mesocycle => mesocycle.UserId == userId && mesocycleIds.Contains(mesocycle.Id))
             .ToListAsync(cancellationToken);
-
-        await using var transaction = _db.Database.CurrentTransaction is null
-            ? await _db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
 
         _db.Mesocycles.RemoveRange(mesocycles);
         _db.Macrocycles.Remove(macrocycle);

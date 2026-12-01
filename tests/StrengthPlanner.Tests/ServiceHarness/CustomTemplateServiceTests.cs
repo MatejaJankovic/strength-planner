@@ -218,8 +218,13 @@ public class CustomTemplateServiceTests
         await AssertRowsAsync(database, templates: 0, days: 0, exercises: 0);
     }
 
+    /// <summary>
+    /// Brisanje čita šablon tek pošto zaključa nalog, pa drugi zahtev koji je obrisao isti šablon pre zaključavanja
+    /// ne ostavlja zastareo red: odgovor je „nema šta da se obriše", ne sukob. (Pre zaključavanja nalaza je bilo
+    /// između čitanja i upisa, i tada je odgovor bio sukob.)
+    /// </summary>
     [Fact]
-    public async Task Delete_OfATemplateDeletedMeanwhile_Conflicts()
+    public async Task Delete_OfATemplateDeletedMeanwhile_IsNotFound()
     {
         using var database = new SqliteDatabase();
         var exercises = AddExercises(database);
@@ -229,7 +234,7 @@ public class CustomTemplateServiceTests
         var error = await Assert.ThrowsAsync<TrainingLogException>(
             () => new CustomTemplateService(db).DeleteAsync(database.UserId, created.Id));
 
-        Assert.Equal(TrainingLogErrorType.Conflict, error.ErrorType);
+        Assert.Equal(TrainingLogErrorType.NotFound, error.ErrorType);
         await AssertRowsAsync(database, templates: 0, days: 0, exercises: 0);
     }
 

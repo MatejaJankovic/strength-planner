@@ -1,13 +1,16 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using StrengthPlanner.Application.DTOs.Macrocycles;
 using StrengthPlanner.Application.DTOs.OneRepMax;
+using StrengthPlanner.Application.DTOs.Templates;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Infrastructure.Analytics;
 using StrengthPlanner.Infrastructure.Mesocycles;
 using StrengthPlanner.Infrastructure.OneRepMax;
 using StrengthPlanner.Infrastructure.Persistence;
+using StrengthPlanner.Infrastructure.Templates;
 using StrengthPlanner.Infrastructure.TrainingLogs;
 
 namespace StrengthPlanner.Tests.ServiceHarness;
@@ -194,6 +197,94 @@ public class AccountTrainingLockTests
             .DeleteAsync(database.UserId, Guid.NewGuid(), CancellationToken.None));
 
         AssertLockedFirst(database, commands);
+    }
+
+    /// <summary>
+    /// Provera šablona je posle zaključavanja: brisanje ličnog šablona pita pod istim zaključavanjem da li ga
+    /// neki plan čeka, pa plan ne može da izabere šablon koji se u tom trenutku briše.
+    /// </summary>
+    [Fact]
+    public async Task CreatingAPlan_LocksTheAccount_BeforeItChecksTheTemplate()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+        var plans = new MacrocycleService(context, generator: null!, new WorkoutTemplateResolver(context));
+
+        await Assert.ThrowsAsync<MesocycleGenerationException>(() => plans.CreateAsync(
+            database.UserId,
+            new CreateMacrocycleRequest
+            {
+                Name = "Plan",
+                StartDate = DateTime.UtcNow,
+                Blocks = new List<CreateMacrocycleBlockDto> { new() { TemplateKey = "custom:nema-ga" } }
+            },
+            CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+        Assert.True(commands.All[0].InTransaction, "The first command ran outside the transaction.");
+    }
+
+    [Fact]
+    public async Task DeletingAPlan_LocksTheAccount_BeforeItReadsThePlan()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+        var plans = new MacrocycleService(context, generator: null!, new WorkoutTemplateResolver(context));
+
+        await Assert.ThrowsAsync<TrainingLogException>(
+            () => plans.DeleteAsync(database.UserId, Guid.NewGuid(), CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+        Assert.True(commands.All[0].InTransaction, "The first command ran outside the transaction.");
+    }
+
+    /// <summary>Granica od dvadeset šablona se proverava brojanjem: bez zaključavanja dva zahteva prođu oba.</summary>
+    [Fact]
+    public async Task CreatingATemplate_LocksTheAccount_BeforeItCountsTheTemplates()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await Assert.ThrowsAsync<MesocycleGenerationException>(() => new CustomTemplateService(context)
+            .CreateAsync(
+                database.UserId,
+                new SaveCustomTemplateRequest
+                {
+                    Name = "Nepoznata vežba",
+                    Days =
+                    [
+                        new SaveCustomTemplateDayDto
+                        {
+                            Name = "Dan 1",
+                            Exercises =
+                            [
+                                new SaveCustomTemplateExerciseDto
+                                    { ExerciseId = Guid.NewGuid(), Sets = 3, RepRangeMin = 6, RepRangeMax = 8 }
+                            ]
+                        }
+                    ]
+                },
+                CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+        Assert.True(commands.All[0].InTransaction, "The first command ran outside the transaction.");
+    }
+
+    [Fact]
+    public async Task DeletingATemplate_LocksTheAccount_BeforeItReadsTheTemplate()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await Assert.ThrowsAsync<TrainingLogException>(() => new CustomTemplateService(context)
+            .DeleteAsync(database.UserId, Guid.NewGuid(), CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+        Assert.True(commands.All[0].InTransaction, "The first command ran outside the transaction.");
     }
 
     [Fact]
