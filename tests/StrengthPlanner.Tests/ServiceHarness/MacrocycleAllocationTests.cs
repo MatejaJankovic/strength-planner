@@ -133,7 +133,7 @@ public class MacrocycleAllocationTests
     /// generatora ne čuva sam, ne baca <c>MesocycleGenerationException</c> i ne upisuje nivo
     /// iskustva; test koji zavisi od bilo čega od toga mora da koristi pravi generator.
     /// </summary>
-    private sealed class RecordingGenerator : IMesocycleGenerator
+    internal sealed class RecordingGenerator : IMesocycleGenerator
     {
         private readonly AppDbContext _db;
 

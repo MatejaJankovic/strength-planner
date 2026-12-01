@@ -35,26 +35,29 @@ kaže da je šablon već obrisan (#147), pa se korisniku ne menja ništa.
 
 ## Provera
 
-- `AccountTrainingLockTests`: pet novih testa, po jedan za svaku radnju (plan: pravljenje i brisanje; šablon:
-  pravljenje i brisanje; brisanje naloga). Zaključavanje mora biti prva naredba u transakciji i prva naredba uopšte;
+- `AccountTrainingLockTests`: šest novih testova, po jedan za svaku radnju (plan: pravljenje, brisanje i popravka bloka
+  pri čitanju; šablon: pravljenje i brisanje; brisanje naloga) i jedan za trku popravke sa novim planom. Zaključavanje mora biti prva naredba u transakciji i prva naredba uopšte;
   test pravljenja plana još traži da se provera šablona vidi kao upit posle zaključavanja.
 - `Delete_OfATemplateDeletedMeanwhile`, koji je tvrdio `Conflict`, sada tvrdi `NotFound`. Putanja koja daje
   `Conflict` (upis ne nađe red) ostaje u kodu kao zaštita i ima svoj test, sa hvatanjem tek pri čuvanju
   (`Delete_OfATemplateDeletedBetweenTheReadAndTheSave_Conflicts`).
-- Vraćanje na committed stablu, svih pet zaključavanja zamenjeno praznim pozivom: padaju tačno ti testovi (vidi
+- Vraćanje na committed stablu, sva zaključavanja zamenjena praznim pozivom: padaju tačno ti testovi (vidi
   merenje ispod).
-- Ceo server: 2128 testova prolazi.
+- Ceo server: 2130 testova prolazi.
 
 ## Poznata ograničenja
 
 - **Dva zahteva uporedo nisu izvršena na PostgreSQL-u.** SQLite iz testova to ne pokazuje, a ova izmena koristi
   isti mehanizam kao #146 (koji je tako proveren). Redosled zaključavanja je proveren čitanjem: brisanje šablona
   drži nalog pa traži šablon, izmena drži šablon i nikad ne traži nalog, pa kruga čekanja nema.
-- **Popravka bloka pri čitanju plana** (`EnsureCurrentBlockAsync`, pri svakom čitanju aktivnog plana) ne zaključava
-  nalog i ovim se ne serijalizuje. Ona upisuje i u bloku i u mezociklusu; brisanje plana briše blokove pa
-  mezocikluse, što je obrnut redosled, pa trka popravke i brisanja plana i dalje može da završi greškom. Isto je bilo
-  i pre ove izmene. Zatvara se uzimanjem zaključavanja u `RegenerateBlockAsync`; nije urađeno u ovom PR-u.
+- **Popravka bloka pri čitanju plana** (`EnsureCurrentBlockAsync`) sada takođe zaključava nalog, ali samo kada
+  zaista popravlja (`RegenerateBlockAsync`), ne pri svakom čitanju. Zaključavanje je prvi upis, a uslovno
+  preuzimanje bloka ide posle njega: ako je završetak treninga u međuvremenu sam otvorio blok, ili je nov plan povukao
+  ovaj (`IsActive`), preuzimanje ništa ne nađe i popravka odustaje. Bez provere aktivnosti bi blok povučenog plana
+  dobio aktivan mezociklus i ugasio mezociklus novog plana; to je pregled našao. Transakcija se potvrđuje i posle neuspele generacije, jer je preuzimanje (`GeneratedAt`)
+  i ranije ostajalo upisano posle izuzetka iz generisanja; svaki drugi izuzetak sada poništava i preuzimanje, pa blok
+  ostaje „planiran“ umesto „otkazan“. Test: `RepairingABlockOnRead_LocksTheAccount_BeforeItClaimsTheBlock`.
 - `AccountTrainingLock.AcquireAsync` ne gleda broj izmenjenih redova: zahtev koji je čekao na nalog koji je u
   međuvremenu obrisan upisaće šablon bez vlasnika (šabloni nose goli Guid bez stranog ključa). Isto je bilo i pre.
-- Pravljenje i brisanje plana unutar tuđe transakcije (`CurrentTransaction` već otvoren) ne zaključava: tada
+- Pravljenje i brisanje plana i popravka bloka unutar tuđe transakcije (`CurrentTransaction` već otvoren) ne zaključava: tada
   zaključavanje mora da je uzeo pozivalac. Danas takvog pozivaoca nema (poziva ih samo kontroler).
