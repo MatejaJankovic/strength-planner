@@ -90,10 +90,13 @@ internal sealed class SqliteDatabase : IDisposable
     }
 
     /// <summary>A context that reads and writes as another account (see <see cref="AddUser"/>).</summary>
-    public AppDbContext NewContextFor(Guid userId)
+    public AppDbContext NewContextFor(
+        Guid userId,
+        params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(_connection)
+            .AddInterceptors(interceptors)
             .Options;
 
         return new AppDbContext(options, new FixedUser(userId));

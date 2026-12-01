@@ -1,12 +1,16 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using StrengthPlanner.Application.DTOs.Macrocycles;
 using StrengthPlanner.Application.DTOs.OneRepMax;
 using StrengthPlanner.Application.DTOs.Templates;
+using StrengthPlanner.Application.Templates;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Infrastructure.Analytics;
+using StrengthPlanner.Infrastructure.Identity;
 using StrengthPlanner.Infrastructure.Mesocycles;
 using StrengthPlanner.Infrastructure.OneRepMax;
 using StrengthPlanner.Infrastructure.Persistence;
@@ -217,12 +221,16 @@ public class AccountTrainingLockTests
             {
                 Name = "Plan",
                 StartDate = DateTime.UtcNow,
-                Blocks = new List<CreateMacrocycleBlockDto> { new() { TemplateKey = "custom:nema-ga" } }
+                Blocks = new List<CreateMacrocycleBlockDto> { new() { TemplateKey = CustomTemplateKey.For(Guid.NewGuid()) } }
             },
             CancellationToken.None));
 
         AssertLockedFirst(database, commands);
         Assert.True(commands.All[0].InTransaction, "The first command ran outside the transaction.");
+
+        // Provera šablona je zaista stigla do baze, i to posle zaključavanja.
+        Assert.Contains(commands.All.Skip(1), command => command.InTransaction
+            && command.Text.Contains("UserWorkoutTemplates", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -287,6 +295,28 @@ public class AccountTrainingLockTests
         Assert.True(commands.All[0].InTransaction, "The first command ran outside the transaction.");
     }
 
+    /// <summary>
+    /// Brisanje naloga je jedina radnja koja briše šablone a ne drži nalog: da nije prvo zaključavala nalog, ona bi
+    /// držala šablone i čekala nalog, a brisanje šablona obrnuto, pa bi dva zahteva čekala jedan drugi.
+    /// </summary>
+    [Fact]
+    public async Task ErasingAnAccount_LocksTheAccount_BeforeItDeletesAnything()
+    {
+        using var harness = new AccountHarness(mailEnabled: false);
+        var registered = await harness.Register();
+        var commands = new RecordedCommands();
+        harness.Interceptors.Add(commands);
+
+        await harness.InRequest(async services =>
+        {
+            var user = await services.GetRequiredService<UserManager<ApplicationUser>>()
+                .FindByIdAsync(registered!.UserId.ToString());
+            await services.GetRequiredService<AccountEraser>().EraseAsync(user!);
+        });
+
+        AssertLockedFirst(registered!.UserId, commands);
+    }
+
     [Fact]
     public async Task TheLock_IsRefused_OutsideATransaction()
     {
@@ -313,7 +343,10 @@ public class AccountTrainingLockTests
     /// <summary>
     /// Prva naredba u transakciji zaključava red baš ovog naloga, a pre nje se ništa ne upisuje.
     /// </summary>
-    private static void AssertLockedFirst(SqliteDatabase database, RecordedCommands commands)
+    private static void AssertLockedFirst(SqliteDatabase database, RecordedCommands commands) =>
+        AssertLockedFirst(database.UserId, commands);
+
+    private static void AssertLockedFirst(Guid userId, RecordedCommands commands)
     {
         var first = commands.All.FindIndex(command => command.InTransaction);
         Assert.True(first >= 0, "No command ran inside a transaction.");
@@ -324,7 +357,7 @@ public class AccountTrainingLockTests
         Assert.Contains("\"Id\" = @", text);
         Assert.Contains(
             parameters,
-            value => string.Equals(value, database.UserId.ToString(), StringComparison.OrdinalIgnoreCase));
+            value => string.Equals(value, userId.ToString(), StringComparison.OrdinalIgnoreCase));
     }
 
     private sealed class RecordedCommands : DbCommandInterceptor

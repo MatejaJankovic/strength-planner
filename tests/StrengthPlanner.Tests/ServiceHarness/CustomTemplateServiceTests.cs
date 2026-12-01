@@ -239,6 +239,27 @@ public class CustomTemplateServiceTests
     }
 
     /// <summary>
+    /// Upis koji ne zaključava nalog (zaštita ostaje za slučaj da neka radnja to ne uradi) može da zatekne šablon obrisan: neko ga je obrisao
+    /// posle čitanja a pre upisa. Upis tada ne nađe svoj red i odgovor je sukob, ne greška servera.
+    /// </summary>
+    [Fact]
+    public async Task Delete_OfATemplateDeletedBetweenTheReadAndTheSave_Conflicts()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var created = await CreateAsync(database, Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8))));
+
+        await using var db = database.NewContext(
+            new BeforeWriting(() => DeleteRowAsync(database, created.Id), onlyWhenSaving: true));
+        var error = await Assert.ThrowsAsync<TrainingLogException>(
+            () => new CustomTemplateService(db).DeleteAsync(database.UserId, created.Id));
+
+        // Redovi se ne broje: testovi dele jednu vezu, pa brisanje "drugog zahteva" pripada istoj transakciji i
+        // poništava se zajedno sa njom.
+        Assert.Equal(TrainingLogErrorType.Conflict, error.ErrorType);
+    }
+
+    /// <summary>
     /// Spisak na drugom uređaju još prikazuje obrisan šablon. Odgovor mora da se razlikuje od
     /// odbijenog brisanja, jer ekran na njega ne sme da kaže da šablon čeka blok plana.
     /// </summary>
@@ -253,6 +274,16 @@ public class CustomTemplateServiceTests
         var error = await Assert.ThrowsAsync<TrainingLogException>(() => DeleteAsync(database, created.Id));
 
         Assert.Equal(TrainingLogErrorType.NotFound, error.ErrorType);
+    }
+
+    /// <summary>
+    /// Brisanje reda mimo servisa: servis bi otvorio svoju transakciju, a SQLite ne podržava ugnežđene nad istom
+    /// vezom, koju testovi dele.
+    /// </summary>
+    private static async Task DeleteRowAsync(SqliteDatabase database, Guid templateId)
+    {
+        await using var db = database.NewContext();
+        await db.UserWorkoutTemplates.Where(template => template.Id == templateId).ExecuteDeleteAsync();
     }
 
     private static async Task AssertRowsAsync(SqliteDatabase database, int templates, int days, int exercises)
@@ -289,7 +320,7 @@ public class CustomTemplateServiceTests
     /// Drugi zahtev koji se desi između čitanja i upisa, jednom: pre nego što prvi otvori
     /// transakciju, odnosno pre čuvanja ako je i ne otvara.
     /// </summary>
-    private sealed class BeforeWriting(Func<Task> otherRequest)
+    private sealed class BeforeWriting(Func<Task> otherRequest, bool onlyWhenSaving = false)
         : SaveChangesInterceptor, IDbTransactionInterceptor
     {
         private bool _done;
@@ -300,7 +331,11 @@ public class CustomTemplateServiceTests
             InterceptionResult<DbTransaction> result,
             CancellationToken cancellationToken = default)
         {
-            await RunOnceAsync();
+            if (!onlyWhenSaving)
+            {
+                await RunOnceAsync();
+            }
+
             return result;
         }
 
