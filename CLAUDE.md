@@ -322,8 +322,8 @@ was restored, then changed again on its own merits with an honest comment.
 In short: container deployment hardening (#133), CI and dependencies (#134), nightly encrypted backup with a
 tested restore (#136), 30-day rotating refresh sessions (#135), privacy notice, consent and local fonts (#137),
 email confirmation and password reset (#138, #154, #156), production logging (#139), photo metadata removal
-(#140), data export (#141), PostgreSQL 18 (#143), three concurrency fixes (#144 to #148), .NET 10 and nginx 1.30
-(#150), and the Hetzner guide (#149, #151 to #153). Two things worth keeping: the **live server runs without
+(#140), data export (#141), PostgreSQL 18 (#143), four server errors (#144 to #147: a template edit, two pending weeks, concurrent training changes, a concurrent template save), logging of expected refusals (#148), .NET 10 and nginx 1.30
+(#150), the Hetzner guide (#149, #151, #152) and a note that the repository is private (#153). Two things worth keeping: the **live server runs without
 backups by the owner's decision** (`docker-compose.backup.yml` is not in `COMPOSE_FILE`; the privacy notice
 follows the server, #155), and the app has been **live at the owner's domain since 1 December 2026**. What is
 still open is kept in `docs/security.md`, "Šta ostaje otvoreno", and nowhere else.

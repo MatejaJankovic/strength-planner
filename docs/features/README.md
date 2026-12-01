@@ -4,7 +4,7 @@ Beleške za pregled, ne tekst za rad. Svaka strana ima isti raspored: **problem*
 aplikacija radila i zašto to nije bilo dobro), **rešenje**, **provera** i **poznata
 ograničenja** — uključujući ono što je revizija koda našla i kako je ispravljeno.
 
-U tabelama krugova, red bez linka znači da je beleška obrisana: opisivala je samo izmenu
+U tabelama krugova, red bez linka znači da beleške nema (obrisana je, ili je PR menjao samo dokumente): opisivala je samo izmenu
 teksta, stila, uputstva ili navigacije, ili pravilo koje je kasnije zamenjeno. Ostaje u git
 istoriji.
 
@@ -220,6 +220,7 @@ počela.
 
 | Grana | O čemu je | PR |
 |---|---|---|
+| [Dve sitne ispravke iz starijih rundi](small-leftovers.md) | Završava se samo trening u toku; engleski naslovi grešaka na ekranu | #131 |
 | [Isporuka na serveru](compose-production-readiness.md) | Port mimo HTTPS-a, restart, rotacija zapisa, otpremanje i prikaz slike profila iza nginx-a | #133 |
 | [CI i zavisnosti](ci-and-dependencies.md) | Angular 22.3, bez `overrides` bloka, noviji akcijski koraci i izuzeci za lozinke iz testova | #134 |
 | [Rezervne kopije](database-backup.md) | Noćna šifrovana kopija van servera, nedeljna proba vraćanja, oporavak jednom naredbom | #136 |
@@ -245,7 +246,6 @@ počela.
 
 | Grana | O čemu je | PR |
 |---|---|---|
-| [Dve sitne ispravke iz starijih rundi](small-leftovers.md) | Završava se samo trening u toku; engleski naslovi grešaka na ekranu | #131 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

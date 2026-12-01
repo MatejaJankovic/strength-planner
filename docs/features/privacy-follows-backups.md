@@ -13,7 +13,7 @@ Politika privatnosti i ekran za brisanje naloga uvek su tvrdili da kopije postoj
 - Rečenica o kopijama uz brisanje naloga vidi se samo kada se kopije prave.
 - `check-compose.py` proverava oba smera: sa fajlom za kopije mora da bude uključeno, bez njega ne sme.
 
-Verzija politike ostaje 2026-12-01: aplikacija još nije puštena, pa nijedan korisnik nije pristao na
+Verzija politike ostaje 2026-12-01: do puštanja 1. 12. 2026 nijedan korisnik nije pristao na
 raniji tekst.
 
 ## Šta ovo znači

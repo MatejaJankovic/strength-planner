@@ -532,7 +532,7 @@ Microsoft paketa) obarala su build: velike verzije nisu bezbolne.
 
 Navedeno svesno, da ne izgleda kao da je pokriveno, i na nivou posla koji treba uraditi.
 
-- **Zaključavanje naloga posle promašaja treba doraditi** (aplikacija je javna od 1. 12. 2026, a stavka je i dalje otvorena): postepeno
+- **Zaključavanje naloga posle promašaja treba doraditi**: postepeno
   usporavanje umesto tvrdog zaključavanja, ili brojač vezan za par (nalog, adresa). Oba
   menjaju ponašanje prijave, pa je to zaseban posao.
 - **Zatečene kratke lozinke ostaju.** Pravilo važi kad se lozinka postavlja, ne kad se

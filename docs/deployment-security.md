@@ -464,7 +464,7 @@ Box-a.
 
 ## Poznata ograničenja
 
-- **Zaključavanje naloga posle promašaja treba doraditi** (aplikacija je javna od 1. 12. 2026, a stavka je i dalje otvorena): postepeno
+- **Zaključavanje naloga posle promašaja treba doraditi**: postepeno
   usporavanje umesto tvrdog zaključavanja, ili brojač vezan za par (nalog, IP). Oba menjaju
   ponašanje prijave, pa nisu dirana.
 - **Zatečene kratke lozinke ostaju.** Pravilo o dužini važi kad se lozinka postavlja, ne kad

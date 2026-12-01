@@ -73,7 +73,7 @@ Nove provere: `ProxyUploadLimitTests` (granica otpremanja i razrešavanje adrese
 
 ## Ograničenja
 
-- Let's Encrypt nije probano: lokalno Caddy koristi sopstveni autoritet.
+- Let's Encrypt nije bilo probano: lokalno Caddy koristi sopstveni autoritet. Probano je na pravom domenu 1. 12. 2026 (`docs/security.md`).
 - Restart celog servera nije simuliran; provereno je da politika stoji i da se pad procesa
   oporavlja.
 - Posle prekida API-ja dužeg od desetak sekundi nginx može da vraća 502 još koliko traje

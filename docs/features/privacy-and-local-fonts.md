@@ -48,7 +48,7 @@ Klizač u registraciji namerno ide niže od granice: ko upiše 14 vidi poruku i 
 se odgovor sam pretvori u 16. Izjavu o uzrastu nosi i tekst pristanka.
 
 Postojeći nalog sa uzrastom ispod 16 (moguć samo u bazi napravljenoj pre ove izmene) ne može da sačuva
-izmenu profila dok je uzrast takav. Aplikacija još nije objavljena, pa takvih naloga na serveru nema.
+izmenu profila dok je uzrast takav. U trenutku pisanja aplikacija nije bila objavljena, pa takvih naloga na serveru nije bilo (puštena je 1. 12. 2026).
 
 ## Visina
 
