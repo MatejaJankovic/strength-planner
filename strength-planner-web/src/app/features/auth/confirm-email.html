@@ -16,6 +16,10 @@
           <mat-icon aria-hidden="true">error_outline</mat-icon>
           <span>{{ message }}</span>
         </p>
+        <p class="auth__alt">
+          Link je istekao? <a routerLink="/login">Prijavi se</a>: posle neuspele prijave ponuđeno je
+          „Pošalji link ponovo“.
+        </p>
       }
 
       <form [formGroup]="form" (ngSubmit)="confirm()" novalidate>

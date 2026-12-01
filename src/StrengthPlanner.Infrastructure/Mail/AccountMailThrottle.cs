@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using StrengthPlanner.Application.Interfaces;
 using StrengthPlanner.Application.Security;
 
@@ -22,7 +23,8 @@ public record MailTicket(Guid UserId, AccountMailKind Kind, DateTimeOffset Time)
 /// limits per address of the request pipeline cannot do either: the requests can come from many places.
 ///
 /// The notice about a changed password is never held back: it follows only a reset, which is limited
-/// already, and it is how an owner learns that someone else did it.
+/// already, and it is how an owner learns that someone else did it. It still counts toward the day's total,
+/// because the mail service counts it too.
 ///
 /// Kept in memory, which is enough for one instance. It starts over when the app restarts.
 /// </summary>
@@ -35,22 +37,30 @@ public class AccountMailThrottle
     private readonly List<MailTicket> _lastDay = new();
     private readonly object _gate = new();
 
-    public AccountMailThrottle(TimeProvider clock)
+    private readonly int _messagesPerDay;
+
+    public AccountMailThrottle(TimeProvider clock, IOptions<MailSettings> settings)
     {
         _clock = clock;
+        _messagesPerDay = settings.Value.DailyLimit;
     }
 
     /// <summary>Whether this message may be sent now; if it may, it is counted under the ticket.</summary>
     public MailPermit TryAcquire(Guid userId, AccountMailKind kind, out MailTicket? ticket)
     {
         ticket = null;
-        if (kind == AccountMailKind.PasswordChanged)
-            return MailPermit.Granted;
 
         lock (_gate)
         {
             var now = _clock.GetUtcNow();
             _lastDay.RemoveAll(sent => now - sent.Time >= Day);
+
+            if (kind == AccountMailKind.PasswordChanged)
+            {
+                ticket = new MailTicket(userId, kind, now);
+                _lastDay.Add(ticket);
+                return MailPermit.Granted;
+            }
 
             var lately = _lastDay
                 .Where(sent => sent.UserId == userId && sent.Kind == kind && now - sent.Time < Hour)
@@ -61,8 +71,8 @@ public class AccountMailThrottle
                 return MailPermit.AccountLimit;
             }
 
-            var shared = AccountMailPolicy.MessagesPerDay - AccountMailPolicy.DailyReserveForNewRecipients;
-            if (_lastDay.Count >= AccountMailPolicy.MessagesPerDay
+            var shared = _messagesPerDay - AccountMailPolicy.DailyReserveForNewRecipients(_messagesPerDay);
+            if (_lastDay.Count >= _messagesPerDay
                 || (_lastDay.Count >= shared && _lastDay.Any(sent => sent.UserId == userId)))
             {
                 return MailPermit.DailyLimit;

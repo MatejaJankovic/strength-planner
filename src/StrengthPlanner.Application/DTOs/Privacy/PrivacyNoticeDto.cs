@@ -19,4 +19,10 @@ public class PrivacyNoticeDto
 
     /// <summary>Name of that mail service. Null when no mail is sent.</summary>
     public string? MailProviderName { get; set; }
+
+    /// <summary>
+    /// Where that service keeps the data, <c>EU</c> or <c>US</c>. Null when no mail is sent or the server
+    /// does not say.
+    /// </summary>
+    public string? MailDataLocation { get; set; }
 }

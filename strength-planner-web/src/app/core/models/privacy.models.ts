@@ -8,4 +8,6 @@ export interface PrivacyNoticeDto {
   /** Server šalje poštu, pa je servis za poštu primalac adrese. */
   emailEnabled: boolean;
   mailProviderName: string | null;
+  /** Gde taj servis čuva podatke; `null` kada nema pošte ili server to ne kaže. */
+  mailDataLocation: 'EU' | 'US' | null;
 }
