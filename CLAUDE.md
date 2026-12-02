@@ -317,7 +317,7 @@ as measured. It was not. A stuck dev server was failing to compile a stylesheet 
 not exist yet, so the lazy import rejected and the router fell to the catch-all. The order
 was restored, then changed again on its own merits with an honest comment.
 
-**Round 21 — before and after publishing (PRs #130 to #157).** Not a round of one theme, so the table is in
+**Round 21 — before and after publishing (PRs #130 to #162).** Not a round of one theme, so the table is in
 [`docs/features/README.md`](docs/features/README.md) under "Pred objavljivanje" and "Posle objavljivanja".
 In short: container deployment hardening (#133), CI and dependencies (#134), nightly encrypted backup with a
 tested restore (#136), 30-day rotating refresh sessions (#135), privacy notice, consent and local fonts (#137),
@@ -327,6 +327,15 @@ email confirmation and password reset (#138, #154, #156), production logging (#1
 backups by the owner's decision** (`docker-compose.backup.yml` is not in `COMPOSE_FILE`; the privacy notice
 follows the server, #155), and the app has been **live at the owner's domain since 1 December 2026**. What is
 still open is kept in `docs/security.md`, "Šta ostaje otvoreno", and nowhere else.
+
+The audit after publishing (#157 to #162) closed what the reviews had left open: documents brought in line with the
+live deployment (#157), requests in flight cancelled at logout (#158), the account lock taken by plan and template
+creation and deletion, by erasing an account and by the repair of a block on read (#159, #161), and wrong passwords
+counted per (account, address) instead of locking the whole account (#162). Two lessons worth keeping from it: a new
+lock must be taken in the same order everywhere (erasing an account deleted templates and then asked for the account
+row, the opposite of the new template delete: found by review, not by a test), and a flaky CI test that "never fails
+locally" got a transcript of the fake server before any fix (#160), which showed the stall was the client reading a
+greeting that had been sent.
 
 **Do not commit a document that lists unfixed weaknesses of the live app.** This repository
 has been private since 29 November 2026; it was public before that and can be made public
