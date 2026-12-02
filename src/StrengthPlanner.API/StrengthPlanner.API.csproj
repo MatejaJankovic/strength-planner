@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="StrengthPlanner.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\StrengthPlanner.Application\StrengthPlanner.Application.csproj" />
     <ProjectReference Include="..\StrengthPlanner.Infrastructure\StrengthPlanner.Infrastructure.csproj" />
   </ItemGroup>
