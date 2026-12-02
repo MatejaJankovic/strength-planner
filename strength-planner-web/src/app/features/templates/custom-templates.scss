@@ -138,6 +138,11 @@
   justify-content: space-between;
 }
 
+// The sets and reps stay on one line; the name beside them wraps.
+.tday__exercise .numeric {
+  flex: none;
+}
+
 .tcard__actions {
   display: flex;
   flex-wrap: wrap;
@@ -169,8 +174,6 @@
 
 .exrow__name {
   font-weight: 700;
-  min-width: 0;
-  overflow-wrap: break-word;
 }
 
 // Dve grupe, a ne tri polja: serije, pa opseg ponavljanja kao jedna celina.

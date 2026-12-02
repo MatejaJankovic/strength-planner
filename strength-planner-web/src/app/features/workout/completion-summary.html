@@ -37,8 +37,8 @@
         <ul class="adjustments">
           @for (change of result.volumeAdjustments; track change.sessionId + change.exerciseName) {
             <li class="adjustment">
-              <span class="adjustment__where">{{ change.dayLabel }}</span>
-              <span class="adjustment__name">{{ change.exerciseName }}</span>
+              <span class="adjustment__where user-text">{{ change.dayLabel }}</span>
+              <span class="adjustment__name user-text">{{ change.exerciseName }}</span>
               <span class="adjustment__sets numeric">
                 {{ change.fromSets }} → {{ change.toSets }}
                 <mat-icon aria-hidden="true">
@@ -59,7 +59,7 @@
       <mat-icon aria-hidden="true">flag</mat-icon>
       <div>
         <strong>Blok {{ next.blockOrder }} od {{ next.blockCount }} je otvoren.</strong>
-        <p>
+        <p class="user-text">
           Plan "{{ next.planName }}" nastavlja sa ciljem
           {{ goalGenitive(next.goal) }}. Novi mezociklus je
           generisan od tvojih sadašnjih 1RM vrednosti i već je aktivan.
@@ -70,7 +70,7 @@
   <ul class="summary__list">
     @for (ex of result.exercises; track ex.exercisePlanId) {
       <li class="summary__item">
-        <span class="summary__name">{{ ex.exerciseName }}</span>
+        <span class="summary__name user-text">{{ ex.exerciseName }}</span>
         <div class="summary__chips">
           @if (ex.e1Rm != null) {
             <app-stat-chip

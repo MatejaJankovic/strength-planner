@@ -19,6 +19,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '../../core/models/auth.models';
+import { EmailAddress } from '../../shared/components/email-address/email-address';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
 import { ThemePicker } from '../../shared/components/theme-picker/theme-picker';
 
@@ -35,7 +36,7 @@ const EXPORT_ADDRESS_LIFETIME_MS = 60_000;
  */
 @Component({
   selector: 'app-settings-page',
-  imports: [ReactiveFormsModule, RouterLink, MatIconModule, SubscreenHeader, ThemePicker],
+  imports: [ReactiveFormsModule, RouterLink, MatIconModule, EmailAddress, SubscreenHeader, ThemePicker],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
 })

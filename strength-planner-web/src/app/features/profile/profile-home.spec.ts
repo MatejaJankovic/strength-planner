@@ -94,6 +94,20 @@ describe('ProfileHome — pregled profila', () => {
     expect(afterBreak.join('').trim()).toBe('@primer.com');
   });
 
+  it('i kada je naslov sam email, lomi se ispred znaka @ i ne ponavlja se ispod', () => {
+    // Ime od samih razmaka se računa kao da ga nema.
+    load({ id: 'u1', email: 'imeiprezime@primer.com', displayName: '   ', age: 27, bodyweightKg: 82.5 });
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('.phead__title wbr')).not.toBeNull();
+    expect(page.querySelector('.phead__title')!.textContent!.trim()).toBe('imeiprezime@primer.com');
+    // Mesto preloma ne sme da uđe kao razmak u ono što čitač ekrana kaže.
+    expect(page.querySelector('.phead__title')!.getAttribute('aria-label')).toBe('imeiprezime@primer.com');
+    expect(page.querySelector('.phead__email')).toBeNull();
+  });
+
   it('slovo u krugu je prvo slovo naslova, veliko', () => {
     load({ id: 'u1', email: 'ja@primer.com', displayName: 'mateja', age: 27, bodyweightKg: 82.5 });
 

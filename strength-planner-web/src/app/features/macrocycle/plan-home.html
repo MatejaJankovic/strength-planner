@@ -20,7 +20,7 @@
   @if (plan(); as current) {
     <section class="plan">
       <div class="plan__head">
-        <h2 class="plan__name">{{ current.name }}</h2>
+        <h2 class="plan__name user-text">{{ current.name }}</h2>
         <p class="plan__meta numeric">
           {{ current.blocks.length }} {{ blockLabel(current.blocks.length) }} ·
           {{ planWeeks(current) }} {{ weekLabel(planWeeks(current)) }} · od
@@ -44,7 +44,7 @@
                   <span class="tblock__goal">{{ goalLabel(block.goal) }}</span>
                   <span class="tblock__status">{{ statusLabel(block) }}</span>
                 </span>
-                <span class="tblock__template">
+                <span class="tblock__template user-text">
                   {{ block.templateName }} ·
                   <span class="numeric">{{ modelLabel(block.periodizationModel) }},
                     {{ block.durationWeeks }} ned.</span>
@@ -95,11 +95,11 @@
                     </p>
                     @for (session of week.sessions; track session.id) {
                       <div class="pday">
-                        <span class="pday__name">{{ session.dayLabel }}</span>
+                        <span class="pday__name user-text">{{ session.dayLabel }}</span>
                         <ul class="pday__exercises">
                           @for (plan of session.exercisePlans; track plan.id) {
                             <li class="pday__exercise">
-                              <span>{{ plan.exerciseName }}</span>
+                              <span class="user-text">{{ plan.exerciseName }}</span>
                               <span class="numeric">
                                 {{ plan.targetSets }}×{{ repRange(plan.repRangeMin, plan.repRangeMax) }}
                               </span>
@@ -115,7 +115,7 @@
                     </p>
                     @for (day of days; track day.name) {
                       <div class="pday">
-                        <span class="pday__name">{{ day.name }}</span>
+                        <span class="pday__name user-text">{{ day.name }}</span>
                         <ul class="pday__exercises">
                           @for (exercise of day.exercises; track exercise) {
                             <li class="pday__exercise"><span>{{ exercise }}</span></li>
@@ -370,8 +370,8 @@
               <ul class="tpldays">
                 @for (day of days; track day.name) {
                   <li class="tplday">
-                    <span class="tplday__name">{{ day.name }}</span>
-                    <span class="tplday__exercises">{{ day.exercises.join(' · ') }}</span>
+                    <span class="tplday__name user-text">{{ day.name }}</span>
+                    <span class="tplday__exercises user-text">{{ day.exercises.join(' · ') }}</span>
                   </li>
                 }
               </ul>
@@ -391,7 +391,7 @@
       @if (confirmingTakeover() && plan(); as current) {
         <p class="wizard__warning" role="alert">
           <mat-icon aria-hidden="true">warning_amber</mat-icon>
-          <span>
+          <span class="user-text">
             Plan <strong>„{{ current.name }}"</strong> prestaje da bude aktivan. Ne briše se -
             odrađeni treninzi i procene maksimuma ostaju - ali se na njega više ne vraćaš kroz
             ekran „Trening". Nastaviti?

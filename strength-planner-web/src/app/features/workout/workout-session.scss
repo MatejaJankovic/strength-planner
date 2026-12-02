@@ -88,6 +88,7 @@
   align-items: center;
   cursor: pointer;
   display: inline-flex;
+  flex: none;
   justify-content: center;
 }
 
@@ -140,6 +141,8 @@
 .swap {
   display: grid;
   gap: 0.5rem;
+  // A select is as wide as its longest option unless the column may be narrower than that.
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .swap__select {
@@ -285,8 +288,6 @@
 
 .reps__input {
   appearance: none;
-  // Without this the field takes the browser's own grey in the dark theme.
-  background: var(--color-elevated);
   border: 1px solid var(--color-border);
   border-left: 0;
   border-right: 0;

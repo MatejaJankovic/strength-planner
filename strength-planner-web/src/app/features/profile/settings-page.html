@@ -1,7 +1,7 @@
 <app-subscreen-header title="Podešavanja" backLabel="Nazad na profil" (back)="back()" />
 
 @if (user(); as currentUser) {
-  <p class="account numeric">{{ currentUser.email }}</p>
+  <p class="account numeric"><app-email-address [email]="currentUser.email" /></p>
 }
 
 <section class="card">
@@ -99,7 +99,7 @@
     <h2 class="card__title">Email adresa</h2>
     @if (user(); as currentUser) {
       <p class="card__hint">
-        Trenutna adresa: <strong class="numeric">{{ currentUser.email }}</strong>. Na novu adresu
+        Trenutna adresa: <strong class="numeric"><app-email-address [email]="currentUser.email" /></strong>. Na novu adresu
         stiže link; promena važi tek kad ga potvrdiš, a link važi {{ emailChangeHours }} sata.
         Potvrda odjavljuje sve uređaje, a na trenutnu adresu stiže obaveštenje.
       </p>

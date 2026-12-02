@@ -35,7 +35,7 @@
         @for (row of rows(); track row.exerciseId) {
           <li class="lift">
             <div class="lift__info">
-              <span class="lift__name">{{ row.name }}</span>
+              <span class="lift__name user-text">{{ row.name }}</span>
               @if (row.isBodyweight) {
                 <span class="lift__current">Samo iz serije</span>
               } @else if (row.savedValueKg !== null && !isDirty(row)) {

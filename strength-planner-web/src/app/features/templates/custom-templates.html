@@ -44,18 +44,18 @@
         @for (template of templates(); track template.id) {
           <li class="tcard">
             <div class="tcard__head">
-              <h2 class="tcard__name">{{ template.name }}</h2>
+              <h2 class="tcard__name user-text">{{ template.name }}</h2>
               <span class="tcard__count numeric">{{ template.days.length }}× nedeljno</span>
             </div>
 
             <ul class="tdays">
               @for (day of template.days; track $index) {
                 <li class="tday">
-                  <span class="tday__name">{{ day.name }}</span>
+                  <span class="tday__name user-text">{{ day.name }}</span>
                   <ul class="tday__exercises">
                     @for (exercise of day.exercises; track exercise.exerciseId) {
                       <li class="tday__exercise">
-                        <span>{{ exercise.exerciseName }}</span>
+                        <span class="user-text">{{ exercise.exerciseName }}</span>
                         <span class="numeric">
                           {{ exercise.sets }}×{{ repRange(exercise.repRangeMin, exercise.repRangeMax) }}
                         </span>
@@ -162,7 +162,7 @@
           @for (exercise of day.exercises; track $index; let exerciseIndex = $index) {
             <li class="exrow">
               <div class="exrow__head">
-                <span class="exrow__name">{{ exerciseName(exercise.exerciseId) }}</span>
+                <span class="exrow__name user-text">{{ exerciseName(exercise.exerciseId) }}</span>
                 <button
                   class="iconbtn"
                   type="button"
