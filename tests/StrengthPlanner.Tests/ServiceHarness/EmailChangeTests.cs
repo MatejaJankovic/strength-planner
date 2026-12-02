@@ -116,16 +116,22 @@ public class EmailChangeTests : IDisposable
     public async Task TheMessagesOfAChange_AreTheSameInBothVersions()
     {
         var account = await ConfirmedAccount();
-        var (userId, token) = await RequestAndTakeTheLink(account.UserId);
+        await Request(account.UserId);
+        var requested = await _app.Deliver();
+        var (userId, token) = AccountHarness.LinkIn(requested.Single(mail => mail.To == NewAddress), "confirm-email-change");
         await Confirm(userId, token);
         var notice = Assert.Single(await _app.Deliver());
 
         Assert.Equal("Email adresa naloga je promenjena", notice.Subject);
         Assert.Equal(AccountHarness.Email, notice.To);
-        Assert.NotNull(notice.HtmlBody);
-        Assert.Equal(
-            notice.Body.Split('\n').Where(line => line.StartsWith(AccountHarness.BaseUrl)).ToList(),
-            MailLayoutTests.HrefsOf(notice.HtmlBody!).ToList());
+        foreach (var mail in requested.Append(notice))
+        {
+            Assert.NotNull(mail.HtmlBody);
+            Assert.Equal(
+                mail.Body.Split('\n').Where(line => line.StartsWith(AccountHarness.BaseUrl)).ToList(),
+                MailLayoutTests.HrefsOf(mail.HtmlBody!).ToList());
+            Assert.Contains(System.Net.WebUtility.HtmlEncode(mail.Subject), mail.HtmlBody);
+        }
     }
 
     [Fact]
@@ -149,8 +155,13 @@ public class EmailChangeTests : IDisposable
         Assert.Equal(NewAddress, Account().PendingEmail);
     }
 
+    /// <summary>
+    /// What the lifter can read after asking must not depend on whether the address has an account: the card, the
+    /// stored address and the warning at the current address are the same. Only the link to the new address is left
+    /// out, and nobody who is not that mailbox can see that.
+    /// </summary>
     [Fact]
-    public async Task AnAddressOfAnotherAccount_IsAnsweredLikeAFreeOne_AndStoresAndSendsNothing()
+    public async Task AnAddressOfAnotherAccount_LooksTheSame_ToWhoAsked_AndGetsNoLink()
     {
         var account = await ConfirmedAccount();
         var other = _app.Database.AddUser();
@@ -161,6 +172,35 @@ public class EmailChangeTests : IDisposable
         }
 
         await Request(account.UserId, takenAddress);
+        var seenWhenTaken = await _app.InRequest(services => services.GetRequiredService<IAuthService>().GetCurrentUserAsync(account.UserId));
+        var sent = await _app.Deliver();
+
+        Assert.Equal(takenAddress, Account().PendingEmail);
+        Assert.NotNull(seenWhenTaken!.PendingEmailMasked);
+        Assert.Contains(sent, mail => mail.To == AccountHarness.Email && mail.Subject == "Zatražena je promena email adrese");
+        Assert.DoesNotContain(sent, mail => mail.To == takenAddress);
+    }
+
+    [Fact]
+    public async Task ANewAddress_IsAnswered_ExactlyAsATakenOneIs_ByTheCardAndByTheWarning()
+    {
+        var account = await ConfirmedAccount();
+
+        await Request(account.UserId);
+        var seenWhenFree = await _app.InRequest(services => services.GetRequiredService<IAuthService>().GetCurrentUserAsync(account.UserId));
+        var sent = await _app.Deliver();
+
+        Assert.NotNull(seenWhenFree!.PendingEmailMasked);
+        Assert.Contains(sent, mail => mail.To == AccountHarness.Email && mail.Subject == "Zatražena je promena email adrese");
+        Assert.Contains(sent, mail => mail.To == NewAddress);
+    }
+
+    [Fact]
+    public async Task AnAddressIdentityWillNotAccept_IsToldNow_NotAfterAnUnusableLink()
+    {
+        var account = await ConfirmedAccount();
+
+        await Assert.ThrowsAsync<AuthException>(() => Request(account.UserId, "ćiro@example.test"));
 
         Assert.Null(Account().PendingEmail);
         Assert.Empty(await _app.Deliver());
@@ -200,15 +240,68 @@ public class EmailChangeTests : IDisposable
     }
 
     [Fact]
-    public async Task AFastSecondRequest_IsNotSentAnotherMessage_BecauseOfTheSpacing()
+    public async Task AFastSecondRequest_IsRefused_AndLeavesTheFirstLinkWorking()
+    {
+        var account = await ConfirmedAccount();
+        var first = await RequestAndTakeTheLink(account.UserId, "prva@example.test");
+
+        var refusal = await Assert.ThrowsAsync<AuthException>(() => Request(account.UserId, "druga@example.test"));
+
+        Assert.Contains("Sačekaj", refusal.Errors.Single());
+        Assert.Equal("prva@example.test", Account().PendingEmail);
+        Assert.Equal("prva@example.test", await Confirm(first.UserId, first.Token));
+    }
+
+    /// <summary>The message with the link is made when it is sent, from what waits then, not from what was asked for.</summary>
+    [Fact]
+    public async Task TheLink_IsNotSent_ForAChangeThatWasCancelled_BeforeTheMessageLeft()
+    {
+        var account = await ConfirmedAccount();
+        await Request(account.UserId);
+        await _app.InRequest(services => services.GetRequiredService<IAuthService>().CancelEmailChangeAsync(account.UserId));
+
+        var sent = await _app.Deliver();
+
+        Assert.DoesNotContain(sent, mail => mail.To == NewAddress);
+    }
+
+    [Fact]
+    public async Task TheLink_IsNotSent_ForAnAddressThatWasReplaced_BeforeTheMessageLeft()
     {
         var account = await ConfirmedAccount();
         await Request(account.UserId, "prva@example.test");
-        await _app.Deliver();
-
+        _app.Clock.Now += AccountMailPolicy.CooldownPerAccount + TimeSpan.FromSeconds(1);
         await Request(account.UserId, "druga@example.test");
 
-        Assert.Empty(await _app.Deliver());
+        var sent = await _app.Deliver();
+
+        Assert.DoesNotContain(sent, mail => mail.To == "prva@example.test");
+        Assert.Single(sent, mail => mail.To == "druga@example.test");
+    }
+
+    [Fact]
+    public async Task TheLink_IsNotSent_ForAChangeThatExpired_BeforeTheMessageLeft()
+    {
+        var account = await ConfirmedAccount();
+        await Request(account.UserId);
+        _app.Clock.Now += AccountMailPolicy.EmailChangeLifetime + TimeSpan.FromMinutes(1);
+
+        var sent = await _app.Deliver();
+
+        Assert.DoesNotContain(sent, mail => mail.To == NewAddress);
+    }
+
+    /// <summary>
+    /// The link is made from the address as stored. A request typed in other letters than the stored address would
+    /// otherwise be sent a link made for the first spelling, and fail.
+    /// </summary>
+    [Fact]
+    public async Task AnAddressTypedWithCapitals_GetsALinkThatWorks()
+    {
+        var account = await ConfirmedAccount();
+        var (userId, token) = await RequestAndTakeTheLink(account.UserId, "Nova.Adresa@example.test");
+
+        Assert.Equal("Nova.Adresa@example.test", await Confirm(userId, token));
     }
 
     // ---------------------------------------------------------------- the confirmation
@@ -280,6 +373,29 @@ public class EmailChangeTests : IDisposable
         Assert.Equal(NewAddress, Account().PendingEmail);
     }
 
+    /// <summary>
+    /// The link is checked before the password, so guessing the password needs a link that is valid: attempts with a
+    /// link that is not are refused as a link, and are not counted against the address that made them.
+    /// </summary>
+    [Fact]
+    public async Task WithoutAValidLink_ThePasswordIsNeverTried_NorCounted()
+    {
+        var account = await ConfirmedAccount();
+        var (userId, token) = await RequestAndTakeTheLink(account.UserId);
+        var bogus = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("not-a-token"))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+        _app.ClientAddress.Value = Guesser;
+        for (var attempt = 0; attempt < PasswordGuessLimiter.MaxFailures * 2; attempt++)
+        {
+            var refusal = await Assert.ThrowsAsync<AuthException>(() => Confirm(userId, bogus, "wrong-" + attempt));
+            Assert.Contains("Link nije ispravan", refusal.Errors.Single());
+        }
+
+        // Nothing was counted: the real link and the right password still work from the same address.
+        Assert.Equal(NewAddress, await Confirm(userId, token));
+    }
+
     [Fact]
     public async Task GuessingThePasswordOnThePage_StopsTheGuessingAddress_NotTheOwner()
     {
@@ -334,6 +450,23 @@ public class EmailChangeTests : IDisposable
             new ChangePasswordDto { CurrentPassword = AccountHarness.Password, NewPassword = AccountHarness.NewPassword }));
 
         await Assert.ThrowsAsync<AuthException>(() => Confirm(userId, token, AccountHarness.NewPassword));
+        Assert.Null(Account().PendingEmail);
+    }
+
+    [Fact]
+    public async Task AnAddressThatWaitedTooLong_IsForgotten_ByTheCleanup_AndNotBefore()
+    {
+        var account = await ConfirmedAccount();
+        await Request(account.UserId);
+
+        _app.Clock.Now += AccountMailPolicy.EmailChangeLifetime - TimeSpan.FromMinutes(1);
+        Assert.Equal(0, await _app.NewCleanup().ClearExpiredPendingAddressesAsync(CancellationToken.None));
+        Assert.Equal(NewAddress, Account().PendingEmail);
+
+        _app.Clock.Now += TimeSpan.FromMinutes(2);
+        Assert.Equal(1, await _app.NewCleanup().ClearExpiredPendingAddressesAsync(CancellationToken.None));
+        Assert.Null(Account().PendingEmail);
+        Assert.Null(Account().PendingEmailRequestedAtUtc);
     }
 
     /// <summary>A link made for another purpose cannot move the address, and this link cannot do anything else.</summary>

@@ -56,9 +56,21 @@ public class AccountMailComposer
         var recipient = request.UserId is null ? user.Email : request.Email;
 
         // The link goes to the address that waits, and only while it still waits: a cancelled change, a newer
-        // request for another address or an expired one has nothing to confirm.
-        if (request.Kind == AccountMailKind.EmailChangeConfirmation && !IsWaitingFor(user, request.Email))
-            return null;
+        // request for another address or an expired one has nothing to confirm. It is made from the address as
+        // stored (the token is bound to it), and sent to that one.
+        if (request.Kind == AccountMailKind.EmailChangeConfirmation)
+        {
+            if (!IsWaitingFor(user, request.Email))
+                return null;
+
+            // An address that belongs to another account gets no link. The request was answered the same as for a
+            // free one; this is the only place the difference is made, and it shows to nobody who asked.
+            var holder = await _userManager.FindByEmailAsync(user.PendingEmail!);
+            if (holder is not null && holder.Id != user.Id)
+                return null;
+
+            recipient = user.PendingEmail!;
+        }
 
         // Potvrđena adresa, i nalog od kog se potvrda ne traži, nemaju šta da potvrde.
         if (request.Kind == AccountMailKind.Confirmation
@@ -173,7 +185,7 @@ public class AccountMailComposer
                         Link(
                             "confirm-email-change",
                             user,
-                            await _userManager.GenerateChangeEmailTokenAsync(user, request.Email))),
+                            await _userManager.GenerateChangeEmailTokenAsync(user, user.PendingEmail!))),
                     new MailParagraph("Ako zahtev nije tvoj, zanemari poruku. Adresa naloga ostaje ista.")
                 }),
 

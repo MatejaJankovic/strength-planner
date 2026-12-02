@@ -40,6 +40,10 @@ describe('SettingsPage', () => {
     fixture = TestBed.createComponent(SettingsPage);
     http.expectOne((request) => request.url.endsWith('/auth/options')).flush({ emailEnabled: false });
     http.expectOne((request) => request.url.endsWith('/privacy')).flush({ backupsEnabled: false });
+    // Nalog se čita pri otvaranju: promena adrese koja čeka živi na serveru.
+    http
+      .expectOne((request) => request.url.endsWith('/auth/me') && request.method === 'GET')
+      .flush({ id: 'u1', email: 'ja@primer.com', pendingEmailMasked: null });
     fixture.detectChanges();
   });
 
@@ -73,6 +77,9 @@ describe('SettingsPage', () => {
     const second = TestBed.createComponent(SettingsPage);
     http.expectOne((request) => request.url.endsWith('/auth/options')).flush({ emailEnabled: false });
     http.expectOne((request) => request.url.endsWith('/privacy')).flush({ backupsEnabled: true });
+    http
+      .expectOne((request) => request.url.endsWith('/auth/me') && request.method === 'GET')
+      .flush({ id: 'u1', email: 'ja@primer.com', pendingEmailMasked: null });
     second.detectChanges();
 
     expect(second.nativeElement.textContent).toContain('šifrovanim rezervnim kopijama');

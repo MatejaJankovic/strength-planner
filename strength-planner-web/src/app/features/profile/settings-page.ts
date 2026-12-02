@@ -63,6 +63,9 @@ export class SettingsPage {
       next: (notice) => this.backupsEnabled.set(notice.backupsEnabled),
       error: () => undefined,
     });
+    // A change of address that waits lives on the server. The account read at sign-in does not carry it, so
+    // without this the card would not show it until the app is reloaded.
+    this.auth.loadMe().subscribe({ error: () => undefined });
   }
 
   protected readonly passwordMinLength = PASSWORD_MIN_LENGTH;

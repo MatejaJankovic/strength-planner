@@ -123,7 +123,7 @@ describe('ConfirmEmailChange', () => {
 
     expect(text(fixture)).toContain('Lozinka nije tačna');
     expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
-    expect(text(fixture)).toContain('Link je istekao?');
+    expect(text(fixture)).toContain('Ako link više ne važi');
   });
 
   it('ako prijava posle potvrde ne uspe, ostaje ručna prijava', () => {

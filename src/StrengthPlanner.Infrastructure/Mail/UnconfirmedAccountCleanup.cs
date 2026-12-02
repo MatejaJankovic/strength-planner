@@ -47,6 +47,7 @@ public class UnconfirmedAccountCleanup : BackgroundService
             try
             {
                 await DeleteExpiredAsync(stoppingToken);
+                await ClearExpiredPendingAddressesAsync(stoppingToken);
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
@@ -54,6 +55,28 @@ public class UnconfirmedAccountCleanup : BackgroundService
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    /// <summary>
+    /// Forgets the address of a change that was never confirmed, once its link has expired. The privacy notice says
+    /// it is kept 24 hours at most; without this it stayed on the account until the next request or cancellation.
+    /// </summary>
+    internal async Task<int> ClearExpiredPendingAddressesAsync(CancellationToken cancellationToken)
+    {
+        if (!_settings.Enabled)
+            return 0;
+
+        var before = _clock.GetUtcNow().UtcDateTime - AccountMailPolicy.EmailChangeLifetime;
+        await using var scope = _scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Users
+            .Where(user => user.PendingEmail != null
+                           && (user.PendingEmailRequestedAtUtc == null || user.PendingEmailRequestedAtUtc < before))
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(user => user.PendingEmail, (string?)null)
+                    .SetProperty(user => user.PendingEmailRequestedAtUtc, (DateTime?)null),
+                cancellationToken);
     }
 
     internal async Task<int> DeleteExpiredAsync(CancellationToken cancellationToken)

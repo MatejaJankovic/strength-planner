@@ -916,9 +916,10 @@ adresu stiže link, a na **trenutnu** upozorenje da je promena zatražena (da st
 Promena važi tek kad otvoriš link, upišeš lozinku naloga i potvrdiš; link važi **24 sata**. Potvrda
 **odjavljuje sve uređaje**, a ti se prijavljuješ novom adresom; na staru stiže obaveštenje da je promenjena.
 Dok promena čeka, kartica pokazuje „Čeka potvrdu" sa upola skrivenom novom adresom i dugme **Otkaži**; nov
-zahtev zamenjuje stari, a stari link prestaje da važi. Ako je nova adresa već nalog nekog drugog, ekran
-odgovara isto kao za slobodnu i link ne stiže: tako ne otkriva koje adrese imaju nalog. Dva zahteva za redom, u
-razmaku kraćem od 2 minuta, ne šalju drugu poruku. Nova lozinka (preko „Zaboravljena lozinka?" ili promenom) poništava link promene.
+zahtev zamenjuje stari (stari link prestaje da važi), ali tek 2 minuta posle prethodnog: ranije server odgovara
+porukom da je link upravo poslat. Ako je nova adresa već nalog nekog drugog, ekran izgleda isto kao za slobodnu, a
+upozorenje na trenutnu adresu stiže, ali link na novu ne stiže: tako ne otkriva koje adrese imaju nalog. Nova
+lozinka (preko „Zaboravljena lozinka?" ili promenom) poništava link promene i skida adresu koja čeka.
 
 **Odjava.** Gasi prijavu na ovom uređaju. Podaci ostaju na nalogu.
 
@@ -1232,15 +1233,15 @@ poštu i nalog se ne može povratiti.
 
 **Promenio sam adresu, a poruka sa linkom ne stiže.**
 Link ide na **novu** adresu: proveri i neželjenu poštu. Ako si zatražio promenu dvaput u razmaku kraćem od
-2 minuta, druga poruka se ne šalje; sačekaj i zatraži ponovo. Ako nova adresa već pripada drugom nalogu, poruka
+2 minuta, server odbija drugi zahtev; prvi link ostaje važeći. Ako nova adresa već pripada drugom nalogu, poruka
 neće stići, a ekran to namerno ne kaže. Link važi 24 sata; posle toga zatraži promenu iznova. Ako više ne
 možeš da pročitaš ni staru ni novu adresu, a znaš lozinku, prijavljen si i možeš da zatražiš promenu na adresu
 koju čitaš.
 
 **„Previše pokušaja. Sačekaj … sekundi pa probaj ponovo."**
 Registracija je ograničena na **5 pokušaja po satu** sa iste adrese, prijava, promena lozinke,
-potvrda adrese i nova lozinka na **20 u minuti**, a zahtevi za poruku (link za lozinku i ponovno slanje
-potvrde) na **5 u 15 minuta**. Sačekaj koliko poruka kaže i pokušaj ponovo.
+potvrda adrese, nova lozinka i potvrda nove adrese na **20 u minuti**, a zahtevi za poruku (link za lozinku,
+ponovno slanje potvrde i promena adrese) na **5 u 15 minuta**. Sačekaj koliko poruka kaže i pokušaj ponovo.
 
 **Prijava stalno kaže „Pogrešan email ili lozinka“, a lozinka je ispravna.**
 Posle **pet pogrešnih lozinki** za isti nalog sa iste mrežne adrese ta adresa je **pet minuta** odbijena za taj nalog, i

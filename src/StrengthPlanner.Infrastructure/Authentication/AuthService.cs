@@ -421,12 +421,24 @@ public class AuthService : IAuthService
         if (!result.Succeeded)
             throw new AuthException(result.Errors.Select(e => e.Description));
 
+        // A change of address that waits is dropped with it: its link dies with the stamp, and keeping the address
+        // would show a card for a link that no longer works.
+        if (user.PendingEmail is not null)
+        {
+            user.PendingEmail = null;
+            user.PendingEmailRequestedAtUtc = null;
+            await _userManager.UpdateAsync(user);
+        }
+
         // Identity menja security stamp pri promeni lozinke, pa svi ranije izdati tokeni
         // prestaju da važe. Prijave se i brišu, da ne ostanu u tabeli do sledećeg obnavljanja.
         // Korisnik dobija novu, da ga izmena ne izbaci iz aplikacije.
         await _sessions.EndAllAsync(user.Id);
         return await SignInAsync(user);
     }
+
+    /// <summary>Said for a wrong password on the change of address, where the sign-in's "email or password" would confuse.</summary>
+    private const string WrongPasswordForChange = "Lozinka nije tačna.";
 
     public async Task RequestEmailChangeAsync(Guid userId, ChangeEmailDto dto)
     {
@@ -440,12 +452,12 @@ public class AuthService : IAuthService
         // The same guard as changing the password: the current password is asked for, and guessing it from this
         // address stops after five tries.
         if (_guesses.IsBlocked(user.Id, _address.Value))
-            throw new AuthException(InvalidCredentials);
+            throw new AuthException(WrongPasswordForChange);
 
         if (!await _userManager.CheckPasswordAsync(user, dto.CurrentPassword))
         {
             _guesses.RecordFailure(user.Id, _address.Value);
-            throw new AuthException(InvalidCredentials);
+            throw new AuthException(WrongPasswordForChange);
         }
 
         _guesses.Clear(user.Id, _address.Value);
@@ -457,15 +469,24 @@ public class AuthService : IAuthService
             throw new AuthException("Nova adresa je ista kao trenutna.");
         }
 
-        // An address that belongs to another account is answered exactly like a free one: nothing is stored and
-        // nothing is sent, and the work of the request is the same (one password hash) so that how long it takes
-        // does not say which addresses have an account.
-        if (await _userManager.FindByEmailAsync(newEmail) is not null)
+        // The rules Identity applies to an address at confirmation, applied now, so an address that can never be
+        // confirmed is told to the lifter instead of becoming a link that does not work. A taken address is not
+        // an error here: that is the one answer that must not differ.
+        await RefuseAnAddressIdentityWillNotAcceptAsync(newEmail);
+
+        // A second request right after the first would replace the address that waits and send nothing, because
+        // of the spacing between messages: the lifter would be left with no working link.
+        if (user.PendingEmailRequestedAtUtc is { } asked
+            && _clock.GetUtcNow().UtcDateTime - asked < AccountMailPolicy.CooldownPerAccount)
         {
-            BurnPasswordHashTime(dto.CurrentPassword);
-            return;
+            throw new AuthException(
+                "Link je upravo poslat. Sačekaj nekoliko minuta pa zatraži promenu ponovo, ako ti ne stigne.");
         }
 
+        // Whether the new address belongs to another account is not decided here and not shown anywhere: the
+        // request stores, hashes and queues exactly as for a free address, and the message with the link is the
+        // one that is left out (the composer does not send it to an address that has an account). What the account
+        // can read afterwards (the card, the mail to the current address) is the same either way.
         user.PendingEmail = newEmail;
         user.PendingEmailRequestedAtUtc = _clock.GetUtcNow().UtcDateTime;
         var saved = await _userManager.UpdateAsync(user);
@@ -474,9 +495,26 @@ public class AuthService : IAuthService
 
         BurnPasswordHashTime(dto.CurrentPassword);
 
-        // The link to the new address, and the warning to the one the account has now. Neither names the other.
-        _mail.Queue(AccountMailKind.EmailChangeConfirmation, user.Id, newEmail);
+        // The warning first: if the day's limit leaves room for one message only, it is the one that matters.
         _mail.Queue(AccountMailKind.EmailChangeRequested, user.Id, user.Email!);
+        _mail.Queue(AccountMailKind.EmailChangeConfirmation, user.Id, newEmail);
+    }
+
+    private async Task RefuseAnAddressIdentityWillNotAcceptAsync(string newEmail)
+    {
+        var probe = new ApplicationUser { UserName = newEmail, Email = newEmail };
+        var errors = new List<string>();
+        foreach (var validator in _userManager.UserValidators)
+        {
+            var result = await validator.ValidateAsync(_userManager, probe);
+            errors.AddRange(result.Errors
+                .Where(error => error.Code is not (nameof(IdentityErrorDescriber.DuplicateEmail)
+                    or nameof(IdentityErrorDescriber.DuplicateUserName)))
+                .Select(error => error.Description));
+        }
+
+        if (errors.Count > 0)
+            throw new AuthException(errors);
     }
 
     public async Task CancelEmailChangeAsync(Guid userId)
