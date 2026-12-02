@@ -47,9 +47,17 @@ kaže da je šablon već obrisan (#147), pa se korisniku ne menja ništa.
 
 ## Poznata ograničenja
 
-- **Dva zahteva uporedo nisu izvršena na PostgreSQL-u.** SQLite iz testova to ne pokazuje, a ova izmena koristi
-  isti mehanizam kao #146 (koji je tako proveren). Redosled zaključavanja je proveren čitanjem: brisanje šablona
-  drži nalog pa traži šablon, izmena drži šablon i nikad ne traži nalog, pa kruga čekanja nema.
+- **Uporedni zahtevi na PostgreSQL-u** izvedeni su 2. 12. 2026 kroz pokrenut API nad razvojnom bazom, sa probnim
+  nalozima koji su posle obrisani (verzija sa #161 i #162; SQLite iz testova to ne pokazuje):
+  - granica od 20 šablona: 30 uporednih pravljenja daje tačno 20 napravljenih i 10 odbijenih, i 20 šablona u bazi;
+  - plan sa dva bloka, drugi na ličnom šablonu koji se u isto vreme briše, 30 rundi sa nasumičnim kašnjenjem svakog
+    zahteva (0 do 150 ms): u 15 rundi je brisanje uspelo, a plan odbijen (nepoznat šablon), u 15 je plan uspeo, a
+    brisanje odbijeno; nijednom oba, nijednom 500. Blok koji čeka red nikad ne ostaje na šablonu kojeg nema;
+  - brisanje šablona uporedo sa brisanjem naloga, 4 runde: sve 204, bez zastoja. Sa kašnjenjem od nekoliko ms vremena
+    je malo da se preklope, pa ovo nije dokaz za zastoj nego provera da nema greške u najčešćem preklapanju; redosled
+    zaključavanja je proveren i testom (`ErasingAnAccount_LocksTheAccount_BeforeItDeletesAnything`).
+  Prvi pokušaj sa planom od jednog bloka nije bio dokaz: prvi blok se generiše odmah i ne zavisi više od šablona, pa je
+  "plan uspeo, šablon obrisan" tu ispravno; trka se vidi samo na bloku koji čeka.
 - **Popravka bloka pri čitanju plana** (`EnsureCurrentBlockAsync`) sada takođe zaključava nalog, ali samo kada
   zaista popravlja (`RegenerateBlockAsync`), ne pri svakom čitanju. Zaključavanje je prvi upis, a uslovno
   preuzimanje bloka ide posle njega: ako je završetak treninga u međuvremenu sam otvorio blok, ili je nov plan povukao
