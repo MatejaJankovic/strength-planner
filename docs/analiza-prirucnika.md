@@ -124,8 +124,8 @@ I inverznu, koja ide obrnutim smerom.
 
 **Šta aplikacija radi sada:** `MesocycleGenerator` upisuje **isti** broj serija, isti
 rep-opseg i isti ciljni RIR u sve četiri nedelje. Menja se samo opterećenje, i to kroz
-auto-regulaciju. To je progresivno opterećenje — ali nije periodizacija, iako rad tako
-naziva model.
+auto-regulaciju. To je progresivno opterećenje — ali nije periodizacija, iako se tako
+zvao model.
 
 **Predlog:** `TrainingWeek` dobija propisane parametre (serije, rep-opseg, ciljni RIR)
 umesto da ih nasleđuje od cilja. Blok makrociklusa bira model: *ravan* (današnje
@@ -292,7 +292,7 @@ za svih 27 vežbi.
 > i fokusiraj se na glavne vežbe."*
 
 **Predlog:** kratko pitanje pre treninga (san / energija / bol) koje spusti predloženo
-opterećenje za taj dan. Uklapa se u priču rada o auto-regulaciji, jer je danas jedini ulaz
+opterećenje za taj dan. Uklapa se u priču o auto-regulaciji, jer je danas jedini ulaz
 u regulaciju ono što se desilo *posle* serije, a ne stanje *pre* nje.
 
 > **Status: preskočeno — odluka korisnika.** Osećaj pred trening se ne prikuplja i ne

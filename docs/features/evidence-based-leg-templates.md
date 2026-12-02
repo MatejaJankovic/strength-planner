@@ -58,7 +58,7 @@ uklapa u ono što ova aplikacija već radi:
 
 1. **`WeeklySetAllocation`** (runda 5) preraspoređuje preostale serije mišićne grupe na
    preostale treninge nedelje kad jedan trening promaši cilj. Mišić treniran jednom
-   nedeljno nema nijedan preostali trening za to — auto-regulacija, centralna teza rada,
+   nedeljno nema nijedan preostali trening za to — auto-regulacija, centralna ideja aplikacije,
    na bro splitu nema šta da radi.
 2. **Brojevi iz samog koda**: `Back` ima najveći MAV od svih grupa (`ExerciseCatalog.
    VolumeLandmarks`: Mev=10, Mav=18, Mrv=25), a `ExperienceProgramming.LandmarkScale`

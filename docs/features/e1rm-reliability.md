@@ -15,7 +15,7 @@ davala procenu koju niko ne bi potpisao:
 | 100 kg × 12 sa RIR 3 | 150 kg |
 | 100 kg × 12 sa RIR 5 | **156.7 kg** |
 
-Sam rad to i kaže u odeljku 4.2: procena rezerve je nepouzdana kada je rezerva velika, i
+Literatura to i kaže: procena rezerve je nepouzdana kada je rezerva velika, i
 radne serije se planiraju na RIR 1–2. Kod je ipak primao svaku.
 
 Druga polovina problema je što je takva vrednost **trajala**. Start novog bloka i preračun

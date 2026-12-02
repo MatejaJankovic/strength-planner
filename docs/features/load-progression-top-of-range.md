@@ -68,7 +68,7 @@ ako sve serije na vrhu:
     inače:                               sledeće = u   (drži, tačno podignuto)
 ```
 
-- Pozitivna korekcija i dalje ide povrh koraka (teza: lakše od plana → teže).
+- Pozitivna korekcija i dalje ide povrh koraka (pravilo: lakše od plana → teže).
 - Uslov nije izmišljen. Po Epley-u je sledeći propis (dno opsega sa ciljnim RIR-om) na
   težini `u × (30 + max + r) / (30 + min + t)`, a to je ≥ `u` tačno kada je
   `(r − t) + (max − min) ≥ 0`. Korak se, dakle, dodaje tačno onda kada Epley kaže da sledeći

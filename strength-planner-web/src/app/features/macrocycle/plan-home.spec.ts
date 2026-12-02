@@ -103,7 +103,7 @@ describe('PlanHome - brisanje plana', () => {
   /**
    * Nov plan gasi tekući — odluka iz sedme runde, koju uputstvo i opisuje. Ono što je
    * nedostajalo je da se to **kaže**: dugme je bez reči završavalo plan koji vežbač prati.
-   * Rad (slučaj korišćenja 4) traži da sistem tu stane i pita.
+   * Prvobitna zamisao je da sistem tu stane i pita.
    */
   it('pita pre nego što nov plan ugasi tekući', () => {
     component().setPlanName('Nov plan');

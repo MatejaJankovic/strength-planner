@@ -4,7 +4,7 @@ namespace StrengthPlanner.Tests;
 
 /// <summary>
 /// Otkaz proširuje RIR skalu ispod nule i time izjednačava korekciju naniže sa
-/// korekcijom naviše, što je ograničenje opisano u zaključku rada.
+/// korekcijom naviše, što je bilo poznato ograničenje ranijeg pravila.
 /// </summary>
 public class FailedSetProgressionTests
 {
@@ -99,7 +99,7 @@ public class FailedSetProgressionTests
     }
 
     /// <summary>
-    /// Simetrija koju rad navodi kao nedostatak: pre otkaza je najveća korekcija naniže bila
+    /// Simetrija koja je bila poznat nedostatak: pre otkaza je najveća korekcija naniže bila
     /// jedan poen (RIR 0 uz cilj 1), a naviše četiri. Otkaz ispod dna se meri kapacitetom, pa
     /// isto odstupanje vredi isto u oba smera, a naniže se stiže i do granice od 10%.
     ///

@@ -128,7 +128,7 @@ blokom zadržava naziv koji je korisnik uneo.
 `MacrocyclePlanner.AlternatingGoals` — jedini domenski algoritam ove funkcionalnosti —
 nije bio pozvan nigde osim iz testova, dok je smenjivanje bilo ponovo napisano u
 Angular komponenti. Šest testova je pokrivalo kod koji aplikacija nikada ne izvršava, što
-oslabljuje tvrdnju rada o jedinično testiranom algoritamskom jezgru umesto da je potvrdi.
+oslabljuje tvrdnju da je algoritamsko jezgro jedinično testirano umesto da je potvrdi.
 Dodat je `GET /api/macrocycles/suggested-blocks`, iz koga čarobnjak uzima početni raspored.
 
 ### Sitnije

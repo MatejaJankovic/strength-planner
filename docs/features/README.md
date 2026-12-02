@@ -8,7 +8,7 @@ U tabelama krugova, red bez linka znači da beleške nema (obrisana je, ili je P
 teksta, stila, uputstva ili navigacije, ili pravilo koje je kasnije zamenjeno. Ostaje u git
 istoriji.
 
-## Prvi krug — „future improvements" iz zaključka rada
+## Prvi krug — „future improvements" iz prvobitnog plana
 
 | Grana | O čemu je | PR |
 |---|---|---|

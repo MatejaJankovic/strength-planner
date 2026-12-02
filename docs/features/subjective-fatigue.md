@@ -141,8 +141,8 @@ Pregled je radio agent koji samo čita; sve ispod je ponovljeno ili proverano pr
 - **Na naprednom nivou rezerva i potvrđen odgovor sami dostižu prag** (greška u mojoj tvrdnji, ne u pravilu). Pisao sam
   da par 0.35 + 0.20 = 0.55 ne može sam da pokrene rasterećenje, ali to važi samo za prag 0.60. Napredni ima 0.50, a
   servis čita prag po nivou. Test je to „proveravao" kroz `ShouldDeload`, koji ima ugrađen prag 0.60, pa je bio zelen
-  na ulazu koji servis nikad ne koristi. Ispravljeno: komentar u domenu, uputstvo, ova beleška sada
-  kaže da to važi za srednji nivo; dodat je test sa pragom naprednog (`AtTheAdvancedThreshold_...`); i u belešku je
+  na ulazu koji servis nikad ne koristi. Ispravljeno: komentar u domenu, uputstvo i ova beleška sada
+  kažu da to važi za srednji nivo; dodat je test sa pragom naprednog (`AtTheAdvancedThreshold_...`); i u belešku je
   ušla kolona simulacije koju sam bio izostavio: lažno rasterećenje kod naprednog koji napreduje na MAV-u **1.4% →
   3.5%**. Težina nije spuštena: da bi 0.35 + w bilo ispod 0.50, w bi morao biti najviše 0.14, a na naprednom nivou rezerva
   i volumen (0.35 + 0.15) već sami dostižu prag, pa to ne bi zatvorilo ono što pregled nalazi.

@@ -44,7 +44,7 @@ secrets.json
 *.env
 .env
 
-# ---- Diplomski rad / dokumenti (ne idu u repo) ----
+# ---- Dokumenti (ne idu u repo) ----
 *.docx
 
 # ---- OS ----

@@ -349,7 +349,7 @@ copied across the three screens that use those rules. When a third screen wants 
 move it — an `@use` reaching into another feature's folder hides that the rules are no
 longer that feature's.
 
-**Round 9 — an audit of the training logic itself, against the guide and the handbook.**
+**Round 9 — an audit of the training logic itself, against the handbook and the original specification.**
 The user asked for every inconsistency in how sets are entered, volume is counted and load
 is raised. Eight of them touch the load the lifter is handed — seven in the arithmetic, one
 in what the guide advises about judging RIR — and that is section A, the part that was
@@ -628,7 +628,7 @@ things.** Six findings, six branches, all merged.
 | `fix/level-locked-to-block` | Changing the experience level mid-block rewrote a block that was already prescribed: the chest target moved from 16 sets to 19 and the deload threshold from 0.60 to 0.50 | #74 |
 | `feature/skip-workout` | One workout the lifter would never do held the week open forever — never scored, never teaching the limits, and blocking the plan's next block | #75 |
 | `fix/workout-card-targets` | "Nema 1RM za ovu vežbu" was shown for exercises whose maximum was on file; the rep target was computed and never displayed | #76 |
-| `feature/one-rep-max-entry` | A test set the system estimates from was offered and did not exist; and a record could not be deleted | #77 |
+| `feature/one-rep-max-entry` | A test set the system estimates from was specified and did not exist; and a record could not be deleted | #77 |
 | `fix/plan-creation-preconditions` | A new plan silently retired the current one, and an exercise with no maximum silently waited to be typed by feel | #78 |
 | `docs/guide-accuracy` | Four claims in the guide and one code comment that had fallen behind | #79 |
 
@@ -672,7 +672,7 @@ Decisions worth keeping:
   competes with the app's own estimates instead of overruling them the way a typed maximum
   does — and it passes the same `CanEstimateFrom` guard, or this screen would be the way
   back in for what round 9 removed.
-- **Where the app differs from the guide on purpose, it must say so.** A new plan retires
+- **Where the app differs from its original design on purpose, it must say so.** A new plan retires
   the current one (round 7's decision, and it stays), but it now names the plan and asks.
 
 Seven measurements from this round contradicted the expectation behind the change:
@@ -722,7 +722,7 @@ Two things this round names rather than fixes:
   added two more just past the line (`one-rep-max-setup.scss` 6.01, `plan-home.scss` 6.29).
   The next change to the workout screen has to start by thinning that file, or raise the
   budget deliberately.
-- **Starting a new block does not require the current mesocycle to be finished or deleted.**
+- **Starting a new block still does not require the current mesocycle to be finished or deleted.**
   Requiring history to be deleted before starting a block is not a good rule, and is not the
   one that was chosen.
 
