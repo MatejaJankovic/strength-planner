@@ -8,17 +8,19 @@
           · neprihvaćenih: {{ refused() }}
         }
       </p>
-      <button class="status__action" type="button" [disabled]="sending()" (click)="send()">
-        {{ sending() ? 'Šaljem…' : 'Pošalji sada' }}
-      </button>
-      <button
-        class="status__action"
-        type="button"
-        [attr.aria-expanded]="open()"
-        (click)="open.set(!open())"
-      >
-        {{ open() ? 'Sakrij' : 'Prikaži' }}
-      </button>
+      <div class="status__buttons">
+        <button class="status__action" type="button" [disabled]="sending()" (click)="send()">
+          {{ sending() ? 'Šaljem…' : 'Pošalji sada' }}
+        </button>
+        <button
+          class="status__action"
+          type="button"
+          [attr.aria-expanded]="open()"
+          (click)="open.set(!open())"
+        >
+          {{ open() ? 'Sakrij' : 'Prikaži' }}
+        </button>
+      </div>
     </div>
 
     @if (unsaved()) {

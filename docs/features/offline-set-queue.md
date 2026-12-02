@@ -40,7 +40,11 @@ Svako ima test u `set-queue.service.spec.ts` ili `QueuedSetTests`.
 - Server 2226 testova (22 nova). Vraćanje pravila: bez prepoznavanja ponovljenog id-a padaju 3 testa, bez provere
   vežbe 1, bez zaključavanja pri dodavanju 3.
 - Klijent 655 testova.
-- Uživo, vidi PR.
+- Uživo na 375 px, sa ugašenim API-jem: tri serije dodate (jedna izmenjena, jedna obrisana), dugme „Čeka slanje
+  serija"; posle paljenja su u bazi tačno dve, sa vremenom kad su unete. Ista dva zahteva poslata još dva puta: u bazi
+  i dalje dve. Odjava sa nesposlatom serijom pita; posle osvežavanja bez servera traka i dalje pokazuje seriju koja
+  čeka, i ona posle stigne jednom. Serija sa 500 ponavljanja ostaje označena kao neprihvaćena, „Odbaci" je skida i
+  trening se završava.
 
 ## Granice
 

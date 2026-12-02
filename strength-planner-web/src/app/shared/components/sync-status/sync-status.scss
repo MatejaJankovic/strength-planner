@@ -26,6 +26,13 @@
   margin: 0;
 }
 
+// Together, so that on a narrow phone they move under the text as a pair and not one at a time.
+.status__buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
 .status__warning {
   color: var(--color-above);
   font-size: 0.82rem;
