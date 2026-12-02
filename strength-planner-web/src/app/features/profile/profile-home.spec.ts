@@ -78,6 +78,22 @@ describe('ProfileHome — pregled profila', () => {
     expect(component().title()).toBe('ja@primer.com');
   });
 
+  it('email ima mesto preloma ispred znaka @, a tekst ostaje isti', () => {
+    // Dugačka adresa se na telefonu lomila usred domena („@gm / ail.com“). Mesto preloma je
+    // ponuđeno ispred @; razmak u tekstu bi pokvario adresu koju neko prepisuje.
+    load({ id: 'u1', email: 'imeiprezime@primer.com', displayName: 'Mateja', age: 27, bodyweightKg: 82.5 });
+    fixture.detectChanges();
+
+    const email = (fixture.nativeElement as HTMLElement).querySelector('.phead__email')!;
+    const afterBreak: string[] = [];
+    for (let node = email.querySelector('wbr')!.nextSibling; node; node = node.nextSibling) {
+      afterBreak.push(node.textContent ?? '');
+    }
+
+    expect(email.textContent!.trim()).toBe('imeiprezime@primer.com');
+    expect(afterBreak.join('').trim()).toBe('@primer.com');
+  });
+
   it('slovo u krugu je prvo slovo naslova, veliko', () => {
     load({ id: 'u1', email: 'ja@primer.com', displayName: 'mateja', age: 27, bodyweightKg: 82.5 });
 

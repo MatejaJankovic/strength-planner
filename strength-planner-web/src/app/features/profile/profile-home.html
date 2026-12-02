@@ -13,7 +13,10 @@
       <h1 class="phead__title">{{ title() }}</h1>
       @if (user(); as currentUser) {
         @if (currentUser.displayName) {
-          <p class="phead__email numeric">{{ currentUser.email }}</p>
+          @let at = currentUser.email.lastIndexOf('@');
+          <p class="phead__email numeric">{{ currentUser.email.slice(0, at) }}<wbr />{{
+            currentUser.email.slice(at)
+          }}</p>
         }
       }
     </div>

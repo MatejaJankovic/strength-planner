@@ -285,6 +285,8 @@
 
 .reps__input {
   appearance: none;
+  // Without this the field takes the browser's own grey in the dark theme.
+  background: var(--color-elevated);
   border: 1px solid var(--color-border);
   border-left: 0;
   border-right: 0;
@@ -483,7 +485,9 @@
 }
 
 .card__hint--volume mat-icon,
-.card__hint--bodyweight mat-icon {
+.card__hint--bodyweight mat-icon,
+.card__hint--estimate mat-icon,
+.card__hint--warn mat-icon {
   flex: none;
   font-size: 1rem;
   height: 1rem;
