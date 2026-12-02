@@ -47,5 +47,5 @@ Bezbednosne odluke: `docs/security.md`, „Pošta“. Podešavanje na serveru:
 
 - Pravo slanje je probano 1. 12. 2026 preko Scaleway-a (potvrda adrese, nova lozinka, Gmail sanduče, link
   nepromenjen). Nije probano sa drugim servisom ni sa drugim primaocem od Gmail-a.
-- Nema promene email adrese.
+- Promena adrese je dodata kasnije: [email-change.md](email-change.md).
 - Pogrešno otkucana adresa pri registraciji: nalog ostaje nepotvrđen i briše se posle 7 dana.

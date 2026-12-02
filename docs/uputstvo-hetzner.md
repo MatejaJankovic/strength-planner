@@ -436,7 +436,7 @@ Resolve-DnsName tvoj-domen.rs -Type AAAA
 
 ## 9. Pošta
 
-Bez pošte aplikacija radi, ali nema potvrde adrese ni zaboravljene lozinke. **Ako je preskačeš**,
+Bez pošte aplikacija radi, ali nema potvrde adrese, zaboravljene lozinke ni promene adrese. **Ako je preskačeš**,
 redove `MAIL_` u koraku 11 ostavi prazne i idi na korak 10; kako se dodaje kasnije piše u
 koraku 15.
 

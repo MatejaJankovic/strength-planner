@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using StrengthPlanner.Application.Security;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Infrastructure.Identity;
 
@@ -11,6 +12,9 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
     {
         // Verzija je datum (`2026-11-28`); kolona nema razloga da bude neograničena.
         builder.Property(u => u.PrivacyPolicyVersion).HasMaxLength(32);
+
+        // Same limit as the address it becomes (and the column of Identity's Email).
+        builder.Property(u => u.PendingEmail).HasMaxLength(EmailPolicy.MaximumLength);
 
         // 1:1 sa Profile — FK je Profile.UserId (ujedno PK profila).
         builder.HasOne(u => u.Profile)

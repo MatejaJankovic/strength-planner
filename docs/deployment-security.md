@@ -292,7 +292,8 @@ Stranica `/privacy` otvorena je i bez naloga. Pre puštanja:
 ## Pošta
 
 Bez pošte aplikacija radi kao i ranije: lozinka se ne može povratiti, a nalog se ne potvrđuje. Sa
-poštom nov nalog potvrđuje adresu linkom, a zaboravljena lozinka se postavlja ponovo.
+poštom nov nalog potvrđuje adresu linkom, zaboravljena lozinka se postavlja ponovo, a prijavljen korisnik može da
+promeni adresu (jedna promena troši tri poruke iz dnevne granice).
 
 1. **Domen.** Poruke moraju da idu sa adrese na tvom domenu. Sa besplatnom adresom (Gmail i slične)
    servisi ne šalju ili poruke završe u neželjenoj pošti.

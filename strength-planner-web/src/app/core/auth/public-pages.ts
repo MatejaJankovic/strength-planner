@@ -7,4 +7,5 @@ export const PUBLIC_PAGES: ReadonlyArray<string> = [
   '/forgot-password',
   '/reset-password',
   '/confirm-email',
+  '/confirm-email-change',
 ];

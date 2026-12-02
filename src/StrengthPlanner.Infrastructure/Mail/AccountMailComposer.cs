@@ -27,13 +27,16 @@ public class AccountMailComposer
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AccountMailThrottle _throttle;
     private readonly MailSettings _settings;
+    private readonly TimeProvider _clock;
 
     public AccountMailComposer(
         UserManager<ApplicationUser> userManager,
         AccountMailThrottle throttle,
         IOptions<MailSettings> settings,
+        TimeProvider clock,
         ILogger<AccountMailComposer> logger)
     {
+        _clock = clock;
         _logger = logger;
         _userManager = userManager;
         _throttle = throttle;
@@ -42,9 +45,32 @@ public class AccountMailComposer
 
     public async Task<ComposedMail?> ComposeAsync(AccountMailRequest request)
     {
-        var user = await _userManager.FindByEmailAsync(request.Email);
+        // With an account named, the address is only where the message goes (a new address that belongs to no
+        // account yet, or an old one that no account has any more).
+        var user = request.UserId is { } userId
+            ? await _userManager.FindByIdAsync(userId.ToString())
+            : await _userManager.FindByEmailAsync(request.Email);
         if (user?.Email is null)
             return null;
+
+        var recipient = request.UserId is null ? user.Email : request.Email;
+
+        // The link goes to the address that waits, and only while it still waits: a cancelled change, a newer
+        // request for another address or an expired one has nothing to confirm. It is made from the address as
+        // stored (the token is bound to it), and sent to that one.
+        if (request.Kind == AccountMailKind.EmailChangeConfirmation)
+        {
+            if (!IsWaitingFor(user, request.Email))
+                return null;
+
+            // An address that belongs to another account gets no link. The request was answered the same as for a
+            // free one; this is the only place the difference is made, and it shows to nobody who asked.
+            var holder = await _userManager.FindByEmailAsync(user.PendingEmail!);
+            if (holder is not null && holder.Id != user.Id)
+                return null;
+
+            recipient = user.PendingEmail!;
+        }
 
         // Potvrđena adresa, i nalog od kog se potvrda ne traži, nemaju šta da potvrde.
         if (request.Kind == AccountMailKind.Confirmation
@@ -144,15 +170,66 @@ public class AccountMailComposer
                     new MailParagraph("Proveri i ko ima pristup tvojoj pošti.")
                 }),
 
+            AccountMailKind.EmailChangeConfirmation => new MailContent(
+                "Potvrdi novu email adresu",
+                "Potvrdi adresu da bi postala adresa naloga.",
+                new MailBlock[]
+                {
+                    new MailParagraph(
+                        $"Zatražena je promena email adrese naloga u aplikaciji {MailBranding.AppName} na ovu adresu."),
+                    new MailParagraph(
+                        "Potvrdi promenu i upiši lozinku naloga, u roku od "
+                        + $"{Hours(AccountMailPolicy.EmailChangeLifetime)}:"),
+                    new MailAction(
+                        "Potvrdi novu adresu",
+                        Link(
+                            "confirm-email-change",
+                            user,
+                            await _userManager.GenerateChangeEmailTokenAsync(user, user.PendingEmail!))),
+                    new MailParagraph("Ako zahtev nije tvoj, zanemari poruku. Adresa naloga ostaje ista.")
+                }),
+
+            AccountMailKind.EmailChangeRequested => new MailContent(
+                "Zatražena je promena email adrese",
+                "Ako to nisi bio ti, odmah promeni lozinku.",
+                new MailBlock[]
+                {
+                    new MailParagraph(
+                        $"U aplikaciji {MailBranding.AppName} zatražena je promena email adrese tvog naloga. "
+                        + "Promena važi tek kada se potvrdi linkom koji je poslat na novu adresu, uz lozinku naloga."),
+                    new MailParagraph("Ako si to bio ti, ne treba ništa više. Ako nisi, odmah postavi novu lozinku:"),
+                    new MailAction("Postavi novu lozinku", $"{BaseUrl}/forgot-password"),
+                    new MailParagraph("Nova lozinka poništava i link za promenu adrese.")
+                }),
+
+            AccountMailKind.EmailChanged => new MailContent(
+                "Email adresa naloga je promenjena",
+                "Ova adresa više nije adresa naloga i svi uređaji su odjavljeni.",
+                new MailBlock[]
+                {
+                    new MailParagraph(
+                        $"Email adresa tvog naloga u aplikaciji {MailBranding.AppName} upravo je promenjena i svi "
+                        + "uređaji su odjavljeni. Ova adresa više nije adresa naloga."),
+                    new MailParagraph(
+                        "Ako to nisi bio ti, javi se na kontakt adresu iz politike privatnosti, sa ove adrese:"),
+                    new MailAction("Politika privatnosti", $"{BaseUrl}/privacy")
+                }),
+
             _ => null
         };
 
         var mail = content is null
             ? null
-            : new OutgoingMail(user.Email, content.Subject, MailRenderer.Plain(content), MailRenderer.Html(content));
+            : new OutgoingMail(recipient, content.Subject, MailRenderer.Plain(content), MailRenderer.Html(content));
 
         return mail is null ? null : new ComposedMail(mail, ticket);
     }
+
+    private bool IsWaitingFor(ApplicationUser user, string address) =>
+        user.PendingEmail is not null
+        && string.Equals(user.PendingEmail, address, StringComparison.OrdinalIgnoreCase)
+        && user.PendingEmailRequestedAtUtc is { } asked
+        && _clock.GetUtcNow().UtcDateTime - asked < AccountMailPolicy.EmailChangeLifetime;
 
     private string BaseUrl => _settings.LinkBaseUrl!.TrimEnd('/');
 

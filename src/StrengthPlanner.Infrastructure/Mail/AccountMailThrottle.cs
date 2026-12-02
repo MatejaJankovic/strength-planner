@@ -22,8 +22,8 @@ public record MailTicket(Guid UserId, AccountMailKind Kind, DateTimeOffset Time)
 /// Keeps one mailbox from being flooded and the mail service's daily allowance from being spent. The
 /// limits per address of the request pipeline cannot do either: the requests can come from many places.
 ///
-/// The notice about a changed password is never held back: it follows only a reset, which is limited
-/// already, and it is how an owner learns that someone else did it. It still counts toward the day's total,
+/// The notices about a changed password and about a changed address are never held back: each follows only a
+/// reset or a confirmation, which are limited already, and they are how an owner learns that someone else did it. It still counts toward the day's total,
 /// because the mail service counts it too.
 ///
 /// Kept in memory, which is enough for one instance. It starts over when the app restarts.
@@ -55,7 +55,7 @@ public class AccountMailThrottle
             var now = _clock.GetUtcNow();
             _lastDay.RemoveAll(sent => now - sent.Time >= Day);
 
-            if (kind == AccountMailKind.PasswordChanged)
+            if (kind is AccountMailKind.PasswordChanged or AccountMailKind.EmailChanged)
             {
                 ticket = new MailTicket(userId, kind, now);
                 _lastDay.Add(ticket);

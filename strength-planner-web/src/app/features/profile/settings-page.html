@@ -94,6 +94,98 @@
   </form>
 </section>
 
+@if (emailEnabled()) {
+  <section class="card">
+    <h2 class="card__title">Email adresa</h2>
+    @if (user(); as currentUser) {
+      <p class="card__hint">
+        Trenutna adresa: <strong class="numeric">{{ currentUser.email }}</strong>. Na novu adresu
+        stiže link; promena važi tek kad ga potvrdiš, a link važi {{ emailChangeHours }} sata.
+        Potvrda odjavljuje sve uređaje, a na trenutnu adresu stiže obaveštenje.
+      </p>
+    }
+
+    @if (pendingEmail(); as masked) {
+      <div class="pending" role="status">
+        <p class="pending__text">
+          <strong>Čeka potvrdu: </strong><span class="numeric">{{ masked }}</span>
+        </p>
+        <button
+          class="btn btn--ghost"
+          type="button"
+          (click)="cancelEmailChange()"
+          [disabled]="cancellingEmail()"
+        >
+          {{ cancellingEmail() ? 'Otkazujem…' : 'Otkaži' }}
+        </button>
+      </div>
+      @if (pendingError(); as message) {
+        <p class="alert alert--error" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>{{ message }}</span>
+        </p>
+      }
+    }
+
+    <form [formGroup]="emailForm" (ngSubmit)="changeEmail()" novalidate>
+      <div class="field">
+        <label class="field__label" for="em-new">Nova adresa</label>
+        <input
+          id="em-new"
+          class="control"
+          type="email"
+          formControlName="newEmail"
+          autocomplete="email"
+          inputmode="email"
+          placeholder="ti@primer.com"
+          [class.control--invalid]="
+            emailForm.controls.newEmail.touched && emailForm.controls.newEmail.invalid
+          "
+        />
+        @if (emailForm.controls.newEmail.touched && emailForm.controls.newEmail.invalid) {
+          <p class="field__error">Unesi ispravan email.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="em-password">Trenutna lozinka</label>
+        <input
+          id="em-password"
+          class="control"
+          type="password"
+          formControlName="currentPassword"
+          autocomplete="current-password"
+        />
+        @if (
+          emailForm.controls.currentPassword.touched && emailForm.controls.currentPassword.invalid
+        ) {
+          <p class="field__error">Unesi lozinku.</p>
+        }
+      </div>
+
+      @if (emailError(); as message) {
+        <p class="alert alert--error" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>{{ message }}</span>
+        </p>
+      }
+      @if (emailRequested()) {
+        <p class="alert alert--ok" role="status">
+          <mat-icon aria-hidden="true">check_circle</mat-icon>
+          <span>
+            Poslali smo link na novu adresu. Promena važi tek kad je potvrdiš; link važi
+            {{ emailChangeHours }} sata. Na trenutnu adresu stiže obaveštenje.
+          </span>
+        </p>
+      }
+
+      <button class="btn btn--primary" type="submit" [disabled]="savingEmail()">
+        {{ savingEmail() ? 'Šaljem…' : 'Pošalji link' }}
+      </button>
+    </form>
+  </section>
+}
+
 <section class="card">
   <h2 class="card__title">Odjava</h2>
   <p class="card__hint">

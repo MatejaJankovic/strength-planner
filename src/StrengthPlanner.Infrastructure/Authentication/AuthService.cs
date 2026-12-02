@@ -253,7 +253,8 @@ public class AuthService : IAuthService
             BodyweightKg = profile?.BodyweightKg,
             HeightCm = profile?.HeightCm,
             ExperienceLevel = profile?.ExperienceLevel,
-            HasAvatar = profile?.AvatarBytes != null
+            HasAvatar = profile?.AvatarBytes != null,
+            PendingEmailMasked = PendingEmailMasked(user)
         };
     }
 
@@ -384,9 +385,18 @@ public class AuthService : IAuthService
             BodyweightKg = profile.BodyweightKg,
             HeightCm = profile.HeightCm,
             ExperienceLevel = profile.ExperienceLevel,
-            HasAvatar = profile.AvatarBytes != null
+            HasAvatar = profile.AvatarBytes != null,
+            PendingEmailMasked = PendingEmailMasked(user)
         };
     }
+
+    /// <summary>The address that waits for confirmation, half hidden; null when nothing waits or it has expired.</summary>
+    private string? PendingEmailMasked(ApplicationUser user) =>
+        user.PendingEmail is not null
+        && user.PendingEmailRequestedAtUtc is { } asked
+        && _clock.GetUtcNow().UtcDateTime - asked < AccountMailPolicy.EmailChangeLifetime
+            ? EmailMasking.Mask(user.PendingEmail)
+            : null;
 
     public async Task<AuthResponseDto> ChangePasswordAsync(Guid userId, ChangePasswordDto dto)
     {
@@ -411,11 +421,116 @@ public class AuthService : IAuthService
         if (!result.Succeeded)
             throw new AuthException(result.Errors.Select(e => e.Description));
 
+        // A change of address that waits is dropped with it: its link dies with the stamp, and keeping the address
+        // would show a card for a link that no longer works.
+        if (user.PendingEmail is not null)
+        {
+            user.PendingEmail = null;
+            user.PendingEmailRequestedAtUtc = null;
+            await _userManager.UpdateAsync(user);
+        }
+
         // Identity menja security stamp pri promeni lozinke, pa svi ranije izdati tokeni
         // prestaju da važe. Prijave se i brišu, da ne ostanu u tabeli do sledećeg obnavljanja.
         // Korisnik dobija novu, da ga izmena ne izbaci iz aplikacije.
         await _sessions.EndAllAsync(user.Id);
         return await SignInAsync(user);
+    }
+
+    /// <summary>Said for a wrong password on the change of address, where the sign-in's "email or password" would confuse.</summary>
+    private const string WrongPasswordForChange = "Lozinka nije tačna.";
+
+    public async Task RequestEmailChangeAsync(Guid userId, ChangeEmailDto dto)
+    {
+        // The proof that the new address is the lifter's is a message, so without mail there is nothing to do.
+        if (!_mail.Enabled)
+            throw new MailNotConfiguredException();
+
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+            ?? throw new AuthException("Korisnik ne postoji.");
+
+        // The same guard as changing the password: the current password is asked for, and guessing it from this
+        // address stops after five tries.
+        if (_guesses.IsBlocked(user.Id, _address.Value))
+            throw new AuthException(WrongPasswordForChange);
+
+        if (!await _userManager.CheckPasswordAsync(user, dto.CurrentPassword))
+        {
+            _guesses.RecordFailure(user.Id, _address.Value);
+            throw new AuthException(WrongPasswordForChange);
+        }
+
+        _guesses.Clear(user.Id, _address.Value);
+
+        var newEmail = dto.NewEmail.Trim();
+        if (string.Equals(
+                _userManager.NormalizeEmail(newEmail), user.NormalizedEmail, StringComparison.Ordinal))
+        {
+            throw new AuthException("Nova adresa je ista kao trenutna.");
+        }
+
+        // The rules Identity applies to an address at confirmation, applied now, so an address that can never be
+        // confirmed is told to the lifter instead of becoming a link that does not work. A taken address is not
+        // an error here: that is the one answer that must not differ.
+        await RefuseAnAddressIdentityWillNotAcceptAsync(newEmail);
+
+        // A second request right after the first would replace the address that waits and send nothing, because
+        // of the spacing between messages: the lifter would be left with no working link.
+        if (user.PendingEmailRequestedAtUtc is { } asked
+            && _clock.GetUtcNow().UtcDateTime - asked < AccountMailPolicy.CooldownPerAccount)
+        {
+            throw new AuthException(
+                "Link je upravo poslat. Sačekaj nekoliko minuta pa zatraži promenu ponovo, ako ti ne stigne.");
+        }
+
+        // Whether the new address belongs to another account is not decided here and not shown anywhere: the
+        // request stores, hashes and queues exactly as for a free address, and the message with the link is the
+        // one that is left out (the composer does not send it to an address that has an account). What the account
+        // can read afterwards (the card, the mail to the current address) is the same either way.
+        user.PendingEmail = newEmail;
+        user.PendingEmailRequestedAtUtc = _clock.GetUtcNow().UtcDateTime;
+        var saved = await _userManager.UpdateAsync(user);
+        if (!saved.Succeeded)
+            throw new AuthException(saved.Errors.Select(error => error.Description));
+
+        BurnPasswordHashTime(dto.CurrentPassword);
+
+        // The warning first: if the day's limit leaves room for one message only, it is the one that matters.
+        _mail.Queue(AccountMailKind.EmailChangeRequested, user.Id, user.Email!);
+        _mail.Queue(AccountMailKind.EmailChangeConfirmation, user.Id, newEmail);
+    }
+
+    private async Task RefuseAnAddressIdentityWillNotAcceptAsync(string newEmail)
+    {
+        var probe = new ApplicationUser { UserName = newEmail, Email = newEmail };
+        var errors = new List<string>();
+        foreach (var validator in _userManager.UserValidators)
+        {
+            var result = await validator.ValidateAsync(_userManager, probe);
+            errors.AddRange(result.Errors
+                .Where(error => error.Code is not (nameof(IdentityErrorDescriber.DuplicateEmail)
+                    or nameof(IdentityErrorDescriber.DuplicateUserName)))
+                .Select(error => error.Description));
+        }
+
+        if (errors.Count > 0)
+            throw new AuthException(errors);
+    }
+
+    public async Task CancelEmailChangeAsync(Guid userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+            ?? throw new AuthException("Korisnik ne postoji.");
+
+        if (user.PendingEmail is null)
+            return;
+
+        // The link of the cancelled change finds nothing waiting, and says the same as an expired one.
+        user.PendingEmail = null;
+        user.PendingEmailRequestedAtUtc = null;
+        var saved = await _userManager.UpdateAsync(user);
+        if (!saved.Succeeded)
+            throw new AuthException(saved.Errors.Select(error => error.Description));
     }
 
     /// <summary>

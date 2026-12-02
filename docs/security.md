@@ -73,7 +73,7 @@ Tri reda nisu „urađeno" i to je namerno — pisati da jesu bilo bi netačno:
 Svaki upit u servisima ograničen je na `userId` iz `sub` claim-a tokena. Nijedan kontroler
 ne prima identitet korisnika iz tela zahteva, rute ni query stringa. Anonimni su samo
 `register`, `login`, `refresh`, `logout`, rute za poštu (`options`, `forgot-password`,
-`resend-confirmation`, `reset-password`, `confirm-email`), `GET /api/privacy` i `GET`/`HEAD /api/health` (odgovara samo
+`resend-confirmation`, `reset-password`, `confirm-email`, `confirm-email-change`), `GET /api/privacy` i `GET`/`HEAD /api/health` (odgovara samo
 `ok` ili `unavailable`, sa sopstvenom granicom od 30 u minuti po adresi); globalna `FallbackPolicy` traži autentifikaciju svuda gde
 atribut nedostaje.
 
@@ -160,7 +160,7 @@ iteracija upisan u sam heš.
 - Ista poruka za pogrešnu lozinku, nepostojeći nalog i odbijenu adresu.
 - **Pogađanje se broji po paru (nalog, adresa), ne po nalogu.** Pet pogrešnih lozinki sa iste adrese za isti nalog odbija
   tu adresu pet minuta; vlasnik sa svoje adrese nije pogođen. Adresa je IPv4 adresa, a za IPv6 cela /64 mreža. Isti čuvar stoji ispred promene lozinke, brisanja naloga i
-  potvrde adrese. Brojanje je u memoriji. Vidi [`features/lockout-per-address.md`](features/lockout-per-address.md).
+  potvrde adrese, kao i ispred zahteva za promenu adrese i njene potvrde. Brojanje je u memoriji. Vidi [`features/lockout-per-address.md`](features/lockout-per-address.md).
 - **Isto i vreme odgovora.** Nepostojeći nalog se ranije vraćao pre heširanja, pa je razlika
   sama po sebi odavala koji email ima nalog. Sada se i na promašaju troši isti posao:
   razlika je pala sa desetina milisekundi na ~7 ms.
@@ -247,6 +247,43 @@ neograničen orakl za pogađanje onome ko se domogne tuđeg tokena), i traži po
 
 Potvrda nije formalnost: **na serveru bez pošte nema oporavka lozinke**, pa bi greška u kucanju
 značila trajan gubitak naloga i svih podataka u njemu. Ekran to tada i piše.
+
+### Promena adrese
+
+Adresa je ono kuda ide zaboravljena lozinka, pa je ko je promeni preuzima nalog. Zato:
+
+- Zahtev (`POST /api/auth/change-email`, prijavljen) traži trenutnu lozinku i prolazi kroz isto brojanje pogrešnih
+  lozinki po (nalog, adresa) kao promena lozinke; politika zahteva `recovery` jer šalje poštu.
+- Link ide na **novu** adresu, a **upozorenje na trenutnu** odmah, da vlasnik stigne da reaguje (nova lozinka
+  poništava link promene, jer je token vezan za bezbednosni pečat). Nijedna poruka ne navodi drugu adresu.
+- Nova adresa čeka na nalogu (`PendingEmail`), a ne u linku; nov zahtev zamenjuje stari, otkazivanje je briše, i
+  token je vezan za adresu koja čeka, pa stariji link ne radi.
+- Adresa se proverava pravilima Identity-ja već pri zahtevu (osim zauzetosti), pa adresa koja nikad ne bi mogla da se
+  potvrdi dobija odgovarajuću poruku odmah, ne link koji ne radi.
+- Potvrda (`POST /api/auth/confirm-email-change`, anonimna, politika `auth`) traži link **i** lozinku naloga, kao
+  potvrda registracije: lozinku je moguće pogađati samo uz važeći link. Menja adresu i korisničko ime zajedno u
+  jednom upisu, gasi sve prijave (pečat se menja), briše brojače za nalog i javlja staroj adresi. Dva naloga koja u isti
+  čas potvrđuju istu adresu: jedinstveni indeks odbija drugi.
+- Adresa koja pripada drugom nalogu dobija isti odgovor kao slobodna **i isto stanje na ekranu i isto upozorenje na
+  trenutnu adresu**: zahtev je čuva na čekanju, heš lozinke se troši isto, a razlika je samo u poruci sa linkom, koju
+  kompozer ne šalje na adresu koja ima nalog. Ko je tražio to ne vidi (ni preko kartice, ni preko
+  `GET /api/auth/me`). Ranija verzija je nalog sa zauzetom adresom ostavljala bez čekanja, pa je `GET /api/auth/me`
+  bio orakl; to je pregled našao.
+- Adresa koja je čekala ne ostaje: briše se pri potvrdi, otkazivanju, novoj lozinci (promenom ili preko linka) i satni
+  posao je briše posle 24 sata (isti posao koji briše nepotvrđene naloge, pa radi samo dok pošta radi).
+- Novi zahtev u roku od 2 minuta posle prethodnog se odbija porukom, ne tiho: inače bi zamenio adresu na čekanju, a
+  poruka zbog razmaka ne bi stigla, pa korisnik ostaje bez linka koji radi.
+- **Preostali rizik, zapisan namerno:** ko ima samo lozinku može da se prijavi, zatraži promenu na svoju adresu i da je
+  potvrdi za nekoliko minuta; vlasnik tada dobija upozorenje na staru adresu, ali je jedino što može da uradi da
+  postavi novu lozinku preko „Zaboravljena lozinka?" pre nego što napadač potvrdi. Posle potvrde stara adresa više ne
+  radi za oporavak. Lozinka bez drugog kanala je već ranije bila dovoljna za promenu lozinke i brisanje naloga;
+  promena adrese joj dodaje i oporavak. Ublažavanja koja nisu uvedena: dugme za otkazivanje u upozorenju,
+  povratak stare adrese linkom nekoliko dana, ili kašnjenje potvrde (npr. 12 sati od zahteva). Svako dodaje
+  trenje poštenom korisniku; odluka je vlasnika.
+- `email` claim u pristupnom tokenu se ne čita na serveru; posle promene svi tokeni ionako padaju.
+- Bez pošte endpoint odgovara 503 (`MailNotConfiguredException`) i kartica je skrivena.
+- Poruke o promeni se računaju u dnevni zbir: obaveštenje posle promene se ne zadržava, kao ni ono o lozinki; ostale dve
+  imaju razmak od 2 minuta po nalogu. Jedna promena troši tri poruke.
 
 ---
 

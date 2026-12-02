@@ -51,6 +51,19 @@ public interface IAuthService
     Task<CurrentUserDto> RemoveAvatarAsync(Guid userId);
 
     /// <summary>
+    /// Asks for the address of the account to be changed: the new address gets a link, the current one a warning.
+    /// A new address that belongs to another account is answered the same way and gets nothing.
+    /// </summary>
+    /// <exception cref="Exceptions.AuthException">
+    /// The password is not the account's, or the new address is the one it already has.
+    /// </exception>
+    /// <exception cref="Exceptions.MailNotConfiguredException">The server has no mail.</exception>
+    Task RequestEmailChangeAsync(Guid userId, ChangeEmailDto dto);
+
+    /// <summary>Drops a change of address that waits for confirmation. Nothing waiting is not an error.</summary>
+    Task CancelEmailChangeAsync(Guid userId);
+
+    /// <summary>
     /// Nepovratno briše nalog i sve podatke u njemu.
     /// </summary>
     /// <exception cref="Exceptions.AuthException">

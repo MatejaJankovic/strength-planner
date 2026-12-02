@@ -33,6 +33,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/confirm-email').then((m) => m.ConfirmEmail),
   },
   {
+    path: 'confirm-email-change',
+    loadComponent: () =>
+      import('./features/auth/confirm-email-change').then((m) => m.ConfirmEmailChange),
+  },
+  {
     path: '',
     pathMatch: 'full',
     redirectTo: 'workout',

@@ -427,6 +427,8 @@ public class AccountMailTests
         public List<(AccountMailKind, string)> Queued { get; } = new();
 
         public void Queue(AccountMailKind kind, string email) => Queued.Add((kind, email));
+
+        public void Queue(AccountMailKind kind, Guid userId, string recipient) => Queued.Add((kind, recipient));
     }
 
     /// <summary>
