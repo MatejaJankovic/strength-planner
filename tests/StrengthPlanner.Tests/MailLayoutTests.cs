@@ -35,6 +35,8 @@ public class MailLayoutTests
             .Where(paragraph => !paragraph.StartsWith("Vodi na "))
             .ToList();
 
+    internal static IEnumerable<string> HrefsOf(string html) => Hrefs(html);
+
     private static IEnumerable<string> Hrefs(string html) =>
         Regex.Matches(html, "href=\"([^\"]*)\"").Select(match => WebUtility.HtmlDecode(match.Groups[1].Value));
 
