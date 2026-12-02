@@ -912,13 +912,15 @@ docker compose run --rm backup verify.sh
   šalje poruku kad odgovor izostane. Primer sa UptimeRobot-om (besplatan nivo, provera na 5 minuta; nazivi polja na njihovom sajtu mogu da se razlikuju, ovo nije proveravano na njemu):
   1. Napravi nalog na uptimerobot.com, pa **Add New Monitor**.
   2. **Monitor Type:** HTTP(s). **URL:** `https://tvoj-domen.rs/api/health`. **Monitoring Interval:** 5 minuta.
-  3. U naprednim podešavanjima **HTTP Method: GET** (podrazumevano je HEAD; sajt odgovara i na njega, ali GET je
-     pouzdaniji). Po želji uključi proveru reči `ok` u odgovoru.
+  3. Besplatan nivo može da pita sa HEAD umesto sa GET; sajt odgovara na oba, pa ništa ne treba menjati. Ako servis nudi
+     izbor metode, GET je u redu. Provera reči `ok` u odgovoru je poseban tip monitora (Keyword) i nije potrebna.
   4. **Alert Contacts:** tvoja email adresa. Servis dobija samo javni URL, nikakve podatke korisnika.
   5. Proveri: sačekaj prvu proveru (zelen status), pa privremeno zaustavi sajt (`docker compose stop web`) i vidi da
-     stiže upozorenje; `docker compose start web` ga vraća.
+     stiže upozorenje; `docker compose start web` ga vraća. Upozorenje stiže posle sledeće provere, a servis ume prvo da
+     ponovi pokušaj, pa to može da potraje i desetak minuta.
+
   Kad stigne alarm, prvo `docker compose ps` i `docker compose logs api --tail 50`. `503` znači da `api` radi, a baza
-  ne (`docker compose logs db`); bez odgovora ili `502` znači da `api` ili `web` ne rade.
+  ne (`docker compose logs db`); bez odgovora ili `502` znači da `api`, `web` ili `caddy` ne rade.
 - **Nadzor kopija:** napravi proveru koja javlja kada javljanje izostane (na primer
   Healthchecks.io) sa periodom od jednog dana, njenu adresu upiši u `BACKUP_PING_URL` u `.env`, pa
   `docker compose up -d`.

@@ -22,10 +22,18 @@ public class HealthController : ControllerBase
     internal static readonly TimeSpan DatabaseTimeout = TimeSpan.FromSeconds(5);
 
     private readonly AppDbContext _db;
+    private readonly TimeSpan _databaseTimeout;
 
     public HealthController(AppDbContext db)
+        : this(db, DatabaseTimeout)
+    {
+    }
+
+    /// <summary>For tests, which cannot wait five seconds for a database that does not answer.</summary>
+    internal HealthController(AppDbContext db, TimeSpan databaseTimeout)
     {
         _db = db;
+        _databaseTimeout = databaseTimeout;
     }
 
     // HEAD as well as GET: some monitoring services ask with HEAD unless told otherwise.
@@ -34,10 +42,20 @@ public class HealthController : ControllerBase
     public async Task<ActionResult<HealthStatusDto>> Get(CancellationToken cancellationToken)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limit.CancelAfter(DatabaseTimeout);
+        limit.CancelAfter(_databaseTimeout);
 
-        // CanConnectAsync answers false for an unreachable database and does not throw.
-        var reachable = await _db.Database.CanConnectAsync(limit.Token);
+        // CanConnectAsync answers false for a refused connection, a failed name lookup and the driver's own timeout,
+        // but it throws when the token fires. A database that is slow past the limit is a database that is not
+        // available, so that is 503 too; the caller going away is not, and is left to propagate.
+        bool reachable;
+        try
+        {
+            reachable = await _db.Database.CanConnectAsync(limit.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            reachable = false;
+        }
 
         return reachable
             ? new HealthStatusDto("ok")

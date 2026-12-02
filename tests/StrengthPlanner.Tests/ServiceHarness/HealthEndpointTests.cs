@@ -1,7 +1,6 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using StrengthPlanner.Application.Interfaces;
@@ -55,7 +54,7 @@ public class HealthEndpointTests
     [Fact]
     public async Task WithADatabaseItCannotReach_ItSaysUnavailable_AndNothingElse()
     {
-        // A database nobody listens on: the port is refused at once, so this does not wait.
+        // A database nobody listens on: the port is refused (about two seconds on Windows, within the five of the check).
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=2")
             .Options;
@@ -68,6 +67,39 @@ public class HealthEndpointTests
         var body = Assert.IsType<HealthStatusDto>(result.Value);
         Assert.Equal("unavailable", body.Status);
         Assert.Equal(["Status"], typeof(HealthStatusDto).GetProperties().Select(property => property.Name));
+    }
+
+    /// <summary>
+    /// A database that is slow past the limit is not available. The limit fires as a cancellation, which
+    /// <c>CanConnectAsync</c> does not turn into false, so without handling it the check answered 500 and logged an error
+    /// on every probe.
+    /// </summary>
+    [Fact]
+    public async Task ADatabaseThatIsSlowPastTheLimit_SaysUnavailable_NotAnError()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=30")
+            .Options;
+        await using var context = new AppDbContext(options, new NobodySignedIn());
+
+        var answer = await new HealthController(context, TimeSpan.Zero).Get(CancellationToken.None);
+
+        Assert.Equal(503, Assert.IsType<ObjectResult>(answer.Result).StatusCode);
+    }
+
+    /// <summary>A visitor who goes away is not a database that is down.</summary>
+    [Fact]
+    public async Task AVisitorWhoGoesAway_IsNotReportedAsADatabaseThatIsDown()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=30")
+            .Options;
+        await using var context = new AppDbContext(options, new NobodySignedIn());
+        using var gone = new CancellationTokenSource();
+        await gone.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => new HealthController(context).Get(gone.Token));
     }
 
     /// <summary>The limit is a named policy in Program.cs; the name in the attribute must be one that exists.</summary>
