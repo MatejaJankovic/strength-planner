@@ -76,6 +76,7 @@ const string AuthRateLimitPolicy = "auth";
 const string RegistrationRateLimitPolicy = "registration";
 const string SessionRateLimitPolicy = "session";
 const string RecoveryRateLimitPolicy = "recovery";
+const string HealthRateLimitPolicy = "health";
 
 // Zahtev bez adrese pošiljaoca ne sme da deli budžet sa svima ostalima; preko TCP-a se
 // ne dešava, ali ime govori šta je u pitanju ako se ikad desi.
@@ -160,6 +161,19 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 60,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    // Provera dostupnosti otvara vezu ka bazi za svaki anonimni zahtev. Servis za nadzor pita na nekoliko minuta;
+    // 30 u minuti po adresi je daleko iznad toga, a ispod onoga što bi opteretilo bazu.
+    options.AddPolicy(HealthRateLimitPolicy, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString()
+                          ?? UnknownClientPartition,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));

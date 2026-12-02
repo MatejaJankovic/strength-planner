@@ -73,7 +73,8 @@ Tri reda nisu „urađeno" i to je namerno — pisati da jesu bilo bi netačno:
 Svaki upit u servisima ograničen je na `userId` iz `sub` claim-a tokena. Nijedan kontroler
 ne prima identitet korisnika iz tela zahteva, rute ni query stringa. Anonimni su samo
 `register`, `login`, `refresh`, `logout`, rute za poštu (`options`, `forgot-password`,
-`resend-confirmation`, `reset-password`, `confirm-email`) i `GET /api/privacy`; globalna `FallbackPolicy` traži autentifikaciju svuda gde
+`resend-confirmation`, `reset-password`, `confirm-email`), `GET /api/privacy` i `GET`/`HEAD /api/health` (odgovara samo
+`ok` ili `unavailable`, sa sopstvenom granicom od 30 u minuti po adresi); globalna `FallbackPolicy` traži autentifikaciju svuda gde
 atribut nedostaje.
 
 **Provereno nad pokrenutom aplikacijom**, a ne čitanjem koda: napravljena su dva naloga i
