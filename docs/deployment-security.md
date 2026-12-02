@@ -394,6 +394,10 @@ Healthchecks.io). Poziva se bez ikakvih podataka, posle uspešne kopije ili prob
 samo dok je servis zdrav; na instalaciji bez ijednog naloga javlja se i bez kopije.
 Posao koji traje duže od `BACKUP_TIMEOUT` (3 sata) prekida se i ponavlja.
 
+Sam sajt nadzire servis spolja: `GET /api/health` (anoniman, ograničen na 30 u minuti po adresi) odgovara `200` dok
+sajt i baza rade i `503` ako baza nije dostupna, a ne vraća razlog. Postupak za UptimeRobot je u [uputstvu](uputstvo-hetzner.md),
+korak 15. Ovo ne zamenjuje nadzor kopija i obrnuto.
+
 ### Svakodnevne naredbe
 
 ```bash
