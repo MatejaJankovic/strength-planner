@@ -537,8 +537,6 @@ Navedeno svesno, da ne izgleda kao da je pokriveno, i na nivou posla koji treba 
 - **Pogađanje lozinke sa mnogo adresa.** Brojač je po paru (nalog, adresa), pa svaka nova adresa dobija svoj broj
   pokušaja; zaustavlja ga ograničenje broja zahteva po adresi ispred prijave. Zbirno ograničenje po nalogu nije uvedeno
   jer bi vratilo zaključavanje vlasnika. Brojanje je u memoriji i za jednu instancu servera.
-- **Zatečene kratke lozinke ostaju.** Pravilo važi kad se lozinka postavlja, ne kad se
-  proverava.
 - **Izdavanje sertifikata preko Let's Encrypt-a** je probano na pravom domenu 1. 12. 2026:
   `http://` preusmerava na `https://` (308), a odgovor nosi `Strict-Transport-Security` i ostala
   zaglavlja iz ovog dokumenta. Obnavljanje (posle oko 60 dana) tek treba da se desi; Caddy ga radi

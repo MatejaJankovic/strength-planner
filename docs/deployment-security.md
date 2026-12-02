@@ -466,9 +466,6 @@ Box-a.
 
 - **Pogrešne lozinke se broje po paru (nalog, adresa), u memoriji.** Šta to znači i šta ne pokriva: `docs/security.md`,
   „Šta ostaje otvoreno“.
-- **Zatečene kratke lozinke ostaju.** Pravilo o dužini važi kad se lozinka postavlja, ne kad
-  se proverava, pa nalozi napravljeni ranije zadržavaju svoje. Prisilna promena traži polje
-  „lozinka promenjena" i tok koji korisnika na to natera.
 - **Bez podešene pošte** nema potvrde adrese ni oporavka lozinke, a registracija zauzete adrese
   odgovara greškom (vidi „Pošta“).
 - **Ograničenje broja zahteva deli budžet po IP adresi.** Više korisnika iza istog NAT-a
