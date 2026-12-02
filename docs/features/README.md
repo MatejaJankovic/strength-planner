@@ -1,6 +1,6 @@
 # Šta je urađeno, po granama
 
-Beleške za pregled, ne tekst za rad. Svaka strana ima isti raspored: **problem** (šta je
+Beleške za pregled, ne formalan tekst. Svaka strana ima isti raspored: **problem** (šta je
 aplikacija radila i zašto to nije bilo dobro), **rešenje**, **provera** i **poznata
 ograničenja** — uključujući ono što je revizija koda našla i kako je ispravljeno.
 
@@ -8,7 +8,7 @@ U tabelama krugova, red bez linka znači da beleške nema (obrisana je, ili je P
 teksta, stila, uputstva ili navigacije, ili pravilo koje je kasnije zamenjeno. Ostaje u git
 istoriji.
 
-## Prvi krug — „future improvements" iz zaključka rada
+## Prvi krug — „future improvements" iz prvobitnog plana
 
 | Grana | O čemu je | PR |
 |---|---|---|
@@ -104,18 +104,18 @@ granice volumena.
 | [Pad snage poredivim sa poredivim](comparable-strength-change.md) | Nedelja odrađena na vrhu opsega pa nedelja na dnu — obe po propisu — čitala se kao pad snage od 7.2% u ravnom bloku | #71 |
 | [Granice uče iz snage](volume-limits-learn-from-strength.md) | MEV i MAV su se pomerali po osećaju serija (RIR), što progresija već ispravlja opterećenjem — jedan uzrok je dizao i cilj i težinu; pravilo za MEV je bilo obrnuto | #72 |
 
-## Dvanaesti krug — kod, uputstvo i rad da govore isto
+## Dvanaesti krug — kod i uputstvo da govore isto
 
-Isti pregled logike treninga, odeljak D: mesta na kojima aplikacija radi jedno, uputstvo
-tvrdi drugo, a rad obećava treće.
+Isti pregled logike treninga, odeljak D: mesta na kojima aplikacija radi jedno, a uputstvo
+tvrdi drugo.
 
 | Grana | O čemu je | PR |
 |---|---|---|
 | [Nivo pripada bloku](level-locked-to-block.md) | Promena nivoa iskustva usred bloka je pomerala nedeljni cilj za grudi sa 16 na 19 serija i prag deload-a sa 0.60 na 0.50 — u planu koji je već propisan | #74 |
 | [Preskočen trening](skip-workout.md) | Jedan trening koji vežbač nikada neće odraditi držao je nedelju otvorenom zauvek: bez ocene umora, bez učenja granica, i bez sledećeg bloka plana | #75 |
 | [Ciljevi na kartici vežbe](workout-card-targets.md) | „Nema 1RM za ovu vežbu" je pisalo i kad maksimum postoji — 3 068 planova u razvojnoj bazi; ciljni broj ponavljanja se računao i nigde nije prikazivan | #76 |
-| [Test-serija i brisanje maksimuma](one-rep-max-entry.md) | Rad nudi unos test-serije iz koje sistem procenjuje maksimum — ekran ga nije imao; zapis se nije mogao obrisati | #77 |
-| [Uslovi pri pravljenju plana](plan-creation-preconditions.md) | Nov plan je bez reči gasio tekući, a vežba bez maksimuma je tiho čekala da je vežbač unese po osećaju — rad traži da se oba kažu | #78 |
+| [Test-serija i brisanje maksimuma](one-rep-max-entry.md) | Unos test-serije iz koje sistem procenjuje maksimum bio je zamišljen — ekran ga nije imao; zapis se nije mogao obrisati | #77 |
+| [Uslovi pri pravljenju plana](plan-creation-preconditions.md) | Nov plan je bez reči gasio tekući, a vežba bez maksimuma je tiho čekala da je vežbač unese po osećaju — oba treba reći | #78 |
 | Uputstvo koje je ostalo iza koda | „Sedam ugrađenih" šablona kojih ima devet, tonaža koja „pokazuje da blok raste" a u periodizovanom bloku pada po planu, i dva značenja reči „podrazumevan" | #79 |
 
 ## Trinaesti krug — model vežbi
@@ -131,7 +131,7 @@ u šablonu, i šta ekran prećutkuje o unosu.
 
 ## Četrnaesti krug — nauka o treningu
 
-Revizija periodizacije, vežbi i napretka naspram priručnika, teze i novije literature
+Revizija periodizacije, vežbi i napretka naspram priručnika i novije literature
 (odeljak F). Prve tvrdnje o progresiji su testirane samo na težinama šipke; ovaj krug gleda i
 ono što je ispod 20 kg, ono što blok radi kroz nedelje i ono što se tvrdi o volumenu.
 
@@ -173,7 +173,7 @@ uz ugrađeni šablon). Svaka grana sa izmenom koda ima merenje vraćanjem, a sva
 | [Star maksimum](stale-maximum-notice.md) | Blok je tiho polazio od maksimuma starijeg od 56 dana; sada ekran kaže koliko je star | #99 |
 | [Doprinosi mišića, drugi deo](muscle-contributions-2.md) | Mrtvo dizanje je punilo leđa umesto gluteusa, a Hip Thrust zadnju ložu; udeo veslanja u ramenima je odbačen jer je sekao bočno podizanje | #100 |
 | [„Prati moj šablon" samo za lični šablon](allocation-follow-template.md) | Uz ugrađeni šablon je propisivao nedelje iznad MRV-a, a ekran je govorio samo „može ostati ispod cilja" | #101 |
-| Zatvaranje runde 14 | „Ispod MEV-a nema stimulusa" na ekranu; ocena umora nije bila nazvana heuristikom; rečenice teze koje više ne opisuju aplikaciju nisu bile na jednom mestu ([teza-uskladjivanje.md](../teza-uskladjivanje.md)) | #102 |
+| Zatvaranje runde 14 | „Ispod MEV-a nema stimulusa" na ekranu; ocena umora nije bila nazvana heuristikom | #102 |
 | Uputstvo i komentari, drugi prolaz | Četiri rečenice uputstva i dva komentara u kodu više nisu opisivali aplikaciju; Remmert i sar. nije bio označen kao preprint | #103 |
 | [Test-harness za servise](service-harness.md) | Pravilo u servisu (#74, #99, #101) moglo je da se vrati uz ceo paket zelen; sada ga hvataju testovi nad servisom, osim dva pozivaoca iz #74 | #104 |
 | [Leđa naprednog u bloku snage na Full Body](full-body-strength-back.md) | Leđa 11 naspram MEV-a 12 u lakšim nedeljama; Face Pull umesto Rear Delt Fly ih diže na 12.5 bez nove rupe, a biceps (9.5 naspram 10) je zakucan testom | #105 |
@@ -254,7 +254,7 @@ počela.
 ## Ako čitaš samo jedno
 
 [Periodizacija po nedeljama](periodization-models.md) — to je bio najveći raskorak između
-onoga što rad tvrdi i onoga što je kod radio.
+onoga što je bilo zamišljeno i onoga što je kod radio.
 
 ## Ako te zanima šta je pošlo naopako
 

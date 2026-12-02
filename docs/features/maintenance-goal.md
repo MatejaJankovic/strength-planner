@@ -182,5 +182,3 @@ Pregled je radio agent koji samo čita.
 - Promena cilja bloka na održavanje i nazad na rastući ostavlja raspored ravnim: raniji izbor se ne pamti.
 - Blok koji je već generisan ne menja cilj; postojeći blokovi se ne dodiruju.
 - Nije proveren pravi telefon; PostgreSQL trka pri istovremenom završetku treninga nije dirana ovom izmenom.
-
-Usklađivanje sa tezom: `docs/teza-uskladjivanje.md`, odeljak 13 („Ciljevi bloka").

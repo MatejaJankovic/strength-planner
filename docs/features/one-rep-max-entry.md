@@ -2,10 +2,10 @@
 
 Nalazi D23a i D19 iz pregleda logike treninga. Oba su na istom ekranu.
 
-## D23a — rad obećava unos test-serije, ekran ga nije imao
+## D23a — unos test-serije je bio zamišljen, ekran ga nije imao
 
-Slučaj korišćenja 3 u radu kaže: *„за главне вежбе корисник уноси познати 1RM **или податке
-тест-серије (тежина, понављања, RIR) из којих систем процењује e1RM**"*. Postojao je samo
+Zamisao je bila da za glavne vežbe korisnik unese poznati 1RM **ili podatke test-serije (težina, ponavljanja,
+RIR) iz kojih sistem procenjuje e1RM**. Postojao je samo
 prvi put — polje za broj.
 
 Sada postoji i drugi: dugme **„Izračunaj iz test-serije"** u redu vežbe otvara tri polja

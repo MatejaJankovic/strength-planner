@@ -19,8 +19,8 @@ zaustavljala — preskačući pravilo za narednu nedelju u celosti:
 - **deload nedelja** je dobijala 100% umesto 90%;
 - **periodizovana nedelja** je dobijala težinu izvedenu za tuđi rep-opseg.
 
-Teza to i zahteva izričito („u deload nedelji predlozi se izvode iz stvarno korišćenih
-težina, 90%"), pa je ovo bio raskorak sa specifikacijom, ne samo nelogičnost.
+Pravilo je bilo zapisano izričito („u deload nedelji predlozi se izvode iz stvarno korišćenih
+težina, 90%"), pa je ovo bio raskorak sa pravilom, ne samo nelogičnost.
 
 ## Problem 3: strelica u rezimeu nije govorila o prikazanom broju (A5)
 

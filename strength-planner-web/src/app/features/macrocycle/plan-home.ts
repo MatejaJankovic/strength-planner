@@ -160,7 +160,7 @@ export class PlanHome {
   /**
    * Potvrda pre nego što nov plan ugasi tekući.
    *
-   * Rad (slučaj korišćenja 4) kaže da sistem traži da se tekući mezociklus završi ili
+   * Prvobitna zamisao je bila da se tekući mezociklus završi ili
    * obriše. Aplikacija je odlučila drugačije — prethodni plan se gasi, ne briše — i to je
    * namerno, ali je do sada bilo **nevidljivo**: dugme „Napravi plan" je bez reči gasilo
    * plan koji je vežbač pratio. Razlika je sada u pitanju, a ne u prećutanoj posledici.

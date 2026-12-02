@@ -58,7 +58,7 @@ trake pregledača, i ekran koji se ne gasi dok trening traje.
 - Skripta za ikone je mešala alfa-kanal (`paste` sa maskom) i tvrdila da ima providne ćoškove, a logo je pun
   RGB kvadrat; sada koristi `alpha_composite` i čuva RGB kad nema providnosti (ikone su 12% manje).
 - Zastarele izjave: README je i dalje pisao da dolaze service worker i ekran koji se ne gasi, a
-  `docs/teza-uskladjivanje.md` i `CLAUDE.md` su PWA navodili kao van obima.
+  `CLAUDE.md` je PWA navodio kao van obima.
 - Vraćanje pravila posle pregleda: `hold()` izbačen iz efekta ruši 2; zaštita od istovremenih zahteva izbačena
   ruši 1; dodir koji ne produžava rok 1; rok koji nikad ne istekne 2.
 

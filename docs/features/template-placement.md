@@ -60,7 +60,7 @@ tela na tom danu i dalje važi.)*
   **8 uz MEV 10**, pa je premeštena vežba ta koja ih drži iznad granice — sada sa dana na
   kome je vežbač i traži.
 
-## Zaključak za rad
+## Zaključak
 
 Nalaz E3 je **pola tačan**. Placement jeste bio pogrešan u jednom šablonu i tamo je
 ispravljen; u drugom je bio izbor koji volumenske granice nameću, a jedini pravi propust bio

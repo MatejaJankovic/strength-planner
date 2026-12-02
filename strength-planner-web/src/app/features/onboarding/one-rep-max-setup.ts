@@ -98,7 +98,7 @@ export class OneRepMaxSetup {
   /**
    * Redovi kod kojih je otvoren unos test-serije.
    *
-   * Rad (slučaj korišćenja 3) nudi dva puta do početnog maksimuma: uneti poznat 1RM, ili
+   * Postoje dva puta do početnog maksimuma: uneti poznat 1RM, ili
    * prijaviti seriju iz koje ga sistem proceni. Drugi je do sada nedostajao — a za vežbu
    * koju diže telo je jedini mogući, jer se njen maksimum ne može uneti jednoznačno.
    */

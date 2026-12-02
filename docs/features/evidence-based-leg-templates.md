@@ -58,7 +58,7 @@ uklapa u ono što ova aplikacija već radi:
 
 1. **`WeeklySetAllocation`** (runda 5) preraspoređuje preostale serije mišićne grupe na
    preostale treninge nedelje kad jedan trening promaši cilj. Mišić treniran jednom
-   nedeljno nema nijedan preostali trening za to — auto-regulacija, centralna teza rada,
+   nedeljno nema nijedan preostali trening za to — auto-regulacija, centralna ideja aplikacije,
    na bro splitu nema šta da radi.
 2. **Brojevi iz samog koda**: `Back` ima najveći MAV od svih grupa (`ExerciseCatalog.
    VolumeLandmarks`: Mev=10, Mav=18, Mrv=25), a `ExperienceProgramming.LandmarkScale`
@@ -99,7 +99,7 @@ gde god je moguće, jedna od tri nove — napredni vežbač po pravilu (`MaxComp
 = 1`) vidi samo prvu složenu vežbu dana, pa raspored otvarača određuje da li uopšte sretne
 novu vežbu.
 
-Posle popravke, svi nivoi prolaze sa margином (Intermediate primer, MRV u zagradi):
+Posle popravke, svi nivoi prolaze sa marginom (Intermediate primer, MRV u zagradi):
 Quads 18.0 (20), Hamstrings 14.0-16.0 (16).
 
 ## Izmene dva postojeća šablona

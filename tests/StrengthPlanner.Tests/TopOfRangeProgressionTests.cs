@@ -134,7 +134,7 @@ public class TopOfRangeProgressionTests
     [Fact]
     public void ComputeNext_KeepsPositiveCorrectionOnTopOfStep()
     {
-        // Lakše od plana na vrhu opsega: teza traži i korekciju naviše i korak.
+        // Lakše od plana na vrhu opsega: pravilo traži i korekciju naviše i korak.
         // Dva poena po Epley-u za 8-12 uz RIR 1: 2 / 41 = 4.88%. 160 * 1.0488 = 167.8 + 2.5
         // = 170.3 -> 68.12 koraka -> 68 -> 170, iznad samog koraka (162.5). Čuva pravilo od
         // "popravke" koja bi korekciju na vrhu jednostavno izbacila.

@@ -1,8 +1,8 @@
 # StrengthPlanner — CLAUDE.md
 
-Diplomski rad (bachelor thesis) project: a web system that plans strength training
-mesocycles and auto-regulates load from logged sets. The thesis document
-`Diplomski - Mateja Jankovic - verzija 2.1.docx` is the authoritative spec.
+A web system that plans strength training mesocycles and auto-regulates load from logged
+sets. The user guide `HowToUseApp.md` and the notes in `docs/` describe what the application
+does and why; when they and the code disagree, fix whichever is wrong.
 
 ## Architecture
 
@@ -93,7 +93,7 @@ The user's standing requirement — do not commit on a red result:
    capture a screenshot as proof. Manual browser verification is expected, not optional.
 
 Add xUnit tests in `tests/StrengthPlanner.Tests` for every new or changed domain
-algorithm — the thesis explicitly claims a unit-tested algorithmic core.
+algorithm — the algorithmic core is the part of the application that is unit-tested.
 
 ## Git workflow
 
@@ -102,7 +102,7 @@ algorithm — the thesis explicitly claims a unit-tested algorithmic core.
 - **One feature per branch, one PR per feature.**
 - **Commits:** English, summary line plus a body explaining what changed and why.
   **No `Co-Authored-By: Claude` trailer and no "Generated with Claude Code" footer** —
-  this is a thesis repository and the history should read as hand-written.
+  the history should read as hand-written.
 - **Pull requests:** push the branch, open the PR with `gh pr create`, then have the
   change reviewed by a review agent, fix whatever the review turns up, and merge the PR
   at the end. Do not leave PRs hanging.
@@ -113,8 +113,8 @@ algorithm — the thesis explicitly claims a unit-tested algorithmic core.
 ## Documentation of work
 
 For each implemented feature, write a plain markdown summary file under `docs/features/`
-describing what was implemented and why. These are review notes for the user, not thesis
-prose — no need for academic style.
+describing what was implemented and why. These are review notes for the user,
+not formal prose — no need for academic style.
 
 ## Scope note
 
@@ -122,7 +122,7 @@ Twenty rounds of work, all merged to `main`. Every branch got its own PR, an age
 plain-language write-up in `docs/features/`. (This line said "two rounds" until round 9 and "seventeen" until round 20 — a count in prose goes stale
 the moment it is written, which is why the rounds below are a list and not a number.)
 
-**Round 1 — five "future improvements" from the thesis conclusion:**
+**Round 1 — five "future improvements" from the original project plan:**
 
 | Branch | PR |
 |---|---|
@@ -349,7 +349,7 @@ copied across the three screens that use those rules. When a third screen wants 
 move it — an `@use` reaching into another feature's folder hides that the rules are no
 longer that feature's.
 
-**Round 9 — an audit of the training logic itself, against the thesis and the handbook.**
+**Round 9 — an audit of the training logic itself, against the handbook and the original specification.**
 The user asked for every inconsistency in how sets are entered, volume is counted and load
 is raised. Eight of them touch the load the lifter is handed — seven in the arithmetic, one
 in what the guide advises about judging RIR — and that is section A, the part that was
@@ -537,7 +537,7 @@ One number in this round's own write-ups had to be corrected the same way round 
 count no commit carries. The round started at 500.
 
 Still unbuilt at the time: **section C** (how volume limits and the fatigue score read RIR)
-— built in round 11 — and **section D** (code against guide against thesis). Section E and
+— built in round 11 — and **section D** (code against guide). Section E and
 the suggestions list are untouched.
 
 **Round 11 — the same audit, section C: how the signals are read.** What counts as fatigue,
@@ -617,18 +617,18 @@ one, measured over the development database. If that proves too slow, the levers
 0.60 threshold, the one-percent strength threshold and `MaxWeeklyStep`; the thing not to do
 is put RIR back into a question about stimulus.
 
-Still unbuilt at the time: **section D** (code against guide against thesis) — built in
+Still unbuilt at the time: **section D** (code against guide) — built in
 round 12 — and section E (the exercise model), plus the suggestions list.
 
-**Round 12 — the same audit, section D: where the code, the guide and the thesis say
-different things.** Six findings, six branches, all merged.
+**Round 12 — the same audit, section D: where the code and the guide say different
+things.** Six findings, six branches, all merged.
 
 | Branch | What it fixed | PR |
 |---|---|---|
 | `fix/level-locked-to-block` | Changing the experience level mid-block rewrote a block that was already prescribed: the chest target moved from 16 sets to 19 and the deload threshold from 0.60 to 0.50 | #74 |
 | `feature/skip-workout` | One workout the lifter would never do held the week open forever — never scored, never teaching the limits, and blocking the plan's next block | #75 |
 | `fix/workout-card-targets` | "Nema 1RM za ovu vežbu" was shown for exercises whose maximum was on file; the rep target was computed and never displayed | #76 |
-| `feature/one-rep-max-entry` | The thesis offers a test set the system estimates from — it did not exist; and a record could not be deleted | #77 |
+| `feature/one-rep-max-entry` | A test set the system estimates from was specified and did not exist; and a record could not be deleted | #77 |
 | `fix/plan-creation-preconditions` | A new plan silently retired the current one, and an exercise with no maximum silently waited to be typed by feel | #78 |
 | `docs/guide-accuracy` | Four claims in the guide and one code comment that had fallen behind | #79 |
 
@@ -672,9 +672,8 @@ Decisions worth keeping:
   competes with the app's own estimates instead of overruling them the way a typed maximum
   does — and it passes the same `CanEstimateFrom` guard, or this screen would be the way
   back in for what round 9 removed.
-- **Where the app differs from the thesis on purpose, it must say so.** A new plan retires
+- **Where the app differs from its original design on purpose, it must say so.** A new plan retires
   the current one (round 7's decision, and it stays), but it now names the plan and asks.
-  That is the sentence in the thesis to bring in line with the app, not the other way round.
 
 Seven measurements from this round contradicted the expectation behind the change:
 
@@ -723,9 +722,9 @@ Two things this round names rather than fixes:
   added two more just past the line (`one-rep-max-setup.scss` 6.01, `plan-home.scss` 6.29).
   The next change to the workout screen has to start by thinning that file, or raise the
   budget deliberately.
-- **The thesis's use case 4 still requires the current mesocycle to be finished or deleted.**
-  The app does not and will not: requiring history to be deleted before starting a block is
-  not a good rule, and is not the one that was chosen.
+- **Starting a new block still does not require the current mesocycle to be finished or deleted.**
+  Requiring history to be deleted before starting a block is not a good rule, and is not the
+  one that was chosen.
 
 Still unbuilt at the time: **section E** (the exercise model) — built in round 13 — plus the
 suggestions list.
@@ -813,7 +812,7 @@ Still unbuilt from the same audit: only the **suggestions list**. Sections A thr
 done.
 
 **Round 14 — section F: training science.** Periodization, exercises and progression against
-the handbook, the thesis and newer literature. Ten branches, nine of them findings of the
+the handbook and newer literature. Ten branches, nine of them findings of the
 audit and one a copy fix.
 
 | Branch | What it fixed | PR |
@@ -958,7 +957,7 @@ check at 375 px.
 | `feature/stale-maximum-notice` | A block silently started from a maximum older than the 56-day window | #99 |
 | `fix/muscle-contributions-2` | The deadlift filled the back budget instead of the glutes, and Hip Thrust the hamstrings | #100 |
 | `fix/allocation-follow-template` | "Prati moj šablon" on a built-in template prescribed weeks above MRV while the screen said only "may stay below the target" | #101 |
-| `docs/round-14-closure` | "No stimulus below MEV" on screen, the fatigue weights not called a heuristic, and the thesis sentences to change not in one place (`docs/teza-uskladjivanje.md`) | #102 |
+| `docs/round-14-closure` | "No stimulus below MEV" on screen, the fatigue weights not called a heuristic | #102 |
 
 838 → 860 tests on the server (843 after #97), 192 → 204 on the client.
 
@@ -1012,10 +1011,6 @@ Measurements from this round that contradicted the expectation, each recorded in
 5. **A number carried over from #92 was stale.** The MRV counts for following a built-in
    template were 68 / 305 / 244; re-measured after the contribution changes, 67 / 284 / 223,
    0 in a flat block.
-6. **Two items of the thesis list were wrong when checked against the `.docx`.** The
-   registration has seven questions and an eighth screen for maxima, and one of the five
-   limitations in chapter 8 (RIR "unreliable in beginners") was never solved, because
-   Halperin et al. 2022 contradict it.
 
 Two process notes: screenshots of the browser pane at 375 px cropped the right edge of the
 page while the layout measured no overflow, so layout is measured, not eyeballed; and a bash
@@ -1114,7 +1109,7 @@ Process notes:
   script normalised line endings and wrote them back as found.
 
 **Round 18 — the history becomes something that can be corrected and looked at.** A review of the app
-for daily use rather than for the thesis defence; the plan for rounds 18 to 20 is in
+for daily use; the plan for rounds 18 to 20 is in
 [`docs/plan-runde-18-20.md`](docs/plan-runde-18-20.md) (#116), with the open decisions answered in it.
 
 | Change | PR |

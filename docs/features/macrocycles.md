@@ -2,10 +2,10 @@
 
 **Grana:** `feature/macrocycles`
 
-## Problem iz rada
+## Problem
 
-Zaključak navodi među pravcima daljeg razvoja: *"макроциклуси који би више мезоциклуса
-повезали у дугорочан план са смењивањем циљева снаге и хипертрофије"*.
+Među pravcima daljeg razvoja stajalo je: makrociklusi koji bi više mezociklusa povezali u dugoročan plan sa
+smenjivanjem ciljeva snage i hipertrofije.
 
 Do sada je svaki mezociklus stajao sam za sebe. Sistem je znao da planira četiri nedelje
 unapred i ništa dalje, pa je smenjivanje ciljeva — standardan način da se blokovi vežu,
@@ -128,7 +128,7 @@ blokom zadržava naziv koji je korisnik uneo.
 `MacrocyclePlanner.AlternatingGoals` — jedini domenski algoritam ove funkcionalnosti —
 nije bio pozvan nigde osim iz testova, dok je smenjivanje bilo ponovo napisano u
 Angular komponenti. Šest testova je pokrivalo kod koji aplikacija nikada ne izvršava, što
-oslabljuje tvrdnju rada o jedinično testiranom algoritamskom jezgru umesto da je potvrdi.
+oslabljuje tvrdnju da je algoritamsko jezgro jedinično testirano umesto da je potvrdi.
 Dodat je `GET /api/macrocycles/suggested-blocks`, iz koga čarobnjak uzima početni raspored.
 
 ### Sitnije

@@ -12,7 +12,7 @@ serija i opseg ponavljanja.
 
 ## Šta ostaje automatsko, a šta ne
 
-Ovo je bila glavna odluka i vredi je zapisati, jer se tiče onoga što rad tvrdi.
+Ovo je bila glavna odluka i vredi je zapisati.
 
 Lični šablon **ne isključuje auto-regulaciju**. Ono što korisnik upiše je propis **prve
 nedelje**, a ne konačan broj:

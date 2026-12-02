@@ -8,7 +8,7 @@ namespace StrengthPlanner.Tests;
 /// <summary>
 /// Test-serija koju vežbač prijavi mora da prođe isti prag kao i upisana serija.
 ///
-/// Rad obećava dva puta do početnog maksimuma: uneti poznat 1RM, ili prijaviti seriju iz
+/// Postoje dva puta do početnog maksimuma: uneti poznat 1RM, ili prijaviti seriju iz
 /// koje ga sistem proceni. Drugi je nedostajao. Kad se dodaje, mora da nosi i ogradu — inače
 /// postaje rupa kroz koju se vraća tačno ono što je deveta runda uklonila: serija daleko od
 /// otkaza koja „čita" maksimum veći nego što jeste.

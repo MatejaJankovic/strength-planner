@@ -2,10 +2,10 @@
 
 **Grana:** `feature/adaptive-volume-landmarks`
 
-## Problem iz rada
+## Problem
 
-Zaključak navodi: *"Волуменске границе MEV и MRV су статичке вредности по мишићној
-групи, иако се стварна толеранција волумена разликује од корисника до корисника."*
+Polazna ocena: granice volumena MEV i MRV su bile statičke vrednosti po mišićnoj grupi, iako se stvarna
+tolerancija volumena razlikuje od korisnika do korisnika.
 
 Seed tabela daje jedan par brojeva po mišićnoj grupi za sve — Chest 10/22, Back 10/25 i
 tako dalje. To su populacioni proseci: koristan početak, ali za konkretnog vežbača mogu

@@ -41,7 +41,7 @@ export class WorkoutDashboard {
   /**
    * Vežbe iz ovog bloka za koje ne postoji nijedan zapis maksimuma.
    *
-   * Rad (slučaj korišćenja 4) kaže da sistem traži dopunu unosa kada za neku vežbu nema
+   * Prvobitna zamisao je da sistem traži dopunu unosa kada za neku vežbu nema
    * procene 1RM. Do sada to nije tražio nigde — svaka takva vežba je tiho čekala da je
    * vežbač prvi put unese „po osećaju". To je legitiman put, ali je bio i jedini, i to
    * neizrečen.

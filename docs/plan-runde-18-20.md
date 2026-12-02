@@ -8,7 +8,7 @@ ne ponavljaju.
 ## Polazište
 
 - Aplikaciju koristi samo vlasnik, na telefonu, a ona radi **lokalno** na njegovom računaru.
-  Cilj ove etape je **svakodnevna upotreba**, ne odbrana teze.
+  Cilj ove etape je **svakodnevna upotreba**.
 - Algoritamsko jezgro je zrelo (17 rundi, 930 testova na serveru). Tanko je sve oko njega:
   trening ekran je čist unos serija, analitika je vezana za tekući blok, završen trening se ne
   može ispraviti.
@@ -126,7 +126,7 @@ analitici, a iz spiska „out of scope" u `CLAUDE.md` „full-history analytics"
 
 ## Runda 20: model treninga
 
-Od najmanje ka najviše odluka. Svaka stavka počinje merenjem, kao rundе 13 do 17.
+Od najmanje ka najviše odluka. Svaka stavka počinje merenjem, kao runde 13 do 17.
 
 1. **Uređivanje bloka u toku.** Dodavanje i uklanjanje vežbe u tekućem bloku. Zamena vežbe već
    postoji (#111) i pokazala je gde pravila vezana za par (dan, vežba) pucaju kad se vežba

@@ -63,7 +63,7 @@ već čitali celu istoriju; to je ostalo kakvo je bilo.
 - Vraćanje ispravki na committed stablu: lista mišića koja se prazni pri učitavanju ruši test o
   izabranom mišiću (ostali padovi u istom fajlu su kaskada: neočekivan zahtev obara `http.verify()`);
   mera koja ostaje mišić ruši 1; ponovni pokušaj bez efekta ruši 1.
-- Navodi o zastarelim izjavama: `CLAUDE.md` i `docs/teza-uskladjivanje.md` su još navodili „analitiku
+- Navodi o zastarelim izjavama: `CLAUDE.md` je još navodio „analitiku
   cele istorije" kao van obima, a uputstvo je u istoriji tvrdilo da analitika čita jedan blok.
 
 ## Šta nije pokriveno
