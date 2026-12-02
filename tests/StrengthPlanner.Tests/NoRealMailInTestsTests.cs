@@ -55,14 +55,16 @@ public class NoRealMailInTestsTests
 
         foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
         {
+            var relative = Path.GetRelativePath(root, file);
             var separator = Path.DirectorySeparatorChar;
-            if (file.Contains($"{separator}obj{separator}") || file.Contains($"{separator}bin{separator}")
+            if (relative.StartsWith($"obj{separator}") || relative.StartsWith($"bin{separator}")
+                || relative.Contains($"{separator}obj{separator}") || relative.Contains($"{separator}bin{separator}")
                 || Path.GetFileName(file) == nameof(NoRealMailInTestsTests) + ".cs")
             {
                 continue;
             }
 
-            yield return (Path.GetRelativePath(root, file), File.ReadAllText(file));
+            yield return (relative, File.ReadAllText(file));
         }
     }
 
@@ -76,11 +78,7 @@ public class NoRealMailInTestsTests
     public void ThereAreSourcesToRead()
     {
         // Without this the other two would pass on an empty list, which is the failure they exist to prevent.
-        if (FindTests() is null)
-        {
-            return;
-        }
-
+        Assert.NotNull(FindTests());
         Assert.NotEmpty(Sources());
     }
 

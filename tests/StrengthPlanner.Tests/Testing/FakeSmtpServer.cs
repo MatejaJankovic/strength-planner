@@ -22,6 +22,9 @@ internal sealed class FakeSmtpServer : IDisposable
 
     public FakeSmtpServer()
     {
+        // The first server of the run pays for the key here, before the listener exists, and not later while a
+        // client is already waiting for the answer to STARTTLS.
+        _ = SharedCertificate.Value;
         _listener.Start();
     }
 

@@ -19,8 +19,9 @@ ne sme da potroši pravu poruku.
   uspeh ili određeno odbijanje. Test o serveru koji prestaje da odgovara (`AServerThatStopsAnswering_...`) ga ne koristi:
   istek je tamo tema testa.
 - **Jedan sertifikat po procesu.** `FakeSmtpServer` je pravio RSA-2048 ključ za svaki server, dok su testovi svih klasa
-  tekli uporedo. Sada je jedan, i `Dispose` ga ne uništava. Ovo je hipoteza o uzroku, ne dokaz: smanjuje posao, ne tvrdi
-  da je to bio razlog.
+  tekli uporedo. Sada je jedan, i `Dispose` ga ne uništava. Ključ se pravi u konstruktoru prvog servera, pre nego što
+  slušalac postoji, a ne tek kad klijent već čeka odgovor na STARTTLS. Ovo je hipoteza o uzroku, ne dokaz: smanjuje
+  posao, ne tvrdi da je to bio razlog.
 - **Čuvar** (`NoRealMailInTestsTests`): čita izvore testova i pada ako neki navede host koji nije ova mašina
   (`127.0.0.1`, `localhost`) ili izmišljeno ime (`*.example.test`), ime pravog servisa za poštu (Scaleway, Resend, Brevo,
   Mailjet, SendGrid, Mailgun, Amazon SES) ili čita mesta gde se čuvaju prava podešavanja (`AddUserSecrets`, `MAIL_HOST`,
@@ -43,5 +44,6 @@ sa popunjenim `MAIL_*`; CI nema te vrednosti.
 ## Poznata ograničenja
 
 - Uzrok zaglavljenog klijenta nije dokazan; ako se pad vrati, transkripti u poruci greške kažu na kojoj je strani.
+- Čuvar pada i kad ne nađe izvore testova (inače bi druga dva prolazila nad praznom listom).
 - Čuvar čita tekst izvora, ne ponašanje: host sastavljen u kodu (`"smtp." + naziv`) ne bi uhvatio. Hvata slučajne i
   očigledne greške, ne nameru.

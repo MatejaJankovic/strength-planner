@@ -97,9 +97,10 @@ public class MailDeliveryTests
         using var run = await SmtpAttempts.RunAsync(
             () => new FakeSmtpServer { MailFromReply = "550 domain is not verified" },
             server => Sender(server).SendAsync(Mail));
+        // The failure first: if the send never reached the server, waiting for the server would hide it.
+        var refusal = Assert.IsType<SmtpCommandException>(run.Failure);
         await run.Serving.WaitAsync(TimeSpan.FromSeconds(10));
 
-        var refusal = Assert.IsType<SmtpCommandException>(run.Failure);
         Assert.Equal(SmtpErrorCode.SenderNotAccepted, refusal.ErrorCode);
         Assert.Null(run.Server.Data);
     }
