@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using StrengthPlanner.Application.DTOs.SetLogs;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.Interfaces;
@@ -26,6 +27,12 @@ public class SetLogService : ISetLogService
     {
         ArgumentNullException.ThrowIfNull(request);
         ValidateSetInput(request.WeightKg, request.Reps, request.Rir, request.IsFailure);
+        if (request.Id == Guid.Empty)
+        {
+            throw new TrainingLogException(TrainingLogErrorType.Validation, "The set id must not be empty.");
+        }
+
+        await using var transaction = await LockTrainingAsync(userId, cancellationToken);
 
         var planInfo = await _db.ExercisePlans
             .Where(plan => plan.Id == exercisePlanId
@@ -34,6 +41,7 @@ public class SetLogService : ISetLogService
             {
                 SessionId = plan.WorkoutSessionId,
                 plan.WorkoutSession.Status,
+                plan.ExerciseId,
                 plan.RepRangeMin,
                 plan.Exercise.BodyweightShare
             })
@@ -42,6 +50,35 @@ public class SetLogService : ISetLogService
         if (planInfo is null)
         {
             throw new TrainingLogException(TrainingLogErrorType.NotFound, "Exercise plan was not found.");
+        }
+
+        // A repeated request is answered before anything else is asked of it: the set it carries is stored, and
+        // refusing it because the workout has been finished since would tell the phone it was never saved.
+        if (request.Id is { } requestedId)
+        {
+            var stored = await _db.SetLogs
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    set => set.Id == requestedId && set.ExercisePlanId == exercisePlanId,
+                    cancellationToken);
+            if (stored is not null)
+            {
+                return ToDto(stored);
+            }
+
+            // The id is the primary key of every account's sets, so one that is taken anywhere cannot be used.
+            // Only whether it exists is read.
+            if (await _db.SetLogs.IgnoreQueryFilters().AnyAsync(set => set.Id == requestedId, cancellationToken))
+            {
+                throw new TrainingLogException(TrainingLogErrorType.Conflict, "This set id is already in use.");
+            }
+        }
+
+        if (request.ExerciseId is { } exerciseId && exerciseId != planInfo.ExerciseId)
+        {
+            throw new TrainingLogException(
+                TrainingLogErrorType.Conflict,
+                "The exercise in this slot has been changed since the set was done.");
         }
 
         var correction = await EnsureSessionIsEditableAsync(
@@ -72,7 +109,7 @@ public class SetLogService : ISetLogService
 
         var setLog = new SetLog
         {
-            Id = Guid.NewGuid(),
+            Id = request.Id ?? Guid.NewGuid(),
             ExercisePlanId = exercisePlanId,
             SetNumber = lastSetNumber + 1,
             WeightKg = request.WeightKg,
@@ -84,7 +121,7 @@ public class SetLogService : ISetLogService
             IsFailure = isFailure,
             BodyweightLoadKg = bodyweightLoadKg,
             PerformedAt = correction is null
-                ? DateTime.UtcNow
+                ? LoggedSetTime.PerformedAt(DateTime.UtcNow, request.AgeSeconds)
                 : await CorrectionTimeAsync(planInfo.SessionId, cancellationToken)
         };
 
@@ -101,6 +138,7 @@ public class SetLogService : ISetLogService
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+        await CommitAsync(transaction, cancellationToken);
 
         return ToDto(setLog);
     }
@@ -113,6 +151,8 @@ public class SetLogService : ISetLogService
     {
         ArgumentNullException.ThrowIfNull(request);
         ValidateSetInput(request.WeightKg, request.Reps, request.Rir, request.IsFailure);
+
+        await using var transaction = await LockTrainingAsync(userId, cancellationToken);
 
         var setLog = await _db.SetLogs
             .Include(set => set.ExercisePlan.WorkoutSession)
@@ -148,6 +188,7 @@ public class SetLogService : ISetLogService
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+        await CommitAsync(transaction, cancellationToken);
 
         return ToDto(setLog);
     }
@@ -157,6 +198,8 @@ public class SetLogService : ISetLogService
         Guid setLogId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = await LockTrainingAsync(userId, cancellationToken);
+
         var setLog = await _db.SetLogs
             .Include(set => set.ExercisePlan.WorkoutSession)
             .FirstOrDefaultAsync(
@@ -182,7 +225,28 @@ public class SetLogService : ISetLogService
 
         _db.SetLogs.Remove(setLog);
         await _db.SaveChangesAsync(cancellationToken);
+        await CommitAsync(transaction, cancellationToken);
     }
+
+    /// <summary>
+    /// A set is written under the same lock as finishing, correcting and changing a workout, taken before
+    /// anything is read: otherwise a set could slip in beside a completion that had already counted the sets, or
+    /// two sets of one account could take the same number. Null when the caller's transaction already holds it.
+    /// </summary>
+    private async Task<IDbContextTransaction?> LockTrainingAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        if (_db.Database.CurrentTransaction is not null)
+        {
+            return null;
+        }
+
+        var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+        return transaction;
+    }
+
+    private static Task CommitAsync(IDbContextTransaction? transaction, CancellationToken cancellationToken) =>
+        transaction?.CommitAsync(cancellationToken) ?? Task.CompletedTask;
 
     /// <summary>
     /// A finished workout accepts sets only while it can still be corrected (see

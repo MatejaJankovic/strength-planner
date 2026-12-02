@@ -163,4 +163,10 @@ public static class TrainingConstants
     /// nema veze sa mestom gde je nastala. Prijavljeno iz stvarne upotrebe.
     /// </summary>
     public const int MaxDayNameLength = 64;
+
+    /// <summary>
+    /// The oldest a set sent late may claim to be. A set waits on the phone while there is no connection; a month
+    /// covers a phone left alone for weeks, and bounds how far back a request can place a set.
+    /// </summary>
+    public static readonly TimeSpan MaxLoggedSetAge = TimeSpan.FromDays(30);
 }
