@@ -911,6 +911,15 @@ nije samo obrnuta svetla: tekstovi i pozadine su birani i izmereni da ostanu či
 **Lozinka.** Trenutna + nova + potvrda. Promena lozinke **odjavljuje sve ostale uređaje**.
 Potvrda nije formalnost: na serveru bez pošte greška u kucanju znači trajan gubitak naloga.
 
+**Email adresa.** Prikazuje se samo kada server šalje poštu. Upiši novu adresu i trenutnu lozinku: na **novu**
+adresu stiže link, a na **trenutnu** upozorenje da je promena zatražena (da stigneš da reaguješ ako nisi ti).
+Promena važi tek kad otvoriš link, upišeš lozinku naloga i potvrdiš; link važi **24 sata**. Potvrda
+**odjavljuje sve uređaje**, a ti se prijavljuješ novom adresom; na staru stiže obaveštenje da je promenjena.
+Dok promena čeka, kartica pokazuje „Čeka potvrdu" sa upola skrivenom novom adresom i dugme **Otkaži**; nov
+zahtev zamenjuje stari, a stari link prestaje da važi. Ako je nova adresa već nalog nekog drugog, ekran
+odgovara isto kao za slobodnu i link ne stiže: tako ne otkriva koje adrese imaju nalog. Dva zahteva za redom, u
+razmaku kraćem od 2 minuta, ne šalju drugu poruku. Nova lozinka (preko „Zaboravljena lozinka?" ili promenom) poništava link promene.
+
 **Odjava.** Gasi prijavu na ovom uređaju. Podaci ostaju na nalogu.
 
 **Moji podaci.** „Preuzmi podatke" daje fajl `strength-planner-podaci.json` sa podacima koje baza
@@ -1221,6 +1230,13 @@ Na ekranu za prijavu dodirni **„Zaboravljena lozinka?"**, upiši adresu i otvo
 samo ako adresa ima nalog, a ekran to namerno ne otkriva. Ako linka na prijavi nema, server ne šalje
 poštu i nalog se ne može povratiti.
 
+**Promenio sam adresu, a poruka sa linkom ne stiže.**
+Link ide na **novu** adresu: proveri i neželjenu poštu. Ako si zatražio promenu dvaput u razmaku kraćem od
+2 minuta, druga poruka se ne šalje; sačekaj i zatraži ponovo. Ako nova adresa već pripada drugom nalogu, poruka
+neće stići, a ekran to namerno ne kaže. Link važi 24 sata; posle toga zatraži promenu iznova. Ako više ne
+možeš da pročitaš ni staru ni novu adresu, a znaš lozinku, prijavljen si i možeš da zatražiš promenu na adresu
+koju čitaš.
+
 **„Previše pokušaja. Sačekaj … sekundi pa probaj ponovo."**
 Registracija je ograničena na **5 pokušaja po satu** sa iste adrese, prijava, promena lozinke,
 potvrda adrese i nova lozinka na **20 u minuti**, a zahtevi za poruku (link za lozinku i ponovno slanje
@@ -1321,7 +1337,7 @@ bloka i generiše sledeći.
 
 Namerno je van opsega, da ne bi bilo iznenađenja:
 
-- nema promene email adrese; pošta služi samo za potvrdu adrese i novu lozinku;
+- pošta služi za potvrdu adrese, novu lozinku i promenu adrese; bez nje se adresa ne može promeniti;
 - nema više jezika (interfejs je samo na srpskom);
 - nema offline režima: instalacija na početni ekran postoji, ali aplikacija i dalje traži vezu sa serverom;
 - **ne može se promeniti periodizacija već generisanog bloka** — pravi se novi;

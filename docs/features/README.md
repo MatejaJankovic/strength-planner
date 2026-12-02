@@ -251,6 +251,7 @@ počela.
 |---|---|---|
 | [Stabilniji testovi pošte](stable-smtp-tests.md) | Zaglavljena veza se ponavlja sa novim serverom, jedan sertifikat po procesu, a čuvar obara test koji bi dodirnuo pravu poštu | #167 |
 | [Nadzor dostupnosti](health-endpoint.md) | `GET`/`HEAD /api/health` odgovara `ok` ili `unavailable` (baza), uz sopstvenu granicu i postupak za UptimeRobot | #168 |
+| [Promena email adrese](email-change.md) | Kartica u Podešavanjima: link na novu adresu, upozorenje na staru, potvrda lozinkom koja odjavljuje sve uređaje; zauzeta adresa dobija isti odgovor | #169 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

@@ -31,7 +31,8 @@
     <ul>
       <li>
         <strong>Nalog:</strong> email adresa i lozinka, vreme kada je dat pristanak i verzija politike
-        na koju je dat, kada je zatražena potvrda adrese i da li je potvrđena. Lozinka se ne čuva u
+        na koju je dat, kada je zatražena potvrda adrese i da li je potvrđena, i, dok traje promena adrese,
+        nova adresa na čekanju (najviše 24 sata, ili do potvrde ili otkazivanja). Lozinka se ne čuva u
         čitljivom obliku, već samo kao heš sa solju.
       </li>
       <li>
@@ -89,7 +90,8 @@
       }
       @if (notice()?.emailEnabled) {
         Poruke o nalogu (potvrda adrese, nova lozinka, obaveštenje o njenoj promeni i o pokušaju
-        registracije sa tvojom adresom) šalje
+        registracije sa tvojom adresom, a pri promeni adrese: link na novu adresu, upozorenje o zahtevu
+        i obaveštenje o promeni na staru adresu) šalje
         <strong>{{ notice()?.mailProviderName ?? 'servis za slanje pošte' }}</strong
         >@if (notice()?.mailDataLocation === 'EU') {, u Evropskoj uniji}; njemu stižu tvoja email adresa
         i sadržaj poruke, a zapise o slanju čuva po svojim pravilima.

@@ -73,7 +73,7 @@ Tri reda nisu „urađeno" i to je namerno — pisati da jesu bilo bi netačno:
 Svaki upit u servisima ograničen je na `userId` iz `sub` claim-a tokena. Nijedan kontroler
 ne prima identitet korisnika iz tela zahteva, rute ni query stringa. Anonimni su samo
 `register`, `login`, `refresh`, `logout`, rute za poštu (`options`, `forgot-password`,
-`resend-confirmation`, `reset-password`, `confirm-email`), `GET /api/privacy` i `GET`/`HEAD /api/health` (odgovara samo
+`resend-confirmation`, `reset-password`, `confirm-email`, `confirm-email-change`), `GET /api/privacy` i `GET`/`HEAD /api/health` (odgovara samo
 `ok` ili `unavailable`, sa sopstvenom granicom od 30 u minuti po adresi); globalna `FallbackPolicy` traži autentifikaciju svuda gde
 atribut nedostaje.
 
@@ -247,6 +247,27 @@ neograničen orakl za pogađanje onome ko se domogne tuđeg tokena), i traži po
 
 Potvrda nije formalnost: **na serveru bez pošte nema oporavka lozinke**, pa bi greška u kucanju
 značila trajan gubitak naloga i svih podataka u njemu. Ekran to tada i piše.
+
+### Promena adrese
+
+Adresa je ono kuda ide zaboravljena lozinka, pa je ko je promeni preuzima nalog. Zato:
+
+- Zahtev (`POST /api/auth/change-email`, prijavljen) traži trenutnu lozinku i prolazi kroz isto brojanje pogrešnih
+  lozinki po (nalog, adresa) kao promena lozinke; politika zahteva `recovery` jer šalje poštu.
+- Link ide na **novu** adresu, a **upozorenje na trenutnu** odmah, da vlasnik stigne da reaguje (nova lozinka
+  poništava link promene, jer je token vezan za bezbednosni pečat). Nijedna poruka ne navodi drugu adresu.
+- Nova adresa čeka na nalogu (`PendingEmail`), a ne u linku; nov zahtev zamenjuje stari, otkazivanje je briše, i
+  token je vezan za adresu koja čeka, pa stariji link ne radi.
+- Potvrda (`POST /api/auth/confirm-email-change`, anonimna, politika `auth`) traži link **i** lozinku naloga, kao
+  potvrda registracije: lozinku je moguće pogađati samo uz važeći link. Menja adresu i korisničko ime zajedno u
+  jednom upisu, gasi sve prijave (pečat se menja), briše brojače za nalog i javlja staroj adresi. Dva naloga koja u isti
+  čas potvrđuju istu adresu: jedinstveni indeks odbija drugi.
+- Adresa koja pripada drugom nalogu dobija isti odgovor kao slobodna, bez čuvanja i bez poruke, uz isti utrošak
+  vremena (jedno heširanje), da zahtev ne otkriva koje adrese imaju nalog.
+- `email` claim u pristupnom tokenu se ne čita na serveru; posle promene svi tokeni ionako padaju.
+- Bez pošte endpoint odgovara 503 (`MailNotConfiguredException`) i kartica je skrivena.
+- Poruke o promeni se računaju u dnevni zbir: obaveštenje posle promene se ne zadržava, kao ni ono o lozinki; ostale dve
+  imaju razmak od 2 minuta po nalogu. Jedna promena troši tri poruke.
 
 ---
 
