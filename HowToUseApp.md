@@ -548,6 +548,19 @@ pravilo.
 
 Grešku ispravljaš ikonicama pored serije: **olovka** za izmenu, **kanta** za brisanje.
 
+**Kad nema veze.** Serija se prvo zapiše na telefonu, pa šalje. Ako server nije dostupan, ostaje na ekranu sa
+oznakom **„Čeka slanje"** i odlazi sama: čim se veza vrati, kad ponovo otvoriš aplikaciju ili na **„Pošalji sada"**.
+Dok nisu poslate, možeš da ih menjaš i brišeš, a traka na vrhu ekrana kaže koliko ih je. Ponovljeno slanje ne pravi
+duplu seriju. Izmena i brisanje **već poslate** serije i dalje traže vezu.
+
+Trening se **ne završava** dok neka njegova serija čeka: nove težine server računa iz serija koje ima. Ako server
+neku seriju odbije (na primer, trening je u međuvremenu zatvoren na drugom uređaju ili je vežba zamenjena), stoji
+označena sa razlogom i dugmadima **„Pokušaj ponovo"** i **„Odbaci"**; ista dugmad su i u traci na vrhu pod
+**„Prikaži"**.
+
+Aplikaciju **bez ikakve veze ne možeš da otvoriš**. Ako je zatvoriš ili je telefon ugasi, serije ostaju na
+telefonu i šalju se kad je sledeći put otvoriš sa vezom.
+
 > **Kalibraciona serija.** U poslednjoj trenažnoj nedelji bloka (pre deload-a) prva vežba
 > svakog treninga nosi oznaku **„Kalibracija"**, za srednji i napredni nivo. Prvu seriju te
 > vežbe odradi **do otkaza** na predloženoj težini, koliko god ponavljanja stigneš: polje
@@ -663,7 +676,7 @@ Ikona otvara aplikaciju bez trake pregledača. Aplikacija i dalje traži vezu sa
 
 ### 3. Završi trening
 
-Dugme **„Završi trening"** na dnu. Tek tada se sve obračunava. Završen trening se ne
+Dugme **„Završi trening"** na dnu. Tek tada se sve obračunava. Dok neka serija čeka slanje, dugme to piše i ne radi. Završen trening se ne
 otvara ponovo, ali se pogrešna serija može ispraviti (vidi odmah ispod).
 
 Ne moraš uneti sve serije koje plan traži; sistem računa sa onim što si stvarno uneo. Vežba
@@ -921,7 +934,9 @@ porukom da je link upravo poslat. Ako je nova adresa već nalog nekog drugog, ek
 upozorenje na trenutnu adresu stiže, ali link na novu ne stiže: tako ne otkriva koje adrese imaju nalog. Nova
 lozinka (preko „Zaboravljena lozinka?" ili promenom) poništava link promene i skida adresu koja čeka.
 
-**Odjava.** Gasi prijavu na ovom uređaju. Podaci ostaju na nalogu.
+**Odjava.** Gasi prijavu na ovom uređaju. Podaci ostaju na nalogu. Ako neke serije još nisu poslate, aplikacija ih
+prvo pošalje; ako ne uspe, pita pre nego što ih obriše sa telefona. Kad prijava sama istekne, serije ostaju i šalju se
+posle ponovne prijave **istim** nalogom.
 
 **Moji podaci.** „Preuzmi podatke" daje fajl `strength-planner-podaci.json` sa podacima koje baza
 aplikacije čuva uz tvoj nalog: nalog, profil (sa slikom), planovi, treninzi, serije, maksimumi,
@@ -1221,6 +1236,10 @@ tri ponavljanja blok više nije ono što piše da jeste.
 
 ## Česta pitanja i problemi
 
+**Piše „Čeka slanje" i ne odlazi.**
+Proveri vezu, pa dodirni **„Pošalji sada"** u traci na vrhu. Ako je serija odbijena, piše razlog: **„Pokušaj
+ponovo"** je šalje opet, a **„Odbaci"** je briše sa telefona (ono što server već ima ostaje).
+
 **Nemam 1RM ni za jednu vežbu — mogu li da počnem?**
 Da. Prva nedelja neće imati predložena opterećenja, na karticama će pisati *„unesi težinu po
 osećaju"*. Od drugog treninga sistem računa sam.
@@ -1340,6 +1359,7 @@ Namerno je van opsega, da ne bi bilo iznenađenja:
 
 - pošta služi za potvrdu adrese, novu lozinku i promenu adrese; bez nje se adresa ne može promeniti;
 - nema više jezika (interfejs je samo na srpskom);
-- nema offline režima: instalacija na početni ekran postoji, ali aplikacija i dalje traži vezu sa serverom;
+- nema potpunog offline režima: serije unete bez veze čekaju na telefonu i šalju se kasnije, ali aplikacija bez veze ne
+  može da se otvori, a sve ostalo (planovi, završavanje treninga, analitika) traži server;
 - **ne može se promeniti periodizacija već generisanog bloka** — pravi se novi;
 - nema deljenja plana, trenera ni više korisnika na jednom nalogu;

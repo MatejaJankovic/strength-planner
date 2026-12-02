@@ -1260,6 +1260,6 @@ Measurements that contradicted the expectation:
    the note and a code comment repeated it. The reserve and a confirmed answer reach 0.50 by themselves.
 
 Deliberately **out of scope**: i18n, undulating periodization,
-offline use (installing to the home screen exists since round 19), changing an already-generated block's periodization model, and peaking (a
+opening the app with no network (new sets wait on the phone and are sent later; installing to the home screen exists since round 19), changing an already-generated block's periodization model, and peaking (a
 fourth goal after maintenance, which was the one chosen). Email was on this list until #138 added address confirmation and password reset over SMTP.
 The dark theme that used to be on this list was built in round 19.
