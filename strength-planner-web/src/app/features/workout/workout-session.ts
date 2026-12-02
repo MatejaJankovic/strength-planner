@@ -1,10 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { SessionService } from '../../core/api/session.service';
+import { mergeQueued } from '../../core/sets/queued-set';
+import { SetConfirmation, SetQueue } from '../../core/sets/set-queue.service';
 import { WakeLockService } from '../../core/wake-lock.service';
 import {
   AddSetLogRequest,
@@ -35,6 +38,7 @@ import { RemoveExercise } from './remove-exercise';
 import { RestTimer } from './rest-timer';
 import { RestTimerService } from './rest-timer.service';
 import { platesHint, warmupHint } from './workout-aids';
+import { SetSyncState } from './set-sync-state';
 
 interface SetDraft {
   weightKg: number;
@@ -45,6 +49,8 @@ interface SetDraft {
 
 const REP_STEP_MIN = 1;
 const REP_STEP_MAX = 100;
+/** Dva dodira na „Dodaj seriju” u ovom razmaku su jedan: upis više ne čeka server, pa ne čeka ni dugme. */
+export const DOUBLE_TAP_MS = 1_000;
 
 @Component({
   selector: 'app-workout-session',
@@ -61,6 +67,7 @@ const REP_STEP_MAX = 100;
     AddExercise,
     RemoveExercise,
     FatigueRating,
+    SetSyncState,
   ],
   templateUrl: './workout-session.html',
   styleUrl: './workout-session.scss',
@@ -71,6 +78,7 @@ export class WorkoutSession {
   private readonly sessionService = inject(SessionService);
   private readonly wakeLock = inject(WakeLockService);
   private readonly restTimer = inject(RestTimerService);
+  private readonly queue = inject(SetQueue);
 
   private readonly sessionId = this.route.snapshot.paramMap.get('id') ?? '';
 
@@ -93,7 +101,17 @@ export class WorkoutSession {
   protected readonly actionError = signal<string | null>(null);
   protected readonly toast = signal<string | null>(null);
 
-  protected readonly session = signal<WorkoutSessionDto | null>(null);
+  /** Trening kakav ima server. */
+  private readonly serverSession = signal<WorkoutSessionDto | null>(null);
+  /** Ono što server ima, sa serijama koje čekaju na telefonu preko toga: to ekran pokazuje. */
+  protected readonly session = computed(() => mergeQueued(this.serverSession(), this.queue.items()));
+  /** Serije ovog treninga koje server još nema u ovom obliku. Dok ih ima, trening se ne završava. */
+  protected readonly waiting = computed(() => {
+    const id = this.serverSession()?.id;
+    return this.queue.items().filter((set) => set.sessionId === id);
+  });
+  protected readonly refused = computed(() => this.waiting().some((set) => set.status === 'rejected'));
+  private readonly lastAddedAt = new Map<string, number>();
   protected readonly summary = signal<CompleteSessionResultDto | null>(null);
 
   // Ispravka završenog treninga: izmene serija se upisuju odmah, a preračun (procena,
@@ -137,6 +155,7 @@ export class WorkoutSession {
   protected readonly screenStaysOn = this.wakeLock.active;
 
   constructor() {
+    this.queue.confirmed$.pipe(takeUntilDestroyed()).subscribe((confirmation) => this.onConfirmed(confirmation));
     this.load();
 
     // Ekran se drži upaljenim samo dok trening traje: ne dok se pregleda ili ispravlja završen.
@@ -160,10 +179,17 @@ export class WorkoutSession {
     this.loading.set(true);
     this.error.set(null);
 
+    const confirmed = this.queue.confirmationsFor(this.sessionId);
     this.sessionService.getById(this.sessionId).subscribe({
       next: (session) => {
-        this.session.set(session);
-        this.initDrafts(session);
+        // Serija potvrđena dok je odgovor putovao možda nije u njemu; ekran bi je izgubio.
+        if (this.queue.confirmationsFor(this.sessionId) !== confirmed) {
+          this.load();
+          return;
+        }
+
+        this.take(session);
+        this.initDrafts(this.session() ?? session);
         // Izmene serija koje nisu sačuvane preživljavaju osvežavanje ekrana: server ih pamti.
         this.correcting.set(
           session.correction?.revisionPending === true && session.correction.canCorrect,
@@ -177,6 +203,55 @@ export class WorkoutSession {
         );
       },
     });
+  }
+
+  /** Preuzima trening sa servera i iz reda izbacuje serije koje on već ima. */
+  private take(session: WorkoutSessionDto): void {
+    this.serverSession.set(session);
+    this.queue.reconcile(
+      session.id,
+      new Set(session.exercisePlans.flatMap((plan) => plan.setLogs.map((log) => log.id))),
+    );
+  }
+
+  /** Ponovo čita trening bez vraćanja ekrana na učitavanje i bez diranja unosa. */
+  private refreshSilently(): void {
+    const confirmed = this.queue.confirmationsFor(this.sessionId);
+    this.sessionService.getById(this.sessionId).subscribe({
+      next: (session) => {
+        if (this.queue.confirmationsFor(this.sessionId) !== confirmed) {
+          this.refreshSilently();
+          return;
+        }
+
+        this.take(session);
+      },
+      error: () => undefined,
+    });
+  }
+
+  private onConfirmed(confirmation: SetConfirmation): void {
+    if (confirmation.sessionId !== (this.serverSession()?.id ?? this.sessionId)) {
+      return;
+    }
+
+    if (confirmation.kind === 'elsewhere') {
+      this.refreshSilently();
+      return;
+    }
+
+    if (confirmation.kind === 'saved') {
+      const saved = confirmation.set;
+      this.updatePlanSets(confirmation.planId, (logs) =>
+        logs.some((log) => log.id === saved.id)
+          ? logs.map((log) => (log.id === saved.id ? saved : log))
+          : [...logs, saved],
+      );
+    } else {
+      this.removeSet(confirmation.planId, confirmation.id);
+    }
+
+    this.markPending();
   }
 
   private initDrafts(session: WorkoutSessionDto): void {
@@ -385,7 +460,7 @@ export class WorkoutSession {
    * nesačuvani unosi na ostalim karticama ostaju.
    */
   protected onBlockEdited(session: WorkoutSessionDto, message: string): void {
-    this.session.set(session);
+    this.serverSession.set(session);
     this.drafts.update((drafts) => {
       const next = { ...drafts };
       for (const plan of session.exercisePlans) {
@@ -436,7 +511,7 @@ export class WorkoutSession {
 
     this.sessionService.substitute(plan.id, exerciseId).subscribe({
       next: (session) => {
-        this.session.set(session);
+        this.serverSession.set(session);
         // Samo zamenjena kartica dobija nov unos; nesačuvani unosi na ostalim karticama ostaju.
         const swapped = session.exercisePlans.find((candidate) => candidate.id === plan.id);
         if (swapped) {
@@ -467,7 +542,7 @@ export class WorkoutSession {
 
     this.sessionService.skip(this.sessionId).subscribe({
       next: (session) => {
-        this.session.set(session);
+        this.serverSession.set(session);
         this.skipping.set(false);
         this.showToast('Trening je preskočen.');
       },
@@ -489,7 +564,7 @@ export class WorkoutSession {
 
     this.sessionService.unskip(this.sessionId).subscribe({
       next: (session) => {
-        this.session.set(session);
+        this.serverSession.set(session);
         this.initDrafts(session);
         this.skipping.set(false);
         this.showToast('Trening je vraćen na plan.');
@@ -512,7 +587,7 @@ export class WorkoutSession {
 
     this.sessionService.start(this.sessionId).subscribe({
       next: (session) => {
-        this.session.set(session);
+        this.serverSession.set(session);
         this.initDrafts(session);
         this.starting.set(false);
       },
@@ -524,6 +599,12 @@ export class WorkoutSession {
   }
 
   protected complete(): void {
+    // Server računa sledeće težine iz serija koje ima; dok neka čeka na telefonu, trening se ne završava.
+    if (this.waiting().length > 0) {
+      void this.queue.flush();
+      return;
+    }
+
     if (this.completing()) {
       return;
     }
@@ -533,7 +614,7 @@ export class WorkoutSession {
     this.sessionService.complete(this.sessionId, this.fatigueRating()).subscribe({
       next: (result) => {
         this.summary.set(result);
-        this.session.update((session) =>
+        this.serverSession.update((session) =>
           session ? { ...session, status: 'Completed' } : session,
         );
         this.completing.set(false);
@@ -560,6 +641,11 @@ export class WorkoutSession {
    * zatvara režim (trening koji se ispravlja kao istorija nema šta da preračuna).
    */
   protected finishCorrection(): void {
+    if (this.waiting().length > 0) {
+      void this.queue.flush();
+      return;
+    }
+
     if (this.revising()) {
       return;
     }
@@ -576,7 +662,7 @@ export class WorkoutSession {
       next: (result) => {
         this.revision.set(result);
         this.summary.set(result.result);
-        this.session.update((session) =>
+        this.serverSession.update((session) =>
           session?.correction
             ? { ...session, correction: { ...session.correction, revisionPending: false } }
             : session,
@@ -608,7 +694,7 @@ export class WorkoutSession {
   private refreshCorrection(): void {
     this.sessionService.getById(this.sessionId).subscribe({
       next: (fresh) => {
-        this.session.update((session) =>
+        this.serverSession.update((session) =>
           session ? { ...session, correction: fresh.correction } : session,
         );
         if (fresh.correction && !fresh.correction.canCorrect) {
@@ -643,10 +729,18 @@ export class WorkoutSession {
       isFailure: draft.isFailure,
     };
     const editingId = this.editingId(plan.id);
-    this.savingPlanId.set(plan.id);
-    this.actionError.set(null);
+
+    if (editingId && this.queue.has(editingId)) {
+      this.actionError.set(null);
+      this.queue.edit(editingId, request);
+      this.setEditing(plan.id, null);
+      this.clearFailureDraft(plan.id);
+      return;
+    }
 
     if (editingId) {
+      this.savingPlanId.set(plan.id);
+      this.actionError.set(null);
       this.writeStarted();
       this.sessionService.updateSet(editingId, request).subscribe({
         next: (saved) => {
@@ -666,23 +760,27 @@ export class WorkoutSession {
       return;
     }
 
-    // Optimistic append: show the set immediately, reconcile with the server id.
-    const tempId = `temp-${Date.now()}`;
-    const optimistic: SetLogDto = {
-      id: tempId,
-      exercisePlanId: plan.id,
-      setNumber: plan.setLogs.length + 1,
-      weightKg: request.weightKg,
-      reps: request.reps,
-      rir: request.rir,
-      isFailure: request.isFailure,
-      // Deo telesne mase koji ce server snimiti uz seriju. Ovde se uzima iz plana da bi
-      // red odmah pisao „TM + 5 kg"; odgovor servera ga svakako prepisuje pravom
-      // vrednoscu u replaceSet.
+    const now = Date.now();
+    if (now - (this.lastAddedAt.get(plan.id) ?? 0) < DOUBLE_TAP_MS) {
+      return;
+    }
+    this.lastAddedAt.set(plan.id, now);
+
+    // Serija se prvo zapiše na telefonu, pa šalje: bez veze ostaje na ekranu i odlazi kad se veza vrati.
+    this.actionError.set(null);
+    const queued = this.queue.add({
+      ...request,
+      sessionId: this.serverSession()?.id ?? this.sessionId,
+      planId: plan.id,
+      exerciseId: plan.exerciseId,
+      dayLabel: this.session()?.dayLabel ?? '',
+      exerciseName: plan.exerciseName,
       bodyweightLoadKg: plan.bodyweightLoadKg,
-      performedAt: new Date().toISOString(),
-    };
-    this.appendSet(plan.id, optimistic);
+    });
+    if (!queued) {
+      this.actionError.set('Serija nije upisana: prijavi se ponovo.');
+      return;
+    }
 
     // Pauza počinje kad je serija odrađena, ne kad server odgovori. Ne počinje dok se ispravlja
     // završen trening: tada se ne radi, nego se prepisuje ono što je već bilo.
@@ -690,22 +788,7 @@ export class WorkoutSession {
       this.restTimer.start();
     }
 
-    this.writeStarted();
-    this.sessionService.addSet(plan.id, request).subscribe({
-      next: (saved) => {
-        this.replaceSet(plan.id, tempId, saved);
-        this.savingPlanId.set(null);
-        this.clearFailureDraft(plan.id);
-        this.markPending();
-        this.writeFinished();
-      },
-      error: (err: unknown) => {
-        this.removeSet(plan.id, tempId);
-        this.savingPlanId.set(null);
-        this.writeFinished();
-        this.actionError.set(extractErrorMessage(err, 'Serija nije sačuvana. Pokušaj ponovo.'));
-      },
-    });
+    this.clearFailureDraft(plan.id);
   }
 
   protected editSet(planId: string, set: SetLogDto): void {
@@ -724,8 +807,13 @@ export class WorkoutSession {
   }
 
   protected deleteSet(planId: string, set: SetLogDto): void {
-    const snapshot = this.session()?.exercisePlans.find((plan) => plan.id === planId)?.setLogs ?? [];
-    this.removeSet(planId, set.id);
+    const queued = this.queue.has(set.id);
+    const snapshot = this.serverSession()?.exercisePlans.find((plan) => plan.id === planId)?.setLogs ?? [];
+    if (queued) {
+      this.queue.remove(set.id);
+    } else {
+      this.removeSet(planId, set.id);
+    }
     if (this.editingId(planId) === set.id) {
       this.setEditing(planId, null);
       this.clearFailureDraft(planId);
@@ -737,6 +825,10 @@ export class WorkoutSession {
     const remaining = this.session()?.exercisePlans.find((plan) => plan.id === planId);
     if (remaining && isCalibrationEntry(remaining)) {
       this.patchDraft(planId, { isFailure: true });
+    }
+
+    if (queued) {
+      return;
     }
 
     this.writeStarted();
@@ -764,10 +856,6 @@ export class WorkoutSession {
     this.editingSetId.update((map) => ({ ...map, [planId]: setId }));
   }
 
-  private appendSet(planId: string, set: SetLogDto): void {
-    this.updatePlanSets(planId, (logs) => [...logs, set]);
-  }
-
   private replaceSet(planId: string, oldId: string, set: SetLogDto): void {
     this.updatePlanSets(planId, (logs) => logs.map((log) => (log.id === oldId ? set : log)));
   }
@@ -785,7 +873,7 @@ export class WorkoutSession {
       return;
     }
 
-    this.session.update((session) =>
+    this.serverSession.update((session) =>
       session?.correction?.mode === 'Recalculate'
         ? { ...session, correction: { ...session.correction, revisionPending: true } }
         : session,
@@ -801,7 +889,7 @@ export class WorkoutSession {
   }
 
   private updatePlanSets(planId: string, updater: (logs: SetLogDto[]) => SetLogDto[]): void {
-    this.session.update((session) => {
+    this.serverSession.update((session) => {
       if (!session) {
         return session;
       }

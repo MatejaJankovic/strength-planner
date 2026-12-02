@@ -398,6 +398,7 @@
                     </button>
                   </span>
                 }
+                <app-set-sync-state [setId]="set.id" />
               </li>
             }
           </ul>
@@ -472,19 +473,37 @@
   @if (isInProgress()) {
     <app-fatigue-rating [(value)]="fatigueRating" />
 
-    <button class="cta cta--finish" type="button" [disabled]="completing()" (click)="complete()">
+    <button
+      class="cta cta--finish"
+      type="button"
+      [disabled]="completing() || waiting().length > 0"
+      (click)="complete()"
+    >
       @if (completing()) {
         <span class="cta__spinner" aria-hidden="true"></span>
         Završavam…
+      } @else if (refused()) {
+        Reši neprihvaćene serije
+      } @else if (waiting().length > 0) {
+        Čeka slanje serija: {{ waiting().length }}
       } @else {
         Završi trening
       }
     </button>
   } @else if (correcting()) {
-    <button class="cta cta--finish" type="button" [disabled]="revising() || writesInFlight() > 0" (click)="finishCorrection()">
+    <button
+      class="cta cta--finish"
+      type="button"
+      [disabled]="revising() || writesInFlight() > 0 || waiting().length > 0"
+      (click)="finishCorrection()"
+    >
       @if (revising()) {
         <span class="cta__spinner" aria-hidden="true"></span>
         Čuvam…
+      } @else if (refused()) {
+        Reši neprihvaćene serije
+      } @else if (waiting().length > 0) {
+        Čeka slanje serija: {{ waiting().length }}
       } @else if (savesCorrection()) {
         Sačuvaj ispravku
       } @else {

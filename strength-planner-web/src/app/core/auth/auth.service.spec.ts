@@ -4,6 +4,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { authInterceptor } from './auth.interceptor';
+import { SetQueue } from '../sets/set-queue.service';
 import { AuthService } from './auth.service';
 import { AuthTokenStorage } from './auth-token-storage';
 import { ExerciseService } from '../api/exercise.service';
@@ -479,5 +480,39 @@ describe('AuthService — adresa naloga i presretač', () => {
     expect(request.request.headers.get('Authorization')).toMatch(/^Bearer /);
     request.flush(null, { status: 202, statusText: 'Accepted' });
     http.expectOne((candidate) => candidate.url.endsWith('/auth/me')).flush({ id: 'u1', email: 'e' });
+  });
+});
+
+/** Serije koje čekaju slanje žive na telefonu: istek prijave ih ne sme odneti, a brisanje naloga mora. */
+describe('AuthService — serije koje čekaju slanje', () => {
+  const key = 'strength-planner.set-queue.u1.a';
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('strength-planner.token', `x.${btoa(JSON.stringify({ sub: 'u1' }))}.y`);
+    localStorage.setItem(key, JSON.stringify({ id: 'a', planId: 'p1', userId: 'u1', status: 'rejected', order: 1 }));
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'login', children: [] }])],
+    });
+  });
+
+  it('kraj prijave ih ostavlja na telefonu, a iz memorije sklanja', () => {
+    const queue = TestBed.inject(SetQueue);
+    queue.resume();
+    expect(queue.items()).toHaveLength(1);
+
+    TestBed.inject(AuthService).endSession();
+
+    expect(queue.items()).toEqual([]);
+    expect(localStorage.getItem(key)).not.toBeNull();
+  });
+
+  it('brisanje naloga ih briše', () => {
+    const http = TestBed.inject(HttpTestingController);
+
+    TestBed.inject(AuthService).deleteAccount({ currentPassword: 'p', confirmation: 'OBRIŠI' }).subscribe();
+    http.expectOne((request) => request.url.endsWith('/auth/delete-account')).flush(null);
+
+    expect(localStorage.getItem(key)).toBeNull();
   });
 });

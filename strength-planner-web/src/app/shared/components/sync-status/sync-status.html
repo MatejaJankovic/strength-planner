@@ -1,0 +1,49 @@
+@if (items().length > 0) {
+  <section class="status" [class.status--refused]="refused() > 0" aria-label="Serije koje čekaju slanje">
+    <div class="status__row">
+      <mat-icon aria-hidden="true">{{ refused() > 0 ? 'error_outline' : 'cloud_off' }}</mat-icon>
+      <p class="status__text" role="status">
+        Serije na telefonu: {{ items().length }}
+        @if (refused() > 0) {
+          · neprihvaćenih: {{ refused() }}
+        }
+      </p>
+      <button class="status__action" type="button" [disabled]="sending()" (click)="send()">
+        {{ sending() ? 'Šaljem…' : 'Pošalji sada' }}
+      </button>
+      <button
+        class="status__action"
+        type="button"
+        [attr.aria-expanded]="open()"
+        (click)="open.set(!open())"
+      >
+        {{ open() ? 'Sakrij' : 'Prikaži' }}
+      </button>
+    </div>
+
+    @if (unsaved()) {
+      <p class="status__warning" role="alert">
+        Telefon ne dozvoljava čuvanje: ne zatvaraj aplikaciju dok se serije ne pošalju.
+      </p>
+    }
+
+    @if (open()) {
+      <ul class="status__list">
+        @for (set of items(); track set.id) {
+          <li class="status__item">
+            <span class="status__what user-text">
+              {{ describe(set) }}
+              @if (set.reason) {
+                <small>{{ set.reason }}</small>
+              }
+            </span>
+            @if (set.status === 'rejected') {
+              <button class="status__action" type="button" (click)="retry(set.id)">Pokušaj ponovo</button>
+            }
+            <button class="status__action" type="button" (click)="discard(set.id)">Odbaci</button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

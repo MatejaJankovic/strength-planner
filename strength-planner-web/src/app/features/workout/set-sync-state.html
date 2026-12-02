@@ -1,0 +1,20 @@
+@if (waiting(); as set) {
+  <div class="sync" [class.sync--refused]="set.status === 'rejected'" role="status">
+    <mat-icon aria-hidden="true">{{ set.status === 'rejected' ? 'error_outline' : 'schedule' }}</mat-icon>
+    <span class="sync__text">
+      @if (set.status === 'rejected') {
+        {{ set.deleted ? 'Brisanje nije prihvaćeno.' : 'Nije prihvaćena.' }} {{ set.reason }}
+      } @else if (stuck()) {
+        Čeka slanje: server vraća grešku.
+      } @else {
+        Čeka slanje
+      }
+    </span>
+    @if (set.status === 'rejected' || stuck()) {
+      <span class="sync__actions">
+        <button class="sync__action" type="button" (click)="retry()">Pokušaj ponovo</button>
+        <button class="sync__action" type="button" (click)="discard()">Odbaci</button>
+      </span>
+    }
+  </div>
+}

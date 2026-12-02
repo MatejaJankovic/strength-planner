@@ -193,12 +193,14 @@ describe('WorkoutSession: pomagala', () => {
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }
 
-  function saveSet(planDto: ReturnType<typeof plan>): void {
+  async function saveSet(planDto: ReturnType<typeof plan>): Promise<void> {
     (fixture.componentInstance as unknown as { submitSet(p: unknown): void }).submitSet(planDto);
-    http
-      .expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'))
-      .flush({
-        id: 'set-1',
+    const sent = http.expectOne(
+      (request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'),
+    );
+    // Server vraća seriju pod id-em koji je telefon izabrao.
+    sent.flush({
+        id: sent.request.body.id,
         exercisePlanId: 'p1',
         setNumber: 1,
         weightKg: 100,
@@ -208,11 +210,16 @@ describe('WorkoutSession: pomagala', () => {
         bodyweightLoadKg: 0,
         performedAt: new Date().toISOString(),
       });
+    // Potvrda se obrađuje posle odgovora.
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
 
   beforeEach(() => {
     wakeLock.hold.mockClear();
     wakeLock.release.mockClear();
+    // Serije čekaju na telefonu pod nalogom iz tokena.
+    localStorage.clear();
+    localStorage.setItem('strength-planner.token', `h.${btoa(JSON.stringify({ sub: 'lifter' }))}.s`);
 
     TestBed.configureTestingModule({
       providers: [
@@ -232,19 +239,19 @@ describe('WorkoutSession: pomagala', () => {
   });
 
   describe('pauza između serija', () => {
-    it('počinje kad se sačuva serija na treningu u toku', () => {
+    it('počinje kad se sačuva serija na treningu u toku', async () => {
       const bench = plan();
       open(session('InProgress', [bench]));
       expect(restTimer.running()).toBe(false);
       expect(text()).not.toContain('Pauza između serija');
 
-      saveSet(bench);
+      await saveSet(bench);
 
       expect(restTimer.running()).toBe(true);
       expect(text()).toContain('0:00');
     });
 
-    it('ne počinje dok se ispravlja završen trening', () => {
+    it('ne počinje dok se ispravlja završen trening', async () => {
       const bench = plan();
       open(
         session('Completed', [bench], {
@@ -252,15 +259,15 @@ describe('WorkoutSession: pomagala', () => {
         }),
       );
 
-      saveSet(bench);
+      await saveSet(bench);
 
       expect(restTimer.running()).toBe(false);
     });
 
-    it('prestaje kad se trening završi', () => {
+    it('prestaje kad se trening završi', async () => {
       const bench = plan();
       open(session('InProgress', [bench]));
-      saveSet(bench);
+      await saveSet(bench);
       expect(restTimer.running()).toBe(true);
 
       (fixture.componentInstance as unknown as { complete(): void }).complete();
@@ -275,10 +282,10 @@ describe('WorkoutSession: pomagala', () => {
       expect(restTimer.running()).toBe(false);
     });
 
-    it('prestaje kad se napusti ekran', () => {
+    it('prestaje kad se napusti ekran', async () => {
       const bench = plan();
       open(session('InProgress', [bench]));
-      saveSet(bench);
+      await saveSet(bench);
       expect(restTimer.running()).toBe(true);
 
       fixture.destroy();
@@ -317,16 +324,53 @@ describe('WorkoutSession: pomagala', () => {
       expect(restTimer.running()).toBe(false);
     });
 
-    it('serija koja nije sačuvana ne zaustavlja pauzu: serija je odrađena, samo nije upisana', () => {
+    it('serija koja ne stigne do servera ostaje na ekranu i čeka, a pauza teče', async () => {
       const bench = plan();
       open(session('InProgress', [bench]));
 
       (fixture.componentInstance as unknown as { submitSet(p: unknown): void }).submitSet(bench);
       http
         .expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'))
-        .flush({ message: 'greška' }, { status: 500, statusText: 'Server Error' });
+        .error(new ProgressEvent('error'), { status: 0 });
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
       expect(restTimer.running()).toBe(true);
+      expect(text()).toContain('100 kg × 5');
+      expect(text()).toContain('Čeka slanje');
+      const finish = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.cta--finish')!;
+      expect(finish.disabled).toBe(true);
+      expect(finish.textContent).toContain('Čeka slanje serija: 1');
+    });
+
+    it('trening se ne završava dok serija čeka', async () => {
+      const bench = plan();
+      open(session('InProgress', [bench]));
+      const screen = fixture.componentInstance as unknown as { submitSet(p: unknown): void; complete(): void };
+      screen.submitSet(bench);
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'))
+        .error(new ProgressEvent('error'), { status: 0 });
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+      screen.complete();
+
+      // Umesto završetka se pokušava slanje.
+      http.expectNone((request) => request.url.endsWith('/complete'));
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'))
+        .error(new ProgressEvent('error'), { status: 0 });
+    });
+
+    it('dva dodira zaredom upisuju jednu seriju', () => {
+      const bench = plan();
+      open(session('InProgress', [bench]));
+      const screen = fixture.componentInstance as unknown as { submitSet(p: unknown): void };
+
+      screen.submitSet(bench);
+      screen.submitSet(bench);
+
+      http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'));
+      expect(text().match(/100 kg × 5/g)).toHaveLength(1);
     });
   });
 
@@ -523,12 +567,12 @@ describe('WorkoutSession: pomagala', () => {
       }
     });
 
-    it('nestaje kad je prva radna serija sačuvana', () => {
+    it('nestaje kad je prva radna serija sačuvana', async () => {
       const bench = plan();
       open(session('InProgress', [bench]));
       expect(text()).toContain('Zagrevanje');
 
-      saveSet(bench);
+      await saveSet(bench);
 
       expect(text()).not.toContain('Zagrevanje');
     });
