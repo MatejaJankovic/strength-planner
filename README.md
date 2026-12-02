@@ -1,6 +1,6 @@
 # StrengthPlanner
 
-Veb aplikacija za planiranje i praćenje treninga snage (diplomski rad).
+Veb aplikacija za planiranje i praćenje treninga snage.
 Single-user "basic trener": korisnik loguje svoje treninge, a sistem predlaže
 kako da napreduje sledeći trening (progresivno opterećenje + auto-regulacija).
 
@@ -73,7 +73,7 @@ Telefon traži samo razvojni server aplikacije: on prosleđuje `/api` na API na 
 mešovitog sadržaja. Obična komanda `npm start` ostaje kakva je bila. Detalji i ograničenja:
 `docs/features/local-https.md`.
 
-## Pokretanje za odbranu
+## Pokretanje preko Docker-a
 
 Iz korena projekta pokreni:
 

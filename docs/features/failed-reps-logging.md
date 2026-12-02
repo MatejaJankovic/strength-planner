@@ -1,12 +1,11 @@
-# Bележење неуспелих понављања (serije do otkaza)
+# Beleženje neuspelih ponavljanja (serije do otkaza)
 
 **Grana:** `feature/failed-reps-logging`
 
-## Problem iz rada
+## Problem
 
-Zaključak navodi: *"пошто RIR скала стаје на нули, корекција наниже је у пракси знатно
-ужа од корекције навише (при циљном RIR 1 највише 3% по тренингу), па систем спорије
-реагује на претешке тренинге него на прелаке."*
+Polazna ocena: pošto RIR skala staje na nuli, korekcija naniže je u praksi znatno uža od korekcije naviše (pri
+ciljnom RIR 1 najviše 3% po treningu), pa sistem sporije reaguje na pretežke treninge nego na prelake.
 
 Uzrok je asimetrija skale. Korekcija je `(prosečan RIR − ciljni RIR) × 3%`, ograničena
 na ±10%:
@@ -148,4 +147,4 @@ Revizija je primetila da se pri prelasku u deload nedelju izračunata progresija
 i koristi `stvarna težina × 0.90`. To jeste tako, ali nije gubitak: pošto je korekcija
 ograničena na −10%, deload je uvek **niži ili jednak** onome što bi progresija dala, pa
 loše prošla nedelja i dalje vodi u lakši deload. Menjanje formule bi promenilo definiciju
-deload-a iz rada, što izlazi iz opsega ove funkcionalnosti.
+deload-a, što izlazi iz opsega ove funkcionalnosti.

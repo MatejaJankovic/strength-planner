@@ -2,10 +2,10 @@
 
 **Grana:** `feature/macrocycles`
 
-## Problem iz rada
+## Problem
 
-Zaključak navodi među pravcima daljeg razvoja: *"макроциклуси који би више мезоциклуса
-повезали у дугорочан план са смењивањем циљева снаге и хипертрофије"*.
+Među pravcima daljeg razvoja stajalo je: makrociklusi koji bi više mezociklusa povezali u dugoročan plan sa
+smenjivanjem ciljeva snage i hipertrofije.
 
 Do sada je svaki mezociklus stajao sam za sebe. Sistem je znao da planira četiri nedelje
 unapred i ništa dalje, pa je smenjivanje ciljeva — standardan način da se blokovi vežu,

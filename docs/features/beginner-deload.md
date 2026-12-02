@@ -59,20 +59,6 @@ planirani bio jedini, i nije imao uporište.
   `periodization-models.md`, `analiza-prirucnika.md`).
 - Stranica priručnika je 13, ne 12.
 
-## Šta rad kaže
-
-Pet mesta u tezi (verzija 2.1) treba uskladiti sa aplikacijom:
-
-- zaključak: „Ауто-регулација почива на субјективној RIR процени, која је код почетника
-  непоуздана" - Halperin i sar. 2022 ne nalaze da iskustvo utiče na tačnost;
-- slučaj korišćenja 4: sistem „креира четири недеље - три акумулационе и завршну deload
-  недељу" - danas postoje i šestonedeljni modeli, a ravan blok početnika deload nema;
-- odeljak 4.4: „три недеље прогресивног повећања оптерећења праћене су четвртом, недељом
-  планираног растерећења" - na tome počivaju i slučaj korišćenja i slika;
-- odeljak 6, uz listing 6.4: „четврта недеља аутоматски означена као недеља за
-  рестерећење";
-- opis slike 7.7: „Четврта недеља носи ознаку DELOAD" - ne važi za ravan blok početnika.
-
 ## Provera
 
 - `dotnet test`: **808** (bilo 804); `npm test` 192 i `npm run build` prolaze.

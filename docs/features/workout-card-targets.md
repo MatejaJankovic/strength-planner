@@ -49,8 +49,7 @@ tačan broj („sopstvenom masom"), a ne nepoznanica.
 
 ## D23b — ciljna ponavljanja koja se računaju a ne koriste
 
-Rad (slučaj korišćenja 6) obećava da sistem prikazuje „предложену тежину **и циљни број
-понављања за сваку серију**". Predložena težina se prikazivala; ciljna ponavljanja nisu.
+Zamisao je bila da sistem prikazuje predloženu težinu **i ciljni broj ponavljanja za svaku seriju**. Predložena težina se prikazivala; ciljna ponavljanja nisu.
 
 Polje koje je to trebalo da nosi, `ProgressionResult.NextTargetReps`, bilo je na **sva tri**
 mesta gde nastaje doslovno `repRangeMin` — ulaz vraćen kao da je rezultat — i nijedan čitalac

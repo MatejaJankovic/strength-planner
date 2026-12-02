@@ -33,7 +33,7 @@ urađeno, zašto, šta je revizija koda našla i kako je ispravljeno.
 ## Prvo: šta priručnik potvrđuje
 
 Pre spiska nedostataka, vredi zabeležiti gde se priručnik i postojeći model **slažu**,
-jer je to materijal za odbranu:
+jer je to ono što je već dobro postavljeno:
 
 | Priručnik | Aplikacija |
 |---|---|
@@ -131,8 +131,8 @@ naziva model.
 umesto da ih nasleđuje od cilja. Blok makrociklusa bira model: *ravan* (današnje
 ponašanje, zadržati kao podrazumevano), *linearni* ili *inverzni*.
 
-**Zašto vredi:** ovo je najveći raskorak između onoga što rad tvrdi i onoga što kod radi,
-a nadovezuje se pravo na tek isporučene makrociklusе — svaki blok bi nosio svoj model.
+**Zašto vredi:** ovo je najveći raskorak između onoga što je bilo zamišljeno i onoga što kod radi,
+a nadovezuje se pravo na tek isporučene makrocikluse — svaki blok bi nosio svoj model.
 
 > **Status: urađeno** — grana [`feature/periodization-models`](features/periodization-models.md).
 >
@@ -323,7 +323,7 @@ sa ciglama i zamkom iz priručnika je gotovo objašnjenje za korisnika.
 - **Unilateralni rad i asimetrije.** Traži evidenciju po strani tela; zanimljivo, ali menja
   model logovanja iz korena.
 - **Tehnika i mobilnost.** Priručnik im daje dosta prostora, ali to je sadržaj (video,
-  tekst), ne algoritam — ne uklapa se u tezu rada o determinističkim pravilima.
+  tekst), ne algoritam — ne uklapa se u aplikaciju zasnovanu na determinističkim pravilima.
 
 ---
 

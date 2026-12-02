@@ -99,7 +99,7 @@ gde god je moguće, jedna od tri nove — napredni vežbač po pravilu (`MaxComp
 = 1`) vidi samo prvu složenu vežbu dana, pa raspored otvarača određuje da li uopšte sretne
 novu vežbu.
 
-Posle popravke, svi nivoi prolaze sa margином (Intermediate primer, MRV u zagradi):
+Posle popravke, svi nivoi prolaze sa marginom (Intermediate primer, MRV u zagradi):
 Quads 18.0 (20), Hamstrings 14.0-16.0 (16).
 
 ## Izmene dva postojeća šablona

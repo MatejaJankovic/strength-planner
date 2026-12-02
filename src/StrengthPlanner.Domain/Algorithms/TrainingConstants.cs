@@ -102,8 +102,8 @@ public static class TrainingConstants
     /// Defined as <see cref="StimulativeVolume.FullCreditRir"/> on purpose: a set that does
     /// not count as full stimulative volume is not evidence of strength either. Epley
     /// assumes a set to failure, and research on RIR accuracy is consistent that the
-    /// estimate degrades the further the lifter stops from it — the thesis says so itself,
-    /// and adds that working sets are planned at RIR 1-2.
+    /// estimate degrades the further the lifter stops from it, and working sets are planned
+    /// at RIR 1-2.
     /// </summary>
     public const int E1RmMaxRir = StimulativeVolume.FullCreditRir;
 

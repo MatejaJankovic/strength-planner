@@ -2,11 +2,10 @@
 
 **Grana:** `feature/auto-deload`
 
-## Problem iz rada
+## Problem
 
-Zaključak navodi: *"...a deload је везан за четврту недељу уместо за стварно акумулирани
-умор"*, i među pravcima daljeg razvoja: *"auto-deload, активиран праћењем показатеља
-умора уместо календара, учинио би периодизацију заиста реактивном."*
+Polazna ocena: deload je bio vezan za četvrtu nedelju umesto za stvarno akumulirani umor. Predlog je bio da ga
+pokreće praćenje pokazatelja umora umesto kalendara, što bi periodizaciju učinilo zaista reaktivnom.
 
 Deload u četvrtoj nedelji je pretpostavka o tome *kada* će se umor nakupiti, a ne
 merenje umora. Vežbač koji zakuca u drugoj nedelji nosi taj umor još dve nedelje; onaj

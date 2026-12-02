@@ -1,13 +1,11 @@
-# Dva uslova iz rada koja aplikacija rešava drugačije — i ćutala o tome
+# Dva uslova pri pravljenju plana koja aplikacija rešava drugačije od zamisli — i ćutala o tome
 
 Nalaz D23c iz pregleda logike treninga.
 
-## Šta rad kaže
+## Šta je bilo zamišljeno
 
-Slučaj korišćenja 4 („Креирање мезоциклуса") ima dva izuzetka:
-
-> *Изузеци: већ постоји активан мезоциклус - систем **захтева да се текући заврши или
-> обрише**; за неку вежбу не постоји процена 1RM - систем **тражи допуну уноса**.*
+Pravljenje mezociklusa je zamišljeno sa dva izuzetka: već postoji aktivan mezociklus, pa sistem **zahteva da se
+tekući završi ili obriše**; za neku vežbu ne postoji procena 1RM, pa sistem **traži dopunu unosa**.
 
 Kod je odlučio drugačije o oba, i o oba je ćutao.
 
@@ -70,11 +68,9 @@ tačno razlika koju je prva verzija promašila.
 
 ## Šta ovo ne rešava
 
-Rad i dalje kaže „захтева да се текући заврши или обрише". Aplikacija to **ne radi** i neće:
-odluka iz sedme runde je da plan bude jedini ulaz u trening i da se novi pravi bez brisanja
-starog. Ovo je rečenica u radu koju treba uskladiti sa aplikacijom, a ne obrnuto — jer
-zahtevati brisanje istorije da bi se počeo nov blok nije dobra odluka, i nije ona koja je
-doneta.
+Zamisao je bila da sistem zahteva da se tekući plan završi ili obriše. Aplikacija to **ne radi** i neće: odluka iz
+sedme runde je da plan bude jedini ulaz u trening i da se novi pravi bez brisanja starog, jer zahtevati brisanje
+istorije da bi se počeo nov blok nije dobra odluka, i nije ona koja je doneta.
 
 ## Testovi
 

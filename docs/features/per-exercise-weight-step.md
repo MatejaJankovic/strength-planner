@@ -2,10 +2,10 @@
 
 **Grana:** `feature/per-exercise-weight-step`
 
-## Problem iz rada
+## Problem
 
-U zaključku je navedeno: *"Корак оптерећења фиксиран је на 2,5 kg за све вежбе, што је
-грубо за вежбе са бучицама и машинама."*
+Polazna ocena: korak opterećenja je bio fiksiran na 2,5 kg za sve vežbe, što je grubo za vežbe sa bučicama i
+mašinama.
 
 Konstanta `TrainingConstants.WeightStepKg = 2.5m` koristila se na tri mesta — pri
 zaokruživanju početne radne težine, pri skoku u double progression, i pri zaokruživanju
@@ -111,11 +111,11 @@ upita nad `UserExerciseSettings` filtriraju po `userId`, `SetWeightStepAsync` od
 custom vežbu sa 404 pre validacije (bez orakla za nabrajanje), a `userId` uvek dolazi iz
 tokena, nikad iz tela zahteva.
 
-### Posledica koju vredi pomenuti u radu
+### Posledica koju vredi pomenuti
 
 Grublji korak utišava RIR auto-regulaciju na lakšim opterećenjima. Korekcija je ±3% po
 RIR poenu, pa se težina pomeri tek kada je `|w · c| ≥ korak/2`. Sa starim korakom od
 2.5 kg jedan RIR poen razlike pomerao je opterećenje od 41.7 kg naviše; sa mašinskim
 korakom od 5 kg tek od 83.3 kg. Ispod toga zaokruživanje pojede korekciju i vežba se
 ponaša kao čista double progression. To je fizički iskreno (međukorak ionako ne postoji
-na spravi), ali jeste promena u odnosu na model auto-regulacije opisan u radu.
+na spravi), ali jeste promena u odnosu na raniji model auto-regulacije.

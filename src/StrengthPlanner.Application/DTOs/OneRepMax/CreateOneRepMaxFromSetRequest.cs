@@ -5,7 +5,7 @@ namespace StrengthPlanner.Application.DTOs.OneRepMax;
 /// <summary>
 /// A test set the lifter reports, from which the system estimates a one-rep max.
 ///
-/// The thesis promises this next to entering a maximum directly, and it is the only way a
+/// It stands next to entering a maximum directly, and it is the only way a
 /// bodyweight exercise can be given a starting number at all, since a maximum for one
 /// cannot be typed unambiguously.
 /// </summary>

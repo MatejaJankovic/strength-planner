@@ -183,4 +183,3 @@ Pregled je radio agent koji samo čita.
 - Blok koji je već generisan ne menja cilj; postojeći blokovi se ne dodiruju.
 - Nije proveren pravi telefon; PostgreSQL trka pri istovremenom završetku treninga nije dirana ovom izmenom.
 
-Usklađivanje sa tezom: `docs/teza-uskladjivanje.md`, odeljak 13 („Ciljevi bloka").
