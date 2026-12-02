@@ -156,7 +156,10 @@ iteracija upisan u sam heš.
 
 ### Prijava
 
-- Ista poruka za pogrešnu lozinku, nepostojeći nalog i zaključan nalog.
+- Ista poruka za pogrešnu lozinku, nepostojeći nalog i odbijenu adresu.
+- **Pogađanje se broji po paru (nalog, adresa), ne po nalogu.** Pet pogrešnih lozinki sa iste adrese za isti nalog odbija
+  tu adresu pet minuta; vlasnik sa svoje adrese nije pogođen. Isti čuvar stoji ispred promene lozinke, brisanja naloga i
+  potvrde adrese. Brojanje je u memoriji. Vidi [`features/lockout-per-address.md`](features/lockout-per-address.md).
 - **Isto i vreme odgovora.** Nepostojeći nalog se ranije vraćao pre heširanja, pa je razlika
   sama po sebi odavala koji email ima nalog. Sada se i na promašaju troši isti posao:
   razlika je pala sa desetina milisekundi na ~7 ms.
@@ -532,9 +535,6 @@ Microsoft paketa) obarala su build: velike verzije nisu bezbolne.
 
 Navedeno svesno, da ne izgleda kao da je pokriveno, i na nivou posla koji treba uraditi.
 
-- **Zaključavanje naloga posle promašaja treba doraditi**: postepeno
-  usporavanje umesto tvrdog zaključavanja, ili brojač vezan za par (nalog, adresa). Oba
-  menjaju ponašanje prijave, pa je to zaseban posao.
 - **Zatečene kratke lozinke ostaju.** Pravilo važi kad se lozinka postavlja, ne kad se
   proverava.
 - **Izdavanje sertifikata preko Let's Encrypt-a** je probano na pravom domenu 1. 12. 2026:

@@ -221,6 +221,7 @@ počela.
 | Grana | O čemu je | PR |
 |---|---|---|
 | [Dve sitne ispravke iz starijih rundi](small-leftovers.md) | Završava se samo trening u toku; engleski naslovi grešaka na ekranu | #131 |
+| [Zaključavanje prijave po paru (nalog, adresa)](lockout-per-address.md) | Pet pogrešnih lozinki odbija adresu s koje dolaze, a ne celi nalog: ko zna tuđu adresu više ne može da zaključa vlasnika | #162 |
 | [Odjava prekida zahteve u toku](logout-inflight-requests.md) | Odgovor koji stigne posle odjave više ne puni keš podacima prethodnog naloga | #158 |
 | [Plan i šabloni pod zaključavanjem naloga](account-lock-plans-and-templates.md) | Pravljenje plana, brisanje ličnog šablona, granica od dvadeset i brisanje plana čekaju jedno na drugo | #159 |
 | [Isporuka na serveru](compose-production-readiness.md) | Port mimo HTTPS-a, restart, rotacija zapisa, otpremanje i prikaz slike profila iza nginx-a | #133 |

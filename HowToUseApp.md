@@ -1226,6 +1226,12 @@ Registracija je ograničena na **5 pokušaja po satu** sa iste adrese, prijava, 
 potvrda adrese i nova lozinka na **20 u minuti**, a zahtevi za poruku (link za lozinku i ponovno slanje
 potvrde) na **5 u 15 minuta**. Sačekaj koliko poruka kaže i pokušaj ponovo.
 
+**Prijava stalno kaže „Pogrešan email ili lozinka“, a lozinka je ispravna.**
+Posle **pet pogrešnih lozinki** za isti nalog sa iste mrežne adrese ta adresa je **pet minuta** odbijena za taj nalog, i
+ispravna lozinka se tada odbija istom porukom. Sa druge mreže (na primer mobilni podaci umesto Wi-Fi-ja) prijava radi
+odmah, a tuđi pokušaji pogađanja tvog naloga tebe sa tvoje mreže ne zaključavaju. Ako si zaboravio lozinku, koristi
+„Zaboravljena lozinka?“ na ekranu za prijavu.
+
 **Uneo sam pogrešnu seriju.**
 Dok trening traje — olovka za izmenu, kanta za brisanje. Kad je trening završen, otvori ga i
 klikni **„Ispravi trening"** (vidi „Ispravka završenog treninga" u koraku 5). To radi dok sledeći
