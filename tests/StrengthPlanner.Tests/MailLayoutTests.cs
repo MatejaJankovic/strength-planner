@@ -217,77 +217,43 @@ public class MailLayoutTests
 
     /// <summary>
     /// The first time the message goes over the wire as two parts with a picture: long lines, the ampersand
-    /// of the link and the letters of the language have to survive it.
-    /// </summary>
-    /// <summary>
-    /// Tri pokušaja sa novim serverom, svaki sa kraćim rokom. Na CI-ju je ovaj test dvaput pao bez ikakve veze sa
-    /// porukom: server je primio vezu i poslao pozdrav, a klijent ga nije pročitao u 30 s (transkript servera:
-    /// `accepted | greeted | client closed`), dok lokalno nikad ne pada. Test proverava da poruka preživi prenos,
-    /// ne ponašanje veze, pa se ponavlja samo istek pri povezivanju; svaka druga greška, kao i istek u sva tri
-    /// pokušaja, obara test sa transkriptom.
+    /// of the link and the letters of the language have to survive it. A stalled connection is repeated with a
+    /// fresh server (<see cref="SmtpAttempts"/>); the message is what this test is about.
     /// </summary>
     [Fact]
     public async Task OverSmtp_TheHtmlArrivesWithItsLinkAndLogo()
     {
-        const int attempts = 3;
         var longLink = Link + new string('x', 600);
         var content = new MailContent(
             "Nova lozinka", "Preview.",
             new MailBlock[] { new MailParagraph("Čćžšđ."), new MailAction("Postavi novu lozinku", longLink) });
+        var mail = new OutgoingMail(
+            "to@example.test", content.Subject, MailRenderer.Plain(content), MailRenderer.Html(content));
 
-        FakeSmtpServer? server = null;
-        Task? serving = null;
-        var failures = new List<string>();
-        try
-        {
-            for (var attempt = 1; ; attempt++)
+        using var run = await SmtpAttempts.RunAsync(
+            () => new FakeSmtpServer(),
+            server => new SmtpMailSender(Options.Create(new MailSettings
             {
-                server?.Dispose();
-                server = new FakeSmtpServer();
-                serving = server.ServeAsync();
-                var sender = new SmtpMailSender(Options.Create(new MailSettings
-                {
-                    Host = "127.0.0.1",
-                    Port = server.Port,
-                    User = "user",
-                    Password = "secret",
-                    From = "Strength Planner <no-reply@mail.example.test>"
-                }))
-                {
-                    Timeout = TimeSpan.FromSeconds(10),
-                    PrepareClient = client => client.ServerCertificateValidationCallback = (_, _, _, _) => true
-                };
+                Host = "127.0.0.1",
+                Port = server.Port,
+                User = "user",
+                Password = "secret",
+                From = "Strength Planner <no-reply@mail.example.test>"
+            }))
+            {
+                Timeout = SmtpAttempts.AttemptTimeout,
+                PrepareClient = client => client.ServerCertificateValidationCallback = (_, _, _, _) => true
+            }.SendAsync(mail));
+        run.ThrowIfFailed();
+        await run.Serving.WaitAsync(TimeSpan.FromSeconds(10));
+        var data = run.Server.Data!;
 
-                try
-                {
-                    await sender.SendAsync(new OutgoingMail(
-                        "to@example.test", content.Subject, MailRenderer.Plain(content), MailRenderer.Html(content)));
-                    break;
-                }
-                catch (TimeoutException) when (attempt < attempts)
-                {
-                    failures.Add($"attempt {attempt}: {server.Describe(serving)}");
-                }
-                catch (Exception exception)
-                {
-                    failures.Add($"attempt {attempt}: {server.Describe(serving)}");
-                    throw new InvalidOperationException($"Sending failed. {string.Join(" // ", failures)}", exception);
-                }
-            }
-
-            await serving.WaitAsync(TimeSpan.FromSeconds(10));
-
-            Assert.All(server.Data!.Split("\r\n"), line => Assert.True(line.Length <= 998, "A line is too long."));
-            using var message = MimeMessage.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(server.Data!)));
-            Assert.Contains("Čćžšđ.", message.HtmlBody);
-            Assert.Equal(longLink, Assert.Single(Hrefs(message.HtmlBody!)));
-            Assert.Contains(longLink, message.TextBody!.ReplaceLineEndings("\n").Split('\n'));
-            Assert.Single(message.BodyParts.OfType<MimePart>(), part => part.ContentType.IsMimeType("image", "png"));
-        }
-        finally
-        {
-            server?.Dispose();
-        }
+        Assert.All(data.Split("\r\n"), line => Assert.True(line.Length <= 998, "A line is too long."));
+        using var message = MimeMessage.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(data)));
+        Assert.Contains("Čćžšđ.", message.HtmlBody);
+        Assert.Equal(longLink, Assert.Single(Hrefs(message.HtmlBody!)));
+        Assert.Contains(longLink, message.TextBody!.ReplaceLineEndings("\n").Split('\n'));
+        Assert.Single(message.BodyParts.OfType<MimePart>(), part => part.ContentType.IsMimeType("image", "png"));
     }
 
     [Fact]
