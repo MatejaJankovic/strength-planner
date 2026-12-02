@@ -209,6 +209,7 @@ public class PasswordResetTests : IDisposable
         services.AddLogging();
         services.AddDataProtection();
         services.AddScoped<ICurrentUser>(_ => new NobodySignedIn());
+        services.AddScoped<IClientAddress>(_ => new NoAddress());
         services.AddInfrastructure(configuration);
         services.AddAccountMail(configuration, isDevelopment: false);
         await using var provider = services.BuildServiceProvider(validateScopes: true);
@@ -227,5 +228,10 @@ public class PasswordResetTests : IDisposable
     private sealed class NobodySignedIn : ICurrentUser
     {
         public Guid? UserId => null;
+    }
+
+    private sealed class NoAddress : IClientAddress
+    {
+        public string? Value => null;
     }
 }

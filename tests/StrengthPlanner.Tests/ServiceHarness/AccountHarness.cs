@@ -57,6 +57,8 @@ internal sealed class AccountHarness : IDisposable
         services.AddSingleton<TimeProvider>(Clock);
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<ILoginSessionService, LoginSessionService>();
+        services.AddSingleton<PasswordGuessLimiter>();
+        services.AddSingleton<IClientAddress>(ClientAddress);
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
         services.AddScoped<AccountEraser>();
@@ -79,6 +81,9 @@ internal sealed class AccountHarness : IDisposable
     public Guid? SignedInAs { get; set; }
 
     public SettableClock Clock { get; } = new();
+
+    /// <summary>The address later requests come from; set it to sign in from somewhere else.</summary>
+    public FakeClientAddress ClientAddress { get; } = new();
 
     /// <summary>Turns mail off or on again, as editing the server's settings and restarting would.</summary>
     public bool MailEnabled
@@ -177,6 +182,11 @@ internal sealed class AccountHarness : IDisposable
 
         return (link.Groups["uid"].Value, link.Groups["token"].Value);
     }
+}
+
+internal sealed class FakeClientAddress : IClientAddress
+{
+    public string? Value { get; set; } = "203.0.113.10";
 }
 
 internal sealed class SettableClock : TimeProvider

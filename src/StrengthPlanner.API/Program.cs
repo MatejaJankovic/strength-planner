@@ -96,12 +96,9 @@ builder.Services.AddProblemDetails();
 // ---------------------------------------------------------------------------
 // Ograničenje broja zahteva na auth rutama.
 //
-// Zaključavanje naloga iz Identity-ja štiti JEDAN nalog. Ovo pokriva ono što ono ne
-// pokriva: probanje iste lozinke preko mnogo naloga i spam registracije, gde svaki
-// pokušaj troši PBKDF2 heširanje.
-//
-// Ne pokriva doradu zaključavanja pojedinačnog naloga (postepeno usporavanje ili brojač
-// po paru nalog/IP); ona je navedena u docs/security.md, „Šta ostaje otvoreno".
+// Brojač pogrešnih lozinki (PasswordGuessLimiter) štiti jedan par (nalog, adresa). Ovo pokriva
+// ono što on ne pokriva: probanje iste lozinke preko mnogo naloga, pogađanje sa mnogo
+// adresa i spam registracije, gde svaki pokušaj troši PBKDF2 heširanje.
 // ---------------------------------------------------------------------------
 builder.Services.AddRateLimiter(options =>
 {
@@ -238,6 +235,7 @@ builder.Services.AddSwaggerGen(options =>
 // ---------------------------------------------------------------------------
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
+builder.Services.AddScoped<IClientAddress, HttpContextClientAddress>();
 builder.Services.AddScoped<AccessTokenCheck>();
 builder.Services.Configure<PrivacySettings>(builder.Configuration.GetSection(PrivacySettings.SectionName));
 
