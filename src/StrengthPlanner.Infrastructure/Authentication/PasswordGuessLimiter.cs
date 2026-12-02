@@ -7,10 +7,11 @@ namespace StrengthPlanner.Infrastructure.Authentication;
 ///
 /// Identity's own lockout counts per account, so anyone who knows an address could lock its owner out of the account
 /// by guessing five times, from anywhere, again and again. Here the same five guesses lock only the pair (account,
-/// address): the guesser is stopped, and the owner signing in from their own address is not. What stops guessing spread
-/// over many addresses is the per-address request limit in front of the sign-in, not this class.
+/// address): the guesser is stopped, and the owner signing in from their own address is not. Guessing spread over many
+/// addresses is limited by the per-address request limit in front of the sign-in and by the address being a network
+/// (see <c>HttpContextClientAddress</c>), not by this class.
 ///
-/// The counts live in memory. A restart forgets them, which gives a guesser five more tries, and costs the owner
+/// The counts live in memory and the table has a size limit. A restart forgets the counts, which costs the owner
 /// nothing; keeping them in the database would add a write to every wrong password.
 /// </summary>
 public sealed class PasswordGuessLimiter
@@ -21,19 +22,33 @@ public sealed class PasswordGuessLimiter
     /// <summary>How long that address is refused for that account.</summary>
     public static readonly TimeSpan BlockedFor = TimeSpan.FromMinutes(5);
 
-    /// <summary>An untouched pair is forgotten after this long, so the table cannot grow without end.</summary>
-    private static readonly TimeSpan ForgetAfter = TimeSpan.FromHours(24);
+    /// <summary>
+    /// Failures older than this are not counted with new ones, and an untouched pair is forgotten after it. Without
+    /// the first, one typo a day would be blocked on the fifth day; without the second the table would never shrink.
+    /// </summary>
+    public static readonly TimeSpan CountWindow = TimeSpan.FromMinutes(30);
 
-    private const int SweepAbove = 1000;
+    /// <summary>
+    /// The most pairs kept. Past it a pair that is not already counted is not counted either: memory stays bounded and
+    /// an owner is never refused because of it, at the price that someone with this many addresses is not slowed here.
+    /// </summary>
+    public const int MaxEntries = 100_000;
+
+    private static readonly TimeSpan SweepEvery = TimeSpan.FromMinutes(1);
     private const string UnknownAddress = "unknown";
 
     private readonly ConcurrentDictionary<(Guid UserId, string Address), Entry> _entries = new();
     private readonly TimeProvider _clock;
+    private long _lastSweepTicks;
 
     public PasswordGuessLimiter(TimeProvider clock)
     {
         _clock = clock;
+        _lastSweepTicks = clock.GetUtcNow().UtcTicks;
     }
+
+    /// <summary>How many pairs are being kept; for tests.</summary>
+    internal int Count => _entries.Count;
 
     /// <summary>Whether this address is being refused for this account right now.</summary>
     public bool IsBlocked(Guid userId, string? address)
@@ -53,7 +68,18 @@ public sealed class PasswordGuessLimiter
     public void RecordFailure(Guid userId, string? address)
     {
         var now = _clock.GetUtcNow();
-        var entry = _entries.GetOrAdd(Key(userId, address), _ => new Entry());
+        SweepIfDue(now);
+
+        var key = Key(userId, address);
+        if (!_entries.TryGetValue(key, out var entry))
+        {
+            if (_entries.Count >= MaxEntries)
+            {
+                return;
+            }
+
+            entry = _entries.GetOrAdd(key, _ => new Entry { LastTouched = now });
+        }
 
         lock (entry)
         {
@@ -69,6 +95,11 @@ public sealed class PasswordGuessLimiter
                 entry.Failures = 0;
             }
 
+            if (now - entry.LastTouched > CountWindow)
+            {
+                entry.Failures = 0;
+            }
+
             entry.LastTouched = now;
             entry.Failures++;
             if (entry.Failures >= MaxFailures)
@@ -76,11 +107,6 @@ public sealed class PasswordGuessLimiter
                 entry.BlockedUntil = now + BlockedFor;
                 entry.Failures = 0;
             }
-        }
-
-        if (_entries.Count > SweepAbove)
-        {
-            Sweep(now);
         }
     }
 
@@ -99,14 +125,22 @@ public sealed class PasswordGuessLimiter
         }
     }
 
-    private void Sweep(DateTimeOffset now)
+    /// <summary>Removes old pairs, at most once a minute, so a flood of failures does not scan the table each time.</summary>
+    private void SweepIfDue(DateTimeOffset now)
     {
+        var last = Interlocked.Read(ref _lastSweepTicks);
+        if (now.UtcTicks - last < SweepEvery.Ticks
+            || Interlocked.CompareExchange(ref _lastSweepTicks, now.UtcTicks, last) != last)
+        {
+            return;
+        }
+
         foreach (var (key, entry) in _entries)
         {
             lock (entry)
             {
                 var stillBlocked = entry.BlockedUntil is { } until && now < until;
-                if (!stillBlocked && now - entry.LastTouched > ForgetAfter)
+                if (!stillBlocked && now - entry.LastTouched > CountWindow)
                 {
                     _entries.TryRemove(key, out _);
                 }

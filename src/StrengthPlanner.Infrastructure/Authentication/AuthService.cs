@@ -55,7 +55,7 @@ public class AuthService : IAuthService
 
     /// <summary>
     /// Jedina poruka koju prijava vraća pri neuspehu. Nepostojeći nalog, pogrešna lozinka i
-    /// zaključan nalog moraju da izgledaju isto, inače je odgovor orakl za nabrajanje naloga.
+    /// odbijena adresa moraju da izgledaju isto, inače je odgovor orakl za nabrajanje naloga.
     /// </summary>
     private const string InvalidCredentials = "Pogrešan email ili lozinka.";
 
@@ -222,8 +222,8 @@ public class AuthService : IAuthService
         if (ticket is null)
             return null;
 
-        // Zaključavanje se ovde namerno ne proverava: ono usporava pogađanje lozinke, a
-        // kada bi gasilo i postojeće prijave, ko zna tuđ email mogao bi da odjavljuje vlasnika.
+        // Odbijena adresa se ovde namerno ne proverava: ona usporava pogađanje lozinke, a
+        // kada bi gasila i postojeće prijave, ko zna tuđ email mogao bi da odjavljuje vlasnika.
         var user = await _userManager.FindByIdAsync(ticket.UserId.ToString());
         return user is null ? null : BuildResponse(user, ticket);
     }

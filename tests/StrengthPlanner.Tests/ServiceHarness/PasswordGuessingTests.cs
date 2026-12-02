@@ -1,7 +1,11 @@
+using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using StrengthPlanner.API.Security;
 using StrengthPlanner.Application.DTOs.Auth;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.Interfaces;
+using StrengthPlanner.Application.Security;
+using StrengthPlanner.Infrastructure.Mail;
 using StrengthPlanner.Infrastructure.Authentication;
 
 namespace StrengthPlanner.Tests.ServiceHarness;
@@ -99,6 +103,37 @@ public class PasswordGuessingTests : IDisposable
         Assert.NotNull((await ChangePassword(userId, AccountHarness.Password)).Token);
     }
 
+    [Fact]
+    public async Task DeletingTheAccount_IsGuardedTheSame_AndNotByTheAccount()
+    {
+        var registered = await _app.Register();
+        var userId = registered!.UserId;
+
+        _app.ClientAddress.Value = Guesser;
+        for (var guess = 0; guess < PasswordGuessLimiter.MaxFailures; guess++)
+        {
+            await Assert.ThrowsAsync<AuthException>(() => DeleteAccount(userId, "wrong-" + guess));
+        }
+
+        await Assert.ThrowsAsync<AuthException>(() => DeleteAccount(userId, AccountHarness.Password));
+        await using (var db = _app.Database.NewContext())
+        {
+            Assert.Equal(1, db.Users.Count(user => user.Email == AccountHarness.Email));
+        }
+
+        _app.ClientAddress.Value = Owner;
+        await DeleteAccount(userId, AccountHarness.Password);
+        await using var after = _app.Database.NewContext();
+        Assert.Equal(0, after.Users.Count(user => user.Email == AccountHarness.Email));
+    }
+
+    private Task DeleteAccount(Guid userId, string currentPassword) => _app.InRequest(services =>
+        services.GetRequiredService<IAuthService>().DeleteAccountAsync(userId, new DeleteAccountDto
+        {
+            CurrentPassword = currentPassword,
+            Confirmation = AccountDeletionPolicy.ConfirmationWord
+        }));
+
     private Task<AuthResponseDto> ChangePassword(Guid userId, string currentPassword) => _app.InRequest(services =>
         services.GetRequiredService<IAuthService>().ChangePasswordAsync(userId, new ChangePasswordDto
         {
@@ -188,21 +223,164 @@ public class PasswordGuessLimiterTests
     }
 
     [Fact]
-    public void ManyPairs_AreForgottenOnceTheyAreOldAndNotBlocked()
+    public void OldPairs_AreRemoved_WhenTheNextFailureComesAfterTheWindow()
     {
-        for (var pair = 0; pair < 1500; pair++)
-        {
-            _limiter.RecordFailure(Guid.NewGuid(), "a");
-        }
+        Fail(Guid.NewGuid(), "a", PasswordGuessLimiter.MaxFailures);
+        _limiter.RecordFailure(Guid.NewGuid(), "b");
+        _limiter.RecordFailure(Guid.NewGuid(), "c");
+        Assert.Equal(3, _limiter.Count);
 
-        _clock.Now += TimeSpan.FromHours(25);
-        _limiter.RecordFailure(_account, "a");
+        _clock.Now += PasswordGuessLimiter.CountWindow + TimeSpan.FromMinutes(2);
+        _limiter.RecordFailure(Guid.NewGuid(), "d");
 
-        // The sweep is not observable except through memory; what is observable is that nothing broke and the
-        // fresh pair counts from one.
+        Assert.Equal(1, _limiter.Count);
+    }
+
+    /// <summary>A flood of failures must not scan the whole table every time.</summary>
+    [Fact]
+    public void ASweep_RunsAtMostOncePerMinute()
+    {
+        _limiter.RecordFailure(Guid.NewGuid(), "old");
+
+        // A sweep just before the pair turns old keeps it...
+        _clock.Now += PasswordGuessLimiter.CountWindow - TimeSpan.FromSeconds(10);
+        _limiter.RecordFailure(Guid.NewGuid(), "p");
+        Assert.Equal(2, _limiter.Count);
+
+        // ...and the next failure, twenty seconds later, finds the pair old but the sweep not yet due.
+        _clock.Now += TimeSpan.FromSeconds(20);
+        _limiter.RecordFailure(Guid.NewGuid(), "q");
+        Assert.Equal(3, _limiter.Count);
+
+        // A minute after the last sweep it is due, and the old pair goes.
+        _clock.Now += TimeSpan.FromSeconds(41);
+        _limiter.RecordFailure(Guid.NewGuid(), "r");
+        Assert.Equal(3, _limiter.Count);
+    }
+
+    [Fact]
+    public void FailuresOlderThanTheWindow_AreNotCountedWithNewOnes()
+    {
+        Fail(_account, "a", PasswordGuessLimiter.MaxFailures - 1);
+        _clock.Now += PasswordGuessLimiter.CountWindow + TimeSpan.FromSeconds(1);
+
+        Fail(_account, "a", 1);
+
+        Assert.False(_limiter.IsBlocked(_account, "a"));
         Fail(_account, "a", PasswordGuessLimiter.MaxFailures - 2);
         Assert.False(_limiter.IsBlocked(_account, "a"));
         Fail(_account, "a", 1);
         Assert.True(_limiter.IsBlocked(_account, "a"));
+    }
+
+    [Fact]
+    public void ThePairsKept_AreLimited_AndAKnownPairStillCounts()
+    {
+        var known = Guid.NewGuid();
+        _limiter.RecordFailure(known, "a");
+        for (var pair = 1; pair < PasswordGuessLimiter.MaxEntries; pair++)
+        {
+            _limiter.RecordFailure(Guid.NewGuid(), "x");
+        }
+
+        Assert.Equal(PasswordGuessLimiter.MaxEntries, _limiter.Count);
+
+        _limiter.RecordFailure(Guid.NewGuid(), "y");
+        Assert.Equal(PasswordGuessLimiter.MaxEntries, _limiter.Count);
+
+        Fail(known, "a", PasswordGuessLimiter.MaxFailures - 1);
+        Assert.True(_limiter.IsBlocked(known, "a"));
+    }
+}
+
+/// <summary>One visitor is one key, however the address is written or rotated within what they were given.</summary>
+public class ClientAddressTests
+{
+    [Theory]
+    [InlineData("203.0.113.10", "203.0.113.10")]
+    [InlineData("::ffff:203.0.113.10", "203.0.113.10")]
+    [InlineData("2001:db8:1234:5678:aaaa:bbbb:cccc:dddd", "2001:db8:1234:5678::/64")]
+    [InlineData("2001:db8:1234:5678:1:2:3:4", "2001:db8:1234:5678::/64")]
+    [InlineData("::1", "::/64")]
+    public void Normalize_GivesOneKeyPerVisitor(string address, string expected)
+    {
+        Assert.Equal(expected, HttpContextClientAddress.Normalize(IPAddress.Parse(address)));
+    }
+
+    [Fact]
+    public void Normalize_KeepsTwoSubscribersApart()
+    {
+        Assert.NotEqual(
+            HttpContextClientAddress.Normalize(IPAddress.Parse("2001:db8:1234:5678::1")),
+            HttpContextClientAddress.Normalize(IPAddress.Parse("2001:db8:1234:5679::1")));
+    }
+
+    [Fact]
+    public void NoAddress_IsNoKey()
+    {
+        Assert.Null(HttpContextClientAddress.Normalize(null));
+    }
+}
+
+/// <summary>The two guarded paths that need a link from the mail.</summary>
+public class PasswordGuessingMailTests : IDisposable
+{
+    private const string Guesser = "198.51.100.7";
+    private const string Owner = "203.0.113.10";
+
+    private readonly AccountHarness _app = new();
+
+    public void Dispose() => _app.Dispose();
+
+    private Task Confirm(string userId, string token, string password) => _app.InRequest(services =>
+        services.GetRequiredService<IAccountRecoveryService>()
+            .ConfirmEmailAsync(new ConfirmEmailDto { UserId = userId, Token = token, Password = password }));
+
+    [Fact]
+    public async Task ConfirmingTheAddress_IsGuardedTheSame_AndNotByTheAccount()
+    {
+        await _app.Register();
+        var (userId, token) = AccountHarness.LinkIn((await _app.Deliver())[0], "confirm-email");
+
+        _app.ClientAddress.Value = Guesser;
+        for (var guess = 0; guess < PasswordGuessLimiter.MaxFailures; guess++)
+        {
+            await Assert.ThrowsAsync<AuthException>(() => Confirm(userId, token, "wrong-password-" + guess));
+        }
+
+        await Assert.ThrowsAsync<AuthException>(() => Confirm(userId, token, AccountHarness.Password));
+
+        _app.ClientAddress.Value = Owner;
+        await Confirm(userId, token, AccountHarness.Password);
+    }
+
+    /// <summary>
+    /// A new password set through the link from the mail clears every address: whoever holds the link owns the
+    /// account, and the sign-in they were refused for from this address is theirs to make.
+    /// </summary>
+    [Fact]
+    public async Task ANewPasswordFromTheMail_ClearsTheRefusalOfEveryAddress()
+    {
+        await _app.Register();
+        var (userId, token) = AccountHarness.LinkIn((await _app.Deliver())[0], "confirm-email");
+        await Confirm(userId, token, AccountHarness.Password);
+
+        _app.ClientAddress.Value = Guesser;
+        for (var guess = 0; guess < PasswordGuessLimiter.MaxFailures; guess++)
+        {
+            await Assert.ThrowsAsync<AuthException>(() => _app.Login("wrong-password-" + guess));
+        }
+
+        await Assert.ThrowsAsync<AuthException>(() => _app.Login());
+
+        _app.Ask(AccountMailKind.PasswordReset);
+        var (resetUserId, resetToken) = AccountHarness.LinkIn(Assert.Single(await _app.Deliver()), "reset-password");
+        await _app.InRequest(services => services.GetRequiredService<IAccountRecoveryService>()
+            .ResetPasswordAsync(new ResetPasswordDto
+            {
+                UserId = resetUserId, Token = resetToken, NewPassword = AccountHarness.NewPassword
+            }));
+
+        Assert.NotNull((await _app.Login(AccountHarness.NewPassword)).Token);
     }
 }

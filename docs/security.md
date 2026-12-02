@@ -158,12 +158,11 @@ iteracija upisan u sam heš.
 
 - Ista poruka za pogrešnu lozinku, nepostojeći nalog i odbijenu adresu.
 - **Pogađanje se broji po paru (nalog, adresa), ne po nalogu.** Pet pogrešnih lozinki sa iste adrese za isti nalog odbija
-  tu adresu pet minuta; vlasnik sa svoje adrese nije pogođen. Isti čuvar stoji ispred promene lozinke, brisanja naloga i
+  tu adresu pet minuta; vlasnik sa svoje adrese nije pogođen. Adresa je IPv4 adresa, a za IPv6 cela /64 mreža. Isti čuvar stoji ispred promene lozinke, brisanja naloga i
   potvrde adrese. Brojanje je u memoriji. Vidi [`features/lockout-per-address.md`](features/lockout-per-address.md).
 - **Isto i vreme odgovora.** Nepostojeći nalog se ranije vraćao pre heširanja, pa je razlika
   sama po sebi odavala koji email ima nalog. Sada se i na promašaju troši isti posao:
   razlika je pala sa desetina milisekundi na ~7 ms.
-- Zaključavanje posle 5 promašaja na 5 minuta.
 
 ### Pošta: potvrda adrese i nova lozinka
 
@@ -219,7 +218,7 @@ Token za obnavljanje:
   se na telefonu izgubi ne sme da odjavi vlasnika.
 - Odjava briše prijavu na serveru, i kada se šalje već zamenjen token, a brisanje naloga sve
   njegove prijave.
-- Zaključavanje naloga posle pogrešnih lozinki ne gasi postojeće prijave, da ko zna tuđ email
+- Odbijena adresa posle pogrešnih lozinki ne gasi postojeće prijave, da ko zna tuđ email
   ne bi mogao da odjavljuje vlasnika.
 
 **Aplikacija ne izdaje nijedan kolačić.** Identity je uključen preko `AddIdentityCore`, koji
@@ -535,6 +534,9 @@ Microsoft paketa) obarala su build: velike verzije nisu bezbolne.
 
 Navedeno svesno, da ne izgleda kao da je pokriveno, i na nivou posla koji treba uraditi.
 
+- **Pogađanje lozinke sa mnogo adresa.** Brojač je po paru (nalog, adresa), pa svaka nova adresa dobija svoj broj
+  pokušaja; zaustavlja ga ograničenje broja zahteva po adresi ispred prijave. Zbirno ograničenje po nalogu nije uvedeno
+  jer bi vratilo zaključavanje vlasnika. Brojanje je u memoriji i za jednu instancu servera.
 - **Zatečene kratke lozinke ostaju.** Pravilo važi kad se lozinka postavlja, ne kad se
   proverava.
 - **Izdavanje sertifikata preko Let's Encrypt-a** je probano na pravom domenu 1. 12. 2026:

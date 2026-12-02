@@ -464,8 +464,8 @@ Box-a.
 
 ## Poznata ograničenja
 
-- **Pogrešne lozinke se broje po paru (nalog, adresa) i u memoriji.** Ponovno pokretanje servera ih zaboravlja, a
-  pogađanje sa mnogo adresa ograničava samo ograničenje broja zahteva po adresi (vidi dole), ne brojač.
+- **Pogrešne lozinke se broje po paru (nalog, adresa), u memoriji.** Šta to znači i šta ne pokriva: `docs/security.md`,
+  „Šta ostaje otvoreno“.
 - **Zatečene kratke lozinke ostaju.** Pravilo o dužini važi kad se lozinka postavlja, ne kad
   se proverava, pa nalozi napravljeni ranije zadržavaju svoje. Prisilna promena traži polje
   „lozinka promenjena" i tok koji korisnika na to natera.

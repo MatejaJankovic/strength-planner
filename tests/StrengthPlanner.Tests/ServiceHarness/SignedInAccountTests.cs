@@ -153,21 +153,19 @@ public class SignedInAccountTests : IDisposable
     }
 
     /// <summary>
-    /// Five wrong passwords lock the account against further guessing. Signing out whoever is already
-    /// in would let anyone who knows the address throw its owner out.
+    /// Five wrong passwords refuse the address they came from. Signing out whoever is already in would let anyone who
+    /// knows the address throw its owner out, so the sessions and the access token stay as they are.
     /// </summary>
     [Fact]
-    public async Task ALockedAccount_StaysSignedInWhereItAlreadyIs()
+    public async Task ABlockedAddress_DoesNotEndTheSessionsThatAlreadyExist()
     {
         var registered = await Register();
-        await InRequest(async services =>
+        for (var guess = 0; guess < PasswordGuessLimiter.MaxFailures; guess++)
         {
-            var users = services.GetRequiredService<UserManager<ApplicationUser>>();
-            var user = await users.FindByIdAsync(registered.UserId.ToString());
-            await users.SetLockoutEndDateAsync(user!, DateTimeOffset.UtcNow.AddMinutes(5));
-            return true;
-        });
+            await Assert.ThrowsAsync<AuthException>(() => Login("wrong-password-" + guess));
+        }
 
+        await Assert.ThrowsAsync<AuthException>(() => Login(Password));
         Assert.NotNull(await Refresh(registered.RefreshToken));
         Assert.True(await IsAccepted(registered.Token));
     }
