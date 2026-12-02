@@ -11,6 +11,7 @@ import {
   profileTitle,
   Sex,
 } from '../../core/models/auth.models';
+import { EmailAddress } from '../../shared/components/email-address/email-address';
 import { Loading } from '../../shared/components/loading/loading';
 
 /**
@@ -23,7 +24,7 @@ import { Loading } from '../../shared/components/loading/loading';
  */
 @Component({
   selector: 'app-profile-home',
-  imports: [MatIconModule, RouterLink, Loading],
+  imports: [MatIconModule, RouterLink, EmailAddress, Loading],
   templateUrl: './profile-home.html',
   styleUrl: './profile-home.scss',
 })
@@ -37,6 +38,7 @@ export class ProfileHome {
   protected readonly avatarUrl = this.auth.avatarUrl;
 
   protected readonly title = computed(() => profileTitle(this.user()));
+  protected readonly titleIsEmail = computed(() => this.title() === this.user()?.email);
   protected readonly initial = computed(() => profileInitial(this.user()));
 
   /**

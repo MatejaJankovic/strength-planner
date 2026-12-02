@@ -10,10 +10,20 @@
 
     <div class="phead__who">
       <p class="eyebrow">Profil</p>
-      <h1 class="phead__title">{{ title() }}</h1>
+      <h1
+        class="phead__title"
+        [class.phead__title--email]="titleIsEmail()"
+        [attr.aria-label]="titleIsEmail() ? title() : null"
+      >
+        @if (titleIsEmail()) {
+          <app-email-address [email]="title()" />
+        } @else {
+          {{ title() }}
+        }
+      </h1>
       @if (user(); as currentUser) {
-        @if (currentUser.displayName) {
-          <p class="phead__email numeric">{{ currentUser.email }}</p>
+        @if (!titleIsEmail()) {
+          <p class="phead__email numeric"><app-email-address [email]="currentUser.email" /></p>
         }
       }
     </div>

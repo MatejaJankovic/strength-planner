@@ -158,6 +158,9 @@
 .session__info {
   display: grid;
   gap: 0.1rem;
+  // The name may wrap anywhere so that one long word fits, which also let the chips beside it squeeze a short one
+  // into pieces („Uppe / r“). This much it keeps; the chips wrap instead.
+  min-width: min(7.5rem, 100%);
 }
 
 .session__day {

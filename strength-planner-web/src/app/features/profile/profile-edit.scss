@@ -6,19 +6,11 @@
   gap: 1rem;
 }
 
-// Dugme „Gotovo", projektovano u zaglavlje. Zaglavlje samo daje kvadratna dugmad sa
-// ikonicom; ovo je jedino tekstualno, pa nosi svoj izgled.
+// Dugme „Gotovo", projektovano u zaglavlje. Izgled mu daje zaglavlje (njegovo pravilo je
+// jače od ovog), pa su ovde samo debljina slova i stanje dok se čuva. Natpis se tada ne menja:
+// duži natpis bi na uskom telefonu pomerio naslov.
 .done {
-  background: var(--color-primary);
-  border: 0;
-  border-radius: 0.5rem;
-  color: var(--color-on-primary);
-  cursor: pointer;
   font-weight: 800;
-  min-height: 40px;
-  padding: 0 0.9rem;
-  white-space: nowrap;
-  width: auto;
 }
 
 .done:disabled {

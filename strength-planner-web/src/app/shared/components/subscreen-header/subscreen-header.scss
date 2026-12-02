@@ -2,13 +2,15 @@
   display: block;
 }
 
-// Bočne kolone su iste širine, pa naslov u sredini ostaje centriran i kada radnje desno
-// nema. Zbog toga prazan element za balansiranje nije potreban.
+// Bočne kolone dele ostatak širine na jednake delove, pa naslov u sredini ostaje centriran
+// i kada radnje desno nema. Zbog toga prazan element za balansiranje nije potreban.
 .sub {
   align-items: center;
   display: grid;
   gap: 0.5rem;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  // The side columns never get narrower than what is in them, so a text action such as „Gotovo“ fits; fixed
+  // columns wide enough for it would wrap the title on the narrowest phones.
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
 }
 
 .sub__back {
@@ -49,5 +51,7 @@
   display: inline-flex;
   height: 44px;
   justify-content: center;
-  width: 44px;
+  min-width: 44px;
+  padding: 0 0.5rem;
+  white-space: nowrap;
 }

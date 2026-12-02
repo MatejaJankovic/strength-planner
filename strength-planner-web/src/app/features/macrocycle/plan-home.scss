@@ -496,3 +496,8 @@
   gap: 0.5rem;
   justify-content: space-between;
 }
+
+// The sets and reps stay on one line; the name beside them wraps.
+.pday__exercise .numeric {
+  flex: none;
+}

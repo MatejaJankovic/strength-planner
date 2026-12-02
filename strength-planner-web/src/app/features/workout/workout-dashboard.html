@@ -34,7 +34,7 @@
             {{ missing.length }}
             {{ missing.length === 1 ? 'vežba u ovom bloku nema' : 'vežbi u ovom bloku nema' }}
             poznat maksimum, pa za njih nema ni predloga opterećenja:
-            <strong>{{ missingMaxSummary() }}</strong>. Možeš ih uneti, ili prvi put upisati
+            <strong class="user-text">{{ missingMaxSummary() }}</strong>. Možeš ih uneti, ili prvi put upisati
             težinu po osećaju - od tada sistem računa sam.
           </span>
         </p>
@@ -53,7 +53,7 @@
           <mat-icon aria-hidden="true">history</mat-icon>
           <span>
             Za {{ stale.length === 1 ? 'ovu vežbu' : 'ove vežbe' }} plan polazi od starog
-            maksimuma, jer novijeg nema: <strong>{{ staleMaxSummary() }}</strong>. Ako
+            maksimuma, jer novijeg nema: <strong class="user-text">{{ staleMaxSummary() }}</strong>. Ako
             {{ stale.length === 1 ? 'je' : 'ih' }} u međuvremenu nisi radio, snaga je
             verovatno manja: prvi trening {{ stale.length === 1 ? 'sa njom' : 'sa njima' }}
             odradi opreznije i spusti težinu ako treba, ili prvo uradi test-seriju: plan tada
@@ -100,7 +100,7 @@
                 [routerLink]="['/session', session.id]"
               >
                 <div class="session__info">
-                  <span class="session__day">{{ session.dayLabel }}</span>
+                  <span class="session__day user-text">{{ session.dayLabel }}</span>
                   <span class="session__count numeric">{{ session.exercisePlans.length }} vežbi</span>
                 </div>
                 <div class="session__right">

@@ -1,6 +1,13 @@
 <app-subscreen-header title="Izmeni profil" backLabel="Nazad na profil" (back)="cancel()">
-  <button slot="action" class="done" type="button" [disabled]="saving()" (click)="save()">
-    {{ saving() ? 'Čuvam…' : 'Gotovo' }}
+  <button
+    slot="action"
+    class="done"
+    type="button"
+    [disabled]="saving()"
+    [attr.aria-busy]="saving()"
+    (click)="save()"
+  >
+    Gotovo
   </button>
 </app-subscreen-header>
 

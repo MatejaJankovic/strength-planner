@@ -23,7 +23,7 @@
           · {{ ws.isAutoDeload ? 'Deload zbog umora' : 'Deload' }}
         }
       </p>
-      <h1>{{ ws.dayLabel }}</h1>
+      <h1 class="user-text">{{ ws.dayLabel }}</h1>
     </div>
   </header>
 
@@ -115,7 +115,7 @@
       @let draft = draftOf(plan.id);
       <section class="card">
         <div class="card__head">
-          <h2 class="card__name">{{ plan.exerciseName }}</h2>
+          <h2 class="card__name user-text">{{ plan.exerciseName }}</h2>
           <div class="card__chips">
             <app-stat-chip
               label="Serije"

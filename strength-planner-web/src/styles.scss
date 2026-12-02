@@ -157,6 +157,20 @@ textarea {
   font: inherit;
 }
 
+// A field takes the colours of the theme unless a component says otherwise. One that sets no background of its own
+// was drawn in the browser's grey in the dark theme. :where() keeps this below every component's own rule.
+:where(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  background-color: var(--color-elevated);
+  color: var(--color-ink);
+}
+
+// A name someone typed may be one long word. In a grid or flex row `break-word` is not enough for it, because the
+// word still counts in the smallest width of the row, and the whole page gets wider than the phone.
+.user-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;
@@ -194,7 +208,9 @@ a {
 .feature-header--dynamic.feature-header--dynamic h1 {
   font-size: clamp(1.5rem, 7vw, 2.25rem);
   line-height: 1.08;
-  overflow-wrap: break-word;
+  // „anywhere", a ne „break-word": ovaj drugi ostavlja celu reč u najmanjoj širini kolone, pa
+  // naziv bez razmaka širi celu stranicu.
+  overflow-wrap: anywhere;
 }
 
 .feature-header p {
@@ -219,4 +235,10 @@ a {
     scroll-behavior: auto !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+// An icon next to a long text in a flex row must not shrink: the glyph is drawn at full size in a narrower box
+// and comes out cut off (warnings on the workout screen, alerts in settings).
+mat-icon {
+  flex-shrink: 0;
 }
