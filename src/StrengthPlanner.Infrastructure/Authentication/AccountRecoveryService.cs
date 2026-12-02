@@ -23,15 +23,21 @@ public class AccountRecoveryService : IAccountRecoveryService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ILoginSessionService _sessions;
     private readonly IAccountMail _mail;
+    private readonly PasswordGuessLimiter _guesses;
+    private readonly IClientAddress _address;
 
     public AccountRecoveryService(
         UserManager<ApplicationUser> userManager,
         ILoginSessionService sessions,
-        IAccountMail mail)
+        IAccountMail mail,
+        PasswordGuessLimiter guesses,
+        IClientAddress address)
     {
         _userManager = userManager;
         _sessions = sessions;
         _mail = mail;
+        _guesses = guesses;
+        _address = address;
     }
 
     public async Task ResetPasswordAsync(ResetPasswordDto dto)
@@ -59,8 +65,8 @@ public class AccountRecoveryService : IAccountRecoveryService
             Ensure(await _userManager.UpdateAsync(user));
         }
 
-        Ensure(await _userManager.ResetAccessFailedCountAsync(user));
-        Ensure(await _userManager.SetLockoutEndDateAsync(user, null));
+        // Novu lozinku postavlja onaj ko ima link iz pošte, pa se brojanje pogrešnih lozinki briše za sve adrese.
+        _guesses.ClearAccount(user.Id);
 
         // Promena lozinke menja bezbednosni pečat, pa stari tokeni više ne važe; prijave se i brišu.
         await _sessions.EndAllAsync(user.Id);
@@ -81,16 +87,16 @@ public class AccountRecoveryService : IAccountRecoveryService
             throw new AuthException(InvalidLink);
 
         // Ista zaštita od pogađanja kao na prijavi, i isti odgovor za zaključan nalog.
-        if (await _userManager.IsLockedOutAsync(user))
+        if (_guesses.IsBlocked(user.Id, _address.Value))
             throw new AuthException(WrongPassword);
 
         if (!await _userManager.CheckPasswordAsync(user, dto.Password))
         {
-            await _userManager.AccessFailedAsync(user);
+            _guesses.RecordFailure(user.Id, _address.Value);
             throw new AuthException(WrongPassword);
         }
 
-        Ensure(await _userManager.ResetAccessFailedCountAsync(user));
+        _guesses.Clear(user.Id, _address.Value);
 
         // Potvrda ne menja pečat, pa isti link radi i drugi put: dupli dodir nije greška.
         var result = await _userManager.ConfirmEmailAsync(user, token);

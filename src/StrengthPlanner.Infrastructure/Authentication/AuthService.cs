@@ -26,6 +26,8 @@ public class AuthService : IAuthService
     private readonly TimeProvider _clock;
     private readonly IAccountMail _mail;
     private readonly AccountEraser _eraser;
+    private readonly PasswordGuessLimiter _guesses;
+    private readonly IClientAddress _address;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -35,7 +37,9 @@ public class AuthService : IAuthService
         ILoginSessionService sessions,
         TimeProvider clock,
         IAccountMail mail,
-        AccountEraser eraser)
+        AccountEraser eraser,
+        PasswordGuessLimiter guesses,
+        IClientAddress address)
     {
         _userManager = userManager;
         _tokenService = tokenService;
@@ -45,6 +49,8 @@ public class AuthService : IAuthService
         _clock = clock;
         _mail = mail;
         _eraser = eraser;
+        _guesses = guesses;
+        _address = address;
     }
 
     /// <summary>
@@ -169,8 +175,9 @@ public class AuthService : IAuthService
         }
 
         // Ista poruka kao za pogrešnu lozinku: posebna poruka o zaključavanju je
-        // potvrđivala da nalog postoji svakome ko pošalje pet pogrešnih pokušaja.
-        if (await _userManager.IsLockedOutAsync(user))
+        // potvrđivala da nalog postoji svakome ko pošalje pet pogrešnih pokušaja. Zaključava se par
+        // (nalog, adresa), ne ceo nalog: ko pogađa sa svoje adrese ne može da zaključa vlasnika.
+        if (_guesses.IsBlocked(user.Id, _address.Value))
         {
             // I zaključan nalog troši jedno heširanje: brz odgovor bi posle pet pokušaja odao da nalog
             // postoji i ima drugu lozinku, pa i to da registracija te adrese nije uspela.
@@ -180,12 +187,12 @@ public class AuthService : IAuthService
 
         if (!await _userManager.CheckPasswordAsync(user, dto.Password))
         {
-            // Broji neuspešan pokušaj; posle praga Identity zaključava nalog.
-            await _userManager.AccessFailedAsync(user);
+            // Broji neuspešan pokušaj; posle praga se ova adresa odbija za ovaj nalog.
+            _guesses.RecordFailure(user.Id, _address.Value);
             throw new AuthException(InvalidCredentials);
         }
 
-        await _userManager.ResetAccessFailedCountAsync(user);
+        _guesses.Clear(user.Id, _address.Value);
 
         if (!user.EmailConfirmed && user.EmailConfirmationRequestedAtUtc is not null)
         {
@@ -389,16 +396,16 @@ public class AuthService : IAuthService
         // Bez ovoga je promena lozinke bila orakl za pogađanje trenutne lozinke koji ne
         // troši zaključavanje: onaj ko se domogne tuđeg tokena mogao je da pogađa u
         // nedogled i tako izvuče lozinku u čistom obliku za probanje na drugim sajtovima.
-        if (await _userManager.IsLockedOutAsync(user))
+        if (_guesses.IsBlocked(user.Id, _address.Value))
             throw new AuthException(InvalidCredentials);
 
         if (!await _userManager.CheckPasswordAsync(user, dto.CurrentPassword))
         {
-            await _userManager.AccessFailedAsync(user);
+            _guesses.RecordFailure(user.Id, _address.Value);
             throw new AuthException(InvalidCredentials);
         }
 
-        await _userManager.ResetAccessFailedCountAsync(user);
+        _guesses.Clear(user.Id, _address.Value);
 
         var result = await _userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword);
         if (!result.Succeeded)
@@ -445,19 +452,19 @@ public class AuthService : IAuthService
 
         // Ista zaštita kao pri promeni lozinke: bez nje je brisanje naloga bilo orakl za
         // pogađanje lozinke koji ne troši zaključavanje.
-        if (await _userManager.IsLockedOutAsync(user))
+        if (_guesses.IsBlocked(user.Id, _address.Value))
             throw new AuthException(InvalidCredentials);
 
         if (!await _userManager.CheckPasswordAsync(user, dto.CurrentPassword))
         {
-            await _userManager.AccessFailedAsync(user);
+            _guesses.RecordFailure(user.Id, _address.Value);
             throw new AuthException(InvalidCredentials);
         }
 
         // Kao i u LoginAsync i ChangePasswordAsync: ispravna lozinka briše ranije neuspele
         // pokušaje. Bez ovoga dve greške u kucanju na ovom ekranu ostaju na nalogu i
         // kasnija obična greška pri prijavi ga zaključava.
-        await _userManager.ResetAccessFailedCountAsync(user);
+        _guesses.Clear(user.Id, _address.Value);
 
         await _eraser.EraseAsync(user);
     }

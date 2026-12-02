@@ -28,10 +28,9 @@ public static class AccountIdentity
                 options.Password.RequireDigit = false;
                 options.Password.RequiredLength = PasswordPolicy.MinimumLength;
 
-                // Zaštita od brute-force pogađanja lozinke.
-                options.Lockout.AllowedForNewUsers = true;
-                options.Lockout.MaxFailedAccessAttempts = 5;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+                // Pogađanje lozinke ograničava PasswordGuessLimiter, po paru (nalog, adresa). Identity-jevo
+                // zaključavanje je po nalogu, pa bi ko god zna adresu mogao da zaključa vlasnika.
+                options.Lockout.AllowedForNewUsers = false;
 
                 options.Tokens.PasswordResetTokenProvider = PasswordResetTokenOptions.ProviderName;
                 options.Tokens.EmailConfirmationTokenProvider = EmailConfirmationTokenOptions.ProviderName;

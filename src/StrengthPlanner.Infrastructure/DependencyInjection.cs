@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<ILoginSessionService, LoginSessionService>();
+        services.AddSingleton<PasswordGuessLimiter>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
         services.AddScoped<AccountEraser>();
