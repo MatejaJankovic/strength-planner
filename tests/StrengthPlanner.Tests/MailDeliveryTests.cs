@@ -44,6 +44,7 @@ public class MailDeliveryTests
 
     private static SmtpMailSender Sender(FakeSmtpServer server) => new(Options.Create(Settings(server.Port)))
     {
+        Timeout = SmtpAttempts.AttemptTimeout,
         PrepareClient = client => client.ServerCertificateValidationCallback = (_, _, _, _) => true
     };
 
@@ -57,11 +58,10 @@ public class MailDeliveryTests
     [Fact]
     public async Task OverSmtp_TheMessageArrivesEncrypted_WithTheLinkInOnePiece()
     {
-        using var server = new FakeSmtpServer();
-        var serving = server.ServeAsync();
-
-        await Sender(server).SendAsync(Mail);
-        await serving.WaitAsync(TimeSpan.FromSeconds(10));
+        using var run = await SmtpAttempts.RunAsync(() => new FakeSmtpServer(), server => Sender(server).SendAsync(Mail));
+        run.ThrowIfFailed();
+        var server = run.Server;
+        await run.Serving.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.StartsWith("AUTH", server.EncryptedCommands.Single(line => line.StartsWith("AUTH")));
         Assert.Contains(server.EncryptedCommands, line => line.StartsWith("MAIL FROM:<no-reply@mail.example.test>"));
@@ -83,26 +83,25 @@ public class MailDeliveryTests
     [Fact]
     public async Task AServerThatHangsUpAfterAccepting_DoesNotMakeTheMessageFail()
     {
-        using var server = new FakeSmtpServer { HangUpOnQuit = true };
-        var serving = server.ServeAsync();
+        using var run = await SmtpAttempts.RunAsync(
+            () => new FakeSmtpServer { HangUpOnQuit = true }, server => Sender(server).SendAsync(Mail));
+        run.ThrowIfFailed();
+        await run.Serving.WaitAsync(TimeSpan.FromSeconds(10));
 
-        await Sender(server).SendAsync(Mail);
-        await serving.WaitAsync(TimeSpan.FromSeconds(10));
-
-        Assert.NotNull(server.Data);
+        Assert.NotNull(run.Server.Data);
     }
 
     [Fact]
     public async Task ARefusedSender_ReachesTheCallerWithItsCode()
     {
-        using var server = new FakeSmtpServer { MailFromReply = "550 domain is not verified" };
-        var serving = server.ServeAsync();
+        using var run = await SmtpAttempts.RunAsync(
+            () => new FakeSmtpServer { MailFromReply = "550 domain is not verified" },
+            server => Sender(server).SendAsync(Mail));
+        await run.Serving.WaitAsync(TimeSpan.FromSeconds(10));
 
-        var refusal = await Assert.ThrowsAsync<SmtpCommandException>(() => Sender(server).SendAsync(Mail));
-        await serving.WaitAsync(TimeSpan.FromSeconds(10));
-
+        var refusal = Assert.IsType<SmtpCommandException>(run.Failure);
         Assert.Equal(SmtpErrorCode.SenderNotAccepted, refusal.ErrorCode);
-        Assert.Null(server.Data);
+        Assert.Null(run.Server.Data);
     }
 
     /// <summary>

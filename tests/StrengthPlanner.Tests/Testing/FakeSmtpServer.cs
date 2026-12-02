@@ -14,7 +14,11 @@ namespace StrengthPlanner.Tests.Testing;
 internal sealed class FakeSmtpServer : IDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
-    private readonly X509Certificate2 _certificate = NewCertificate();
+    /// <summary>
+    /// One certificate for the whole run. Making a 2048-bit key for every server cost CPU while the tests of
+    /// all classes ran side by side, which is when a few of them stalled on a slow runner.
+    /// </summary>
+    private static readonly Lazy<X509Certificate2> SharedCertificate = new(NewCertificate);
 
     public FakeSmtpServer()
     {
@@ -105,7 +109,7 @@ internal sealed class FakeSmtpServer : IDisposable
                 case "STARTTLS":
                     await WriteAsync(stream, "220 go ahead");
                     var secured = new SslStream(stream);
-                    await secured.AuthenticateAsServerAsync(_certificate);
+                    await secured.AuthenticateAsServerAsync(SharedCertificate.Value);
                     stream = secured;
                     encrypted = true;
                     Note("tls established");
@@ -146,7 +150,6 @@ internal sealed class FakeSmtpServer : IDisposable
     public void Dispose()
     {
         _listener.Stop();
-        _certificate.Dispose();
     }
 
     private static Task WriteAsync(Stream stream, string reply) =>
