@@ -44,6 +44,10 @@ Pregled je pokazao da su ispravljena samo mesta sa snimaka. Posle pretrage celog
   profil. Ni na jednom nema vodoravnog pomeranja.
 - Na najužim telefonima veoma dugo prezime ili deo adrese ispred `@` i dalje se lome usred reči, jer je kolona
   pored slike uska. Domen ostaje ceo.
+- **Klasa `user-text` je uz to pokvarila kratke nazive.** Pošto dozvoljava prelom bilo gde, čipovi u redu
+  sledećeg treninga su na 320 px stisnuli „Upper“, „Lower“ i „Grudi“ u dva dela. Nađeno pregledom; moja provera
+  je to promašila jer je plan na kome sam merio imao druge nazive. Kolona sa nazivom sada drži bar 7,5 rem, a u
+  istoriji datum silazi ispod dugačkog naziva.
 - Provera kontrasta teme (`scripts/check-theme-contrast.py`): nijedan par ispod praga.
 - Klijent 611 testova, server 2204, produkcioni build prolazi. Raspored i boje testovi bez crtanja ne mogu da
   vide: provereni su samo na ekranu.

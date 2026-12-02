@@ -114,7 +114,9 @@
 .entry__head {
   align-items: baseline;
   display: flex;
-  gap: 0.5rem;
+  // The date moves under a long name instead of squeezing it until its words break.
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
   justify-content: space-between;
 }
 
@@ -134,6 +136,7 @@
 .entry__when {
   flex: none;
   font-weight: 600;
+  margin-left: auto;
 }
 
 .entry__stats {
