@@ -32,6 +32,33 @@ public class PasswordResetTokenProvider : DataProtectorTokenProvider<Application
     }
 }
 
+public class EmailChangeTokenOptions : DataProtectionTokenProviderOptions
+{
+    public const string ProviderName = "EmailChange";
+
+    public EmailChangeTokenOptions()
+    {
+        Name = ProviderName;
+        TokenLifespan = AccountMailPolicy.EmailChangeLifetime;
+    }
+}
+
+/// <summary>
+/// The token of a change of address. Identity's own provider for it (the one named "Email") derives a code from the
+/// security stamp, which these providers do not use, and it has no lifetime of ours; this one is the same as the
+/// others, so the link dies with a password change and with its own 24 hours.
+/// </summary>
+public class EmailChangeTokenProvider : DataProtectorTokenProvider<ApplicationUser>
+{
+    public EmailChangeTokenProvider(
+        IDataProtectionProvider dataProtection,
+        IOptions<EmailChangeTokenOptions> options,
+        ILogger<DataProtectorTokenProvider<ApplicationUser>> logger)
+        : base(dataProtection, options, logger)
+    {
+    }
+}
+
 public class EmailConfirmationTokenOptions : DataProtectionTokenProviderOptions
 {
     public const string ProviderName = "EmailConfirmation";

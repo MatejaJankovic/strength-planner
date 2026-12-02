@@ -39,6 +39,24 @@ a.btn {
   text-decoration: none;
 }
 
+// Promena adrese koja čeka potvrdu: tekst i dugme za otkazivanje u jednom redu.
+.pending {
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  justify-content: space-between;
+  padding: 0.6rem 0.75rem;
+}
+
+.pending__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .danger-actions {
   display: grid;
   gap: 0.5rem;

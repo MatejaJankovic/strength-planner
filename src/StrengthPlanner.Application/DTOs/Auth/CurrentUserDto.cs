@@ -31,4 +31,10 @@ public class CurrentUserDto
     /// <c>GET /api/auth/avatar</c>.
     /// </summary>
     public bool HasAvatar { get; set; }
+
+    /// <summary>
+    /// The new address of a change that waits for confirmation, half hidden (<c>j***@gmail.com</c>), or null.
+    /// The signed-in account is shown that a change is pending, not the address in full.
+    /// </summary>
+    public string? PendingEmailMasked { get; set; }
 }

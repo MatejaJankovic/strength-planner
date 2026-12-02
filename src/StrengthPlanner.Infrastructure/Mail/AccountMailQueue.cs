@@ -5,7 +5,11 @@ using StrengthPlanner.Application.Interfaces;
 
 namespace StrengthPlanner.Infrastructure.Mail;
 
-public record AccountMailRequest(AccountMailKind Kind, string Email);
+/// <summary>
+/// A message asked for. By default the account is found by the address; with a <paramref name="UserId"/> the
+/// account is named and <paramref name="Email"/> is only where the message goes.
+/// </summary>
+public record AccountMailRequest(AccountMailKind Kind, string Email, Guid? UserId = null);
 
 /// <summary>
 /// Requests waiting to be sent, held in memory. They are lost when the app restarts, and the visitor
@@ -37,5 +41,11 @@ public class AccountMailQueue : IAccountMail
     {
         if (Enabled)
             _channel.Writer.TryWrite(new AccountMailRequest(kind, email));
+    }
+
+    public void Queue(AccountMailKind kind, Guid userId, string recipient)
+    {
+        if (Enabled)
+            _channel.Writer.TryWrite(new AccountMailRequest(kind, recipient, userId));
     }
 }

@@ -55,7 +55,7 @@ public class AccountMailThrottle
             var now = _clock.GetUtcNow();
             _lastDay.RemoveAll(sent => now - sent.Time >= Day);
 
-            if (kind == AccountMailKind.PasswordChanged)
+            if (kind is AccountMailKind.PasswordChanged or AccountMailKind.EmailChanged)
             {
                 ticket = new MailTicket(userId, kind, now);
                 _lastDay.Add(ticket);

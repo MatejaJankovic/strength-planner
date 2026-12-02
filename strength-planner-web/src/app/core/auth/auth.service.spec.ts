@@ -1,8 +1,9 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
+import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { AuthTokenStorage } from './auth-token-storage';
 import { ExerciseService } from '../api/exercise.service';
@@ -383,7 +384,7 @@ describe('AuthService — kraj prijave i javna stranica', () => {
     expect(endSessionAt('/workout')).toHaveBeenCalledWith(['/login']);
   });
 
-  it.each(['/privacy', '/forgot-password', '/reset-password', '/confirm-email'])(
+  it.each(['/privacy', '/forgot-password', '/reset-password', '/confirm-email', '/confirm-email-change'])(
     'javnu stranicu %s ne napušta',
     (path) => {
       expect(endSessionAt(path)).not.toHaveBeenCalled();
@@ -409,5 +410,74 @@ describe('AuthService — kraj prijave i javna stranica', () => {
     http.expectOne((request) => request.url.endsWith('/auth/reset-password')).flush(null);
 
     expect(localStorage.getItem('strength-planner.token') === null).toBe(expected === null);
+  });
+
+  // Isti razlog kao kod nove lozinke: server pri potvrdi nove adrese odjavljuje sve uređaje.
+  it.each([
+    ['0f8fad5b-d9cb-469f-a165-708867cd0b4e', null],
+    ['11111111-1111-1111-1111-111111111111', 'ostaje'],
+  ])('potvrda nove adrese odjavljuje ovaj uređaj samo ako je nalog %s isti', (signedIn, expected) => {
+    localStorage.setItem('strength-planner.token', tokenOf(signedIn));
+    localStorage.setItem('strength-planner.refresh-token', 'r');
+    vi.spyOn(TestBed.inject(Location), 'path').mockReturnValue('/confirm-email-change');
+    const http = TestBed.inject(HttpTestingController);
+
+    TestBed.inject(AuthService)
+      .confirmEmailChange({ userId: '0f8fad5bd9cb469fa165708867cd0b4e', token: 't', password: 'p' })
+      .subscribe();
+    http
+      .expectOne((request) => request.url.endsWith('/auth/confirm-email-change'))
+      .flush({ email: 'nova@primer.com' });
+
+    expect(localStorage.getItem('strength-planner.token') === null).toBe(expected === null);
+  });
+});
+
+/**
+ * Potvrda nove adrese se otvara tamo gde korisnik možda nije prijavljen, a promena i otkazivanje
+ * rade nad prijavljenim nalogom: prva ne sme da nosi token ni da pokreće obnavljanje, druge dve moraju.
+ */
+describe('AuthService — adresa naloga i presretač', () => {
+  let http: HttpTestingController;
+  let auth: AuthService;
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    auth = TestBed.inject(AuthService);
+    localStorage.setItem('strength-planner.token', 'a.' + btoa(JSON.stringify({ sub: 'u1' })) + '.b');
+    localStorage.setItem('strength-planner.refresh-token', 'r');
+    TestBed.inject(AuthTokenStorage).sync();
+  });
+
+  afterEach(() => http.verify());
+
+  it('potvrda nove adrese ide bez tokena', () => {
+    auth.confirmEmailChange({ userId: 'u', token: 't', password: 'p' }).subscribe({ error: () => undefined });
+
+    const request = http.expectOne((candidate) => candidate.url.endsWith('/auth/confirm-email-change'));
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    // 400 je odgovor sa porukom, ne razlog za obnavljanje prijave.
+    request.flush({ errors: ['x'] }, { status: 400, statusText: 'Bad Request' });
+  });
+
+  it.each(['/auth/change-email', '/auth/cancel-email-change'])('%s nosi token', (path) => {
+    const call =
+      path === '/auth/change-email'
+        ? auth.changeEmail({ newEmail: 'nova@primer.com', currentPassword: 'p' })
+        : auth.cancelEmailChange();
+    call.subscribe();
+
+    const request = http.expectOne((candidate) => candidate.url.endsWith(path));
+    expect(request.request.headers.get('Authorization')).toMatch(/^Bearer /);
+    request.flush(null, { status: 202, statusText: 'Accepted' });
+    http.expectOne((candidate) => candidate.url.endsWith('/auth/me')).flush({ id: 'u1', email: 'e' });
   });
 });

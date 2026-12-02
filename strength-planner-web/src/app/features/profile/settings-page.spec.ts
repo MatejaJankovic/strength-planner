@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { SettingsPage } from './settings-page';
+import { AuthService } from '../../core/auth/auth.service';
 import { ACCOUNT_DELETION_WORD } from '../../core/models/auth.models';
 
 /**
@@ -268,5 +269,182 @@ describe('SettingsPage', () => {
     // Lozinka ne sme da ostane u formi posle uspešne izmene.
     expect(component().passwordForm.controls.currentPassword.value).toBe('');
     expect(component().passwordSaved()).toBe(true);
+  });
+
+  // --- email adresa ----------------------------------------------------------
+
+  function emailCard(): HTMLElement | undefined {
+    return [...fixture.nativeElement.querySelectorAll('section.card')].find((card) =>
+      (card as HTMLElement).textContent!.includes('Email adresa'),
+    ) as HTMLElement | undefined;
+  }
+
+  function enableEmail(): void {
+    component().emailEnabled.set(true);
+    fixture.detectChanges();
+  }
+
+  function expectMe() {
+    return http.expectOne((request) => request.url.endsWith('/auth/me') && request.method === 'GET');
+  }
+
+  /** Učitava nalog kao što to radi ostatak aplikacije, pa ga ekran čita iz servisa. */
+  function loadAccount(pendingEmailMasked: string | null): void {
+    TestBed.inject(AuthService).loadMe().subscribe();
+    expectMe().flush({ id: 'u1', email: 'ja@primer.com', pendingEmailMasked });
+    fixture.detectChanges();
+  }
+
+  function fillEmail(newEmail: string, currentPassword: string): void {
+    component().emailForm.setValue({ newEmail, currentPassword });
+    fixture.detectChanges();
+  }
+
+  it('kartica za adresu se ne prikazuje dok server ne kaže da šalje poštu', () => {
+    // Odgovor iz beforeEach: pošta ne radi.
+    expect(emailCard()).toBeUndefined();
+
+    enableEmail();
+
+    expect(emailCard()).toBeDefined();
+  });
+
+  it('zahtev nosi tačno novu adresu bez razmaka i lozinku, pa osvežava nalog', () => {
+    enableEmail();
+    loadAccount(null);
+    fillEmail('  nova@primer.com ', 'DiplomskiRad2026');
+
+    component().changeEmail();
+    expect(component().savingEmail()).toBe(true);
+
+    const request = http.expectOne(
+      (candidate) => candidate.url.endsWith('/auth/change-email') && candidate.method === 'POST',
+    );
+    expect(request.request.body).toEqual({
+      newEmail: 'nova@primer.com',
+      currentPassword: 'DiplomskiRad2026',
+    });
+    request.flush({ message: 'x' }, { status: 202, statusText: 'Accepted' });
+
+    // Stanje „čeka potvrdu" je na serveru, pa ga ekran čita ponovo umesto da ga pretpostavi.
+    expectMe().flush({ id: 'u1', email: 'ja@primer.com', pendingEmailMasked: 'n***@primer.com' });
+    fixture.detectChanges();
+
+    expect(component().savingEmail()).toBe(false);
+    expect(component().emailRequested()).toBe(true);
+    // Lozinka ne sme da ostane u formi posle uspešnog zahteva.
+    expect(component().emailForm.controls.currentPassword.value).toBe('');
+    expect(emailCard()!.textContent).toContain('Poslali smo link na novu adresu');
+    expect(emailCard()!.textContent).toContain('Čeka potvrdu');
+    expect(emailCard()!.textContent).toContain('n***@primer.com');
+  });
+
+  it('uspeh se javlja i kada osvežavanje naloga ne uspe', () => {
+    enableEmail();
+    fillEmail('nova@primer.com', 'DiplomskiRad2026');
+
+    component().changeEmail();
+    http
+      .expectOne((candidate) => candidate.url.endsWith('/auth/change-email'))
+      .flush(null, { status: 202, statusText: 'Accepted' });
+    expectMe().flush(null, { status: 500, statusText: 'Server Error' });
+
+    // Zahtev je prihvaćen; lažna greška bi naterala korisnika da pošalje isto još jednom.
+    expect(component().emailRequested()).toBe(true);
+    expect(component().emailError()).toBeNull();
+  });
+
+  it('neispravna adresa ili prazna lozinka se ne šalju', () => {
+    enableEmail();
+
+    fillEmail('nije-adresa', 'DiplomskiRad2026');
+    component().changeEmail();
+    fillEmail('nova@primer.com', '');
+    component().changeEmail();
+
+    // Nema zahteva; `http.verify()` u `afterEach` to potvrđuje.
+    expect(component().savingEmail()).toBe(false);
+    expect(emailCard()!.textContent).toContain('Unesi lozinku');
+  });
+
+  it('poruka servera ostaje na ekranu, a forma se ne dira', () => {
+    enableEmail();
+    fillEmail('nova@primer.com', 'PogresnaLozinka1');
+
+    component().changeEmail();
+    http
+      .expectOne((candidate) => candidate.url.endsWith('/auth/change-email'))
+      .flush({ errors: ['Lozinka nije tačna.'] }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+
+    expect(component().savingEmail()).toBe(false);
+    expect(component().emailRequested()).toBe(false);
+    expect(emailCard()!.textContent).toContain('Lozinka nije tačna.');
+    expect(component().emailForm.controls.newEmail.value).toBe('nova@primer.com');
+  });
+
+  it('bez pošte na serveru (503) prikazuje poruku servera', () => {
+    enableEmail();
+    fillEmail('nova@primer.com', 'DiplomskiRad2026');
+
+    component().changeEmail();
+    http
+      .expectOne((candidate) => candidate.url.endsWith('/auth/change-email'))
+      .flush(
+        { errors: ['Slanje poruka nije uključeno na ovom serveru.'] },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+    fixture.detectChanges();
+
+    expect(emailCard()!.textContent).toContain('Slanje poruka nije uključeno');
+  });
+
+  it('promena koja čeka potvrdu pokazuje zamaskiranu adresu, a bez nje bloka nema', () => {
+    enableEmail();
+    loadAccount(null);
+    expect(emailCard()!.textContent).not.toContain('Čeka potvrdu');
+
+    loadAccount('n***@primer.com');
+
+    expect(emailCard()!.textContent).toContain('Čeka potvrdu');
+    expect(emailCard()!.textContent).toContain('n***@primer.com');
+  });
+
+  it('otkazivanje šalje zahtev, pa ponovo čita nalog i skida blok', () => {
+    enableEmail();
+    loadAccount('n***@primer.com');
+
+    const cancel = [...emailCard()!.querySelectorAll('button')].find(
+      (button) => button.textContent!.trim() === 'Otkaži',
+    ) as HTMLButtonElement;
+    cancel.click();
+    fixture.detectChanges();
+    expect(cancel.disabled).toBe(true);
+
+    const request = http.expectOne(
+      (candidate) =>
+        candidate.url.endsWith('/auth/cancel-email-change') && candidate.method === 'POST',
+    );
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    expectMe().flush({ id: 'u1', email: 'ja@primer.com', pendingEmailMasked: null });
+    fixture.detectChanges();
+
+    expect(emailCard()!.textContent).not.toContain('Čeka potvrdu');
+    expect(component().cancellingEmail()).toBe(false);
+  });
+
+  it('neuspelo otkazivanje javlja grešku i ostavlja blok', () => {
+    enableEmail();
+    loadAccount('n***@primer.com');
+
+    component().cancelEmailChange();
+    http
+      .expectOne((candidate) => candidate.url.endsWith('/auth/cancel-email-change'))
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(component().cancellingEmail()).toBe(false);
+    expect(emailCard()!.textContent).toContain('Promena nije otkazana');
+    expect(emailCard()!.textContent).toContain('Čeka potvrdu');
   });
 });

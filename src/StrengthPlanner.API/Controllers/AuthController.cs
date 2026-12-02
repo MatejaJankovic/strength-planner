@@ -122,6 +122,50 @@ public class AuthController : AuthorizedControllerBase
         }
     }
 
+    /// <summary>
+    /// Asks for the address of the account to be changed. The answer is 202 whether or not the new address
+    /// belongs to another account, so it does not say which addresses have one; the link goes to the new
+    /// address and a warning to the current one.
+    /// </summary>
+    [EnableRateLimiting("recovery")]
+    [HttpPost("change-email")]
+    public async Task<IActionResult> ChangeEmail(ChangeEmailDto dto)
+    {
+        var userId = GetUserId();
+
+        try
+        {
+            await _authService.RequestEmailChangeAsync(userId, dto);
+            return Accepted(new { message = "Poslali smo link na novu adresu. Promena važi tek kad je potvrdiš." });
+        }
+        catch (MailNotConfiguredException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { errors = new[] { ex.Message } });
+        }
+        catch (AuthException ex)
+        {
+            return BadRequest(new { errors = ex.Errors });
+        }
+    }
+
+    /// <summary>Drops a change of address that waits for confirmation.</summary>
+    [EnableRateLimiting("auth")]
+    [HttpPost("cancel-email-change")]
+    public async Task<IActionResult> CancelEmailChange()
+    {
+        var userId = GetUserId();
+
+        try
+        {
+            await _authService.CancelEmailChangeAsync(userId);
+            return NoContent();
+        }
+        catch (AuthException ex)
+        {
+            return BadRequest(new { errors = ex.Errors });
+        }
+    }
+
     /// <summary>Menja profil ulogovanog korisnika.</summary>
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile(UpdateProfileDto dto)

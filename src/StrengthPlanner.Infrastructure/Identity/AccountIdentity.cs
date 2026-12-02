@@ -34,11 +34,13 @@ public static class AccountIdentity
 
                 options.Tokens.PasswordResetTokenProvider = PasswordResetTokenOptions.ProviderName;
                 options.Tokens.EmailConfirmationTokenProvider = EmailConfirmationTokenOptions.ProviderName;
+                options.Tokens.ChangeEmailTokenProvider = EmailChangeTokenOptions.ProviderName;
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>()
             .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenOptions.ProviderName)
-            .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenOptions.ProviderName);
+            .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenOptions.ProviderName)
+            .AddTokenProvider<EmailChangeTokenProvider>(EmailChangeTokenOptions.ProviderName);
 
         // Lozinke hešira Identity (PBKDF2-HMAC-SHA512, so po lozinci). Broj iteracija je
         // jedini deo koji ima smisla dizati: on određuje koliko košta pogađanje ako baza

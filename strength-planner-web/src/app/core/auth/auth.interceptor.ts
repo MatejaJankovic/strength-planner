@@ -16,6 +16,10 @@ const SESSION_ENDPOINTS = [
   '/auth/resend-confirmation',
   '/auth/reset-password',
   '/auth/confirm-email',
+  // The link of an address change is opened where the lifter may not be signed in, and the server ends
+  // every session when it is used. `/auth/change-email` and `/auth/cancel-email-change` are NOT here:
+  // they act on the signed-in account.
+  '/auth/confirm-email-change',
 ];
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {

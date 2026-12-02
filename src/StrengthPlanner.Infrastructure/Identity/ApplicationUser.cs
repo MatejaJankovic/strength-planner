@@ -27,6 +27,17 @@ public class ApplicationUser : IdentityUser<Guid>
     /// </summary>
     public DateTime? EmailConfirmationRequestedAtUtc { get; set; }
 
+    /// <summary>
+    /// The new address of a change that waits for the link sent to it, exactly as typed. The address of the
+    /// account (and its user name, which is the same text) does not change until the link is used. Null when
+    /// nothing waits. <c>EmailConfirmed</c> is not touched meanwhile: the cleanup of unconfirmed accounts would
+    /// otherwise delete a live one.
+    /// </summary>
+    public string? PendingEmail { get; set; }
+
+    /// <summary>When <see cref="PendingEmail"/> was asked for, by UTC; the link lives from then.</summary>
+    public DateTime? PendingEmailRequestedAtUtc { get; set; }
+
     public Profile? Profile { get; set; }
     public ICollection<Mesocycle> Mesocycles { get; set; } = new List<Mesocycle>();
     public ICollection<OneRepMaxRecord> OneRepMaxRecords { get; set; } = new List<OneRepMaxRecord>();

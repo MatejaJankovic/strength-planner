@@ -128,6 +128,20 @@ export const UNCONFIRMED_ACCOUNT_DAYS = 7;
 export const MAIL_COOLDOWN_MINUTES = 2;
 export const MAIL_PER_HOUR = 3;
 
+/**
+ * Koliko sati važi link za promenu adrese. Mora da prati AccountMailPolicy na serveru; poruke na
+ * ekranima kažu „sata", pa se pri promeni broja proverava i taj oblik reči.
+ */
+export const EMAIL_CHANGE_HOURS = 24;
+
+export interface ChangeEmailDto {
+  newEmail: string;
+  currentPassword: string;
+}
+
+/** Potvrda nove adrese: link i lozinka naloga. Isto telo kao potvrda adrese pri registraciji. */
+export type ConfirmEmailChangeDto = ConfirmEmailDto;
+
 export interface ChangePasswordDto {
   currentPassword: string;
   newPassword: string;
@@ -145,6 +159,11 @@ export interface CurrentUserDto {
   experienceLevel?: string | null;
   /** Da li nalog ima sliku profila; same bajtove treba tražiti sa GET /auth/avatar. */
   hasAvatar?: boolean;
+  /**
+   * Zamaskirana nova adresa (npr. „j***@gmail.com") dok promena čeka potvrdu, inače null. Cela
+   * adresa se ne šalje nazad: ekran je ne treba, a ko ima otvoren nalog ne mora da je vidi.
+   */
+  pendingEmailMasked?: string | null;
 }
 
 /**

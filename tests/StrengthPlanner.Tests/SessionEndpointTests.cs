@@ -65,5 +65,9 @@ public class SessionEndpointTests
         public Task<CurrentUserDto> RemoveAvatarAsync(Guid userId) => throw new NotSupportedException();
 
         public Task DeleteAccountAsync(Guid userId, DeleteAccountDto dto) => throw new NotSupportedException();
+
+        public Task RequestEmailChangeAsync(Guid userId, ChangeEmailDto dto) => throw new NotSupportedException();
+
+        public Task CancelEmailChangeAsync(Guid userId) => throw new NotSupportedException();
     }
 }

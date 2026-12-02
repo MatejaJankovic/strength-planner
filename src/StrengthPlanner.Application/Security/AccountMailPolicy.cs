@@ -13,6 +13,12 @@ public static class AccountMailPolicy
     public static readonly TimeSpan ConfirmationLifetime = TimeSpan.FromHours(24);
 
     /// <summary>
+    /// Link za potvrdu nove adrese. Kao potvrda adrese ne daje pristup bez lozinke naloga, pa sme da sačeka
+    /// sutrašnje otvaranje pošte. Ista vrednost stoji u klijentu (<c>EMAIL_CHANGE_HOURS</c>).
+    /// </summary>
+    public static readonly TimeSpan EmailChangeLifetime = TimeSpan.FromHours(24);
+
+    /// <summary>
     /// Posle ovoliko dana briše se nalog čija adresa nikada nije potvrđena: u njega niko nije mogao da
     /// uđe, a drži tuđu ili pogrešno otkucanu adresu i podatke o telu.
     /// </summary>

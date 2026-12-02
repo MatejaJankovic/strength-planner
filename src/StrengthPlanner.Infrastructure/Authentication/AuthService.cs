@@ -253,7 +253,8 @@ public class AuthService : IAuthService
             BodyweightKg = profile?.BodyweightKg,
             HeightCm = profile?.HeightCm,
             ExperienceLevel = profile?.ExperienceLevel,
-            HasAvatar = profile?.AvatarBytes != null
+            HasAvatar = profile?.AvatarBytes != null,
+            PendingEmailMasked = PendingEmailMasked(user)
         };
     }
 
@@ -384,9 +385,18 @@ public class AuthService : IAuthService
             BodyweightKg = profile.BodyweightKg,
             HeightCm = profile.HeightCm,
             ExperienceLevel = profile.ExperienceLevel,
-            HasAvatar = profile.AvatarBytes != null
+            HasAvatar = profile.AvatarBytes != null,
+            PendingEmailMasked = PendingEmailMasked(user)
         };
     }
+
+    /// <summary>The address that waits for confirmation, half hidden; null when nothing waits or it has expired.</summary>
+    private string? PendingEmailMasked(ApplicationUser user) =>
+        user.PendingEmail is not null
+        && user.PendingEmailRequestedAtUtc is { } asked
+        && _clock.GetUtcNow().UtcDateTime - asked < AccountMailPolicy.EmailChangeLifetime
+            ? EmailMasking.Mask(user.PendingEmail)
+            : null;
 
     public async Task<AuthResponseDto> ChangePasswordAsync(Guid userId, ChangePasswordDto dto)
     {
@@ -416,6 +426,73 @@ public class AuthService : IAuthService
         // Korisnik dobija novu, da ga izmena ne izbaci iz aplikacije.
         await _sessions.EndAllAsync(user.Id);
         return await SignInAsync(user);
+    }
+
+    public async Task RequestEmailChangeAsync(Guid userId, ChangeEmailDto dto)
+    {
+        // The proof that the new address is the lifter's is a message, so without mail there is nothing to do.
+        if (!_mail.Enabled)
+            throw new MailNotConfiguredException();
+
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+            ?? throw new AuthException("Korisnik ne postoji.");
+
+        // The same guard as changing the password: the current password is asked for, and guessing it from this
+        // address stops after five tries.
+        if (_guesses.IsBlocked(user.Id, _address.Value))
+            throw new AuthException(InvalidCredentials);
+
+        if (!await _userManager.CheckPasswordAsync(user, dto.CurrentPassword))
+        {
+            _guesses.RecordFailure(user.Id, _address.Value);
+            throw new AuthException(InvalidCredentials);
+        }
+
+        _guesses.Clear(user.Id, _address.Value);
+
+        var newEmail = dto.NewEmail.Trim();
+        if (string.Equals(
+                _userManager.NormalizeEmail(newEmail), user.NormalizedEmail, StringComparison.Ordinal))
+        {
+            throw new AuthException("Nova adresa je ista kao trenutna.");
+        }
+
+        // An address that belongs to another account is answered exactly like a free one: nothing is stored and
+        // nothing is sent, and the work of the request is the same (one password hash) so that how long it takes
+        // does not say which addresses have an account.
+        if (await _userManager.FindByEmailAsync(newEmail) is not null)
+        {
+            BurnPasswordHashTime(dto.CurrentPassword);
+            return;
+        }
+
+        user.PendingEmail = newEmail;
+        user.PendingEmailRequestedAtUtc = _clock.GetUtcNow().UtcDateTime;
+        var saved = await _userManager.UpdateAsync(user);
+        if (!saved.Succeeded)
+            throw new AuthException(saved.Errors.Select(error => error.Description));
+
+        BurnPasswordHashTime(dto.CurrentPassword);
+
+        // The link to the new address, and the warning to the one the account has now. Neither names the other.
+        _mail.Queue(AccountMailKind.EmailChangeConfirmation, user.Id, newEmail);
+        _mail.Queue(AccountMailKind.EmailChangeRequested, user.Id, user.Email!);
+    }
+
+    public async Task CancelEmailChangeAsync(Guid userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+            ?? throw new AuthException("Korisnik ne postoji.");
+
+        if (user.PendingEmail is null)
+            return;
+
+        // The link of the cancelled change finds nothing waiting, and says the same as an expired one.
+        user.PendingEmail = null;
+        user.PendingEmailRequestedAtUtc = null;
+        var saved = await _userManager.UpdateAsync(user);
+        if (!saved.Succeeded)
+            throw new AuthException(saved.Errors.Select(error => error.Description));
     }
 
     /// <summary>

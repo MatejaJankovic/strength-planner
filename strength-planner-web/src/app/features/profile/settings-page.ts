@@ -14,6 +14,8 @@ import { PrivacyService } from '../../core/api/privacy.service';
 import { AuthService } from '../../core/auth/auth.service';
 import {
   ACCOUNT_DELETION_WORD,
+  EMAIL_CHANGE_HOURS,
+  EMAIL_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '../../core/models/auth.models';
@@ -25,7 +27,7 @@ const EXPORT_FILE_NAME = 'strength-planner-podaci.json';
 const EXPORT_ADDRESS_LIFETIME_MS = 60_000;
 
 /**
- * Podešavanja: izgled aplikacije (tema), pa lozinka, odjava i brisanje naloga.
+ * Podešavanja: izgled aplikacije (tema), pa lozinka, email adresa, odjava i brisanje naloga.
  *
  * Izgled se menja odmah i važi samo za ovaj telefon. Ostale tri stvari dele jedno svojstvo — tiču se
  * pristupa nalogu, a ne trenažnih podataka — pa su izdvojene sa ekrana profila, koji je sada pregled
@@ -91,6 +93,86 @@ export class SettingsPage {
     },
     { validators: [matchingPasswords] },
   );
+
+  // --- email adresa ----------------------------------------------------------
+
+  protected readonly emailChangeHours = EMAIL_CHANGE_HOURS;
+  protected readonly emailMaxLength = EMAIL_MAX_LENGTH;
+
+  protected readonly savingEmail = signal(false);
+  protected readonly emailError = signal<string | null>(null);
+  /** Zahtev je prihvaćen: link je poslat na novu adresu, a promena čeka potvrdu. */
+  protected readonly emailRequested = signal(false);
+  protected readonly cancellingEmail = signal(false);
+  protected readonly pendingError = signal<string | null>(null);
+
+  /** Zamaskirana nova adresa dok promena čeka potvrdu; stanje je na serveru, ne u ovom ekranu. */
+  protected readonly pendingEmail = computed(() => this.user()?.pendingEmailMasked ?? null);
+
+  /**
+   * Lozinka je ovde zahtev, ne formalnost: bez nje bi neko ko je zatekao otključan telefon preusmerio
+   * nalog na svoju adresu, a zatim i oporavak lozinke.
+   */
+  protected readonly emailForm = this.fb.nonNullable.group({
+    newEmail: ['', [Validators.required, trimmedEmail, Validators.maxLength(EMAIL_MAX_LENGTH)]],
+    currentPassword: ['', [Validators.required, Validators.maxLength(PASSWORD_MAX_LENGTH)]],
+  });
+
+  protected changeEmail(): void {
+    if (this.savingEmail()) {
+      return;
+    }
+
+    if (this.emailForm.invalid) {
+      this.emailForm.markAllAsTouched();
+      return;
+    }
+
+    this.savingEmail.set(true);
+    this.emailError.set(null);
+    this.emailRequested.set(false);
+
+    const { newEmail, currentPassword } = this.emailForm.getRawValue();
+
+    this.auth.changeEmail({ newEmail: newEmail.trim(), currentPassword }).subscribe({
+      next: () => {
+        this.savingEmail.set(false);
+        // Poruka ostaje dok se ne zatraži nova ili ne otkaže: stanje „čeka potvrdu" je na serveru i
+        // ne nestaje samo od sebe, pa ni obaveštenje o njemu ne treba da nestane po tajmeru.
+        this.emailRequested.set(true);
+        // Lozinka ne sme da ostane u formi posle uspešnog zahteva.
+        this.emailForm.reset();
+      },
+      error: (err: unknown) => {
+        this.savingEmail.set(false);
+        this.emailError.set(
+          extractErrorMessage(err, 'Zahtev nije poslat. Proveri podatke i pokušaj ponovo.'),
+        );
+      },
+    });
+  }
+
+  protected cancelEmailChange(): void {
+    if (this.cancellingEmail()) {
+      return;
+    }
+
+    this.cancellingEmail.set(true);
+    this.pendingError.set(null);
+
+    this.auth.cancelEmailChange().subscribe({
+      next: () => {
+        this.cancellingEmail.set(false);
+        this.emailRequested.set(false);
+      },
+      error: (err: unknown) => {
+        this.cancellingEmail.set(false);
+        this.pendingError.set(
+          extractErrorMessage(err, 'Promena nije otkazana. Pokušaj ponovo za koji trenutak.'),
+        );
+      },
+    });
+  }
 
   // --- kopija podataka ---------------------------------------------------------
 
@@ -244,6 +326,11 @@ export class SettingsPage {
   protected back(): void {
     void this.router.navigateByUrl('/profile');
   }
+}
+
+/** Razmak oko adrese se ne računa kao greška: pre slanja se ionako skida. */
+function trimmedEmail(control: AbstractControl): ValidationErrors | null {
+  return Validators.email({ value: String(control.value ?? '').trim() } as AbstractControl);
 }
 
 /** Nova lozinka i potvrda moraju da se poklope. */

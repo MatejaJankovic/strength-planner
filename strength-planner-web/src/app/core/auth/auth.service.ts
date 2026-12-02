@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, DestroyRef, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, map, Observable, of, Subject, tap } from 'rxjs';
+import { catchError, map, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import { API_BASE_URL } from '../api/api-base';
 import { ExerciseService } from '../api/exercise.service';
 import { MacrocycleService } from '../api/macrocycle.service';
@@ -10,7 +10,9 @@ import { MesocycleService } from '../api/mesocycle.service';
 import { OneRepMaxService } from '../api/one-rep-max.service';
 import {
   AuthResponseDto,
+  ChangeEmailDto,
   ChangePasswordDto,
+  ConfirmEmailChangeDto,
   CurrentUserDto,
   DeleteAccountDto,
   LoginDto,
@@ -140,6 +142,44 @@ export class AuthService {
     );
   }
 
+  /**
+   * Zahteva promenu adrese. Server šalje link na novu adresu, pa se `pendingEmailMasked` pojavljuje u
+   * odgovoru `/auth/me`; adresa naloga se ne menja dok se link ne potvrdi.
+   *
+   * Ako osvežavanje stanja ne uspe, zahtev je ipak prihvaćen i javlja se uspeh: lažna greška bi
+   * naterala korisnika da pošalje isto još jednom.
+   */
+  changeEmail(dto: ChangeEmailDto): Observable<void> {
+    return this.http
+      .post<void>(`${this.apiUrl}/auth/change-email`, dto)
+      .pipe(switchMap(() => this.refreshMe()));
+  }
+
+  /** Odustaje od promene adrese koja čeka potvrdu; link iz poruke tada prestaje da važi. */
+  cancelEmailChange(): Observable<void> {
+    return this.http
+      .post<void>(`${this.apiUrl}/auth/cancel-email-change`, null)
+      .pipe(switchMap(() => this.refreshMe()));
+  }
+
+  /**
+   * Potvrđuje novu adresu linkom iz poruke. Server pri tome odjavljuje sve uređaje, pa se i ovaj
+   * odjavljuje, ako je na njemu prijavljen baš taj nalog; ekran zatim prijavljuje novom adresom.
+   */
+  confirmEmailChange(dto: ConfirmEmailChangeDto): Observable<ConfirmedEmailDto> {
+    return this.http
+      .post<ConfirmedEmailDto>(`${this.apiUrl}/auth/confirm-email-change`, dto)
+      .pipe(
+        tap(() => {
+          const signedIn = accountOf(this.tokenStorage.accessToken());
+          // Link nosi id bez crtica, a token sa crticama.
+          if (signedIn && signedIn.replace(/-/g, '') === dto.userId.replace(/-/g, '')) {
+            this.endSession();
+          }
+        }),
+      );
+  }
+
   loadMe(): Observable<CurrentUserDto> {
     return this.http
       .get<CurrentUserDto>(`${this.apiUrl}/auth/me`)
@@ -196,6 +236,14 @@ export class AuthService {
 
         throw error;
       }),
+    );
+  }
+
+  /** Ponovo čita nalog, a neuspeh čitanja ne pretvara u grešku radnje koja je već uspela. */
+  private refreshMe(): Observable<void> {
+    return this.loadMe().pipe(
+      map(() => undefined),
+      catchError(() => of(undefined)),
     );
   }
 

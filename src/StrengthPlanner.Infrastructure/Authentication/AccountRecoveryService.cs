@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.WebUtilities;
 using StrengthPlanner.Application.DTOs.Auth;
 using StrengthPlanner.Application.Exceptions;
@@ -15,6 +16,8 @@ public class AccountRecoveryService : IAccountRecoveryService
     /// oštećen link ne smeju da se razlikuju.
     /// </summary>
     internal const string InvalidLink = "Link nije ispravan ili je istekao. Zatraži novu poruku.";
+
+    private const string AddressTaken = "Ova adresa više nije slobodna.";
 
     private const string WrongPassword =
         "Lozinka nije tačna. Ako je ne znaš, postavi novu preko ekrana za prijavu. Ako ovaj nalog nije "
@@ -102,6 +105,75 @@ public class AccountRecoveryService : IAccountRecoveryService
         var result = await _userManager.ConfirmEmailAsync(user, token);
         if (!result.Succeeded)
             throw new AuthException(InvalidLink);
+
+        return user.Email!;
+    }
+
+    public async Task<string> ConfirmEmailChangeAsync(ConfirmEmailDto dto)
+    {
+        var (user, token) = await ReadLinkAsync(dto);
+
+        // Nothing waits (never asked, cancelled, replaced or already done): the same answer as for a link that
+        // has expired. The token below is bound to the address that waits, so a link for an earlier request
+        // fails the same way.
+        var pending = user.PendingEmail;
+        if (string.IsNullOrEmpty(pending))
+            throw new AuthException(InvalidLink);
+
+        // The link first, then the password: guessing the password here needs a link that is valid.
+        var linkIsValid = await _userManager.VerifyUserTokenAsync(
+            user,
+            _userManager.Options.Tokens.ChangeEmailTokenProvider,
+            $"ChangeEmail:{pending}",
+            token);
+        if (!linkIsValid)
+            throw new AuthException(InvalidLink);
+
+        if (_guesses.IsBlocked(user.Id, _address.Value))
+            throw new AuthException(WrongPassword);
+
+        if (!await _userManager.CheckPasswordAsync(user, dto.Password))
+        {
+            _guesses.RecordFailure(user.Id, _address.Value);
+            throw new AuthException(WrongPassword);
+        }
+
+        _guesses.Clear(user.Id, _address.Value);
+
+        var oldAddress = user.Email!;
+
+        // The user name is the address, and both are saved together by the one update the change makes, so
+        // an address taken in the meantime fails it whole.
+        user.UserName = pending;
+        user.PendingEmail = null;
+        user.PendingEmailRequestedAtUtc = null;
+
+        IdentityResult result;
+        try
+        {
+            result = await _userManager.ChangeEmailAsync(user, pending, token);
+        }
+        catch (DbUpdateException)
+        {
+            // Two accounts confirming the same address at the same time: the unique index refuses the second.
+            throw new AuthException(AddressTaken);
+        }
+
+        if (!result.Succeeded)
+        {
+            var taken = result.Errors.Any(error =>
+                error.Code is nameof(IdentityErrorDescriber.DuplicateEmail)
+                    or nameof(IdentityErrorDescriber.DuplicateUserName));
+            throw new AuthException(taken ? AddressTaken : InvalidLink);
+        }
+
+        // The change moves the security stamp, so every access token stops at once; the sessions are removed so
+        // that they do not wait in the table, and the account signs in again with the new address.
+        await _sessions.EndAllAsync(user.Id);
+        _guesses.ClearAccount(user.Id);
+
+        // The old address learns of it after the fact, and cannot sign in any more.
+        _mail.Queue(AccountMailKind.EmailChanged, user.Id, oldAddress);
 
         return user.Email!;
     }

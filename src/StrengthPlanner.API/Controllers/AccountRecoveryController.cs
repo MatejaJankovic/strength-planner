@@ -80,6 +80,24 @@ public class AccountRecoveryController : AuthorizedControllerBase
         }
     }
 
+    /// <summary>
+    /// Changes the address with the link sent to the new one and the password of the account. Anonymous like the
+    /// other links from a message: the change signs every device out, so there is no session to hold it.
+    /// </summary>
+    [EnableRateLimiting("auth")]
+    [HttpPost("confirm-email-change")]
+    public async Task<IActionResult> ConfirmEmailChange(ConfirmEmailDto dto)
+    {
+        try
+        {
+            return Ok(new ConfirmedEmailDto { Email = await _recovery.ConfirmEmailChangeAsync(dto) });
+        }
+        catch (AuthException ex)
+        {
+            return BadRequest(new { errors = ex.Errors });
+        }
+    }
+
     private IActionResult QueueMessage(AccountMailKind kind, string email)
     {
         if (!_mail.Enabled)

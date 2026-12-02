@@ -35,6 +35,8 @@ public class DataExportService : IDataExportService
                 user.Email,
                 user.EmailConfirmed,
                 user.EmailConfirmationRequestedAtUtc,
+                user.PendingEmail,
+                user.PendingEmailRequestedAtUtc,
                 user.PrivacyConsentAtUtc,
                 user.PrivacyPolicyVersion
             })
