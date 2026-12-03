@@ -50,6 +50,12 @@ Tri agenta su čitala kod (napadač, server, klijent i tvrdnje), četvrti je pro
 - Zatvoren i odbijen upit su bili nemi; obrisan uređaj javljao je „Not Found"; dugmad za brisanje nisu imala nazive za
   čitač ekrana; politika privatnosti nije navodila sve što se čuva; neki klijentski testovi su prolazili i bez koda.
 
+## Merenja vraćanjem
+
+Bez ponovne provere uređaja pod zaključavanjem pri prijavi nije padao nijedan test (reset hvata i bezbednosni pečat, a
+brisanje uređaja ga ne menja); dodat je test za brisanje usred prijave i sada pada 1. Bez ponovnog čitanja naloga pri
+brisanju uređaja pada 1, pri resetu 1; bez brisanja uređaja pri resetu 3; bez pravila o nepotvrđenoj adresi 1.
+
 ## Šta nije provereno
 
 - Ponašanje **pravih** telefona, pregledača i menadžera lozinki: softverski uređaj prati protokol, a ne njih. Posle
