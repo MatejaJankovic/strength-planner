@@ -162,6 +162,9 @@ def check_tls(config: dict) -> list[str]:
     for key, expected in (
             # Uz TLS adresu linkova određuje domen, ne promenljiva koju neko može da ostavi pogrešnu.
             ("Mail__LinkBaseUrl", f"https://{ENVIRONMENT['APP_DOMAIN']}"),
+            # Passkey vezan za pogrešan domen ne radi, a bez adrese je prijava otiskom ugašena.
+            ("Passkeys__ServerDomain", ENVIRONMENT["APP_DOMAIN"]),
+            ("Passkeys__Origins__0", f"https://{ENVIRONMENT['APP_DOMAIN']}"),
             ("Security__RequireHttps", "true"),
             ("Security__ProxyCount", "2"),
             ("Privacy__ControllerName", ENVIRONMENT["PRIVACY_CONTROLLER_NAME"]),

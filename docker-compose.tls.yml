@@ -44,6 +44,9 @@ services:
       Privacy__ContactEmail: ${PRIVACY_CONTACT_EMAIL:?Postavi PRIVACY_CONTACT_EMAIL (adresa za pitanja o podacima)}
       # Linkovi u porukama vode na javnu adresu aplikacije.
       Mail__LinkBaseUrl: https://${APP_DOMAIN}
+      # Prijava otiskom ili licem (passkey) vezana je za domen; promena domena poništava sve sačuvane.
+      Passkeys__ServerDomain: ${APP_DOMAIN}
+      Passkeys__Origins__0: https://${APP_DOMAIN}
 
   caddy:
     image: caddy:2-alpine
