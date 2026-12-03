@@ -32,6 +32,11 @@ samo otisak ili lice.
   lozinke zadržava; nepotvrđena adresa; brisanje, izvoz, brisanje naloga.
 - Klijent: konverzija WebAuthn JSON-a, servis (anonimne rute bez tokena), kartica, dugme na prijavi.
 
+- Uživo na 375 px, nad API-jem i PostgreSQL-om, sa zamenom za `navigator.credentials` u strani (ključ i potpis
+  pravi WebCrypto): dodavanje u Podešavanjima, odjava, prijava otiskom vodi na trening, brisanje na drugi dodir,
+  prijava posle brisanja odbijena; nova lozinka preko linka iz poruke u folderu briše uređaj, a izvoz ga pre toga
+  navodi bez ključa.
+
 ## Šta nije provereno
 
 - Ponašanje **pravih** telefona, pregledača i menadžera lozinki: softverski uređaj prati protokol, a ne njih. Posle
