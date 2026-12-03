@@ -186,6 +186,10 @@
   </section>
 }
 
+@if (passkeysEnabled()) {
+  <app-passkey-card />
+}
+
 <section class="card">
   <h2 class="card__title">Odjava</h2>
   <p class="card__hint">

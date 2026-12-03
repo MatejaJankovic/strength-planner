@@ -98,6 +98,13 @@
       </button>
     </form>
 
+    @if (passkeysOffered()) {
+      <button class="auth__passkey" type="button" [disabled]="submitting()" (click)="signInWithPasskey()">
+        <mat-icon aria-hidden="true">fingerprint</mat-icon>
+        Prijavi se otiskom ili licem
+      </button>
+    }
+
     @if (emailEnabled()) {
       <p class="auth__alt">
         <a routerLink="/forgot-password">Zaboravljena lozinka?</a>

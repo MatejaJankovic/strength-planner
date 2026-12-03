@@ -1,0 +1,67 @@
+<section class="card">
+  <h2 class="card__title">Prijava otiskom ili licem</h2>
+  <p class="card__hint">
+    Uređaj proverava otisak ili lice i pamti ključ za ovaj sajt; serveru stiže samo potpis. Lozinka i dalje radi.
+    Nova lozinka preko „Zaboravljena lozinka?" briše sve dodate uređaje.
+  </p>
+
+  @if (devices(); as list) {
+    @if (list.length > 0) {
+      <ul class="devices">
+        @for (device of list; track device.id) {
+          <li class="device">
+            <span class="device__name user-text">
+              {{ device.name }}
+              <small>dodat {{ device.createdAt | date: 'd.M.yyyy.' }}</small>
+            </span>
+            <button
+              class="btn btn--ghost device__remove"
+              type="button"
+              [disabled]="removing() === device.id"
+              (click)="remove(device)"
+            >
+              {{ confirming() === device.id ? 'Potvrdi brisanje' : 'Obriši' }}
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="card__hint">Još nema dodatih uređaja.</p>
+    }
+  }
+
+  @if (error(); as text) {
+    <p class="alert alert--error" role="alert">{{ text }}</p>
+  }
+  @if (message(); as text) {
+    <p class="alert alert--ok" role="status">{{ text }}</p>
+  }
+
+  @if (supported) {
+    <form class="grid" [formGroup]="form" (ngSubmit)="add()" novalidate>
+      <div class="field">
+        <label class="field__label" for="passkey-name">Naziv uređaja</label>
+        <input id="passkey-name" class="control" type="text" formControlName="name" [attr.maxlength]="nameMaxLength" />
+      </div>
+      <div class="field">
+        <label class="field__label" for="passkey-password">Trenutna lozinka</label>
+        <input
+          id="passkey-password"
+          class="control"
+          type="password"
+          formControlName="currentPassword"
+          autocomplete="current-password"
+        />
+        @if (form.controls.currentPassword.touched && form.controls.currentPassword.invalid) {
+          <p class="field__error">Unesi lozinku.</p>
+        }
+      </div>
+      <button class="btn btn--primary field--wide" type="submit" [disabled]="adding()">
+        <mat-icon aria-hidden="true">fingerprint</mat-icon>
+        {{ adding() ? 'Čekam uređaj…' : 'Dodaj ovaj uređaj' }}
+      </button>
+    </form>
+  } @else {
+    <p class="card__hint">Ovaj pregledač ne podržava prijavu otiskom ili licem.</p>
+  }
+</section>

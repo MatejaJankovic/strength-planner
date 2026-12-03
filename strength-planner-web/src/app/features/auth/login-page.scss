@@ -1,5 +1,25 @@
 @use './auth-shell';
 
+.auth__passkey {
+  align-items: center;
+  background: var(--color-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  color: var(--color-ink);
+  cursor: pointer;
+  display: flex;
+  font-weight: 700;
+  gap: 0.5rem;
+  justify-content: center;
+  min-height: 48px;
+  width: 100%;
+}
+
+.auth__passkey:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
 :host {
   display: block;
 }

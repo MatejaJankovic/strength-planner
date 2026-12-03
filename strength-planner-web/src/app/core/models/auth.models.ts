@@ -101,6 +101,28 @@ export function isPendingConfirmation(response: RegisterResponse): response is R
 export interface AuthOptionsDto {
   /** Server šalje poštu: postoji nova lozinka preko emaila, a nov nalog potvrđuje adresu. */
   emailEnabled: boolean;
+  /** Server zna svoju adresu, pa se može prijaviti otiskom ili licem (passkey). */
+  passkeysEnabled?: boolean;
+}
+
+/** Najduži naziv uređaja; isto kao na serveru. */
+export const PASSKEY_NAME_MAX_LENGTH = 64;
+
+export interface PasskeyOptionsDto {
+  requestId: string;
+  /** WebAuthn opcije kao JSON. */
+  optionsJson: string;
+}
+
+export interface PasskeyAnswerDto {
+  requestId: string;
+  credentialJson: string;
+}
+
+export interface PasskeyDto {
+  id: string;
+  name: string;
+  createdAt: string;
 }
 
 /** Dve vrednosti koje nosi link iz poruke. */

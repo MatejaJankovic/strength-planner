@@ -456,6 +456,16 @@ describe('SettingsPage', () => {
     expect(emailCard()!.textContent).toContain('Čeka potvrdu');
   });
 
+  it('kartica za otisak postoji samo kada je server uključio passkey', () => {
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-passkey-card')).toBeNull();
+
+    component().passkeysEnabled.set(true);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-passkey-card')).not.toBeNull();
+    http.expectOne((request) => request.url.endsWith('/auth/passkeys') && request.method === 'GET').flush([]);
+  });
+
   describe('odjava sa serijama koje nisu poslate', () => {
     const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
     const sends = () => http.expectOne((candidate) => candidate.url.endsWith('/exercise-plans/p1/sets'));

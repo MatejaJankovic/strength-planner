@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { AuthService } from '../../core/auth/auth.service';
+import { PasskeyCancelled, PasskeyService } from '../../core/auth/passkey.service';
 import { MAIL_COOLDOWN_MINUTES, MAIL_PER_HOUR } from '../../core/models/auth.models';
 
 @Component({
@@ -18,6 +19,10 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly passkeys = inject(PasskeyService);
+
+  /** Dugme za otisak postoji kada ga i server i pregledač podržavaju. */
+  protected readonly passkeysOffered = signal(false);
 
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -38,7 +43,10 @@ export class LoginPage {
   constructor() {
     // Bez odgovora ekran radi kao i bez pošte.
     this.auth.options().subscribe({
-      next: (options) => this.emailEnabled.set(options.emailEnabled),
+      next: (options) => {
+        this.emailEnabled.set(options.emailEnabled);
+        this.passkeysOffered.set(options.passkeysEnabled === true && this.passkeys.supported());
+      },
       error: () => undefined,
     });
   }
@@ -47,6 +55,26 @@ export class LoginPage {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
+
+  protected async signInWithPasskey(): Promise<void> {
+    if (this.submitting()) {
+      return;
+    }
+
+    this.submitting.set(true);
+    this.error.set(null);
+    try {
+      await this.passkeys.signIn();
+      this.goOn();
+    } catch (error) {
+      // Zatvoren upit na telefonu nije greška; lozinka stoji tu.
+      if (!(error instanceof PasskeyCancelled)) {
+        this.error.set(extractErrorMessage(error, 'Prijava otiskom nije uspela. Prijavi se lozinkom.'));
+      }
+    } finally {
+      this.submitting.set(false);
+    }
+  }
 
   protected togglePassword(): void {
     this.showPassword.update((value) => !value);
@@ -70,8 +98,7 @@ export class LoginPage {
 
     this.auth.login(credentials).subscribe({
       next: () => {
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        void this.router.navigateByUrl(returnUrl || '/workout');
+        this.goOn();
       },
       error: (err: unknown) => {
         this.submitting.set(false);
@@ -98,5 +125,10 @@ export class LoginPage {
       error: (err: unknown) =>
         this.error.set(extractErrorMessage(err, 'Poruka nije zatražena. Pokušaj ponovo.')),
     });
+  }
+
+  private goOn(): void {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    void this.router.navigateByUrl(returnUrl || '/workout');
   }
 }
