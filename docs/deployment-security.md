@@ -134,6 +134,12 @@ Ako trebaju, prenose se jednim dumpom. Naredbe se pokreću iz korena repozitorij
 Kada proveriš da je sve tu, obriši `stara.dump` i `/tmp/stara.dump` u kontejneru
 (`docker compose exec db rm /tmp/stara.dump`): to su kopije ličnih podataka.
 
+## Prijava otiskom ili licem
+
+Uz TLS fajl server dobija `Passkeys__ServerDomain` i `Passkeys__Origins__0` iz `APP_DOMAIN`; ništa dodatno se ne
+podešava. Bez TLS fajla funkcija je ugašena. **Promena domena poništava sve sačuvane uređaje** (ključ je vezan za
+domen): korisnici se tada prijavljuju lozinkom i dodaju uređaj ponovo.
+
 ## Šta je izloženo spolja
 
 Uz TLS portove spolja objavljuje samo Caddy, 80 i 443. `web` (nginx) tada nema nijedan

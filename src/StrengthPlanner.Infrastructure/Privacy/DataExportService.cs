@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.Interfaces;
@@ -50,7 +51,20 @@ public class DataExportService : IDataExportService
             ["signIns"] = await _db.LoginSessions.AsNoTracking()
                 .Where(session => session.UserId == userId)
                 .Select(session => new { session.CreatedAtUtc, session.ExpiresAtUtc })
-                .ToListAsync(cancellationToken)
+                .ToListAsync(cancellationToken),
+            // Bez javnog ključa i potvrde uređaja: po njima se prijava proverava, kao po hešu lozinke.
+            ["passkeys"] = (await _db.Set<IdentityUserPasskey<Guid>>().AsNoTracking()
+                    .Where(passkey => passkey.UserId == userId)
+                    .ToListAsync(cancellationToken))
+                .Select(passkey => new
+                {
+                    passkey.Data.Name,
+                    passkey.Data.CreatedAt,
+                    passkey.Data.Transports,
+                    passkey.Data.IsBackupEligible,
+                    passkey.Data.IsBackedUp
+                })
+                .ToList()
         };
 
         async Task Add<TRow>(IQueryable<TRow> rows)

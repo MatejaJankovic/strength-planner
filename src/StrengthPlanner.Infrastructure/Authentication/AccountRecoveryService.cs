@@ -51,6 +51,16 @@ public class AccountRecoveryService : IAccountRecoveryService
     {
         var (user, token) = await ReadLinkAsync(dto);
 
+        // All of it in one transaction under the account lock: a sign-in with a passkey takes the same lock, so
+        // one under way cannot store the passkey again after it has been removed here.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        await AccountTrainingLock.AcquireAsync(_db, user.Id, CancellationToken.None);
+
+        // Read again under the lock: a sign-in with a passkey changes the account row, and saving the copy read
+        // before it would fail, which here would be reported as a bad link and leave the passkeys in place.
+        _db.ChangeTracker.Clear();
+        user = await _userManager.FindByIdAsync(user.Id.ToString()) ?? throw new AuthException(InvalidLink);
+
         // Zaključavanje se ne proverava: inače bi pet tuđih pogrešnih pokušaja sprečilo vlasnika da se
         // oporavi. Neispravan token se ne broji kao neuspela prijava.
         var result = await _userManager.ResetPasswordAsync(user, token, dto.NewPassword);
@@ -80,11 +90,18 @@ public class AccountRecoveryService : IAccountRecoveryService
             Ensure(await _userManager.UpdateAsync(user));
         }
 
-        // Novu lozinku postavlja onaj ko ima link iz pošte, pa se brojanje pogrešnih lozinki briše za sve adrese.
-        _guesses.ClearAccount(user.Id);
+        // Whoever recovers an account may be recovering it from someone who added a device of their own: every
+        // passkey goes, and the owner adds theirs again.
+        await _db.Set<IdentityUserPasskey<Guid>>()
+            .Where(passkey => passkey.UserId == user.Id)
+            .ExecuteDeleteAsync();
 
         // Promena lozinke menja bezbednosni pečat, pa stari tokeni više ne važe; prijave se i brišu.
         await _sessions.EndAllAsync(user.Id);
+        await transaction.CommitAsync();
+
+        // Novu lozinku postavlja onaj ko ima link iz pošte, pa se brojanje pogrešnih lozinki briše za sve adrese.
+        _guesses.ClearAccount(user.Id);
         _mail.Queue(AccountMailKind.PasswordChanged, user.Email!);
     }
 

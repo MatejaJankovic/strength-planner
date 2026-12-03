@@ -1,0 +1,37 @@
+@use '../../shared/styles/form-shell';
+
+:host {
+  display: block;
+}
+
+.devices {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.device {
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+}
+
+.device__name {
+  display: grid;
+  font-weight: 700;
+}
+
+.device__name small {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.device__remove {
+  flex: none;
+}

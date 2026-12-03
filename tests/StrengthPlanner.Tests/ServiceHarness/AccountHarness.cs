@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -68,6 +69,14 @@ internal sealed class AccountHarness : IDisposable
         services.AddSingleton<AccountMailThrottle>();
         services.AddScoped<AccountMailComposer>();
         services.AddSingleton<IMailSender>(Sender);
+        services.AddSingleton<IHttpContextAccessor>(new FixedHttpContext());
+        services.Configure<PasskeySettings>(settings =>
+        {
+            settings.ServerDomain = "app.example.test";
+            settings.Origins = [BaseUrl];
+        });
+        services.AddSingleton<PasskeyChallengeStore>();
+        services.AddScoped<IPasskeyService, PasskeyService>();
         configure?.Invoke(services);
         _provider = services.BuildServiceProvider();
     }
@@ -182,6 +191,12 @@ internal sealed class AccountHarness : IDisposable
 
         return (link.Groups["uid"].Value, link.Groups["token"].Value);
     }
+}
+
+/// <summary>The request a passkey service reads; the handler checks the address from configuration, not from it.</summary>
+internal sealed class FixedHttpContext : IHttpContextAccessor
+{
+    public HttpContext? HttpContext { get; set; } = new DefaultHttpContext();
 }
 
 internal sealed class FakeClientAddress : IClientAddress

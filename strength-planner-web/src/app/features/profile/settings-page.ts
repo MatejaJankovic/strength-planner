@@ -21,6 +21,7 @@ import {
   PASSWORD_MIN_LENGTH,
 } from '../../core/models/auth.models';
 import { EmailAddress } from '../../shared/components/email-address/email-address';
+import { PasskeyCard } from './passkey-card';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
 import { ThemePicker } from '../../shared/components/theme-picker/theme-picker';
 
@@ -40,7 +41,7 @@ const LOGOUT_SEND_MS = 5_000;
 
 @Component({
   selector: 'app-settings-page',
-  imports: [ReactiveFormsModule, RouterLink, MatIconModule, EmailAddress, SubscreenHeader, ThemePicker],
+  imports: [ReactiveFormsModule, RouterLink, MatIconModule, EmailAddress, SubscreenHeader, ThemePicker, PasskeyCard],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
 })
@@ -60,12 +61,17 @@ export class SettingsPage {
   /** Null dok server ne odgovori: tada se o oporavku lozinke ne tvrdi ništa. */
   protected readonly emailEnabled = signal<boolean | null>(null);
 
+  protected readonly passkeysEnabled = signal(false);
+
   /** Kopije se pominju uz brisanje naloga samo kada server kaže da ih pravi. */
   protected readonly backupsEnabled = signal(false);
 
   constructor() {
     this.auth.options().subscribe({
-      next: (options) => this.emailEnabled.set(options.emailEnabled),
+      next: (options) => {
+        this.emailEnabled.set(options.emailEnabled);
+        this.passkeysEnabled.set(options.passkeysEnabled === true);
+      },
       error: () => undefined,
     });
     this.privacy.notice().subscribe({

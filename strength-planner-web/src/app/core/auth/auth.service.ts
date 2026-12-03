@@ -17,6 +17,7 @@ import {
   CurrentUserDto,
   DeleteAccountDto,
   LoginDto,
+  PasskeyAnswerDto,
   RegisterDto,
   UpdateProfileDto,
   AuthOptionsDto,
@@ -97,6 +98,13 @@ export class AuthService {
   login(dto: LoginDto): Observable<AuthResponseDto> {
     return this.http
       .post<AuthResponseDto>(`${this.apiUrl}/auth/login`, dto)
+      .pipe(tap((response) => this.handleAuthenticated(response)));
+  }
+
+  /** Isto što i prijava lozinkom, sa potpisom uređaja umesto nje. */
+  signInWithPasskey(answer: PasskeyAnswerDto): Observable<AuthResponseDto> {
+    return this.http
+      .post<AuthResponseDto>(`${this.apiUrl}/auth/passkeys/login`, answer)
       .pipe(tap((response) => this.handleAuthenticated(response)));
   }
 

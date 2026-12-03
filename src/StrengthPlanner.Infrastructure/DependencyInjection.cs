@@ -40,6 +40,9 @@ public static class DependencyInjection
         services.AddSingleton<PasswordGuessLimiter>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
+        services.Configure<PasskeySettings>(configuration.GetSection(PasskeySettings.SectionName));
+        services.AddSingleton<PasskeyChallengeStore>();
+        services.AddScoped<IPasskeyService, PasskeyService>();
         services.AddScoped<AccountEraser>();
         services.AddScoped<IDataExportService, DataExportService>();
         services.AddScoped<IExerciseService, ExerciseService>();

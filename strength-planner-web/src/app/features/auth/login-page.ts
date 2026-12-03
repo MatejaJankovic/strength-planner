@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { AuthService } from '../../core/auth/auth.service';
+import { PasskeyAbandoned, PasskeyCancelled, PasskeyService } from '../../core/auth/passkey.service';
 import { MAIL_COOLDOWN_MINUTES, MAIL_PER_HOUR } from '../../core/models/auth.models';
 
 @Component({
@@ -18,6 +19,14 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly passkeys = inject(PasskeyService);
+
+  /** Dugme za otisak postoji kada ga i server i pregledač podržavaju. */
+  protected readonly passkeysOffered = signal(false);
+  protected readonly passkeyWaiting = signal(false);
+  /** Uređaj nije odgovorio; kaže se mirno, jer se zatvoren upit ne razlikuje od odbijenog. */
+  protected readonly passkeyUnanswered = signal(false);
+  private passkeyAttempt: AbortController | null = null;
 
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -36,9 +45,14 @@ export class LoginPage {
   protected readonly messagesPerHour = MAIL_PER_HOUR;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.passkeyAttempt?.abort());
+
     // Bez odgovora ekran radi kao i bez pošte.
     this.auth.options().subscribe({
-      next: (options) => this.emailEnabled.set(options.emailEnabled),
+      next: (options) => {
+        this.emailEnabled.set(options.emailEnabled);
+        this.passkeysOffered.set(options.passkeysEnabled === true && this.passkeys.supported());
+      },
       error: () => undefined,
     });
   }
@@ -48,6 +62,32 @@ export class LoginPage {
     password: ['', [Validators.required]],
   });
 
+  protected async signInWithPasskey(): Promise<void> {
+    if (this.submitting() || this.passkeyWaiting()) {
+      return;
+    }
+
+    const attempt = new AbortController();
+    this.passkeyAttempt = attempt;
+    this.passkeyWaiting.set(true);
+    this.passkeyUnanswered.set(false);
+    this.error.set(null);
+    try {
+      await this.passkeys.signIn(attempt.signal);
+      if (!attempt.signal.aborted) {
+        this.goOn();
+      }
+    } catch (error) {
+      if (error instanceof PasskeyCancelled) {
+        this.passkeyUnanswered.set(true);
+      } else if (!(error instanceof PasskeyAbandoned) && !attempt.signal.aborted) {
+        this.error.set(extractErrorMessage(error, 'Prijava otiskom nije uspela. Prijavi se lozinkom.'));
+      }
+    } finally {
+      this.passkeyWaiting.set(false);
+    }
+  }
+
   protected togglePassword(): void {
     this.showPassword.update((value) => !value);
   }
@@ -56,6 +96,10 @@ export class LoginPage {
     if (this.submitting()) {
       return;
     }
+
+    // Lozinka ima prednost nad upitom koji još čeka na uređaju.
+    this.passkeyAttempt?.abort();
+    this.passkeyUnanswered.set(false);
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -70,8 +114,7 @@ export class LoginPage {
 
     this.auth.login(credentials).subscribe({
       next: () => {
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        void this.router.navigateByUrl(returnUrl || '/workout');
+        this.goOn();
       },
       error: (err: unknown) => {
         this.submitting.set(false);
@@ -98,5 +141,10 @@ export class LoginPage {
       error: (err: unknown) =>
         this.error.set(extractErrorMessage(err, 'Poruka nije zatražena. Pokušaj ponovo.')),
     });
+  }
+
+  private goOn(): void {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    void this.router.navigateByUrl(returnUrl || '/workout');
   }
 }

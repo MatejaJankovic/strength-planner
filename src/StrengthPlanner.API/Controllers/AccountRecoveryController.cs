@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using StrengthPlanner.Application.DTOs.Auth;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.Interfaces;
+using StrengthPlanner.Infrastructure.Authentication;
 
 namespace StrengthPlanner.API.Controllers;
 
@@ -32,9 +34,9 @@ public class AccountRecoveryController : AuthorizedControllerBase
     }
 
     [HttpGet("options")]
-    public ActionResult<AuthOptionsDto> Options()
+    public ActionResult<AuthOptionsDto> Options([FromServices] IOptions<PasskeySettings> passkeys)
     {
-        return new AuthOptionsDto { EmailEnabled = _mail.Enabled };
+        return new AuthOptionsDto { EmailEnabled = _mail.Enabled, PasskeysEnabled = passkeys.Value.Enabled };
     }
 
     [EnableRateLimiting("recovery")]

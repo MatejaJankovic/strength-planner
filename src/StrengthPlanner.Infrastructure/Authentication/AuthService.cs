@@ -19,15 +19,14 @@ namespace StrengthPlanner.Infrastructure.Authentication;
 public class AuthService : IAuthService
 {
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly ITokenService _tokenService;
     private readonly AppDbContext _db;
-    private readonly JwtSettings _jwtSettings;
     private readonly ILoginSessionService _sessions;
     private readonly TimeProvider _clock;
     private readonly IAccountMail _mail;
     private readonly AccountEraser _eraser;
     private readonly PasswordGuessLimiter _guesses;
     private readonly IClientAddress _address;
+    private readonly AccountSignIn _signIn;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -42,9 +41,8 @@ public class AuthService : IAuthService
         IClientAddress address)
     {
         _userManager = userManager;
-        _tokenService = tokenService;
         _db = db;
-        _jwtSettings = jwtSettings.Value;
+        _signIn = new AccountSignIn(userManager, tokenService, jwtSettings.Value, sessions, mail);
         _sessions = sessions;
         _clock = clock;
         _mail = mail;
@@ -134,7 +132,7 @@ public class AuthService : IAuthService
         }
 
         if (!_mail.Enabled)
-            return await SignInAsync(user);
+            return await _signIn.StartAsync(user);
 
         _mail.Queue(AccountMailKind.Confirmation, user.Email!);
         return null;
@@ -194,24 +192,13 @@ public class AuthService : IAuthService
 
         _guesses.Clear(user.Id, _address.Value);
 
-        if (!user.EmailConfirmed && user.EmailConfirmationRequestedAtUtc is not null)
-        {
-            // Isti odgovor kao za pogrešnu lozinku. Poseban odgovor bi, uz registraciju sa izabranom
-            // lozinkom, otkrivao da li je adresa pre toga bila slobodna. Ekran za prijavu zato pomoć oko
-            // potvrde nudi posle svake neuspele prijave.
-            if (_mail.Enabled)
-                throw new AuthException(InvalidCredentials);
+        // Isti odgovor kao za pogrešnu lozinku. Poseban odgovor bi, uz registraciju sa izabranom
+        // lozinkom, otkrivao da li je adresa pre toga bila slobodna. Ekran za prijavu zato pomoć oko
+        // potvrde nudi posle svake neuspele prijave.
+        if (!await _signIn.PassesEmailGateAsync(user))
+            throw new AuthException(InvalidCredentials);
 
-            // Dok pošta nije podešena niko ne bi mogao da potvrdi adresu, pa se nalog koristi bez toga. Od
-            // sada se potvrda više ne traži: inače bi ga čišćenje obrisalo, sa treninzima, čim se pošta
-            // vrati.
-            user.EmailConfirmationRequestedAtUtc = null;
-            var released = await _userManager.UpdateAsync(user);
-            if (!released.Succeeded)
-                throw new AuthException(released.Errors.Select(error => error.Description));
-        }
-
-        return await SignInAsync(user);
+        return await _signIn.StartAsync(user);
     }
 
     public async Task<AuthResponseDto?> RefreshAsync(
@@ -225,7 +212,7 @@ public class AuthService : IAuthService
         // Odbijena adresa se ovde namerno ne proverava: ona usporava pogađanje lozinke, a
         // kada bi gasila i postojeće prijave, ko zna tuđ email mogao bi da odjavljuje vlasnika.
         var user = await _userManager.FindByIdAsync(ticket.UserId.ToString());
-        return user is null ? null : BuildResponse(user, ticket);
+        return user is null ? null : _signIn.Respond(user, ticket);
     }
 
     public Task LogoutAsync(string refreshToken, CancellationToken cancellationToken = default)
@@ -434,7 +421,7 @@ public class AuthService : IAuthService
         // prestaju da važe. Prijave se i brišu, da ne ostanu u tabeli do sledećeg obnavljanja.
         // Korisnik dobija novu, da ga izmena ne izbaci iz aplikacije.
         await _sessions.EndAllAsync(user.Id);
-        return await SignInAsync(user);
+        return await _signIn.StartAsync(user);
     }
 
     /// <summary>Said for a wrong password on the change of address, where the sign-in's "email or password" would confuse.</summary>
@@ -584,13 +571,6 @@ public class AuthService : IAuthService
         await _eraser.EraseAsync(user);
     }
 
-    private static string RequireSecurityStamp(ApplicationUser user)
-    {
-        return string.IsNullOrEmpty(user.SecurityStamp)
-            ? throw new AuthException("Nalog nema bezbednosni pečat; prijava nije moguća.")
-            : user.SecurityStamp;
-    }
-
     /// <summary>
     /// Heširanje lozinke nad praznim nalogom, samo da bi neuspela prijava trajala isto
     /// koliko i uspela. Rezultat se namerno odbacuje.
@@ -598,27 +578,5 @@ public class AuthService : IAuthService
     private void BurnPasswordHashTime(string password)
     {
         _userManager.PasswordHasher.HashPassword(new ApplicationUser(), password ?? string.Empty);
-    }
-
-    /// <summary>Otvara novu prijavu za nalog koji je upravo dokazao lozinku.</summary>
-    private async Task<AuthResponseDto> SignInAsync(ApplicationUser user)
-    {
-        var ticket = await _sessions.StartAsync(user.Id, RequireSecurityStamp(user));
-        return BuildResponse(user, ticket);
-    }
-
-    private AuthResponseDto BuildResponse(ApplicationUser user, LoginSessionTicket ticket)
-    {
-        var email = user.Email ?? string.Empty;
-        return new AuthResponseDto
-        {
-            UserId = user.Id,
-            Email = email,
-            // Prazan stamp bi značio token koji prolazi prijavu a pada na svakom
-            // narednom zahtevu — bolje odmah pasti, uz jasan razlog.
-            Token = _tokenService.CreateToken(user.Id, email, RequireSecurityStamp(user), ticket.SessionId),
-            ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.ExpiryMinutes),
-            RefreshToken = ticket.RefreshToken
-        };
     }
 }

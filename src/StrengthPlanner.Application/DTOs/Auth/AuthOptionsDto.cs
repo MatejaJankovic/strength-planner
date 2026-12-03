@@ -8,4 +8,7 @@ public class AuthOptionsDto
     /// confirm its address.
     /// </summary>
     public bool EmailEnabled { get; set; }
+
+    /// <summary>Whether signing in with a passkey (fingerprint or face) is set up on this server.</summary>
+    public bool PasskeysEnabled { get; set; }
 }

@@ -928,6 +928,17 @@ nije samo obrnuta svetla: tekstovi i pozadine su birani i izmereni da ostanu či
 **Lozinka.** Trenutna + nova + potvrda. Promena lozinke **odjavljuje sve ostale uređaje**.
 Potvrda nije formalnost: na serveru bez pošte greška u kucanju znači trajan gubitak naloga.
 
+**Prijava otiskom ili licem.** Kartica postoji kada server zna svoju adresu (na javnom sajtu to je domen). Upiši
+trenutnu lozinku i dodirni **„Dodaj ovaj uređaj"**: telefon traži otisak ili lice i pamti ključ (passkey) za ovaj
+sajt. Od tada na ekranu za prijavu stoji **„Prijavi se otiskom ili licem"**, bez kucanja adrese. Otisak i lice ne
+napuštaju telefon; server čuva samo javni ključ. Lozinka i dalje radi.
+Dodatih uređaja može biti najviše 10; **„Obriši"** (pa **„Potvrdi brisanje"**) uklanja uređaj sa naloga, a ključ koji
+je ostao na telefonu možeš da obrišeš i u njegovim podešavanjima. **Nova lozinka preko „Zaboravljena lozinka?" briše sve
+uređaje**, pa ih posle toga dodaj ponovo; promena lozinke iz Podešavanja i promena adrese ih zadržavaju, pa ako sumnjaš
+da neko zna tvoju lozinku, obriši uređaje koje ne prepoznaješ (brisanje ne odjavljuje prijavu koja je na tom uređaju već
+otvorena; to radi promena lozinke). Telefon posle
+promene adrese i dalje prikazuje staru adresu uz ključ, ali prijava radi.
+
 **Email adresa.** Prikazuje se samo kada server šalje poštu. Upiši novu adresu i trenutnu lozinku: na **novu**
 adresu stiže link, a na **trenutnu** upozorenje da je promena zatražena (da stigneš da reaguješ ako nisi ti).
 Promena važi tek kad otvoriš link, upišeš lozinku naloga i potvrdiš; link važi **24 sata**. Potvrda
@@ -944,7 +955,7 @@ posle ponovne prijave **istim** nalogom.
 
 **Moji podaci.** „Preuzmi podatke" daje fajl `strength-planner-podaci.json` sa podacima koje baza
 aplikacije čuva uz tvoj nalog: nalog, profil (sa slikom), planovi, treninzi, serije, maksimumi,
-beleške, šabloni i sopstvene vežbe. Lozinka i podaci kojima se proverava prijava nisu u fajlu. Nisu ni
+beleške, šabloni, sopstvene vežbe i dodati uređaji za prijavu otiskom (naziv, vreme, bez ključeva). Lozinka i podaci kojima se proverava prijava nisu u fajlu. Nisu ni
 zapisi servera (IP adresa i vreme zahteva): za njih piši na kontakt adresu iz politike privatnosti.
 
 **Privatnost.** Otvara politiku privatnosti: koji se podaci čuvaju, zašto, koliko dugo, ko ih drži i
@@ -1239,6 +1250,11 @@ tri ponavljanja blok više nije ono što piše da jeste.
 ---
 
 ## Česta pitanja i problemi
+
+**Prijava otiskom ne radi.**
+Dugme postoji samo ako pregledač to podržava i ako server zna svoju adresu. Ako piše „Prijava otiskom nije uspela",
+prijavi se lozinkom; ako si menjao lozinku preko „Zaboravljena lozinka?", uređaj treba dodati ponovo. Ako zatvoriš
+upit telefona, ništa se ne dešava.
 
 **Piše „Čeka slanje" i ne odlazi.**
 Proveri vezu, pa dodirni **„Pošalji sada"** u traci na vrhu. Ako je serija odbijena, piše razlog: **„Pokušaj

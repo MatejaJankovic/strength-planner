@@ -469,7 +469,7 @@ public class AccountMailTests
 
         Assert.Equal(503, answer.StatusCode);
         Assert.Empty(mail.Queued);
-        Assert.False(controller.Options().Value!.EmailEnabled);
+        Assert.False(controller.Options(Microsoft.Extensions.Options.Options.Create(new StrengthPlanner.Infrastructure.Authentication.PasskeySettings())).Value!.EmailEnabled);
     }
 
     [Theory]

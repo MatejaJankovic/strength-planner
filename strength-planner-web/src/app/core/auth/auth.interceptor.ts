@@ -20,6 +20,10 @@ const SESSION_ENDPOINTS = [
   // every session when it is used. `/auth/change-email` and `/auth/cancel-email-change` are NOT here:
   // they act on the signed-in account.
   '/auth/confirm-email-change',
+  // Only the two of signing in with a passkey. The passkeys of the signed-in account (`/auth/passkeys`) are
+  // NOT here.
+  '/auth/passkeys/login-options',
+  '/auth/passkeys/login',
 ];
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {

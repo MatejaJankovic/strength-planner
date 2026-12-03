@@ -98,6 +98,21 @@
       </button>
     </form>
 
+    @if (passkeysOffered()) {
+      <button
+        class="auth__passkey"
+        type="button"
+        [disabled]="submitting() || passkeyWaiting()"
+        (click)="signInWithPasskey()"
+      >
+        <mat-icon aria-hidden="true">fingerprint</mat-icon>
+        {{ passkeyWaiting() ? 'Čekam uređaj…' : 'Prijavi se otiskom ili licem' }}
+      </button>
+      @if (passkeyUnanswered()) {
+        <p class="auth__subtitle" role="status">Uređaj nije potvrdio. Dodirni ponovo ili se prijavi lozinkom.</p>
+      }
+    }
+
     @if (emailEnabled()) {
       <p class="auth__alt">
         <a routerLink="/forgot-password">Zaboravljena lozinka?</a>

@@ -456,6 +456,21 @@ describe('SettingsPage', () => {
     expect(emailCard()!.textContent).toContain('Čeka potvrdu');
   });
 
+  it('kartica za otisak postoji samo kada je server uključio passkey', () => {
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-passkey-card')).toBeNull();
+
+    // Drugi ekran, sa serverom koji ima passkey: kartica dolazi iz odgovora, ne iz ruke.
+    const other = TestBed.createComponent(SettingsPage);
+    http.expectOne((request) => request.url.endsWith('/auth/options')).flush({ emailEnabled: false, passkeysEnabled: true });
+    http.expectOne((request) => request.url.endsWith('/privacy')).flush({ backupsEnabled: false });
+    http.expectOne((request) => request.url.endsWith('/auth/me') && request.method === 'GET').flush({ id: 'u1', email: 'ja@primer.com' });
+    other.detectChanges();
+    fixture = other;
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-passkey-card')).not.toBeNull();
+    http.expectOne((request) => request.url.endsWith('/auth/passkeys') && request.method === 'GET').flush([]);
+  });
+
   describe('odjava sa serijama koje nisu poslate', () => {
     const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
     const sends = () => http.expectOne((candidate) => candidate.url.endsWith('/exercise-plans/p1/sets'));
