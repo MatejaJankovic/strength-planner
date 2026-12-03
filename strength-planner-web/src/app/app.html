@@ -12,6 +12,9 @@
   }
 
   <main class="app-main" id="main-content">
+    @if (!isBareRoute()) {
+      <app-sync-status />
+    }
     <router-outlet />
   </main>
 

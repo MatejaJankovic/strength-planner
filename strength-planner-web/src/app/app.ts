@@ -4,11 +4,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { filter, map, startWith } from 'rxjs';
 import { PUBLIC_PAGES } from './core/auth/public-pages';
+import { SetQueue } from './core/sets/set-queue.service';
 import { ThemeService } from './core/theme/theme.service';
+import { SyncStatus } from './shared/components/sync-status/sync-status';
 
 @Component({
   selector: 'app-root',
-  imports: [MatIconModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [MatIconModule, RouterLink, RouterLinkActive, RouterOutlet, SyncStatus],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -19,6 +21,8 @@ export class App {
     // Servis se pravi tek kad ga neko traži; tema mora da bude primenjena čim se aplikacija pokrene,
     // ne tek kad se otvori ekran sa izborom.
     inject(ThemeService);
+    // Serije koje su ostale na telefonu šalju se čim se aplikacija otvori.
+    inject(SetQueue).resume();
   }
 
   private readonly currentUrl = toSignal(

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using StrengthPlanner.Application.DTOs.SetLogs;
 using StrengthPlanner.Application.DTOs.Macrocycles;
 using StrengthPlanner.Application.DTOs.OneRepMax;
 using StrengthPlanner.Application.DTOs.Templates;
@@ -38,6 +39,19 @@ public class AccountTrainingLockTests
 
         await Assert.ThrowsAsync<TrainingLogException>(() => SessionCompletionTests.NewService(context)
             .CompleteAsync(database.UserId, Guid.NewGuid(), null, CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+    }
+
+    [Fact]
+    public async Task Starting_LocksTheAccount_BeforeAnythingElse()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await Assert.ThrowsAsync<TrainingLogException>(() => SessionCompletionTests.NewService(context)
+            .StartAsync(database.UserId, Guid.NewGuid(), CancellationToken.None));
 
         AssertLockedFirst(database, commands);
     }
@@ -115,6 +129,27 @@ public class AccountTrainingLockTests
 
         await using var read = database.NewContext();
         Assert.Equal(0, await read.UserVolumeLandmarks.CountAsync());
+    }
+
+    [Theory]
+    [InlineData("add")]
+    [InlineData("update")]
+    [InlineData("delete")]
+    public async Task WritingASet_LocksTheAccount_BeforeAnythingElse(string write)
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+        var sets = new SetLogService(context);
+
+        await Assert.ThrowsAsync<TrainingLogException>(() => write switch
+        {
+            "add" => sets.AddSetAsync(database.UserId, Guid.NewGuid(), new AddSetLogRequest { WeightKg = 1m, Reps = 5 }),
+            "update" => sets.UpdateSetAsync(database.UserId, Guid.NewGuid(), new UpdateSetLogRequest { WeightKg = 1m, Reps = 5 }),
+            _ => sets.DeleteSetAsync(database.UserId, Guid.NewGuid())
+        });
+
+        AssertLockedFirst(database, commands);
     }
 
     [Fact]

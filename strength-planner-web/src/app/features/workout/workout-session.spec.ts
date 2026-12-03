@@ -193,12 +193,14 @@ describe('WorkoutSession: pomagala', () => {
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }
 
-  function saveSet(planDto: ReturnType<typeof plan>): void {
+  async function saveSet(planDto: ReturnType<typeof plan>): Promise<void> {
     (fixture.componentInstance as unknown as { submitSet(p: unknown): void }).submitSet(planDto);
-    http
-      .expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'))
-      .flush({
-        id: 'set-1',
+    const sent = http.expectOne(
+      (request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'),
+    );
+    // Server vraća seriju pod id-em koji je telefon izabrao.
+    sent.flush({
+        id: sent.request.body.id,
         exercisePlanId: 'p1',
         setNumber: 1,
         weightKg: 100,
@@ -208,11 +210,16 @@ describe('WorkoutSession: pomagala', () => {
         bodyweightLoadKg: 0,
         performedAt: new Date().toISOString(),
       });
+    // Potvrda se obrađuje posle odgovora.
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
 
   beforeEach(() => {
     wakeLock.hold.mockClear();
     wakeLock.release.mockClear();
+    // Serije čekaju na telefonu pod nalogom iz tokena.
+    localStorage.clear();
+    localStorage.setItem('strength-planner.token', `h.${btoa(JSON.stringify({ sub: 'lifter' }))}.s`);
 
     TestBed.configureTestingModule({
       providers: [
@@ -232,19 +239,19 @@ describe('WorkoutSession: pomagala', () => {
   });
 
   describe('pauza između serija', () => {
-    it('počinje kad se sačuva serija na treningu u toku', () => {
+    it('počinje kad se sačuva serija na treningu u toku', async () => {
       const bench = plan();
       open(session('InProgress', [bench]));
       expect(restTimer.running()).toBe(false);
       expect(text()).not.toContain('Pauza između serija');
 
-      saveSet(bench);
+      await saveSet(bench);
 
       expect(restTimer.running()).toBe(true);
       expect(text()).toContain('0:00');
     });
 
-    it('ne počinje dok se ispravlja završen trening', () => {
+    it('ne počinje dok se ispravlja završen trening', async () => {
       const bench = plan();
       open(
         session('Completed', [bench], {
@@ -252,15 +259,15 @@ describe('WorkoutSession: pomagala', () => {
         }),
       );
 
-      saveSet(bench);
+      await saveSet(bench);
 
       expect(restTimer.running()).toBe(false);
     });
 
-    it('prestaje kad se trening završi', () => {
+    it('prestaje kad se trening završi', async () => {
       const bench = plan();
       open(session('InProgress', [bench]));
-      saveSet(bench);
+      await saveSet(bench);
       expect(restTimer.running()).toBe(true);
 
       (fixture.componentInstance as unknown as { complete(): void }).complete();
@@ -275,10 +282,10 @@ describe('WorkoutSession: pomagala', () => {
       expect(restTimer.running()).toBe(false);
     });
 
-    it('prestaje kad se napusti ekran', () => {
+    it('prestaje kad se napusti ekran', async () => {
       const bench = plan();
       open(session('InProgress', [bench]));
-      saveSet(bench);
+      await saveSet(bench);
       expect(restTimer.running()).toBe(true);
 
       fixture.destroy();
@@ -317,16 +324,147 @@ describe('WorkoutSession: pomagala', () => {
       expect(restTimer.running()).toBe(false);
     });
 
-    it('serija koja nije sačuvana ne zaustavlja pauzu: serija je odrađena, samo nije upisana', () => {
+    it('serija koja ne stigne do servera ostaje na ekranu i čeka, a pauza teče', async () => {
       const bench = plan();
       open(session('InProgress', [bench]));
 
       (fixture.componentInstance as unknown as { submitSet(p: unknown): void }).submitSet(bench);
       http
         .expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'))
-        .flush({ message: 'greška' }, { status: 500, statusText: 'Server Error' });
+        .error(new ProgressEvent('error'), { status: 0 });
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
       expect(restTimer.running()).toBe(true);
+      expect(text()).toContain('100 kg × 5');
+      expect(text()).toContain('Čeka slanje');
+      const finish = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.cta--finish')!;
+      expect(finish.disabled).toBe(true);
+      expect(finish.textContent).toContain('Čeka slanje serija: 1');
+    });
+
+    it('trening se ne završava dok serija čeka', async () => {
+      const bench = plan();
+      open(session('InProgress', [bench]));
+      const screen = fixture.componentInstance as unknown as { submitSet(p: unknown): void; complete(): void };
+      screen.submitSet(bench);
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'))
+        .error(new ProgressEvent('error'), { status: 0 });
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+      screen.complete();
+
+      // Umesto završetka se pokušava slanje.
+      http.expectNone((request) => request.url.endsWith('/complete'));
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'))
+        .error(new ProgressEvent('error'), { status: 0 });
+    });
+
+    it('dva dodira zaredom upisuju jednu seriju', () => {
+      const bench = plan();
+      open(session('InProgress', [bench]));
+      const screen = fixture.componentInstance as unknown as { submitSet(p: unknown): void };
+
+      screen.submitSet(bench);
+      screen.submitSet(bench);
+
+      http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'));
+      expect(text().match(/100 kg × 5/g)).toHaveLength(1);
+    });
+  });
+
+  describe('serije koje čekaju, uz ispravku i brisanje', () => {
+    const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const isAdd = (request: { method: string; url: string }) =>
+      request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets');
+    type Screen = {
+      submitSet(p: unknown): void;
+      editSet(planId: string, set: unknown): void;
+      deleteSet(planId: string, set: unknown): void;
+      finishCorrection(): void;
+      correcting(): boolean;
+      startCorrection(): void;
+      session(): { exercisePlans: { setLogs: { id: string; reps: number }[] }[] };
+    };
+    const screen = () => fixture.componentInstance as unknown as Screen;
+    const logs = () => screen().session().exercisePlans[0].setLogs;
+    const answer = (body: Record<string, unknown>) => ({
+      exercisePlanId: 'p1', setNumber: 2, weightKg: 100, reps: 5, rir: 2, isFailure: false,
+      bodyweightLoadKg: 0, performedAt: new Date().toISOString(), ...body,
+    });
+    const stored = answer({ id: 'set-a', setNumber: 1, reps: 7 });
+    const finished = (extra: Record<string, unknown> = {}) =>
+      session('Completed', [plan({ setLogs: [stored] })], {
+        correction: { canCorrect: true, mode: 'Recalculate', revisionPending: false },
+        ...extra,
+      });
+
+    async function logWithoutConnection(planDto: ReturnType<typeof plan>): Promise<void> {
+      screen().submitSet(planDto);
+      http.expectOne(isAdd).error(new ProgressEvent('error'), { status: 0 });
+      await settle();
+    }
+
+    it('serija ispravke koja stigne kad ispravka nije otvorena ostavlja je da se sačuva', async () => {
+      open(finished());
+      screen().startCorrection();
+      await logWithoutConnection(plan());
+      (fixture.componentInstance as unknown as { correcting: { set(v: boolean): void } }).correcting.set(false);
+
+      window.dispatchEvent(new Event('online'));
+      const sent = http.expectOne(isAdd);
+      sent.flush(answer({ id: sent.request.body.id }));
+      await settle();
+
+      expect(screen().correcting()).toBe(true);
+      screen().finishCorrection();
+      http.expectOne((request) => request.url.endsWith('/revise')).error(new ProgressEvent('error'), { status: 0 });
+      http.expectOne((request) => request.method === 'GET').flush(finished());
+    });
+
+    it('trening sa serijom koja čeka ispravku otvara u ispravci i odmah pokušava slanje', async () => {
+      open(finished());
+      screen().startCorrection();
+      await logWithoutConnection(plan());
+      fixture.destroy();
+
+      open(finished());
+
+      expect(screen().correcting()).toBe(true);
+      http.expectOne(isAdd).error(new ProgressEvent('error'), { status: 0 });
+    });
+
+    it('dva dodira na čuvanje izmene serije koja čeka ne upisuju novu seriju', async () => {
+      const bench = plan();
+      open(session('InProgress', [bench]));
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      await logWithoutConnection(bench);
+      clock.mockReturnValue(1_060_000);
+
+      screen().editSet('p1', logs()[0]);
+      screen().submitSet(bench);
+      screen().submitSet(bench);
+
+      expect(logs()).toHaveLength(1);
+      http.expectOne(isAdd).error(new ProgressEvent('error'), { status: 0 });
+      clock.mockRestore();
+    });
+
+    it('neuspelo brisanje vraća samo tu seriju, a ne briše onu potvrđenu u međuvremenu', async () => {
+      const bench = plan({ setLogs: [stored] });
+      open(session('InProgress', [bench]));
+
+      screen().deleteSet('p1', stored);
+      const deletion = http.expectOne((request) => request.method === 'DELETE');
+      screen().submitSet(bench);
+      const sent = http.expectOne(isAdd);
+      sent.flush(answer({ id: sent.request.body.id }));
+      await settle();
+
+      deletion.error(new ProgressEvent('error'), { status: 0 });
+
+      expect(logs().map((set) => set.id)).toEqual(['set-a', sent.request.body.id]);
     });
   });
 
@@ -523,12 +661,12 @@ describe('WorkoutSession: pomagala', () => {
       }
     });
 
-    it('nestaje kad je prva radna serija sačuvana', () => {
+    it('nestaje kad je prva radna serija sačuvana', async () => {
       const bench = plan();
       open(session('InProgress', [bench]));
       expect(text()).toContain('Zagrevanje');
 
-      saveSet(bench);
+      await saveSet(bench);
 
       expect(text()).not.toContain('Zagrevanje');
     });

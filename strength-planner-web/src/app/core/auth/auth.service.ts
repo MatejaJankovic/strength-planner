@@ -8,6 +8,7 @@ import { ExerciseService } from '../api/exercise.service';
 import { MacrocycleService } from '../api/macrocycle.service';
 import { MesocycleService } from '../api/mesocycle.service';
 import { OneRepMaxService } from '../api/one-rep-max.service';
+import { SetQueue } from '../sets/set-queue.service';
 import {
   AuthResponseDto,
   ChangeEmailDto,
@@ -40,6 +41,7 @@ export class AuthService {
   private readonly mesocycleService = inject(MesocycleService);
   private readonly macrocycleService = inject(MacrocycleService);
   private readonly oneRepMaxService = inject(OneRepMaxService);
+  private readonly setQueue = inject(SetQueue);
 
   readonly token = this.tokenStorage.token;
 
@@ -301,7 +303,15 @@ export class AuthService {
       .post<void>(`${this.apiUrl}/auth/delete-account`, dto)
       // Po završetku, ne po odgovoru: `endSession()` javlja kraj prijave, što presretač pretvara u
       // otkazivanje zahteva, a otkazan zahtev ne isporučuje vrednost koju još nosi.
-      .pipe(tap({ complete: () => this.endSession() }));
+      .pipe(
+        tap({
+          complete: () => {
+            // Nalog više ne postoji, pa ni serije koje su čekale da se u njega upišu.
+            this.setQueue.clearAccount();
+            this.endSession();
+          },
+        }),
+      );
   }
 
   /**
@@ -390,6 +400,8 @@ export class AuthService {
     this.currentUserSignal.set({ id: response.userId, email: response.email });
     // Novi identitet — keširani podaci prethodnog korisnika ne smeju da procure.
     this.resetUserCaches();
+    // Serije koje ovaj nalog nije stigao da pošalje čekaju ga na telefonu.
+    this.setQueue.resume();
   }
 
   /**
@@ -408,6 +420,8 @@ export class AuthService {
     this.mesocycleService.reset();
     this.macrocycleService.reset();
     this.oneRepMaxService.reset();
+    // Zaboravlja ono što drži u memoriji; upisane serije ostaju na telefonu za isti nalog.
+    this.setQueue.reset();
     // Slika prethodnog naloga je isto keširan korisnički podatak: `blob:` URL ostaje
     // upotrebljiv dok se ne poništi, pa bi bez ovoga lice prethodnog korisnika stajalo na
     // profilu narednog do osvežavanja stranice.

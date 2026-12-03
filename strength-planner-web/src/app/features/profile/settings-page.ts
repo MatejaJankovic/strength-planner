@@ -12,6 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { PrivacyService } from '../../core/api/privacy.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { SetQueue } from '../../core/sets/set-queue.service';
 import {
   ACCOUNT_DELETION_WORD,
   EMAIL_CHANGE_HOURS,
@@ -34,6 +35,9 @@ const EXPORT_ADDRESS_LIFETIME_MS = 60_000;
  * pristupa nalogu, a ne trenažnih podataka — pa su izdvojene sa ekrana profila, koji je sada pregled
  * i ulaz u ostale ekrane.
  */
+/** Koliko odjava čeka na slanje preostalih serija pre nego što pita. */
+const LOGOUT_SEND_MS = 5_000;
+
 @Component({
   selector: 'app-settings-page',
   imports: [ReactiveFormsModule, RouterLink, MatIconModule, EmailAddress, SubscreenHeader, ThemePicker],
@@ -43,6 +47,10 @@ const EXPORT_ADDRESS_LIFETIME_MS = 60_000;
 export class SettingsPage {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly setQueue = inject(SetQueue);
+  protected readonly loggingOut = signal(false);
+  /** Koliko serija bi odjava obrisala; null dok se ne pita. */
+  protected readonly unsentSets = signal<number | null>(null);
   private readonly privacy = inject(PrivacyService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
@@ -323,8 +331,33 @@ export class SettingsPage {
     });
   }
 
-  protected logout(): void {
+  /**
+   * Odjava briše serije koje nisu poslate: sledeći nalog na telefonu ne sme da ih vidi. Zato se prvo pošalju, a ako
+   * ne uspe, pita se.
+   */
+  protected async logout(): Promise<void> {
+    if (this.setQueue.items().length === 0) {
+      this.auth.logout();
+      return;
+    }
+
+    this.loggingOut.set(true);
+    const sent = await this.setQueue.flushWithin(LOGOUT_SEND_MS);
+    this.loggingOut.set(false);
+    if (sent) {
+      this.auth.logout();
+    } else {
+      this.unsentSets.set(this.setQueue.items().length);
+    }
+  }
+
+  protected discardSetsAndLogout(): void {
+    this.setQueue.clearAccount();
     this.auth.logout();
+  }
+
+  protected cancelLogout(): void {
+    this.unsentSets.set(null);
   }
 
   protected back(): void {

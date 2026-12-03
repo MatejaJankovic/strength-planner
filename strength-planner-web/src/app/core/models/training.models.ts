@@ -275,6 +275,12 @@ export interface AddSetLogRequest {
   reps: number;
   rir: number;
   isFailure: boolean;
+  /** Id serije koji bira telefon: ponovljeno slanje nalazi seriju umesto da doda drugu. */
+  id?: string;
+  /** Vežba na kojoj je serija odrađena; server odbija ako je u međuvremenu zamenjena. */
+  exerciseId?: string;
+  /** Koliko je serija stara, za onu koja je čekala na telefonu. */
+  ageSeconds?: number;
 }
 
 export interface CompleteSessionResultDto {

@@ -6,6 +6,9 @@ namespace StrengthPlanner.Infrastructure.Persistence;
 /// Makes the operations that rewrite an account's training wait for each other, one account at a
 /// time.
 ///
+/// Logging, changing and deleting a set take it too: a set must not slip in beside a completion that has already
+/// counted the sets of the workout.
+///
 /// Finishing, skipping and correcting a workout, and resetting the volume limits, all read the
 /// account's weeks and limits and write them back from what they read. Run side by side they
 /// could add the same limit twice (the unique index then refused the whole completion), lose the

@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { SettingsPage } from './settings-page';
 import { AuthService } from '../../core/auth/auth.service';
 import { ACCOUNT_DELETION_WORD } from '../../core/models/auth.models';
+import { SetQueue } from '../../core/sets/set-queue.service';
 
 /**
  * Podešavanja nose jedinu nepovratnu operaciju u aplikaciji, pa je ovde i najviše da se
@@ -453,5 +454,50 @@ describe('SettingsPage', () => {
     expect(component().cancellingEmail()).toBe(false);
     expect(emailCard()!.textContent).toContain('Promena nije otkazana');
     expect(emailCard()!.textContent).toContain('Čeka potvrdu');
+  });
+
+  describe('odjava sa serijama koje nisu poslate', () => {
+    const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const sends = () => http.expectOne((candidate) => candidate.url.endsWith('/exercise-plans/p1/sets'));
+
+    async function leaveOneUnsent(): Promise<SetQueue> {
+      localStorage.setItem('strength-planner.token', `h.${btoa(JSON.stringify({ sub: 'u1' }))}.s`);
+      const queue = TestBed.inject(SetQueue);
+      queue.add({
+        sessionId: 's1', planId: 'p1', exerciseId: 'e1', dayLabel: 'Day A', exerciseName: 'Bench Press',
+        bodyweightLoadKg: 0, weightKg: 100, reps: 8, rir: 2, isFailure: false,
+      });
+      sends().error(new ProgressEvent('error'), { status: 0 });
+      await settle();
+      return queue;
+    }
+
+    it('prvo pokušava slanje, pa pita pre nego što ih obriše', async () => {
+      const queue = await leaveOneUnsent();
+
+      const leaving = component().logout() as Promise<void>;
+      sends().error(new ProgressEvent('error'), { status: 0 });
+      await leaving;
+      fixture.detectChanges();
+
+      expect(localStorage.getItem('strength-planner.token')).not.toBeNull();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Serija koje nisu poslate: 1');
+
+      component().discardSetsAndLogout();
+
+      expect(localStorage.getItem('strength-planner.token')).toBeNull();
+      expect(Object.keys(localStorage).filter((key) => key.includes('set-queue'))).toEqual([]);
+      queue.reset();
+    });
+
+    it('odjavljuje bez pitanja kada slanje uspe', async () => {
+      await leaveOneUnsent();
+
+      const leaving = component().logout() as Promise<void>;
+      sends().flush({ id: 'x', exercisePlanId: 'p1' });
+      await leaving;
+
+      expect(localStorage.getItem('strength-planner.token')).toBeNull();
+    });
   });
 });
