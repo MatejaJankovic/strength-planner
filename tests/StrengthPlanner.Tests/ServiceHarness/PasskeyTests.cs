@@ -339,6 +339,28 @@ public class PasskeyTests : IDisposable
         Assert.Equal(0, await PasskeyCount(userId));
     }
 
+    /// <summary>
+    /// Removing a device changes no security stamp, so only the second look under the lock stops a sign-in that was
+    /// under way (a lost phone being removed while someone holds it) from storing the device again.
+    /// </summary>
+    [Fact]
+    public async Task ASignInUnderWayWhileTheDeviceIsRemoved_IsRefused_AndPutsNothingBack()
+    {
+        var userId = await Account();
+        var added = await Add(userId);
+        var options = await SignInOptions();
+        var credential = _device.SignIn(options.OptionsJson, Honest);
+        _app.Interceptors.Add(new BeforeTransaction(async () =>
+        {
+            Assert.True(await AsSignedIn(userId, passkeys => passkeys.DeleteAsync(userId, added.Id)));
+            _app.SignedInAs = null;
+        }));
+
+        await Refused(() => Answer(options.RequestId, credential));
+
+        Assert.Equal(0, await PasskeyCount(userId));
+    }
+
     [Fact]
     public async Task AnUnconfirmedAddress_IsNotSignedInByAPasskeyEither()
     {
