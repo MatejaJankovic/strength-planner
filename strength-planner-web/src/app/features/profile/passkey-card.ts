@@ -1,9 +1,15 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
-import { PasskeyAlreadyAdded, PasskeyCancelled, PasskeyService } from '../../core/auth/passkey.service';
+import {
+  PasskeyAbandoned,
+  PasskeyAlreadyAdded,
+  PasskeyCancelled,
+  PasskeyService,
+} from '../../core/auth/passkey.service';
 import { PASSKEY_NAME_MAX_LENGTH, PasskeyDto } from '../../core/models/auth.models';
 
 /** The settings card for signing in with a fingerprint or face: the devices of the account, adding and removing. */
@@ -33,7 +39,10 @@ export class PasskeyCard {
     currentPassword: ['', [Validators.required]],
   });
 
+  private attempt: AbortController | null = null;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.attempt?.abort());
     this.load();
   }
 
@@ -52,7 +61,8 @@ export class PasskeyCard {
     this.message.set(null);
     try {
       const { currentPassword, name } = this.form.getRawValue();
-      await this.passkeys.add(currentPassword, name.trim());
+      this.attempt = new AbortController();
+      await this.passkeys.add(currentPassword, name.trim(), this.attempt.signal);
       // Lozinka ne sme da ostane u formi.
       this.form.controls.currentPassword.reset();
       this.message.set('Dodato. Sledeći put se prijavi otiskom ili licem.');
@@ -60,7 +70,9 @@ export class PasskeyCard {
     } catch (error) {
       if (error instanceof PasskeyAlreadyAdded) {
         this.error.set('Ovaj uređaj je već dodat.');
-      } else if (!(error instanceof PasskeyCancelled)) {
+      } else if (error instanceof PasskeyCancelled) {
+        this.message.set('Uređaj nije potvrdio, pa ništa nije dodato.');
+      } else if (!(error instanceof PasskeyAbandoned)) {
         this.error.set(extractErrorMessage(error, 'Uređaj nije dodat. Pokušaj ponovo.'));
       }
     } finally {
@@ -88,7 +100,14 @@ export class PasskeyCard {
       },
       error: (error: unknown) => {
         this.removing.set(null);
-        this.error.set(extractErrorMessage(error, 'Uređaj nije obrisan. Pokušaj ponovo.'));
+        this.confirming.set(null);
+        // Obrisan u međuvremenu (drugi tab, drugi uređaj): to je ono što se tražilo.
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          this.message.set('Uređaj je već obrisan.');
+        } else {
+          this.error.set('Uređaj nije obrisan. Pokušaj ponovo.');
+        }
+        this.load();
       },
     });
   }

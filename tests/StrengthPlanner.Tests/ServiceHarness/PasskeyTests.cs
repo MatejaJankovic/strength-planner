@@ -432,13 +432,13 @@ public class PasskeyTests : IDisposable
     {
         var store = new PasskeyChallengeStore(_app.Clock);
         var registration = store.AddRegistration("r", Guid.NewGuid(), "stamp");
-        var first = store.AddSignIn("0");
+        var first = store.AddSignIn("0", "198.51.100.0");
         _app.Clock.Now += TimeSpan.FromSeconds(1);
 
         var last = first;
         for (var number = 1; number <= PasskeyPolicy.MaxPendingSignIns; number++)
         {
-            last = store.AddSignIn(number.ToString());
+            last = store.AddSignIn(number.ToString(), "client-" + number);
         }
 
         Assert.Null(store.TakeSignIn(first));
@@ -447,12 +447,92 @@ public class PasskeyTests : IDisposable
     }
 
     [Fact]
+    public void OneAddress_PushesOutOnlyItsOwnChallenges()
+    {
+        var store = new PasskeyChallengeStore(_app.Clock);
+        var owners = store.AddSignIn("owner", "198.51.100.1");
+        _app.Clock.Now += TimeSpan.FromSeconds(1);
+
+        var flood = new List<string>();
+        for (var number = 0; number <= PasskeyPolicy.MaxPendingSignInsPerAddress; number++)
+        {
+            _app.Clock.Now += TimeSpan.FromMilliseconds(1);
+            flood.Add(store.AddSignIn("flood", "203.0.113.66"));
+        }
+
+        Assert.NotNull(store.TakeSignIn(owners));
+        Assert.Null(store.TakeSignIn(flood[0]));
+        Assert.All(flood.Skip(1), requestId => Assert.NotNull(store.TakeSignIn(requestId)));
+    }
+
+    [Fact]
+    public void ANewRequestForADevice_ReplacesTheAccountsPreviousOne_Only()
+    {
+        var store = new PasskeyChallengeStore(_app.Clock);
+        var account = Guid.NewGuid();
+        var others = store.AddRegistration("o", Guid.NewGuid(), "stamp");
+        var first = store.AddRegistration("1", account, "stamp");
+        var second = store.AddRegistration("2", account, "stamp");
+
+        Assert.Null(store.TakeRegistration(first));
+        Assert.NotNull(store.TakeRegistration(second));
+        Assert.NotNull(store.TakeRegistration(others));
+    }
+
+    [Fact]
     public void ASignInChallenge_CannotAnswerForAdding_NorTheOtherWayRound()
     {
         var store = new PasskeyChallengeStore(_app.Clock);
 
-        Assert.Null(store.TakeRegistration(store.AddSignIn("s")));
+        Assert.Null(store.TakeRegistration(store.AddSignIn("s", "198.51.100.1")));
         Assert.Null(store.TakeSignIn(store.AddRegistration("r", Guid.NewGuid(), "stamp")));
+    }
+
+    /// <summary>
+    /// The check of the access token reads the account into the request's context before the service takes the
+    /// lock. A sign-in in between changes the row; saving the copy read before would fail.
+    /// </summary>
+    [Fact]
+    public async Task RemovingADevice_Works_AfterAnotherRequestChangedTheAccountSinceItWasRead()
+    {
+        var userId = await Account();
+        var added = await Add(userId);
+        using var second = new SoftAuthenticator();
+        await Add(userId, second);
+        var options = await SignInOptions();
+        var answer = second.SignIn(options.OptionsJson, Honest);
+
+        _app.SignedInAs = userId;
+        await using var scope = _app.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        Assert.NotNull(await users.FindByIdAsync(userId.ToString()));
+        await Answer(options.RequestId, answer);
+        _app.SignedInAs = userId;
+
+        Assert.True(await scope.ServiceProvider.GetRequiredService<IPasskeyService>().DeleteAsync(userId, added.Id));
+        Assert.Equal(1, await PasskeyCount(userId));
+    }
+
+    /// <summary>A sign-in lands after the reset read the account from its link and before it holds the lock.</summary>
+    [Fact]
+    public async Task APasswordReset_Succeeds_WhenASignInLandsJustBeforeIt()
+    {
+        var userId = await Account();
+        await Add(userId);
+        var options = await SignInOptions();
+        var answer = _device.SignIn(options.OptionsJson, Honest);
+        _app.SignedInAs = null;
+        _app.Ask(StrengthPlanner.Application.Interfaces.AccountMailKind.PasswordReset);
+        var (user, token) = AccountHarness.LinkIn((await _app.Deliver()).Last(), "reset-password");
+        AuthResponseDto? signedIn = null;
+        _app.Interceptors.Add(new BeforeTransaction(async () => signedIn = await Answer(options.RequestId, answer)));
+
+        await _app.InRequest(services => services.GetRequiredService<IAccountRecoveryService>()
+            .ResetPasswordAsync(new ResetPasswordDto { UserId = user, Token = token, NewPassword = AccountHarness.NewPassword }));
+
+        Assert.NotNull(signedIn);
+        Assert.Equal(0, await PasskeyCount(userId));
+        Assert.False(await _app.IsAccepted(signedIn!.Token));
     }
 
     [Theory]

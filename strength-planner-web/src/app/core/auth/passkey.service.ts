@@ -6,8 +6,14 @@ import { AuthResponseDto, PasskeyDto, PasskeyOptionsDto } from '../models/auth.m
 import { AuthService } from './auth.service';
 import { creationOptionsFromJson, credentialToJson, requestOptionsFromJson } from './webauthn-json';
 
-/** The lifter closed the device's prompt, or it timed out. Nothing went wrong that needs saying. */
+/**
+ * The device did not answer: the lifter closed its prompt, it timed out, or the browser refused to show it. Not an
+ * alarm, but said, because a refusal looks the same as a closed prompt.
+ */
 export class PasskeyCancelled extends Error {}
+
+/** The attempt was given up by the app itself, because the lifter went on to something else. Nothing to say. */
+export class PasskeyAbandoned extends Error {}
 
 /** The device already holds a passkey of this account. */
 export class PasskeyAlreadyAdded extends Error {}
@@ -28,12 +34,13 @@ export class PasskeyService {
     return !!this.window && 'PublicKeyCredential' in this.window && !!this.window.navigator.credentials;
   }
 
-  async signIn(): Promise<AuthResponseDto> {
+  async signIn(signal?: AbortSignal): Promise<AuthResponseDto> {
     const options = await firstValueFrom(
       this.http.post<PasskeyOptionsDto>(`${this.apiUrl}/auth/passkeys/login-options`, {}),
     );
-    const credential = await this.ask(() =>
-      this.credentials().get({ publicKey: requestOptionsFromJson(options.optionsJson) }),
+    const credential = await this.ask(
+      () => this.credentials().get({ publicKey: requestOptionsFromJson(options.optionsJson), signal }),
+      signal,
     );
 
     return firstValueFrom(
@@ -45,12 +52,13 @@ export class PasskeyService {
     return this.http.get<PasskeyDto[]>(`${this.apiUrl}/auth/passkeys`);
   }
 
-  async add(currentPassword: string, name: string): Promise<PasskeyDto> {
+  async add(currentPassword: string, name: string, signal?: AbortSignal): Promise<PasskeyDto> {
     const options = await firstValueFrom(
       this.http.post<PasskeyOptionsDto>(`${this.apiUrl}/auth/passkeys/creation-options`, { currentPassword }),
     );
-    const credential = await this.ask(() =>
-      this.credentials().create({ publicKey: creationOptionsFromJson(options.optionsJson) }),
+    const credential = await this.ask(
+      () => this.credentials().create({ publicKey: creationOptionsFromJson(options.optionsJson), signal }),
+      signal,
     );
 
     return firstValueFrom(
@@ -70,15 +78,30 @@ export class PasskeyService {
     return this.window!.navigator.credentials;
   }
 
-  private async ask(prompt: () => Promise<Credential | null>): Promise<PublicKeyCredential> {
+  private async ask(prompt: () => Promise<Credential | null>, signal?: AbortSignal): Promise<PublicKeyCredential> {
+    // Given up while the challenge was on its way: no prompt for a screen the lifter has left.
+    if (signal?.aborted) {
+      throw new PasskeyAbandoned();
+    }
+
     try {
       const credential = await prompt();
+      if (signal?.aborted) {
+        throw new PasskeyAbandoned();
+      }
       if (!credential) {
         throw new PasskeyCancelled();
       }
 
       return credential as PublicKeyCredential;
     } catch (error) {
+      if (signal?.aborted || error instanceof PasskeyAbandoned) {
+        throw new PasskeyAbandoned();
+      }
+      if (error instanceof PasskeyCancelled) {
+        throw error;
+      }
+
       const name = (error as { name?: string }).name;
       if (name === 'NotAllowedError' || name === 'AbortError') {
         throw new PasskeyCancelled();

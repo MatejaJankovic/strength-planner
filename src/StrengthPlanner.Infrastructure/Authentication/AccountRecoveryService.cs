@@ -56,6 +56,11 @@ public class AccountRecoveryService : IAccountRecoveryService
         await using var transaction = await _db.Database.BeginTransactionAsync();
         await AccountTrainingLock.AcquireAsync(_db, user.Id, CancellationToken.None);
 
+        // Read again under the lock: a sign-in with a passkey changes the account row, and saving the copy read
+        // before it would fail, which here would be reported as a bad link and leave the passkeys in place.
+        _db.ChangeTracker.Clear();
+        user = await _userManager.FindByIdAsync(user.Id.ToString()) ?? throw new AuthException(InvalidLink);
+
         // Zaključavanje se ne proverava: inače bi pet tuđih pogrešnih pokušaja sprečilo vlasnika da se
         // oporavi. Neispravan token se ne broji kao neuspela prijava.
         var result = await _userManager.ResetPasswordAsync(user, token, dto.NewPassword);

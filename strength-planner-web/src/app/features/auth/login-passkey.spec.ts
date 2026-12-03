@@ -52,10 +52,47 @@ describe('LoginPage: prijava otiskom ili licem', () => {
     expect(navigate).toHaveBeenCalledWith('/workout');
   });
 
-  it('zatvoren upit nije greška, a ostalo jeste', async () => {
+  it('dugme na ekranu pokreće prijavu', () => {
+    open(true);
+    text();
+
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.auth__passkey')!.click();
+
+    expect(passkeys.signIn).toHaveBeenCalled();
+  });
+
+  it('prijava lozinkom i napuštanje ekrana prekidaju upit koji čeka', () => {
+    open(true);
+    const signals: AbortSignal[] = [];
+    passkeys.signIn.mockImplementation((signal: AbortSignal) => {
+      signals.push(signal);
+      return new Promise(() => undefined);
+    });
+    const page = fixture.componentInstance as unknown as {
+      form: { setValue(value: object): void };
+      submit(): void;
+      passkeyWaiting: { set(value: boolean): void };
+      submitting: { set(value: boolean): void };
+    };
+
+    void signIn();
+    page.form.setValue({ email: 'ja@primer.com', password: 'DovoljnoDugaLozinka1' });
+    page.submit();
+    expect(signals[0].aborted).toBe(true);
+
+    // Kao da je prijava lozinkom odbijena, pa se ponovo pokušava otiskom.
+    page.passkeyWaiting.set(false);
+    page.submitting.set(false);
+    void signIn();
+    fixture.destroy();
+    expect(signals[1].aborted).toBe(true);
+  });
+
+  it('zatvoren upit se kaže mirno, a ostalo kao greška', async () => {
     open(true);
     passkeys.signIn.mockRejectedValue(new PasskeyCancelled());
     await signIn();
+    expect(text()).toContain('Uređaj nije potvrdio');
     expect(text()).not.toContain('nije uspela');
 
     passkeys.signIn.mockRejectedValue(new Error('x'));

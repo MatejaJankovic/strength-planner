@@ -459,8 +459,13 @@ describe('SettingsPage', () => {
   it('kartica za otisak postoji samo kada je server uključio passkey', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('app-passkey-card')).toBeNull();
 
-    component().passkeysEnabled.set(true);
-    fixture.detectChanges();
+    // Drugi ekran, sa serverom koji ima passkey: kartica dolazi iz odgovora, ne iz ruke.
+    const other = TestBed.createComponent(SettingsPage);
+    http.expectOne((request) => request.url.endsWith('/auth/options')).flush({ emailEnabled: false, passkeysEnabled: true });
+    http.expectOne((request) => request.url.endsWith('/privacy')).flush({ backupsEnabled: false });
+    http.expectOne((request) => request.url.endsWith('/auth/me') && request.method === 'GET').flush({ id: 'u1', email: 'ja@primer.com' });
+    other.detectChanges();
+    fixture = other;
 
     expect((fixture.nativeElement as HTMLElement).querySelector('app-passkey-card')).not.toBeNull();
     http.expectOne((request) => request.url.endsWith('/auth/passkeys') && request.method === 'GET').flush([]);

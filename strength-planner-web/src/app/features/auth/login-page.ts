@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { AuthService } from '../../core/auth/auth.service';
-import { PasskeyCancelled, PasskeyService } from '../../core/auth/passkey.service';
+import { PasskeyAbandoned, PasskeyCancelled, PasskeyService } from '../../core/auth/passkey.service';
 import { MAIL_COOLDOWN_MINUTES, MAIL_PER_HOUR } from '../../core/models/auth.models';
 
 @Component({
@@ -23,6 +23,10 @@ export class LoginPage {
 
   /** Dugme za otisak postoji kada ga i server i pregledač podržavaju. */
   protected readonly passkeysOffered = signal(false);
+  protected readonly passkeyWaiting = signal(false);
+  /** Uređaj nije odgovorio; kaže se mirno, jer se zatvoren upit ne razlikuje od odbijenog. */
+  protected readonly passkeyUnanswered = signal(false);
+  private passkeyAttempt: AbortController | null = null;
 
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -41,6 +45,8 @@ export class LoginPage {
   protected readonly messagesPerHour = MAIL_PER_HOUR;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.passkeyAttempt?.abort());
+
     // Bez odgovora ekran radi kao i bez pošte.
     this.auth.options().subscribe({
       next: (options) => {
@@ -57,22 +63,28 @@ export class LoginPage {
   });
 
   protected async signInWithPasskey(): Promise<void> {
-    if (this.submitting()) {
+    if (this.submitting() || this.passkeyWaiting()) {
       return;
     }
 
-    this.submitting.set(true);
+    const attempt = new AbortController();
+    this.passkeyAttempt = attempt;
+    this.passkeyWaiting.set(true);
+    this.passkeyUnanswered.set(false);
     this.error.set(null);
     try {
-      await this.passkeys.signIn();
-      this.goOn();
+      await this.passkeys.signIn(attempt.signal);
+      if (!attempt.signal.aborted) {
+        this.goOn();
+      }
     } catch (error) {
-      // Zatvoren upit na telefonu nije greška; lozinka stoji tu.
-      if (!(error instanceof PasskeyCancelled)) {
+      if (error instanceof PasskeyCancelled) {
+        this.passkeyUnanswered.set(true);
+      } else if (!(error instanceof PasskeyAbandoned) && !attempt.signal.aborted) {
         this.error.set(extractErrorMessage(error, 'Prijava otiskom nije uspela. Prijavi se lozinkom.'));
       }
     } finally {
-      this.submitting.set(false);
+      this.passkeyWaiting.set(false);
     }
   }
 
@@ -84,6 +96,10 @@ export class LoginPage {
     if (this.submitting()) {
       return;
     }
+
+    // Lozinka ima prednost nad upitom koji još čeka na uređaju.
+    this.passkeyAttempt?.abort();
+    this.passkeyUnanswered.set(false);
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();

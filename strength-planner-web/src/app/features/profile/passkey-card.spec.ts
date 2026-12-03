@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { PasskeyCancelled, PasskeyService } from '../../core/auth/passkey.service';
 import { PasskeyCard } from './passkey-card';
 
@@ -50,7 +50,7 @@ describe('PasskeyCard', () => {
 
     await component().add();
 
-    expect(passkeys.add).toHaveBeenCalledWith('lozinka', 'Moj telefon');
+    expect(passkeys.add).toHaveBeenCalledWith('lozinka', 'Moj telefon', expect.any(AbortSignal));
     expect(component().form.controls.currentPassword.value).toBe('');
     expect(passkeys.list).toHaveBeenCalledTimes(2);
   });
@@ -64,13 +64,13 @@ describe('PasskeyCard', () => {
     expect(text()).toContain('Unesi lozinku.');
   });
 
-  it('says nothing when the lifter closes the prompt, and says what the server refused', async () => {
+  it('says calmly that the device did not answer, and says what the server refused', async () => {
     open();
     component().form.setValue({ name: 'x', currentPassword: 'lozinka' });
     passkeys.add.mockRejectedValue(new PasskeyCancelled());
     await component().add();
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.alert')).toBeNull();
+    expect(text()).toContain('ništa nije dodato');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.alert--error')).toBeNull();
 
     passkeys.add.mockRejectedValue(new HttpErrorResponse({ status: 400, error: { errors: ['Lozinka nije tačna.'] } }));
     await component().add();
@@ -88,6 +88,50 @@ describe('PasskeyCard', () => {
     component().remove(device);
     await settle();
     expect(passkeys.remove).toHaveBeenCalledWith('abc');
+  });
+
+  it('sends the form and the delete button from the screen itself', async () => {
+    open();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    component().form.setValue({ name: 'x', currentPassword: 'lozinka' });
+
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle();
+    const remove = page.querySelector<HTMLButtonElement>('.device__remove')!;
+    expect(remove.getAttribute('aria-label')).toBe('Obriši uređaj Telefon');
+    remove.click();
+    fixture.detectChanges();
+    remove.click();
+
+    expect(passkeys.add).toHaveBeenCalled();
+    expect(passkeys.remove).toHaveBeenCalledWith('abc');
+  });
+
+  it('takes a device already removed elsewhere as removed, and reads the list again', () => {
+    open();
+    passkeys.remove.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404, error: { title: 'Not Found' } })));
+
+    component().remove(device);
+    component().remove(device);
+
+    expect(text()).toContain('Uređaj je već obrisan.');
+    expect(passkeys.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives the prompt up when the screen is left', async () => {
+    open();
+    let signal: AbortSignal | undefined;
+    passkeys.add.mockImplementation((_password: string, _name: string, given: AbortSignal) => {
+      signal = given;
+      return new Promise(() => undefined);
+    });
+    component().form.setValue({ name: 'x', currentPassword: 'lozinka' });
+    void component().add();
+
+    fixture.destroy();
+
+    expect(signal?.aborted).toBe(true);
   });
 
   it('says so when the browser cannot use passkeys', () => {

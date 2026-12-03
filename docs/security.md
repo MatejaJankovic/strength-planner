@@ -179,6 +179,9 @@ drži u kolačiću).
 - Prijava ne navodi nalog (uređaj sam nudi ključeve), pa ne otkriva koje adrese postoje; svaki neuspeh daje istu poruku.
 - Dodavanje uređaja traži trenutnu lozinku (broji se kao i druge provere lozinke), vezano je za nalog i bezbednosni
   pečat u trenutku zahteva, najviše 10 po nalogu.
+- Promena lozinke i adrese iz aplikacije **zadržavaju** dodate uređaje (odluka vlasnika); ekran to kaže. Brisanje
+  uređaja ne gasi prijavu koja je njime već otvorena; nju gasi promena lozinke.
+- Jedna adresa drži najviše 10 izazova za prijavu, pa neko ko zatrpava server ne može da istisne tuđi.
 - Nova lozinka preko linka briše sve uređaje, u istoj transakciji i pod zaključavanjem naloga koje uzima i prijava, pa
   prijava u toku ne može da vrati obrisan uređaj.
 - Prijava otiskom važi isto pravilo o nepotvrđenoj adresi kao i lozinka i završava istom vrstom sesije.

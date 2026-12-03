@@ -17,6 +17,12 @@
   <p class="card__hint">
     Promena lozinke odjavljuje sve ostale uređaje - ranije izdati tokeni prestaju da važe.
   </p>
+  @if (passkeysEnabled()) {
+    <p class="card__hint">
+      Uređaji dodati za prijavu otiskom ili licem i posle promene mogu da se prijave. Ako sumnjaš da neko zna tvoju
+      lozinku, obriši ispod uređaje koje ne prepoznaješ.
+    </p>
+  }
 
   <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
     <div class="grid">

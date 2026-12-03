@@ -934,7 +934,9 @@ sajt. Od tada na ekranu za prijavu stoji **„Prijavi se otiskom ili licem"**, b
 napuštaju telefon; server čuva samo javni ključ. Lozinka i dalje radi.
 Dodatih uređaja može biti najviše 10; **„Obriši"** (pa **„Potvrdi brisanje"**) uklanja uređaj sa naloga, a ključ koji
 je ostao na telefonu možeš da obrišeš i u njegovim podešavanjima. **Nova lozinka preko „Zaboravljena lozinka?" briše sve
-uređaje**, pa ih posle toga dodaj ponovo; promena lozinke iz Podešavanja i promena adrese ih zadržavaju. Telefon posle
+uređaje**, pa ih posle toga dodaj ponovo; promena lozinke iz Podešavanja i promena adrese ih zadržavaju, pa ako sumnjaš
+da neko zna tvoju lozinku, obriši uređaje koje ne prepoznaješ (brisanje ne odjavljuje prijavu koja je na tom uređaju već
+otvorena; to radi promena lozinke). Telefon posle
 promene adrese i dalje prikazuje staru adresu uz ključ, ali prijava radi.
 
 **Email adresa.** Prikazuje se samo kada server šalje poštu. Upiši novu adresu i trenutnu lozinku: na **novu**
@@ -953,7 +955,7 @@ posle ponovne prijave **istim** nalogom.
 
 **Moji podaci.** „Preuzmi podatke" daje fajl `strength-planner-podaci.json` sa podacima koje baza
 aplikacije čuva uz tvoj nalog: nalog, profil (sa slikom), planovi, treninzi, serije, maksimumi,
-beleške, šabloni i sopstvene vežbe. Lozinka i podaci kojima se proverava prijava nisu u fajlu. Nisu ni
+beleške, šabloni, sopstvene vežbe i dodati uređaji za prijavu otiskom (naziv, vreme, bez ključeva). Lozinka i podaci kojima se proverava prijava nisu u fajlu. Nisu ni
 zapisi servera (IP adresa i vreme zahteva): za njih piši na kontakt adresu iz politike privatnosti.
 
 **Privatnost.** Otvara politiku privatnosti: koji se podaci čuvaju, zašto, koliko dugo, ko ih drži i

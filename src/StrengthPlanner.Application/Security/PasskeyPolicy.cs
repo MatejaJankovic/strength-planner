@@ -17,10 +17,16 @@ public static class PasskeyPolicy
     public static readonly TimeSpan ChallengeLifetime = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Challenges kept at once. Asking for a sign-in challenge needs no account, so their number is bounded; the
-    /// challenges for adding a device are bounded separately, so that flooding the first cannot push out the second.
+    /// Challenges kept at once. Asking for a sign-in challenge needs no account, so one address keeps only a few,
+    /// its own oldest making room: someone flooding the server cannot push out a challenge another device is about
+    /// to answer. The total is bounded too.
     /// </summary>
-    public const int MaxPendingSignIns = 500;
+    public const int MaxPendingSignInsPerAddress = 10;
 
-    public const int MaxPendingRegistrations = 100;
+    public const int MaxPendingSignIns = 5_000;
+
+    /// <summary>
+    /// Bounded apart from the sign-ins, one per account: a new request for a device replaces the previous one.
+    /// </summary>
+    public const int MaxPendingRegistrations = 1_000;
 }

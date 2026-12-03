@@ -2,7 +2,8 @@
   <h2 class="card__title">Prijava otiskom ili licem</h2>
   <p class="card__hint">
     Uređaj proverava otisak ili lice i pamti ključ za ovaj sajt; serveru stiže samo potpis. Lozinka i dalje radi.
-    Nova lozinka preko „Zaboravljena lozinka?" briše sve dodate uređaje.
+    Nova lozinka preko „Zaboravljena lozinka?" briše sve dodate uređaje. Brisanje uređaja ne odjavljuje prijavu
+    koja je na njemu već otvorena; to radi promena lozinke.
   </p>
 
   @if (devices(); as list) {
@@ -18,6 +19,9 @@
               class="btn btn--ghost device__remove"
               type="button"
               [disabled]="removing() === device.id"
+              [attr.aria-label]="
+                (confirming() === device.id ? 'Potvrdi brisanje uređaja ' : 'Obriši uređaj ') + device.name
+              "
               (click)="remove(device)"
             >
               {{ confirming() === device.id ? 'Potvrdi brisanje' : 'Obriši' }}
@@ -29,6 +33,12 @@
       <p class="card__hint">Još nema dodatih uređaja.</p>
     }
   }
+
+  <p class="sr-only" role="status">
+    @if (confirming()) {
+      Dodirni ponovo da potvrdiš brisanje.
+    }
+  </p>
 
   @if (error(); as text) {
     <p class="alert alert--error" role="alert">{{ text }}</p>
@@ -51,9 +61,11 @@
           type="password"
           formControlName="currentPassword"
           autocomplete="current-password"
+          aria-describedby="passkey-password-error"
+          [attr.aria-invalid]="form.controls.currentPassword.touched && form.controls.currentPassword.invalid"
         />
         @if (form.controls.currentPassword.touched && form.controls.currentPassword.invalid) {
-          <p class="field__error">Unesi lozinku.</p>
+          <p class="field__error" id="passkey-password-error">Unesi lozinku.</p>
         }
       </div>
       <button class="btn btn--primary field--wide" type="submit" [disabled]="adding()">

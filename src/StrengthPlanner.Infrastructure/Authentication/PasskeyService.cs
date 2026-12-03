@@ -80,7 +80,7 @@ public class PasskeyService : IPasskeyService
         var options = await _handler.MakeRequestOptionsAsync(null!, Context);
         return new PasskeyOptionsDto
         {
-            RequestId = _challenges.AddSignIn(options.AssertionState!),
+            RequestId = _challenges.AddSignIn(options.AssertionState!, _address.Value),
             OptionsJson = options.RequestOptionsJson
         };
     }
@@ -242,6 +242,9 @@ public class PasskeyService : IPasskeyService
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
         await AccountTrainingLock.AcquireAsync(_db, userId, CancellationToken.None);
+        // The check of the access token read the account into this context before the lock; a sign-in or another
+        // removal since then would make saving that copy fail.
+        _db.ChangeTracker.Clear();
 
         var user = await RequireUserAsync(userId);
         if (await _userManager.GetPasskeyAsync(user, credentialId) is null)

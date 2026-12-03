@@ -64,10 +64,10 @@ public class PasskeysController : AuthorizedControllerBase
     }
 
     [HttpDelete("{passkeyId}")]
-    public async Task<IActionResult> Delete(string passkeyId)
+    public Task<IActionResult> Delete(string passkeyId)
     {
         var userId = GetUserId();
-        return await _passkeys.DeleteAsync(userId, passkeyId) ? NoContent() : NotFound();
+        return Refusable(async () => await _passkeys.DeleteAsync(userId, passkeyId) ? NoContent() : NotFound());
     }
 
     /// <summary>A refusal of a signed-in request is a 400: a 401 would end the sign-in on the phone.</summary>

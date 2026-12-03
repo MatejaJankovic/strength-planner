@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { authInterceptor } from './auth.interceptor';
 import { TOKEN_KEY } from './auth-token-storage';
-import { PasskeyAlreadyAdded, PasskeyCancelled, PasskeyService } from './passkey.service';
+import { PasskeyAbandoned, PasskeyAlreadyAdded, PasskeyCancelled, PasskeyService } from './passkey.service';
 import { base64UrlToBytes, bytesToBase64Url, creationOptionsFromJson, credentialToJson, requestOptionsFromJson } from './webauthn-json';
 
 const bytes = (...values: number[]) => new Uint8Array(values).buffer;
@@ -122,6 +122,38 @@ describe('PasskeyService', () => {
     to('/auth/passkeys/login-options').flush({ requestId: 'r1', optionsJson: '{"challenge":"AQID"}' });
 
     await expect(signing).rejects.toBeInstanceOf(PasskeyCancelled);
+  });
+
+  it('adds a device: sends the new credential and the name under the request id', async () => {
+    localStorage.setItem(TOKEN_KEY, 'mine');
+    create.mockResolvedValue({ ...credential, response: { clientDataJSON: bytes(2), attestationObject: bytes(9) } });
+
+    const adding = passkeys.add('password', 'Telefon');
+    to('/auth/passkeys/creation-options').flush({ requestId: 'r3', optionsJson: '{"challenge":"AQID","user":{"id":"AQ"}}' });
+    await settle();
+
+    const request = http.expectOne((candidate) => candidate.method === 'POST' && candidate.url.endsWith('/auth/passkeys'));
+    expect(request.request.headers.get('Authorization')).toBe('Bearer mine');
+    expect(request.request.body).toMatchObject({ requestId: 'r3', name: 'Telefon' });
+    expect(JSON.parse(request.request.body.credentialJson).response.attestationObject).toBe('CQ');
+    request.flush({ id: 'abc', name: 'Telefon', createdAt: '' });
+    await adding;
+  });
+
+  it('removes a device by its id', () => {
+    passkeys.remove('a_b-c').subscribe();
+
+    http.expectOne((candidate) => candidate.method === 'DELETE' && candidate.url.endsWith('/auth/passkeys/a_b-c')).flush(null);
+  });
+
+  it('shows no prompt and sends nothing once the attempt is given up', async () => {
+    const attempt = new AbortController();
+    const signing = passkeys.signIn(attempt.signal);
+    attempt.abort();
+    to('/auth/passkeys/login-options').flush({ requestId: 'r1', optionsJson: '{"challenge":"AQID"}' });
+
+    await expect(signing).rejects.toBeInstanceOf(PasskeyAbandoned);
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('adds a device with the account token, and says when the device is already added', async () => {

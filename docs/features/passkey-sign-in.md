@@ -37,6 +37,19 @@ samo otisak ili lice.
   prijava posle brisanja odbijena; nova lozinka preko linka iz poruke u folderu briše uređaj, a izvoz ga pre toga
   navodi bez ključa.
 
+## Šta je pregled našao (i ispravljeno)
+
+Tri agenta su čitala kod (napadač, server, klijent i tvrdnje), četvrti je proveravao testom. Proboja prijave nema.
+
+- Uređaj koji doda neko ko zna lozinku preživljava promenu lozinke, a to nigde nije pisalo: sada piše na obe kartice.
+  Poruka na adresu o novom uređaju **nije** uvedena (granica od 9 dnevno); to je moguća dopuna.
+- Brisanje uređaja i nova lozinka preko linka čuvali su red naloga pročitan pre zaključavanja: prijava u međuvremenu
+  davala je 500 pri brisanju, odnosno „link nije ispravan" pri resetu, uz uređaje koji ostaju. Sada se čita ponovo.
+- Anonimni zahtevi mogli su da istisnu tuđi izazov: sada jedna adresa drži najviše 10 svojih.
+- Upit uređaja se nije prekidao kada se ekran napusti, i blokirao je prijavu lozinkom.
+- Zatvoren i odbijen upit su bili nemi; obrisan uređaj javljao je „Not Found"; dugmad za brisanje nisu imala nazive za
+  čitač ekrana; politika privatnosti nije navodila sve što se čuva; neki klijentski testovi su prolazili i bez koda.
+
 ## Šta nije provereno
 
 - Ponašanje **pravih** telefona, pregledača i menadžera lozinki: softverski uređaj prati protokol, a ne njih. Posle
