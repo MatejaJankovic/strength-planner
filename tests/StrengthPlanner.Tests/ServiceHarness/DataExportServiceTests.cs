@@ -297,6 +297,8 @@ public class DataExportServiceTests : IDisposable
     {
         [typeof(ApplicationUser)] = "the account section",
         [typeof(LoginSession)] = "the signIns section",
+        [typeof(IdentityUserPasskey<Guid>)] = "the passkeys section",
+        [typeof(IdentityPasskeyData)] = "the passkeys section: part of a passkey",
         [typeof(MuscleGroup)] = "shared names",
         [typeof(VolumeLandmark)] = "shared starting values",
         [typeof(IdentityRole<Guid>)] = "Identity table the app writes nothing into",

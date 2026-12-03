@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using StrengthPlanner.Application.Security;
+using StrengthPlanner.Infrastructure.Authentication;
 using StrengthPlanner.Infrastructure.Persistence;
 
 namespace StrengthPlanner.Infrastructure.Identity;
@@ -53,6 +55,21 @@ public static class AccountIdentity
         {
             options.IterationCount = 210_000;
         });
+
+        // Passkeys: Identity's handler used directly, because its SignInManager keeps the challenge in a cookie
+        // and this API has none. The site's address comes from configuration (PasskeySettings).
+        services.AddScoped<IPasskeyHandler<ApplicationUser>, PasskeyHandler<ApplicationUser>>();
+        services.AddOptions<IdentityPasskeyOptions>()
+            .Configure<IOptions<PasskeySettings>>((options, settings) =>
+            {
+                options.ServerDomain = settings.Value.ServerDomain;
+                // Signing in without typing an address needs a passkey the device can offer by itself, and one
+                // the device unlocks only after checking who holds it.
+                options.ResidentKeyRequirement = "required";
+                options.UserVerificationRequirement = "required";
+                options.ValidateOrigin = context =>
+                    ValueTask.FromResult(!context.CrossOrigin && settings.Value.Allows(context.Origin));
+            });
 
         return services;
     }

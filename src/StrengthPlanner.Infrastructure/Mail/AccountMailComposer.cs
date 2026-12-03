@@ -164,7 +164,7 @@ public class AccountMailComposer
                 {
                     new MailParagraph(
                         $"Lozinka tvog naloga u aplikaciji {MailBranding.AppName} upravo je promenjena preko linka iz poruke, "
-                        + "i svi uređaji su odjavljeni."),
+                        + "i svi uređaji su odjavljeni. Prijave otiskom ili licem, ako si ih dodao, obrisane su."),
                     new MailParagraph("Ako to nije bio tvoj zahtev, odmah postavi novu lozinku:"),
                     new MailAction("Postavi novu lozinku", $"{BaseUrl}/forgot-password"),
                     new MailParagraph("Proveri i ko ima pristup tvojoj pošti.")
