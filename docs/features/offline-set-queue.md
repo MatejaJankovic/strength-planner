@@ -56,9 +56,12 @@ Tri agenta su čitala kod iz tri ugla, četvrti je pokušavao da im nalaze opovr
 
 ## Provereno
 
-- Server 2226 testova (22 nova). Vraćanje pravila: bez prepoznavanja ponovljenog id-a padaju 3 testa, bez provere
+- Server 2227 testova (23 nova). Vraćanje pravila: bez prepoznavanja ponovljenog id-a padaju 3 testa, bez provere
   vežbe 1, bez zaključavanja pri dodavanju 3.
-- Klijent 655 testova.
+- Klijent 663 testa.
+- Na pravom PostgreSQL-u, preko pokrenutog API-ja: 12 istovremenih dodavanja na istu vežbu dobilo je brojeve 1-12;
+  8 istovremenih sa istim id-em napravilo je jednu seriju; serija ispravke i „Započni" sledećeg treninga poslati
+  zajedno: oba uspela, prozor zatvoren i bez nesačuvane ispravke.
 - Uživo na 375 px, sa ugašenim API-jem: tri serije dodate (jedna izmenjena, jedna obrisana), dugme „Čeka slanje
   serija"; posle paljenja su u bazi tačno dve, sa vremenom kad su unete. Ista dva zahteva poslata još dva puta: u bazi
   i dalje dve. Odjava sa nesposlatom serijom pita; posle osvežavanja bez servera traka i dalje pokazuje seriju koja
