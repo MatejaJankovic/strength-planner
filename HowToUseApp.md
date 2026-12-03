@@ -928,6 +928,15 @@ nije samo obrnuta svetla: tekstovi i pozadine su birani i izmereni da ostanu či
 **Lozinka.** Trenutna + nova + potvrda. Promena lozinke **odjavljuje sve ostale uređaje**.
 Potvrda nije formalnost: na serveru bez pošte greška u kucanju znači trajan gubitak naloga.
 
+**Prijava otiskom ili licem.** Kartica postoji kada server zna svoju adresu (na javnom sajtu to je domen). Upiši
+trenutnu lozinku i dodirni **„Dodaj ovaj uređaj"**: telefon traži otisak ili lice i pamti ključ (passkey) za ovaj
+sajt. Od tada na ekranu za prijavu stoji **„Prijavi se otiskom ili licem"**, bez kucanja adrese. Otisak i lice ne
+napuštaju telefon; server čuva samo javni ključ. Lozinka i dalje radi.
+Dodatih uređaja može biti najviše 10; **„Obriši"** (pa **„Potvrdi brisanje"**) uklanja uređaj sa naloga, a ključ koji
+je ostao na telefonu možeš da obrišeš i u njegovim podešavanjima. **Nova lozinka preko „Zaboravljena lozinka?" briše sve
+uređaje**, pa ih posle toga dodaj ponovo; promena lozinke iz Podešavanja i promena adrese ih zadržavaju. Telefon posle
+promene adrese i dalje prikazuje staru adresu uz ključ, ali prijava radi.
+
 **Email adresa.** Prikazuje se samo kada server šalje poštu. Upiši novu adresu i trenutnu lozinku: na **novu**
 adresu stiže link, a na **trenutnu** upozorenje da je promena zatražena (da stigneš da reaguješ ako nisi ti).
 Promena važi tek kad otvoriš link, upišeš lozinku naloga i potvrdiš; link važi **24 sata**. Potvrda
@@ -1239,6 +1248,11 @@ tri ponavljanja blok više nije ono što piše da jeste.
 ---
 
 ## Česta pitanja i problemi
+
+**Prijava otiskom ne radi.**
+Dugme postoji samo ako pregledač to podržava i ako server zna svoju adresu. Ako piše „Prijava otiskom nije uspela",
+prijavi se lozinkom; ako si menjao lozinku preko „Zaboravljena lozinka?", uređaj treba dodati ponovo. Ako zatvoriš
+upit telefona, ništa se ne dešava.
 
 **Piše „Čeka slanje" i ne odlazi.**
 Proveri vezu, pa dodirni **„Pošalji sada"** u traci na vrhu. Ako je serija odbijena, piše razlog: **„Pokušaj

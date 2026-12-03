@@ -73,7 +73,8 @@ Tri reda nisu „urađeno" i to je namerno — pisati da jesu bilo bi netačno:
 Svaki upit u servisima ograničen je na `userId` iz `sub` claim-a tokena. Nijedan kontroler
 ne prima identitet korisnika iz tela zahteva, rute ni query stringa. Anonimni su samo
 `register`, `login`, `refresh`, `logout`, rute za poštu (`options`, `forgot-password`,
-`resend-confirmation`, `reset-password`, `confirm-email`, `confirm-email-change`), `GET /api/privacy` i `GET`/`HEAD /api/health` (odgovara samo
+`resend-confirmation`, `reset-password`, `confirm-email`, `confirm-email-change`), dve rute za prijavu otiskom
+(`passkeys/login-options`, `passkeys/login`), `GET /api/privacy` i `GET`/`HEAD /api/health` (odgovara samo
 `ok` ili `unavailable`, sa sopstvenom granicom od 30 u minuti po adresi); globalna `FallbackPolicy` traži autentifikaciju svuda gde
 atribut nedostaje.
 
@@ -164,6 +165,26 @@ iteracija upisan u sam heš.
 - **Isto i vreme odgovora.** Nepostojeći nalog se ranije vraćao pre heširanja, pa je razlika
   sama po sebi odavala koji email ima nalog. Sada se i na promašaju troši isti posao:
   razlika je pala sa desetina milisekundi na ~7 ms.
+
+### Prijava otiskom ili licem (passkey)
+
+Uz lozinku, ne umesto nje. Uređaj drži privatni ključ i otključava ga proverom otiska ili lica; server čuva javni ključ
+i proverava potpis (WebAuthn, preko `IPasskeyHandler` iz Identity-ja; `SignInManager` se ne koristi jer stanje izazova
+drži u kolačiću).
+
+- Domen i dozvoljene adrese (`Passkeys:ServerDomain`, `Passkeys:Origins`) dolaze iz podešavanja, nikad iz zahteva;
+  odbija se i potpis iz okvira drugog sajta (cross-origin). Bez podešavanja je funkcija ugašena (503).
+- Izazov ostaje na serveru (stanje nije potpisano), odgovara se jednom, ističe za 5 minuta; broj izazova koji čekaju je
+  ograničen, i to odvojeno za prijavu i za dodavanje.
+- Prijava ne navodi nalog (uređaj sam nudi ključeve), pa ne otkriva koje adrese postoje; svaki neuspeh daje istu poruku.
+- Dodavanje uređaja traži trenutnu lozinku (broji se kao i druge provere lozinke), vezano je za nalog i bezbednosni
+  pečat u trenutku zahteva, najviše 10 po nalogu.
+- Nova lozinka preko linka briše sve uređaje, u istoj transakciji i pod zaključavanjem naloga koje uzima i prijava, pa
+  prijava u toku ne može da vrati obrisan uređaj.
+- Prijava otiskom važi isto pravilo o nepotvrđenoj adresi kao i lozinka i završava istom vrstom sesije.
+- Brojač potpisa se čuva; uređaj čiji brojač zaostane se odbija. Sinhronizovani ključevi često šalju 0, pa to nije
+  zaštita od kopije kod njih.
+- Atestacija uređaja se ne proverava (nema liste dozvoljenih uređaja).
 
 ### Pošta: potvrda adrese i nova lozinka
 

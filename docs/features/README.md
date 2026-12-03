@@ -254,6 +254,7 @@ počela.
 | [Promena email adrese](email-change.md) | Kartica u Podešavanjima: link na novu adresu, upozorenje na staru, potvrda lozinkom koja odjavljuje sve uređaje; zauzeta adresa dobija isti odgovor | #169 |
 | [Vizuelne greške na telefonu](mobile-visual-fixes.md) | Odsečena ikonica upozorenja, providan donji meni, prelom adrese, dugme „Gotovo“ van okvira, siva polja u tamnoj temi i dugački nazivi koji šire stranicu | #170 |
 | [Serije bez veze](offline-set-queue.md) | Nova serija čeka na telefonu dok je server ne primi: id bira telefon pa ponovljeno slanje ne pravi duplikat, trening se ne završava dok serije čekaju, a upis serije ide pod zaključavanjem naloga | #171 |
+| [Prijava otiskom ili licem](passkey-sign-in.md) | Uređaj dodat u Podešavanjima prijavljuje nalog otiskom ili licem; dodavanje traži lozinku, nova lozinka preko linka briše sve uređaje | #172 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno
