@@ -41,6 +41,10 @@ describe('mergeQueued', () => {
     expect(setsOf([waiting({ id: 'a', deleted: true, status: 'rejected' })])).toHaveLength(1);
   });
 
+  it('shows a set whose deletion was refused even when the screen has not read it yet', () => {
+    expect(setsOf([waiting({ deleted: true, stored: true, status: 'rejected' })]).map((set) => set.id)).toEqual(['a', 'b']);
+  });
+
   it('does not put a set under another exercise than it was done on', () => {
     expect(setsOf([waiting({ exerciseId: 'e2' })])).toHaveLength(1);
   });

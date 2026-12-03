@@ -15,6 +15,9 @@ ako je server seriju upisao i izgubio se samo odgovor, ponovni unos je pravio du
   kad je stigla; starost, a ne vreme, da pogrešan sat telefona ne smeta; najviše 30 dana).
 - Nesposlata serija se menja i briše na telefonu. Izmena i brisanje već poslatih i dalje traže vezu.
 - „Završi trening" i „Sačuvaj ispravku" čekaju da se red tog treninga isprazni.
+- Serija koja stigne u trening **završen** dok je čekala, a koji još može da se ispravi, upisuje se kao ispravka i
+  nosi vreme poslednje serije treninga, a ne svoju starost; preračun čeka čuvanje ispravke (ili se radi sam pre
+  sledećeg treninga).
 - Odbijena serija (400, 404, 409) ostaje sa razlogom i dugmadima „Pokušaj ponovo" / „Odbaci"; ostale idu dalje. Bez
   odgovora, 408, 429 i 5xx se čeka sa sve dužim razmacima; posle tri greške servera za istu seriju nudi se „Odbaci".
 - Istek prijave ostavlja serije za isti nalog; drugi nalog ih ne vidi i ne šalje. Odjava prvo šalje, pa pita pre
@@ -34,6 +37,22 @@ Svako ima test u `set-queue.service.spec.ts` ili `QueuedSetTests`.
 - Izmene se prate brojem, ne poređenjem vrednosti: server ume sam da postavi „otkaz", pa bi poređenje slalo u krug.
 - Serija izlazi iz reda samo na pravi odgovor; zahtev prekinut zbog kraja prijave ne odgovara ništa.
 - Učitavanje koje se preklopilo sa potvrdom se ponavlja, da ekran ne izgubi upravo potvrđenu seriju.
+
+## Šta je pregled našao (i ispravljeno)
+
+Tri agenta su čitala kod iz tri ugla, četvrti je pokušavao da im nalaze opovrgne testom; sedam je ponovljeno testom.
+
+- **Dupli dodir na „Sačuvaj izmenu"** serije koja čeka pravio je duplu seriju: dugme odmah opet postaje „Dodaj
+  seriju", a zaštita je pamtila samo dodavanja.
+- Serija ispravke koja stigne kad ekran nije u režimu ispravke ostavljala je ekran bez ponuđenog čuvanja.
+- „Odbaci" dok je slanje u toku sklanjao je seriju sa ekrana, a server ju je upisao.
+- Neuspelo brisanje poslate serije vraćalo je ceo stari spisak i brisalo sa ekrana serije potvrđene u međuvremenu
+  (greška starija od reda, koji joj je dodao drugog pisca).
+- Izmena serije čije je brisanje server odbio ju je brisala.
+- „Započni" nije uzimalo zaključavanje naloga, pa je serija ispravke mogla da se upiše između provere nesačuvane
+  ispravke i zatvaranja prozora (starija trka; pokazana simuliranim preplitanjem na SQLite-u).
+- Uputstvo i politika privatnosti nisu tačno opisivali šta se dešava sa serijom u završenom treningu i šta se čuva
+  na telefonu.
 
 ## Provereno
 

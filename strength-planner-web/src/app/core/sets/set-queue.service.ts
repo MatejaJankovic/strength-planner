@@ -150,6 +150,8 @@ export class SetQueue {
     this.change(id, (set) => ({
       ...set,
       ...valuesOf(values),
+      // A set whose deletion the server refused is still there to be changed; changing it takes the deletion back.
+      deleted: false,
       revision: set.revision + 1,
       dirty: set.dirty || set.attempted,
       status: 'pending',
@@ -302,7 +304,7 @@ export class SetQueue {
 
     const now = this.find(set.id);
     if (!now) {
-      return 'next';
+      return this.storedAfterAll(set, saved);
     }
 
     this.answered();
@@ -327,13 +329,25 @@ export class SetQueue {
 
     const now = this.find(set.id);
     if (!now) {
-      return 'next';
+      return this.storedAfterAll(set, saved);
     }
 
     this.answered();
     if (now.revision === set.revision) {
       this.confirm({ kind: 'saved', sessionId: now.sessionId, planId: now.planId, set: saved });
       this.drop(now);
+    }
+
+    return 'next';
+  }
+
+  /**
+   * The server stored a set that is no longer in the queue: it was given up while the send was under way. The
+   * screen is told, or the set would be on the server and not on it, and might be logged again.
+   */
+  private storedAfterAll(set: QueuedSet, saved: SetLogDto): Outcome {
+    if (set.userId === this.account()) {
+      this.confirm({ kind: 'saved', sessionId: set.sessionId, planId: set.planId, set: saved });
     }
 
     return 'next';
@@ -500,7 +514,7 @@ function reasonFor(status: number): string {
     case 404:
       return 'Vežba ili trening više ne postoji.';
     case 409:
-      return 'Trening je u međuvremenu zatvoren ili je vežba zamenjena.';
+      return 'Trening se više ne može menjati ili je vežba zamenjena.';
     default:
       return 'Server nije prihvatio vrednosti serije.';
   }

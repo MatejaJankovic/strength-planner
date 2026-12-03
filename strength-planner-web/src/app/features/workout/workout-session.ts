@@ -190,10 +190,17 @@ export class WorkoutSession {
 
         this.take(session);
         this.initDrafts(this.session() ?? session);
-        // Izmene serija koje nisu sačuvane preživljavaju osvežavanje ekrana: server ih pamti.
+        // Izmene serija koje nisu sačuvane preživljavaju osvežavanje ekrana: server ih pamti. Isto važi za
+        // serije ispravke koje još čekaju na telefonu.
         this.correcting.set(
-          session.correction?.revisionPending === true && session.correction.canCorrect,
+          session.correction?.canCorrect === true &&
+            (session.correction.revisionPending === true ||
+              (session.status === 'Completed' && this.waiting().length > 0)),
         );
+        // Ono što čeka pokušava se odmah, a ne tek posle razmaka.
+        if (this.waiting().length > 0) {
+          void this.queue.flush();
+        }
         this.loading.set(false);
       },
       error: (err: unknown) => {
@@ -208,6 +215,9 @@ export class WorkoutSession {
   /** Preuzima trening sa servera i iz reda izbacuje serije koje on već ima. */
   private take(session: WorkoutSessionDto): void {
     this.serverSession.set(session);
+    if (session.correction?.canCorrect && session.correction.revisionPending) {
+      this.correcting.set(true);
+    }
     this.queue.reconcile(
       session.id,
       new Set(session.exercisePlans.flatMap((plan) => plan.setLogs.map((log) => log.id))),
@@ -732,6 +742,8 @@ export class WorkoutSession {
 
     if (editingId && this.queue.has(editingId)) {
       this.actionError.set(null);
+      // Dugme odmah opet postaje „Dodaj seriju", pa bi drugi dodir upisao novu seriju.
+      this.lastAddedAt.set(plan.id, Date.now());
       this.queue.edit(editingId, request);
       this.setEditing(plan.id, null);
       this.clearFailureDraft(plan.id);
@@ -808,7 +820,6 @@ export class WorkoutSession {
 
   protected deleteSet(planId: string, set: SetLogDto): void {
     const queued = this.queue.has(set.id);
-    const snapshot = this.serverSession()?.exercisePlans.find((plan) => plan.id === planId)?.setLogs ?? [];
     if (queued) {
       this.queue.remove(set.id);
     } else {
@@ -838,8 +849,12 @@ export class WorkoutSession {
         this.writeFinished();
       },
       error: (err: unknown) => {
-        // Restore the list on failure.
-        this.updatePlanSets(planId, () => snapshot);
+        // Only the set that was to be deleted goes back: the list may have gained others meanwhile.
+        this.updatePlanSets(planId, (logs) =>
+          logs.some((log) => log.id === set.id)
+            ? logs
+            : [...logs, set].sort((first, second) => first.setNumber - second.setNumber),
+        );
         this.writeFinished();
         this.actionError.set(extractErrorMessage(err, 'Brisanje serije nije uspelo.'));
       },
@@ -869,15 +884,17 @@ export class WorkoutSession {
    * se tek kad server potvrdi upis: neuspeo upis ne ostavlja oznaku koju server nema.
    */
   private markPending(): void {
-    if (!this.correcting()) {
+    const session = this.serverSession();
+    // Pita se trening, a ne režim ekrana: serija koja je čekala na telefonu stiže i kad ispravka nije otvorena,
+    // a server je tada ipak pamti kao nesačuvanu.
+    if (session?.status !== 'Completed' || session.correction?.mode !== 'Recalculate') {
       return;
     }
 
-    this.serverSession.update((session) =>
-      session?.correction?.mode === 'Recalculate'
-        ? { ...session, correction: { ...session.correction, revisionPending: true } }
-        : session,
-    );
+    this.serverSession.set({ ...session, correction: { ...session.correction, revisionPending: true } });
+    if (session.correction.canCorrect) {
+      this.correcting.set(true);
+    }
   }
 
   private writeStarted(): void {

@@ -374,6 +374,100 @@ describe('WorkoutSession: pomagala', () => {
     });
   });
 
+  describe('serije koje čekaju, uz ispravku i brisanje', () => {
+    const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const isAdd = (request: { method: string; url: string }) =>
+      request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets');
+    type Screen = {
+      submitSet(p: unknown): void;
+      editSet(planId: string, set: unknown): void;
+      deleteSet(planId: string, set: unknown): void;
+      finishCorrection(): void;
+      correcting(): boolean;
+      startCorrection(): void;
+      session(): { exercisePlans: { setLogs: { id: string; reps: number }[] }[] };
+    };
+    const screen = () => fixture.componentInstance as unknown as Screen;
+    const logs = () => screen().session().exercisePlans[0].setLogs;
+    const answer = (body: Record<string, unknown>) => ({
+      exercisePlanId: 'p1', setNumber: 2, weightKg: 100, reps: 5, rir: 2, isFailure: false,
+      bodyweightLoadKg: 0, performedAt: new Date().toISOString(), ...body,
+    });
+    const stored = answer({ id: 'set-a', setNumber: 1, reps: 7 });
+    const finished = (extra: Record<string, unknown> = {}) =>
+      session('Completed', [plan({ setLogs: [stored] })], {
+        correction: { canCorrect: true, mode: 'Recalculate', revisionPending: false },
+        ...extra,
+      });
+
+    async function logWithoutConnection(planDto: ReturnType<typeof plan>): Promise<void> {
+      screen().submitSet(planDto);
+      http.expectOne(isAdd).error(new ProgressEvent('error'), { status: 0 });
+      await settle();
+    }
+
+    it('serija ispravke koja stigne kad ispravka nije otvorena ostavlja je da se sačuva', async () => {
+      open(finished());
+      screen().startCorrection();
+      await logWithoutConnection(plan());
+      (fixture.componentInstance as unknown as { correcting: { set(v: boolean): void } }).correcting.set(false);
+
+      window.dispatchEvent(new Event('online'));
+      const sent = http.expectOne(isAdd);
+      sent.flush(answer({ id: sent.request.body.id }));
+      await settle();
+
+      expect(screen().correcting()).toBe(true);
+      screen().finishCorrection();
+      http.expectOne((request) => request.url.endsWith('/revise')).error(new ProgressEvent('error'), { status: 0 });
+      http.expectOne((request) => request.method === 'GET').flush(finished());
+    });
+
+    it('trening sa serijom koja čeka ispravku otvara u ispravci i odmah pokušava slanje', async () => {
+      open(finished());
+      screen().startCorrection();
+      await logWithoutConnection(plan());
+      fixture.destroy();
+
+      open(finished());
+
+      expect(screen().correcting()).toBe(true);
+      http.expectOne(isAdd).error(new ProgressEvent('error'), { status: 0 });
+    });
+
+    it('dva dodira na čuvanje izmene serije koja čeka ne upisuju novu seriju', async () => {
+      const bench = plan();
+      open(session('InProgress', [bench]));
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      await logWithoutConnection(bench);
+      clock.mockReturnValue(1_060_000);
+
+      screen().editSet('p1', logs()[0]);
+      screen().submitSet(bench);
+      screen().submitSet(bench);
+
+      expect(logs()).toHaveLength(1);
+      http.expectOne(isAdd).error(new ProgressEvent('error'), { status: 0 });
+      clock.mockRestore();
+    });
+
+    it('neuspelo brisanje vraća samo tu seriju, a ne briše onu potvrđenu u međuvremenu', async () => {
+      const bench = plan({ setLogs: [stored] });
+      open(session('InProgress', [bench]));
+
+      screen().deleteSet('p1', stored);
+      const deletion = http.expectOne((request) => request.method === 'DELETE');
+      screen().submitSet(bench);
+      const sent = http.expectOne(isAdd);
+      sent.flush(answer({ id: sent.request.body.id }));
+      await settle();
+
+      deletion.error(new ProgressEvent('error'), { status: 0 });
+
+      expect(logs().map((set) => set.id)).toEqual(['set-a', sent.request.body.id]);
+    });
+  });
+
   describe('beleške', () => {
     function notesShown(): string[] {
       fixture.detectChanges();

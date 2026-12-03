@@ -554,9 +554,13 @@ Dok nisu poslate, možeš da ih menjaš i brišeš, a traka na vrhu ekrana kaže
 duplu seriju. Izmena i brisanje **već poslate** serije i dalje traže vezu.
 
 Trening se **ne završava** dok neka njegova serija čeka: nove težine server računa iz serija koje ima. Ako server
-neku seriju odbije (na primer, trening je u međuvremenu zatvoren na drugom uređaju ili je vežba zamenjena), stoji
+neku seriju odbije (na primer, trening se više ne može ispraviti ili je vežba u međuvremenu zamenjena), stoji
 označena sa razlogom i dugmadima **„Pokušaj ponovo"** i **„Odbaci"**; ista dugmad su i u traci na vrhu pod
 **„Prikaži"**.
+
+Ako je trening u međuvremenu **završen** (na drugom uređaju), a još može da se ispravi, serija koja stigne upisuje se
+kao ispravka: nosi vreme poslednje serije tog treninga, a nove težine se računaju kad sačuvaš ispravku, ili same pre
+nego što započneš ili preskočiš sledeći trening.
 
 Aplikaciju **bez ikakve veze ne možeš da otvoriš**. Ako je zatvoriš ili je telefon ugasi, serije ostaju na
 telefonu i šalju se kad je sledeći put otvoriš sa vezom.

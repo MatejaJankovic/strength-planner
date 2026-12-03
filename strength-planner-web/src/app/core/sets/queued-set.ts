@@ -75,9 +75,8 @@ export function mergeQueued(
       const logs: SetLogDto[] = [...plan.setLogs];
       for (const set of forPlan) {
         const index = logs.findIndex((log) => log.id === set.id);
-        if (set.deleted) {
-          // A deletion the server refused leaves its copy where it is.
-          if (index >= 0 && set.status === 'pending') {
+        if (set.deleted && set.status === 'pending') {
+          if (index >= 0) {
             logs.splice(index, 1);
           }
         } else if (index >= 0) {

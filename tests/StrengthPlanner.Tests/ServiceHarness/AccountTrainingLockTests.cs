@@ -44,6 +44,19 @@ public class AccountTrainingLockTests
     }
 
     [Fact]
+    public async Task Starting_LocksTheAccount_BeforeAnythingElse()
+    {
+        using var database = new SqliteDatabase();
+        var commands = new RecordedCommands();
+        await using var context = database.NewContext(commands);
+
+        await Assert.ThrowsAsync<TrainingLogException>(() => SessionCompletionTests.NewService(context)
+            .StartAsync(database.UserId, Guid.NewGuid(), CancellationToken.None));
+
+        AssertLockedFirst(database, commands);
+    }
+
+    [Fact]
     public async Task Skipping_LocksTheAccount_BeforeAnythingElse()
     {
         using var database = new SqliteDatabase();

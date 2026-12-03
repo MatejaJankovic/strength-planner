@@ -63,6 +63,12 @@ public class SessionService : ISessionService
         Guid sessionId,
         CancellationToken cancellationToken = default)
     {
+        // Starting the same day of the next week ends the time in which the finished one can be corrected. It waits
+        // for a set being written into that one: otherwise the set could be stored after the pending correction had
+        // been looked for and before the window closed, and nothing would ever be calculated from it.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+
         await ApplyPendingCorrectionsAsync(userId, sessionId, cancellationToken);
 
         var session = await _db.WorkoutSessions
@@ -98,6 +104,8 @@ public class SessionService : ISessionService
             session.Status = SessionStatus.InProgress;
             await _db.SaveChangesAsync(cancellationToken);
         }
+
+        await transaction.CommitAsync(cancellationToken);
 
         var detailedSession = await BuildSessionDetailsQuery(userId)
             .FirstAsync(workoutSession => workoutSession.Id == sessionId, cancellationToken);

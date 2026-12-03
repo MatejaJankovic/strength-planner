@@ -287,6 +287,43 @@ describe('SetQueue', () => {
     expect(queue.items()[0]).toMatchObject({ deleted: true, stored: true, status: 'rejected' });
   });
 
+  it('says what the server stored when a set is given up while its send is under way', async () => {
+    const set = queue.add(newSet())!;
+    const request = post();
+    queue.discard(set.id);
+
+    await answer(request);
+
+    expect(queue.items()).toEqual([]);
+    expect(confirmations.map((confirmation) => confirmation.kind)).toEqual(['elsewhere', 'saved']);
+  });
+
+  it('says nothing of it to another account', async () => {
+    const set = queue.add(newSet())!;
+    const request = post();
+    queue.discard(set.id);
+    localStorage.setItem(TOKEN_KEY, tokenOf('someone-else'));
+
+    await answer(request);
+
+    expect(confirmations.map((confirmation) => confirmation.kind)).toEqual(['elsewhere']);
+  });
+
+  it('keeps a set that is changed after the server refused to delete it', async () => {
+    const set = queue.add(newSet())!;
+    const request = post();
+    queue.remove(set.id);
+    await answer(request);
+    del(set.id).flush({}, { status: 409, statusText: 'Conflict' });
+    await settle();
+
+    queue.edit(set.id, { weightKg: 105, reps: 6, rir: 1, isFailure: false });
+
+    http.expectNone((candidate) => candidate.method === 'DELETE');
+    await answer(put(set.id), { id: set.id });
+    expect(queue.items()).toEqual([]);
+  });
+
   it('brings the server up to date with a change made while the set was on its way', async () => {
     const set = queue.add(newSet())!;
     const request = post();
