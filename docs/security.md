@@ -578,17 +578,20 @@ repozitorijumu. Zato:
 - **gitleaks je zakačen za commit, a ne za oznaku `v3`.** Oznakom upravlja tuđi
   repozitorijum i može da se pomeri, a taj korak radi sa tokenom ovog repozitorijuma.
 
-**Dependabot je probno bio uključen pa isključen.** Za jedan dan je otvorio sedamnaest
-pull request-ova, uz email za svaki; za projekat koji se još ne isporučuje to je bila buka
-koja zaklanja pravu poruku. Nadogradnja se za sada radi ručno kada skeniranje nešto prijavi
-(`npm outdated`, `dotnet list package --outdated`). To znači da **nalaz stoji dok ga vlasnik
-ne reši**. Odluka je doneta dok aplikacija nije bila javno dostupna; od 1. 12. 2026 jeste, pa je
-treba ponovo razmotriti. Ponedeljkovo skeniranje u CI-ju prijavljuje ranjivosti, ali ih ne popravlja.
+**Dependabot radi samo za bezbednosna ažuriranja (od #173).** Prvi put (#38) je bio uključen i za
+redovne nadogradnje i za jedan dan otvorio sedamnaest pull request-ova, uz email za svaki. Dva od
+njih (Swashbuckle 6.6.2 → 10.2.3 i grupa Microsoft paketa) obarala su build, pa je isključen. Sada
+`.github/dependabot.yml` drži `open-pull-requests-limit: 0` za NuGet, npm i GitHub Actions. To gasi
+redovne nadogradnje, a bezbednosna ažuriranja tu granicu ne poštuju (imaju svoju, fiksnu): PR se otvara
+samo kada advisory pogodi zavisnost. Radi tek kada vlasnik u podešavanjima repozitorijuma uključi
+„Dependabot security updates“ (Settings → Advanced Security).
 
-Ako zatreba ponovo, config vraća `git show 6e7d924^:.github/dependabot.yml`. Pre
-uključivanja spustiti `open-pull-requests-limit` i interval na mesečni, jer je nedeljni ritam
-i napravio gomilu. Dva PR-a koja je stigao da otvori (Swashbuckle 6.6.2 → 10.2.3 i grupa
-Microsoft paketa) obarala su build: velike verzije nisu bezbolne.
+Šta Dependabot ne pokriva: **Docker slike** (baza advisory-ja nema Docker ekosistem) i **runtime** u
+slici. API i web su na plutajućim oznakama (`aspnet:10.0`, `nginx-unprivileged:1.30-alpine`), pa ih
+osvežava ponovna izgradnja sa `--pull`; `restic` u slici za kopije je namerno fiksiran (0.20.0) i diže
+se ručno. Neki advisory-ji za .NET pogađaju i paket i deljeni runtime: deo koji API učitava iz
+`Microsoft.AspNetCore.App` popravlja tek nova slika, ne `.csproj`. Ponedeljkovo skeniranje u CI-ju
+(`dotnet list package --vulnerable`) vidi samo pakete, ne verziju runtime-a.
 
 ---
 
