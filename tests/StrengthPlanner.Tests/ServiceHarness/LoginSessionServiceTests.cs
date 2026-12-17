@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using StrengthPlanner.Application.Interfaces;
+using StrengthPlanner.Application.Security;
 using StrengthPlanner.Infrastructure.Authentication;
 using StrengthPlanner.Infrastructure.Persistence;
 
@@ -88,7 +89,7 @@ public class LoginSessionServiceTests
         var first = await SignIn(database, clock);
 
         Assert.NotNull(await Refresh(database, clock, first.RefreshToken));
-        clock.Now = clock.Now.AddDays(3);
+        clock.Now = clock.Now.AddMinutes(30);
         Assert.NotNull(await Refresh(database, clock, first.RefreshToken));
         var received = await Refresh(database, clock, first.RefreshToken);
 
@@ -139,14 +140,21 @@ public class LoginSessionServiceTests
         Assert.Null(await Refresh(database, clock, thiefsNext!.RefreshToken));
     }
 
+    /// <summary>
+    /// The server's own limit, for a device that never runs the client's one-hour check: the idle hour
+    /// plus one access token (<see cref="RefreshTokenPolicy.DefaultIdleMinutes"/>).
+    /// </summary>
     [Fact]
-    public async Task ASessionLeftAloneForThirtyDays_Expires()
+    public async Task ASessionLeftAloneForSeventyFiveMinutes_Expires()
     {
         using var database = NewDatabase();
         var clock = new SettableClock();
         var ticket = await SignIn(database, clock);
 
-        clock.Now = clock.Now.AddDays(30);
+        clock.Now = clock.Now.AddMinutes(74);
+        Assert.True(await IsActive(database, clock, ticket.SessionId, database.UserId));
+
+        clock.Now = clock.Now.AddMinutes(1);
 
         Assert.False(await IsActive(database, clock, ticket.SessionId, database.UserId));
         Assert.Null(await Refresh(database, clock, ticket.RefreshToken));
@@ -154,8 +162,9 @@ public class LoginSessionServiceTests
         Assert.Empty(db.LoginSessions);
     }
 
+    /// <summary>A lifter who keeps using the app stays signed in however long the workout runs.</summary>
     [Fact]
-    public async Task EveryRefresh_StartsTheThirtyDaysAgain()
+    public async Task EveryRefresh_StartsTheSeventyFiveMinutesAgain()
     {
         using var database = NewDatabase();
         var clock = new SettableClock();
@@ -163,10 +172,10 @@ public class LoginSessionServiceTests
 
         for (var visit = 0; visit < 4; visit++)
         {
-            clock.Now = clock.Now.AddDays(29);
+            clock.Now = clock.Now.AddMinutes(74);
             ticket = (await Refresh(database, clock, ticket.RefreshToken))!;
             Assert.NotNull(ticket);
-            Assert.Equal(clock.Now.UtcDateTime.AddDays(30), ticket.ExpiresAtUtc);
+            Assert.Equal(clock.Now.UtcDateTime.AddMinutes(75), ticket.ExpiresAtUtc);
         }
     }
 
@@ -309,9 +318,9 @@ public class LoginSessionServiceTests
         using var database = NewDatabase();
         var clock = new SettableClock();
         await SignIn(database, clock);
-        clock.Now = clock.Now.AddDays(20);
+        clock.Now = clock.Now.AddMinutes(50);
         var recent = await SignIn(database, clock);
-        clock.Now = clock.Now.AddDays(15);
+        clock.Now = clock.Now.AddMinutes(50);
 
         var current = await SignIn(database, clock);
 

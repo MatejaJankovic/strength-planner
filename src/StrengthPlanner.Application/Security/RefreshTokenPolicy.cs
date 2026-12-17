@@ -40,8 +40,30 @@ public enum RefreshTokenUse
 /// </summary>
 public static class RefreshTokenPolicy
 {
-    /// <summary>How long a session lasts without being refreshed. Every refresh starts it again.</summary>
-    public const int DefaultIdleDays = 30;
+    /// <summary>
+    /// How long the app may go unused before the device signs out. The client enforces it to the
+    /// minute (<c>IDLE_SIGN_OUT_MINUTES</c> in <c>idle-sign-out.ts</c>, kept equal by a test); the
+    /// server's own limit, <see cref="DefaultIdleMinutes"/>, is the backstop for a device that never
+    /// runs that check, such as a copied refresh token.
+    /// </summary>
+    public const int SignOutAfterIdleMinutes = 60;
+
+    /// <summary>
+    /// How long an access token is valid. Short, because the server's idle limit is measured from the
+    /// last refresh and a refresh happens only once the access token has run out.
+    /// </summary>
+    public const int DefaultAccessTokenMinutes = 15;
+
+    /// <summary>
+    /// How long a session lasts without being refreshed. Every refresh starts it again.
+    ///
+    /// The idle limit plus one access token. A lifter who uses the app keeps sending requests, and
+    /// the first one after the access token runs out refreshes; the last refresh is therefore at most
+    /// one access token older than the last request. Measured from that refresh, the session must
+    /// outlive the client's own limit, or the server would sign out someone the device still counts
+    /// as active.
+    /// </summary>
+    public const int DefaultIdleMinutes = SignOutAfterIdleMinutes + DefaultAccessTokenMinutes;
 
     /// <summary>
     /// Longest accepted token. An issued one has 120 characters: 32 of id, 43 of secret, 43 of MAC

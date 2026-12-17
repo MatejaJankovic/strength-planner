@@ -9,6 +9,7 @@ import { MacrocycleService } from '../api/macrocycle.service';
 import { MesocycleService } from '../api/mesocycle.service';
 import { OneRepMaxService } from '../api/one-rep-max.service';
 import { SetQueue } from '../sets/set-queue.service';
+import { LastActivity } from './last-activity';
 import {
   AuthResponseDto,
   ChangeEmailDto,
@@ -43,6 +44,7 @@ export class AuthService {
   private readonly macrocycleService = inject(MacrocycleService);
   private readonly oneRepMaxService = inject(OneRepMaxService);
   private readonly setQueue = inject(SetQueue);
+  private readonly lastActivity = inject(LastActivity);
 
   readonly token = this.tokenStorage.token;
 
@@ -341,6 +343,7 @@ export class AuthService {
   /** Briše prijavu sa ovog uređaja, kada je server više ne priznaje ili je već ugašena. */
   endSession(): void {
     this.tokenStorage.clear();
+    this.lastActivity.clear();
     this.currentUserSignal.set(null);
     this.resetUserCaches();
 
@@ -404,6 +407,9 @@ export class AuthService {
   }
 
   private handleAuthenticated(response: AuthResponseDto): void {
+    // Prvo vreme, pa tokeni: provera neaktivnosti koja vidi nove tokene mora da nađe i ovo vreme, a ne
+    // ono od pre sat vremena zbog kog je prethodna prijava i ugašena.
+    this.lastActivity.record(Date.now());
     this.tokenStorage.save(response.token, response.refreshToken);
     this.currentUserSignal.set({ id: response.userId, email: response.email });
     // Novi identitet — keširani podaci prethodnog korisnika ne smeju da procure.

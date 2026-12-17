@@ -223,9 +223,11 @@ Važi kada server šalje poštu (`docs/deployment-security.md`, „Pošta").
 
 ### Tokeni, i zašto nema kolačića
 
-Dva tokena. **Pristupni** je JWT (HS256) koji važi 60 minuta i ide uz svaki zahtev. **Token za
+Dva tokena. **Pristupni** je JWT (HS256) koji važi 15 minuta i ide uz svaki zahtev. **Token za
 obnavljanje** je nasumična tajna od 256 bita kojom se po isteku dobija nov par; prijava traje
-30 dana od poslednjeg obnavljanja.
+75 minuta od poslednjeg obnavljanja. Telefon sam odjavljuje posle 60 minuta bez dodira
+(`features/idle-sign-out.md`); serverska granica je zaštita za uređaj koji tu proveru ne radi, na
+primer za kopiran token.
 
 Pristupni token nosi `sub`, `email`, `jti`, **security stamp** iz Identity-ja i oznaku
 prijave (`sid`). Stamp i prijava proveravaju se pri svakom zahtevu, pa **odjava važi odmah**

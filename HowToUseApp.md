@@ -961,9 +961,12 @@ zapisi servera (IP adresa i vreme zahteva): za njih piši na kontakt adresu iz p
 **Privatnost.** Otvara politiku privatnosti: koji se podaci čuvaju, zašto, koliko dugo, ko ih drži i
 kome se pišeš sa zahtevom.
 
-**Koliko traje prijava.** Ostaješ prijavljen dok koristiš aplikaciju: nova prijava treba tek
-posle 30 dana bez ijednog otvaranja, posle odjave ili posle promene lozinke. Istek usred
-treninga ne postoji; aplikacija sama obnovi prijavu i upiše seriju.
+**Koliko traje prijava.** Ostaješ prijavljen dok koristiš aplikaciju. Posle **1 sata bez ijednog
+dodira** aplikacija sama odjavljuje, i to važi i kad je zatvorena i kad trening traje: sledeće otvaranje
+traži prijavu i posle nje vodi na Trening, ne na ekran na kome si stao. Serije koje su čekale na
+telefonu (bez veze) ostaju i šalju se posle prijave na isti nalog. Sa otiskom ili licem (Podešavanja)
+ponovna prijava je jedan dodir. Dok koristiš aplikaciju istek ne postoji; ona sama obnovi prijavu i
+upiše seriju. Prijava se gasi i odjavom ili promenom lozinke.
 
 **Brisanje naloga.** Nepovratno. Traži **trenutnu lozinku i otkucanu reč `OBRIŠI`** —
 lozinka štiti od nekoga kome je telefon ostao otključan, otkucana reč od tebe samog. Briše

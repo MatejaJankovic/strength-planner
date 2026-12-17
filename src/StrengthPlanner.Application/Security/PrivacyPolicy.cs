@@ -7,5 +7,5 @@ public static class PrivacyPolicy
     /// consent, so it must change whenever the notice (<c>features/privacy/privacy-page.html</c>)
     /// changes what is collected, why, for how long or who receives it.
     /// </summary>
-    public const string Version = "2026-12-04";
+    public const string Version = "2026-12-17";
 }
