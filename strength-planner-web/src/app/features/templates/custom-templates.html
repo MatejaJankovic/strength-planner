@@ -207,6 +207,8 @@
                       [min]="limits.minReps"
                       [max]="maxRepsFor(exercise.exerciseId)"
                       [value]="exercise.repRangeMin"
+                      [attr.aria-invalid]="isInverted(exercise)"
+                      [attr.aria-describedby]="isInverted(exercise) ? 'rinv-' + dayIndex + '-' + exerciseIndex : null"
                       (change)="setExerciseNumber(dayIndex, exerciseIndex, 'repRangeMin', $any($event.target).value, $any($event.target))"
                     />
 
@@ -223,9 +225,16 @@
                       [min]="limits.minReps"
                       [max]="maxRepsFor(exercise.exerciseId)"
                       [value]="exercise.repRangeMax"
+                      [attr.aria-invalid]="isInverted(exercise)"
+                      [attr.aria-describedby]="isInverted(exercise) ? 'rinv-' + dayIndex + '-' + exerciseIndex : null"
                       (change)="setExerciseNumber(dayIndex, exerciseIndex, 'repRangeMax', $any($event.target).value, $any($event.target))"
                     />
                   </div>
+                  @if (isInverted(exercise)) {
+                    <p class="field__error" [attr.id]="'rinv-' + dayIndex + '-' + exerciseIndex" role="alert">
+                      „Od“ ({{ exercise.repRangeMin }}) je veće od „do“ ({{ exercise.repRangeMax }}).
+                    </p>
+                  }
                 </div>
               </div>
             </li>
