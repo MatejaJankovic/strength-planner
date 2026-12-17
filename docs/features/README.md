@@ -256,6 +256,7 @@ počela.
 | [Serije bez veze](offline-set-queue.md) | Nova serija čeka na telefonu dok je server ne primi: id bira telefon pa ponovljeno slanje ne pravi duplikat, trening se ne završava dok serije čekaju, a upis serije ide pod zaključavanjem naloga | #171 |
 | [Prijava otiskom ili licem](passkey-sign-in.md) | Uređaj dodat u Podešavanjima prijavljuje nalog otiskom ili licem; dodavanje traži lozinku, nova lozinka preko linka briše sve uređaje | #172 |
 | [Paketi na 10.0.16](security-packages-10-0-16.md) | Microsoft paketi i `dotnet-ef` na 10.0.16, direktna referenca na zakrpljen `Microsoft.Bcl.Cryptography`, `css-what` 8.1.0, Dependabot samo za bezbednosna ažuriranja | #173 |
+| [Odjava posle 1 sata](idle-sign-out.md) | Telefon odjavljuje posle 60 minuta bez dodira i posle prijave vodi na Trening; server gasi prijavu posle 75 minuta bez obnavljanja, pristupni token traje 15 minuta, postojeće prijave skraćene migracijom | #174 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno
