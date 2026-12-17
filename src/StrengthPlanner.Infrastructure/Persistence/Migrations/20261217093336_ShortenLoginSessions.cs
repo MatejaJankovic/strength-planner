@@ -11,7 +11,7 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
     /// refreshed again - a phone that was not opened, or a copied token - would stay usable for up to
     /// thirty days. No session is lengthened: one that ends sooner keeps its time.
     ///
-    /// The 75 minutes are written out rather than read from <c>RefreshTokenPolicy.DefaultIdleMinutes</c>:
+    /// The four hours are written out rather than read from <c>RefreshTokenPolicy.DefaultIdleMinutes</c>:
     /// a migration records what was done once, and must not change meaning when the constant does.
     /// Nothing is restored on the way down; the old expiry times are not known any more and a shorter
     /// session is the safe side.
@@ -23,8 +23,8 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
         {
             migrationBuilder.Sql("""
                 UPDATE "LoginSessions"
-                SET "ExpiresAtUtc" = now() + interval '75 minutes'
-                WHERE "ExpiresAtUtc" > now() + interval '75 minutes';
+                SET "ExpiresAtUtc" = now() + interval '4 hours'
+                WHERE "ExpiresAtUtc" > now() + interval '4 hours';
                 """);
         }
 

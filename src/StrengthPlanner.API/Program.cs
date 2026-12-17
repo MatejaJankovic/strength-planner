@@ -321,16 +321,7 @@ builder.Services.AddAuthentication(options =>
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false; // zadrži "sub"/"email" claim-ove kakvi jesu
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtSettings.Issuer,
-            ValidAudience = jwtSettings.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
-        };
+        options.TokenValidationParameters = jwtSettings.ValidationParameters();
 
         // Potpis i rok ne vide ni odjavu ni promenu lozinke; to proverava AccessTokenCheck.
         options.Events = new JwtBearerEvents

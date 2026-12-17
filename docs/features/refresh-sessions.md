@@ -1,5 +1,9 @@
 # Prijava koja traje
 
+> Rok od 30 dana iz ove beleške više ne važi: od #174 telefon odjavljuje posle 1 sata bez korišćenja, a
+> server posle 4 sata bez obnavljanja ([odjava posle 1 sata](idle-sign-out.md)). Ostalo (dva tokena,
+> potpis, rotacija) važi kao što piše.
+
 ## Problem
 
 Prijava je trajala tačno koliko i pristupni token, 60 minuta. Duži trening se završavao na

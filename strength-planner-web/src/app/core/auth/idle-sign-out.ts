@@ -6,9 +6,10 @@ import { LastActivity } from './last-activity';
 import { PUBLIC_PAGES } from './public-pages';
 
 /**
- * Minutes without a touch after which the device signs out. The server ends a session one access
- * token later (`RefreshTokenPolicy.SignOutAfterIdleMinutes` and `DefaultIdleMinutes`), and
- * `SessionLifetimeTests` keeps this number equal to the server's.
+ * Minutes without a touch after which the device signs out. The server keeps a session four hours
+ * after its last refresh (`RefreshTokenPolicy.DefaultIdleMinutes`), longer on purpose, because a workout
+ * without signal sends it nothing; `SessionLifetimeTests` keeps this number equal to the server's
+ * `SignOutAfterIdleMinutes`.
  */
 export const IDLE_SIGN_OUT_MINUTES = 60;
 export const IDLE_SIGN_OUT_MS = IDLE_SIGN_OUT_MINUTES * 60_000;
@@ -19,7 +20,11 @@ export const ACTIVITY_WRITE_INTERVAL_MS = 30_000;
 /** How often an open, untouched screen is checked. */
 export const IDLE_CHECK_INTERVAL_MS = 60_000;
 
-const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'touchstart'] as const;
+/**
+ * What counts as use. `wheel` is there for a desktop: scrolling a long screen with the mouse wheel or a
+ * trackpad fires none of the others. On a phone every scroll starts with a touch.
+ */
+export const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
 
 /**
  * Signs the device out after an hour without use.

@@ -65,11 +65,40 @@ describe('IdleSignOut', () => {
     document.dispatchEvent(new Event('visibilitychange'));
   }
 
+  /** Each way a browser says the app is in front again: unlocked phone, page restored from the back-forward cache, window focused. */
+  const RETURNS: ReadonlyArray<[string, () => void]> = [
+    ['visibilitychange', () => document.dispatchEvent(new Event('visibilitychange'))],
+    ['pageshow', () => window.dispatchEvent(new Event('pageshow'))],
+    ['focus', () => window.dispatchEvent(new Event('focus'))],
+  ];
+
   function expectSignedOutOnTheServer(): void {
     const logout = http.expectOne((request) => request.url.endsWith('/auth/logout'));
     expect(logout.request.body).toEqual({ refreshToken: 'refresh-token' });
     logout.flush(null);
   }
+
+  it.each(RETURNS)('checks the hour when the app comes back to the front (%s)', (_name, comeBack) => {
+    signedInMinutesAgo(61);
+    TestBed.inject(IdleSignOut);
+
+    comeBack();
+
+    expect(tokens.accessToken()).toBeNull();
+    expectSignedOutOnTheServer();
+  });
+
+  // Written out, not read from ACTIVITY_EVENTS: dropping an event from the constant must fail here.
+  it.each(['pointerdown', 'keydown', 'touchstart', 'wheel'])('counts %s as use', (type) => {
+    signedInMinutesAgo(50);
+    TestBed.inject(IdleSignOut);
+
+    document.dispatchEvent(new Event(type));
+    vi.advanceTimersByTime(55 * MINUTE);
+    returnToTheApp();
+
+    expect(tokens.accessToken()).not.toBeNull();
+  });
 
   it('signs out after an hour without a touch, on the server too', () => {
     signedInMinutesAgo(61);
@@ -150,12 +179,20 @@ describe('IdleSignOut', () => {
 
   it('does nothing when nobody is signed in', () => {
     lastActivity.record(Date.now() - 5 * IDLE_SIGN_OUT_MS);
+    // A page that is neither public nor the login page, where ending a session would navigate away.
+    vi.spyOn(TestBed.inject(Location), 'path').mockReturnValue('/register');
+    const navigate = vi.spyOn(router, 'navigate');
+    let ended = false;
+    TestBed.inject(AuthService).sessionEnded$.subscribe(() => (ended = true));
     TestBed.inject(IdleSignOut);
 
     returnToTheApp();
     document.dispatchEvent(new Event('pointerdown'));
+    vi.advanceTimersByTime(IDLE_CHECK_INTERVAL_MS);
 
     http.expectNone((request) => request.url.endsWith('/auth/logout'));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(ended).toBe(false);
   });
 
   describe('at start', () => {

@@ -966,7 +966,8 @@ dodira** aplikacija sama odjavljuje, i to važi i kad je zatvorena i kad trening
 traži prijavu i posle nje vodi na Trening, ne na ekran na kome si stao. Serije koje su čekale na
 telefonu (bez veze) ostaju i šalju se posle prijave na isti nalog. Sa otiskom ili licem (Podešavanja)
 ponovna prijava je jedan dodir. Dok koristiš aplikaciju istek ne postoji; ona sama obnovi prijavu i
-upiše seriju. Prijava se gasi i odjavom ili promenom lozinke.
+upiše seriju, i kad trening u teretani bez signala potraje (server prijavu drži 4 sata, a telefon te
+računa kao aktivnog dok ga dodiruješ). Prijava se gasi i odjavom ili promenom lozinke.
 
 **Brisanje naloga.** Nepovratno. Traži **trenutnu lozinku i otkucanu reč `OBRIŠI`** —
 lozinka štiti od nekoga kome je telefon ostao otključan, otkucana reč od tebe samog. Briše

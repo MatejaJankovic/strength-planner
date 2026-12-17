@@ -227,7 +227,7 @@ počela.
 | [Isporuka na serveru](compose-production-readiness.md) | Port mimo HTTPS-a, restart, rotacija zapisa, otpremanje i prikaz slike profila iza nginx-a | #133 |
 | [CI i zavisnosti](ci-and-dependencies.md) | Angular 22.3, bez `overrides` bloka, noviji akcijski koraci i izuzeci za lozinke iz testova | #134 |
 | [Rezervne kopije](database-backup.md) | Noćna šifrovana kopija van servera, nedeljna proba vraćanja, oporavak jednom naredbom | #136 |
-| [Prijava koja traje](refresh-sessions.md) | Token za obnavljanje u bazi, 30 dana; istek više ne izbacuje usred treninga | #135 |
+| [Prijava koja traje](refresh-sessions.md) | Token za obnavljanje u bazi, 30 dana; istek više ne izbacuje usred treninga. Rok je zamenila [odjava posle 1 sata](idle-sign-out.md) (#174) | #135 |
 | [Privatnost i fontovi](privacy-and-local-fonts.md) | Politika privatnosti, pristanak pri registraciji, od 16 godina; fontovi sa sopstvenog servera | #137 |
 | [Pošta za nalog](account-mail.md) | Potvrda email adrese i zaboravljena lozinka preko SMTP-a; bez pošte sve radi kao ranije | #138 |
 | [Zapisi i manifest](production-logging-and-manifest.md) | SQL naredbe se u isporuci ne beleže; manifest ima ispravan tip; CI proverava web sliku | #139 |
@@ -256,7 +256,7 @@ počela.
 | [Serije bez veze](offline-set-queue.md) | Nova serija čeka na telefonu dok je server ne primi: id bira telefon pa ponovljeno slanje ne pravi duplikat, trening se ne završava dok serije čekaju, a upis serije ide pod zaključavanjem naloga | #171 |
 | [Prijava otiskom ili licem](passkey-sign-in.md) | Uređaj dodat u Podešavanjima prijavljuje nalog otiskom ili licem; dodavanje traži lozinku, nova lozinka preko linka briše sve uređaje | #172 |
 | [Paketi na 10.0.16](security-packages-10-0-16.md) | Microsoft paketi i `dotnet-ef` na 10.0.16, direktna referenca na zakrpljen `Microsoft.Bcl.Cryptography`, `css-what` 8.1.0, Dependabot samo za bezbednosna ažuriranja | #173 |
-| [Odjava posle 1 sata](idle-sign-out.md) | Telefon odjavljuje posle 60 minuta bez dodira i posle prijave vodi na Trening; server gasi prijavu posle 75 minuta bez obnavljanja, pristupni token traje 15 minuta, postojeće prijave skraćene migracijom | #174 |
+| [Odjava posle 1 sata](idle-sign-out.md) | Telefon odjavljuje posle 60 minuta bez dodira i posle prijave vodi na Trening; server gasi prijavu posle 4 sata bez obnavljanja (trening bez signala ne prekida prijavu), pristupni token traje 15 minuta, postojeće prijave skraćene migracijom | #174 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

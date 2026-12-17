@@ -486,5 +486,5 @@ Box-a.
   prihvatljivo; ako postane smetnja, sve granice po adresi su na jednom mestu u `Program.cs`.
 - **Tokeni stoje u `localStorage`.** Uobičajen kompromis za SPA — kolačić sa `httpOnly` bi tražio
   zaštitu od CSRF-a. CSP je ono što ovde nosi odbranu.
-- **Odjava bez mreže** odjavljuje uređaj; prijava na serveru tada ističe sama, posle 75 minuta.
+- **Odjava bez mreže** odjavljuje uređaj; prijava na serveru tada ističe sama, posle 4 sata.
   „Odjavi me svuda" postoji samo kao promena lozinke.

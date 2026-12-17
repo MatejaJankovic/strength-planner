@@ -1,3 +1,5 @@
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
 using StrengthPlanner.Application.Security;
 
 namespace StrengthPlanner.Infrastructure.Authentication;
@@ -19,6 +21,30 @@ public class JwtSettings
 
     /// <summary>Koliko minuta prijava traje bez ijednog obnavljanja.</summary>
     public int RefreshIdleMinutes { get; set; } = RefreshTokenPolicy.DefaultIdleMinutes;
+
+    /// <summary>
+    /// How the API validates the access tokens it issued.
+    ///
+    /// <c>ClockSkew</c> is zero. Its default is five minutes, which made a 15-minute token good for
+    /// twenty and left the arithmetic of <see cref="LifetimeProblem"/> five minutes short: a lifter
+    /// whose last request came at minute 19 of a token would not have refreshed, and the server could
+    /// end the session before the phone's hour was over. The same host issues and checks the token,
+    /// so there is no second clock to allow for.
+    /// </summary>
+    public TokenValidationParameters ValidationParameters()
+    {
+        return new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = Issuer,
+            ValidAudience = Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Key ?? string.Empty)),
+            ClockSkew = TimeSpan.Zero
+        };
+    }
 
     /// <summary>
     /// Why these settings cannot run, or null when they can.

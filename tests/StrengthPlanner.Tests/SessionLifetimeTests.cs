@@ -17,18 +17,28 @@ public class SessionLifetimeTests
     {
         Assert.Null(new JwtSettings().LifetimeProblem());
         Assert.Equal(15, new JwtSettings().ExpiryMinutes);
-        Assert.Equal(75, new JwtSettings().RefreshIdleMinutes);
+        Assert.Equal(240, new JwtSettings().RefreshIdleMinutes);
     }
 
     /// <summary>
-    /// The shape of an `.env` made before the idle sign-out: a 60-minute access token. The session
-    /// would then end up to 60 minutes after the last request with the phone still counting it active.
-    /// The API refuses to start instead, and the guide says how to fix the file.
+    /// The shape of an `.env` made before the idle sign-out: a 60-minute access token. With the
+    /// four-hour session it still starts, so an update that forgets to edit the file does not take
+    /// the site down.
     /// </summary>
     [Fact]
-    public void AnHourLongAccessToken_WithTheDefaultSession_IsRefused()
+    public void AnHourLongAccessToken_WithTheDefaultSession_CanRun()
     {
-        var settings = new JwtSettings { ExpiryMinutes = 60 };
+        Assert.Null(new JwtSettings { ExpiryMinutes = 60 }.LifetimeProblem());
+    }
+
+    /// <summary>
+    /// A session shorter than the idle hour plus one access token would end while the phone still
+    /// counts the lifter as active, with no message to say why. The API refuses to start instead.
+    /// </summary>
+    [Fact]
+    public void ASessionTooShortForTheAccessToken_IsRefused()
+    {
+        var settings = new JwtSettings { ExpiryMinutes = 60, RefreshIdleMinutes = 75 };
 
         var problem = settings.LifetimeProblem();
 
@@ -49,6 +59,39 @@ public class SessionLifetimeTests
         var settings = new JwtSettings { ExpiryMinutes = accessMinutes, RefreshIdleMinutes = idleMinutes };
 
         Assert.Equal(valid, settings.LifetimeProblem() is null);
+    }
+
+    /// <summary>
+    /// The default skew is five minutes, which made a 15-minute token good for twenty and broke the
+    /// arithmetic above by exactly that much.
+    /// </summary>
+    [Fact]
+    public void AnAccessToken_IsAcceptedForItsOwnLifetimeOnly()
+    {
+        var parameters = new JwtSettings { Key = new string('k', 48) }.ValidationParameters();
+
+        Assert.Equal(TimeSpan.Zero, parameters.ClockSkew);
+        Assert.True(parameters.ValidateLifetime);
+    }
+
+    /// <summary>
+    /// The API has no test host, so whether <c>Program.cs</c> uses the two checks above is read from its
+    /// source. Without this, deleting either line would leave the suite green.
+    /// </summary>
+    [Fact]
+    public void TheApi_UsesTheseValidationParameters_AndRefusesToStartOnALifetimeProblem()
+    {
+        var root = FindRepositoryRoot();
+        if (root is null)
+        {
+            return;
+        }
+
+        var program = File.ReadAllText(Path.Combine(root, "src", "StrengthPlanner.API", "Program.cs"));
+
+        Assert.Contains("options.TokenValidationParameters = jwtSettings.ValidationParameters();", program, StringComparison.Ordinal);
+        Assert.Contains("jwtSettings.LifetimeProblem()", program, StringComparison.Ordinal);
+        Assert.DoesNotContain("new TokenValidationParameters", program, StringComparison.Ordinal);
     }
 
     /// <summary>

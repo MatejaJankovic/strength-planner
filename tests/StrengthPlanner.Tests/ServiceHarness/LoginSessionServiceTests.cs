@@ -141,17 +141,17 @@ public class LoginSessionServiceTests
     }
 
     /// <summary>
-    /// The server's own limit, for a device that never runs the client's one-hour check: the idle hour
-    /// plus one access token (<see cref="RefreshTokenPolicy.DefaultIdleMinutes"/>).
+    /// The server's own limit, for a device that never runs the client's one-hour check: four hours
+    /// (<see cref="RefreshTokenPolicy.DefaultIdleMinutes"/>), so a workout without signal is not cut.
     /// </summary>
     [Fact]
-    public async Task ASessionLeftAloneForSeventyFiveMinutes_Expires()
+    public async Task ASessionLeftAloneForFourHours_Expires()
     {
         using var database = NewDatabase();
         var clock = new SettableClock();
         var ticket = await SignIn(database, clock);
 
-        clock.Now = clock.Now.AddMinutes(74);
+        clock.Now = clock.Now.AddMinutes(239);
         Assert.True(await IsActive(database, clock, ticket.SessionId, database.UserId));
 
         clock.Now = clock.Now.AddMinutes(1);
@@ -164,7 +164,7 @@ public class LoginSessionServiceTests
 
     /// <summary>A lifter who keeps using the app stays signed in however long the workout runs.</summary>
     [Fact]
-    public async Task EveryRefresh_StartsTheSeventyFiveMinutesAgain()
+    public async Task EveryRefresh_StartsTheFourHoursAgain()
     {
         using var database = NewDatabase();
         var clock = new SettableClock();
@@ -172,10 +172,10 @@ public class LoginSessionServiceTests
 
         for (var visit = 0; visit < 4; visit++)
         {
-            clock.Now = clock.Now.AddMinutes(74);
+            clock.Now = clock.Now.AddMinutes(239);
             ticket = (await Refresh(database, clock, ticket.RefreshToken))!;
             Assert.NotNull(ticket);
-            Assert.Equal(clock.Now.UtcDateTime.AddMinutes(75), ticket.ExpiresAtUtc);
+            Assert.Equal(clock.Now.UtcDateTime.AddMinutes(240), ticket.ExpiresAtUtc);
         }
     }
 
@@ -318,9 +318,9 @@ public class LoginSessionServiceTests
         using var database = NewDatabase();
         var clock = new SettableClock();
         await SignIn(database, clock);
-        clock.Now = clock.Now.AddMinutes(50);
+        clock.Now = clock.Now.AddMinutes(150);
         var recent = await SignIn(database, clock);
-        clock.Now = clock.Now.AddMinutes(50);
+        clock.Now = clock.Now.AddMinutes(150);
 
         var current = await SignIn(database, clock);
 

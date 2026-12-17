@@ -49,21 +49,27 @@ public static class RefreshTokenPolicy
     public const int SignOutAfterIdleMinutes = 60;
 
     /// <summary>
-    /// How long an access token is valid. Short, because the server's idle limit is measured from the
-    /// last refresh and a refresh happens only once the access token has run out.
+    /// How long an access token is valid. A refresh happens only once it has run out, so the server's
+    /// idle limit is measured from a refresh that can be this much older than the last request.
     /// </summary>
     public const int DefaultAccessTokenMinutes = 15;
 
     /// <summary>
     /// How long a session lasts without being refreshed. Every refresh starts it again.
     ///
-    /// The idle limit plus one access token. A lifter who uses the app keeps sending requests, and
-    /// the first one after the access token runs out refreshes; the last refresh is therefore at most
-    /// one access token older than the last request. Measured from that refresh, the session must
-    /// outlive the client's own limit, or the server would sign out someone the device still counts
-    /// as active.
+    /// Four hours, the owner's choice, and much longer than the client's hour on purpose. The server
+    /// hears a lifter only through requests, and a workout in a gym without signal sends none: the sets
+    /// wait on the phone and every touch keeps the device signed in. At the shortest limit that still
+    /// fits (the idle hour plus one access token, 75 minutes) such a workout ended the session behind
+    /// the lifter's back, and the first request after the signal came back asked them to sign in
+    /// mid-workout. Four hours cover a workout; a copied token is still good for hours, not the thirty
+    /// days of the rule before.
+    ///
+    /// It may not be shorter than the idle hour plus one access token
+    /// (<c>JwtSettings.LifetimeProblem</c>), or the server would end a session the device still
+    /// counts as active even with the signal on.
     /// </summary>
-    public const int DefaultIdleMinutes = SignOutAfterIdleMinutes + DefaultAccessTokenMinutes;
+    public const int DefaultIdleMinutes = 4 * 60;
 
     /// <summary>
     /// Longest accepted token. An issued one has 120 characters: 32 of id, 43 of secret, 43 of MAC

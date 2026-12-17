@@ -225,9 +225,10 @@ Važi kada server šalje poštu (`docs/deployment-security.md`, „Pošta").
 
 Dva tokena. **Pristupni** je JWT (HS256) koji važi 15 minuta i ide uz svaki zahtev. **Token za
 obnavljanje** je nasumična tajna od 256 bita kojom se po isteku dobija nov par; prijava traje
-75 minuta od poslednjeg obnavljanja. Telefon sam odjavljuje posle 60 minuta bez dodira
+4 sata od poslednjeg obnavljanja. Telefon sam odjavljuje posle 60 minuta bez dodira
 (`features/idle-sign-out.md`); serverska granica je zaštita za uređaj koji tu proveru ne radi, na
-primer za kopiran token.
+primer za kopiran token. Duža je od sata jer trening bez signala serveru ne šalje ništa, a telefon
+vežbača i dalje računa kao aktivnog.
 
 Pristupni token nosi `sub`, `email`, `jti`, **security stamp** iz Identity-ja i oznaku
 prijave (`sid`). Stamp i prijava proveravaju se pri svakom zahtevu, pa **odjava važi odmah**
@@ -460,7 +461,7 @@ prijavljen može da pravi zapise. Provereno da su budžeti odvojeni: posle iscrp
 registracije prijava i dalje vraća 200.
 
 Obnavljanje i odjava imaju treću, širu granicu, **60 u minutu po adresi**: token se ne može
-pogoditi, a svaki uređaj obnavlja prijavu otprilike jednom na sat.
+pogoditi, a svaki uređaj koji se koristi obnavlja prijavu otprilike jednom u 15 minuta.
 
 Uz to postoji **zamka (honeypot)**: skriveno polje koje čovek ne vidi, ne može da tabuje do
 njega, ne može mu doći ni čitačem ekrana, i koje pregledač ne popunjava. Automat koji redom

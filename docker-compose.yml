@@ -55,7 +55,7 @@ services:
       Jwt__Audience: ${JWT_AUDIENCE:-StrengthPlanner.Client}
       Jwt__Key: ${JWT_KEY:?Postavi jak JWT_KEY u .env (min. 32 bajta, vidi .env.example)}
       Jwt__ExpiryMinutes: ${JWT_EXPIRY_MINUTES:-15}
-      Jwt__RefreshIdleMinutes: ${JWT_REFRESH_IDLE_MINUTES:-75}
+      Jwt__RefreshIdleMinutes: ${JWT_REFRESH_IDLE_MINUTES:-240}
       # Ko odgovara za podatke; piše na stranici politike privatnosti. Lokalno sme da ostane prazno,
       # a javna (TLS) varijanta ih zahteva.
       Privacy__ControllerName: ${PRIVACY_CONTROLLER_NAME:-}

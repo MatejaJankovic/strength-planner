@@ -884,6 +884,9 @@ docker compose run --rm backup verify.sh
   cd ~/strengthplanner
   docker compose run --rm backup backup.sh keep
   git pull
+  # Jednom, za verziju sa odjavom posle 1 sata (vidi tačku ispod); bez efekta kada nema šta da promeni.
+  sed -i 's|^JWT_EXPIRY_MINUTES=60$|JWT_EXPIRY_MINUTES=15|' .env
+  sed -i '/^JWT_REFRESH_EXPIRY_DAYS=/d' .env
   docker compose pull db caddy
   docker compose build --pull
   docker compose up -d
@@ -891,19 +894,20 @@ docker compose run --rm backup verify.sh
 
   Posle toga stare slike briše `docker image prune`. Kopiju napravljenu sa `keep` obriši najkasnije
   za 30 dana ([Politika privatnosti](deployment-security.md#politika-privatnosti)).
-- **Prvi put na verziji sa odjavom posle 1 sata** (`features/idle-sign-out.md`): `.env` napravljen pre te
-  verzije ima `JWT_EXPIRY_MINUTES=60`, a nova verzija sa tim **odbija da se pokrene** (prijava od 75 minuta
-  mora da traje bar 60 + trajanje pristupnog tokena). Pre `docker compose up -d` iz prethodne tačke:
+- **Zašto dve `sed` linije u bloku iznad** (verzija sa odjavom posle 1 sata, `features/idle-sign-out.md`): `.env`
+  napravljen pre nje ima `JWT_EXPIRY_MINUTES=60` i `JWT_REFRESH_EXPIRY_DAYS=30`. Prvi bi zadržao pristupni token od
+  sat vremena umesto 15 minuta, a drugi se više ne čita. API se pokreće i bez ispravke, ali odbija da krene ako je
+  prijava na serveru kraća od 60 minuta + trajanje pristupnog tokena. Posle ažuriranja proveri:
 
   ```bash
-  cd ~/strengthplanner
-  sed -i 's|^JWT_EXPIRY_MINUTES=60$|JWT_EXPIRY_MINUTES=15|' .env
-  sed -i '/^JWT_REFRESH_EXPIRY_DAYS=/d' .env
   grep '^JWT_EXPIRY_MINUTES\|^JWT_REFRESH' .env
+  docker compose ps api
   ```
 
-  Očekuje se samo `JWT_EXPIRY_MINUTES=15`; bez `JWT_REFRESH_IDLE_MINUTES` važi podrazumevanih 75. Ako `api` ipak
-  ne krene, `docker compose logs api --tail 20` kaže koji rok ne valja.
+  Očekuje se samo `JWT_EXPIRY_MINUTES=15` (bez `JWT_REFRESH_IDLE_MINUTES` važi podrazumevana vrednost) i `api` koji
+  radi. Ako je `JWT_EXPIRY_MINUTES` imao neku drugu vrednost iznad 15, postavi ga na 15 sa `nano .env`. Ako je
+  `docker compose up -d` već pokrenut sa starim `.env`, posle ispravke ga pokreni ponovo. Ako `api` ne radi,
+  `docker compose logs api --tail 20` kaže koji rok ne valja.
 - **Jednom mesečno** ažuriraj server; automatske nadogradnje ne obuhvataju Docker i ne restartuju
   mašinu. Posle restarta kontejneri se podižu sami.
 
