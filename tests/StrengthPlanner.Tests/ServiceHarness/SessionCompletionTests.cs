@@ -63,6 +63,44 @@ public class SessionCompletionTests
     }
 
     /// <summary>
+    /// G2: 100 kg x 12 uz RIR 1 čita 143.333 kg, a zapis ima dve decimale. Ista serija od prošle
+    /// nedelje, sačuvana kao 143.33, mora da ostane rekord koji se ne obara sam od sebe, a nova
+    /// procena mora da se upiše sa istom preciznošću sa kojom se poredi. Test sklop drži decimalu
+    /// tačno (SQLite), pa ovo proverava upisanu vrednost, a ne samo poređenje.
+    /// </summary>
+    [Fact]
+    public async Task Completing_TheSameSetAsLastWeek_IsNotARecord_AndStoresTheEstimateAtRecordPrecision()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await using (var db = database.NewContext())
+        {
+            db.OneRepMaxRecords.Add(new OneRepMaxRecord
+            {
+                Id = Guid.NewGuid(),
+                UserId = database.UserId,
+                ExerciseId = seed.Squat,
+                ValueKg = 143.33m,
+                Source = OneRepMaxSource.Estimated,
+                RecordedAt = DateTime.UtcNow.AddDays(-7)
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var result = await CompleteAsync(database, seed.WeekOneSession);
+
+        var squat = result.Exercises.Single(summary => summary.ExerciseId == seed.Squat);
+        Assert.Equal(143.33m, squat.E1Rm);
+        Assert.False(squat.IsPr);
+
+        await using var read = database.NewContext();
+        var newest = await read.OneRepMaxRecords
+            .Where(record => record.ExerciseId == seed.Squat && record.WorkoutSessionId == seed.WeekOneSession)
+            .SingleAsync();
+        Assert.Equal(143.33m, newest.ValueKg);
+    }
+
+    /// <summary>
     /// Nedelja je zatvorena kad je poslednji trening nedelje završen: tada dobija ocenu umora i
     /// obračun granica volumena, oba tačno jednom.
     /// </summary>

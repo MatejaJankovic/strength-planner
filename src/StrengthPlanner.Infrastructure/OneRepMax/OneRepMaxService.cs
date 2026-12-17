@@ -124,7 +124,7 @@ public class OneRepMaxService : IOneRepMaxService
             Id = Guid.NewGuid(),
             UserId = userId,
             ExerciseId = request.ExerciseId,
-            ValueKg = _calculator.EstimateOneRepMax(totalLoadKg, request.Reps, request.Rir),
+            ValueKg = PersonalRecord.AsStored(_calculator.EstimateOneRepMax(totalLoadKg, request.Reps, request.Rir)),
             // Procena, a ne ručni unos: vežbač je prijavio seriju, ne maksimum. Ručni unos
             // poništava starije procene — test-serija nema razloga da to radi, jer je i
             // sama procena iste vrste kao one iz odrađenih treninga.
