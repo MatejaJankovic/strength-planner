@@ -257,6 +257,7 @@ počela.
 | [Prijava otiskom ili licem](passkey-sign-in.md) | Uređaj dodat u Podešavanjima prijavljuje nalog otiskom ili licem; dodavanje traži lozinku, nova lozinka preko linka briše sve uređaje | #172 |
 | [Paketi na 10.0.16](security-packages-10-0-16.md) | Microsoft paketi i `dotnet-ef` na 10.0.16, direktna referenca na zakrpljen `Microsoft.Bcl.Cryptography`, `css-what` 8.1.0, Dependabot samo za bezbednosna ažuriranja | #173 |
 | [Odjava posle 1 sata](idle-sign-out.md) | Telefon odjavljuje posle 60 minuta bez dodira i posle prijave vodi na Trening; server gasi prijavu posle 4 sata bez obnavljanja (trening bez signala ne prekida prijavu), pristupni token traje 15 minuta, postojeće prijave skraćene migracijom | #174 |
+| [Lažan rekord](false-personal-record.md) | Procena se poredi sa zapisom i upisuje na dve decimale, kao kolona: ista serija ponovljena nedelju kasnije više ne dobija oznaku rekorda (G2) | — |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno
