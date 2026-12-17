@@ -152,7 +152,11 @@ export class WorkoutSession {
 
   protected readonly correction = computed(() => this.session()?.correction ?? null);
   /** Unos serija je otvoren dok trening traje i dok se završen trening ispravlja. */
-  protected readonly canEnterSets = computed(() => this.isInProgress() || this.correcting());
+  // Dok se početak otkazuje, unos je zatvoren: serija poslata u tom trenutku završila bi u treningu
+  // koji se vraća na plan (server je tada i odbija).
+  protected readonly canEnterSets = computed(
+    () => (this.isInProgress() && !this.cancellingStart()) || this.correcting(),
+  );
   protected readonly correctionText = computed(() =>
     correctionNote(this.correction(), this.correcting()),
   );
@@ -613,21 +617,15 @@ export class WorkoutSession {
   }
 
   /**
-   * Pre početka proverava da li u bloku već traje drugi trening; ako traje, pita (G7). Plan se
-   * čita iz keša ako je tu, inače sa servera; neuspeh tog čitanja ne zaustavlja početak.
+   * Pre početka proverava da li u bloku već traje drugi trening; ako traje, pita (G7). Plan se čita
+   * sa servera, ne iz keša: keš ume da zastari (drugi tab, završen ili preskočen trening), a početak
+   * je redak i namerni korak. Neuspeh tog čitanja ne zaustavlja početak.
    */
   protected start(): void {
     if (this.starting()) {
       return;
     }
     this.actionError.set(null);
-
-    const cached = this.mesocycles.active();
-    if (cached) {
-      this.startUnlessAnotherIsUnderway(cached);
-      return;
-    }
-
     this.starting.set(true);
     this.mesocycles.loadActive().subscribe({
       next: (plan) => {
@@ -660,15 +658,31 @@ export class WorkoutSession {
    * id-jem zadržava ovu komponentu, a ona id čita jednom: adresa bi pokazivala drugi trening, a ekran
    * i dugmad bi ostali na ovom (nađeno uživo, pri prvoj proveri ove izmene).
    */
+  /** Otvara započeti trening; ekran se pravi iznova (SessionRouteReuseStrategy). */
   protected openOtherInProgress(): void {
     const other = this.otherInProgress();
     this.otherInProgress.set(null);
     if (other) {
-      void this.router
-        .navigateByUrl('/workout', { skipLocationChange: true })
-        .then(() => this.router.navigate(['/session', other.id]));
+      void this.router.navigate(['/session', other.id]);
     }
   }
+
+  protected dismissSecondStart(): void {
+    this.otherInProgress.set(null);
+  }
+
+  /**
+   * „Otkaži početak“ čeka da sve serije stignu do servera i da nijedna izmena ne bude u toku: tek tada
+   * se zna da trening zaista nema nijednu seriju.
+   */
+  protected readonly canCancelStart = computed(
+    () =>
+      !this.hasAnySet() &&
+      !this.cancellingStart() &&
+      this.waiting().length === 0 &&
+      this.writesInFlight() === 0 &&
+      this.savingPlanId() === null,
+  );
 
   protected startAnyway(): void {
     if (this.starting()) {
@@ -696,7 +710,7 @@ export class WorkoutSession {
    * prolazio i bez ijedne serije. Nudi se samo dok nema nijedne serije, ni one koja čeka na telefonu.
    */
   protected cancelStart(): void {
-    if (this.cancellingStart() || this.hasAnySet()) {
+    if (!this.canCancelStart()) {
       return;
     }
     this.cancellingStart.set(true);

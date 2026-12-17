@@ -310,6 +310,16 @@ public class SetLogService : ISetLogService
 
     private static void EnsureSessionIsEditable(SessionStatus status)
     {
+        // Planiran trening ne prima serije. Ekran polja zaključava, ali do #177 trening nije mogao da se
+        // vrati iz „u toku“ na plan; sada može („Otkaži početak“), pa bi serija poslata u tom trenutku,
+        // ili kasnije iz reda drugog uređaja, završila u treningu koji je vraćen na plan.
+        if (status == SessionStatus.Planned)
+        {
+            throw new TrainingLogException(
+                TrainingLogErrorType.Conflict,
+                "A workout that has not been started cannot take sets. Start it first.");
+        }
+
         if (!SessionLifecycle.IsSettled(status))
         {
             return;

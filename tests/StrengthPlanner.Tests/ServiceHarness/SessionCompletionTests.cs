@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StrengthPlanner.Application.DTOs.Sessions;
+using StrengthPlanner.Application.DTOs.SetLogs;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Domain.Enums;
 using StrengthPlanner.Infrastructure.Analytics;
@@ -161,7 +162,36 @@ public class SessionCompletionTests
         Assert.Equal(SessionStatus.Skipped, session.Status);
         Assert.Null(session.CompletedAt);
         Assert.False(await read.OneRepMaxRecords.AnyAsync(record => record.WorkoutSessionId == seed.WeekOneSession));
-        Assert.False(await read.VolumeLandmarkChanges.AnyAsync());
+        // Pregled #177: „nema zapisa o promeni granica“ prolazi i za prazan završetak koji se broji kao
+        // odrađen, jer prazna nedelja ništa ne pomera. Nedelja koja je učila ima upisano vreme učenja.
+        Assert.Null((await read.TrainingWeeks.SingleAsync(week => week.Id == seed.WeekOne)).VolumeAdaptedAt);
+    }
+
+    /// <summary>
+    /// Pregled #177: posle „Otkaži početak“ server ne sme da primi seriju u trening vraćen na plan, ni
+    /// sa ovog uređaja ni kasnije iz reda drugog.
+    /// </summary>
+    [Fact]
+    public async Task APlannedWorkout_DoesNotTakeSets()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        Guid planId;
+        await using (var db = database.NewContext())
+        {
+            planId = await db.ExercisePlans
+                .Where(plan => plan.WorkoutSessionId == seed.WeekTwoSession && plan.ExerciseId == seed.Squat)
+                .Select(plan => plan.Id)
+                .SingleAsync();
+        }
+
+        await using var context = database.NewContext();
+        var error = await Assert.ThrowsAsync<StrengthPlanner.Application.Exceptions.TrainingLogException>(
+            () => new SetLogService(context).AddSetAsync(
+                database.UserId,
+                planId,
+                new() { WeightKg = 100m, Reps = 10, Rir = 1 }));
+        Assert.Equal(StrengthPlanner.Application.Exceptions.TrainingLogErrorType.Conflict, error.ErrorType);
     }
 
     private static async Task RemoveSetsAsync(SqliteDatabase database, Guid sessionId)

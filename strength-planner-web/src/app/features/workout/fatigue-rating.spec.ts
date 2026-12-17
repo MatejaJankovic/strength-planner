@@ -110,7 +110,21 @@ describe('WorkoutSession: odgovor o umoru', () => {
       isAutoDeload: false,
       dayLabel: 'Day A',
       status,
-      exercisePlans: [],
+      // Jedna upisana serija: dok trening nema nijednu, pitanje se ne postavlja (#177), jer se trening bez
+      // serija beleži kao preskočen i odgovor se ne čuva.
+      exercisePlans: [
+        {
+          id: 'p1', exerciseId: 'e1', exerciseName: 'Bench Press', order: 1, targetSets: 3, prescribedSets: 3,
+          repRangeMin: 5, repRangeMax: 8, targetRir: 2, targetWeightKg: 100, weightStepKg: 2.5,
+          equipment: 'Barbell', exerciseType: 'Compound', isBodyweight: false, bodyweightLoadKg: 0,
+          setLogs: [
+            {
+              id: 'set-0', exercisePlanId: 'p1', setNumber: 1, weightKg: 100, reps: 5, rir: 2, isFailure: false,
+              bodyweightLoadKg: 0, performedAt: new Date().toISOString(),
+            },
+          ],
+        },
+      ],
     };
   }
 

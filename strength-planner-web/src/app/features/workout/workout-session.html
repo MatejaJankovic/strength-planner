@@ -81,6 +81,7 @@
         <button class="cta cta--quiet" type="button" [disabled]="starting()" (click)="startAnyway()">
           Započni i ovaj
         </button>
+        <button class="cta cta--quiet" type="button" (click)="dismissSecondStart()">Ne sada</button>
       </div>
     </div>
   }
@@ -488,13 +489,13 @@
   }
 
   @if (isInProgress()) {
-    <app-fatigue-rating [(value)]="fatigueRating" />
-
-    @if (!hasAnySet()) {
+    @if (hasAnySet()) {
+      <app-fatigue-rating [(value)]="fatigueRating" />
+    } @else {
       <p class="empty-finish" role="note">
         Još nema nijedne serije. Ako sada završiš, trening se beleži kao preskočen, a ne kao odrađen.
       </p>
-      <button class="cta cta--quiet" type="button" [disabled]="cancellingStart()" (click)="cancelStart()">
+      <button class="cta cta--quiet" type="button" [disabled]="!canCancelStart()" (click)="cancelStart()">
         <mat-icon aria-hidden="true">undo</mat-icon>
         {{ cancellingStart() ? 'Vraćam…' : 'Otkaži početak' }}
       </button>

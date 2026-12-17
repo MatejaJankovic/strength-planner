@@ -411,23 +411,41 @@ describe('WorkoutSession: pomagala', () => {
         .flush(session('InProgress', [plan()]));
     });
 
-    /**
-     * Ruter za istu rutu sa drugim id-jem zadržava komponentu, a ona id čita jednom: direktan prelaz je
-     * menjao adresu, a ekran ostavljao na starom treningu. Nađeno uživo.
-     */
-    it('„Nastavi započeti“ otvara započeti trening kao nov ekran', async () => {
-      const router = TestBed.inject(Router);
-      const viaWorkout = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-      const toSession = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    /** Prelaz je običan; da ekran bude nov za drugi trening, stara se SessionRouteReuseStrategy. */
+    it('„Nastavi započeti“ otvara započeti trening, a „Ne sada“ samo zatvara pitanje', () => {
+      const toSession = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       open(session('Planned', [plan()]));
 
       button('Započni trening')!.click();
       http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(activePlan('InProgress'));
-      button('Nastavi započeti')!.click();
-      await Promise.resolve();
+      button('Ne sada')!.click();
+      expect(text()).not.toContain('je već u toku');
+      expect(button('Započni trening')).toBeTruthy();
 
-      expect(viaWorkout).toHaveBeenCalledWith('/workout', { skipLocationChange: true });
+      button('Započni trening')!.click();
+      http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(activePlan('InProgress'));
+      button('Nastavi započeti')!.click();
+
       expect(toSession).toHaveBeenCalledWith(['/session', 's0']);
+      http.expectNone((request) => request.url.endsWith('/start'));
+    });
+
+    it('zatvara unos serija dok se početak otkazuje', () => {
+      open(session('InProgress', [plan()]));
+      expect(button('Dodaj seriju')?.disabled).toBe(false);
+
+      button('Otkaži početak')!.click();
+
+      expect(button('Dodaj seriju')?.disabled ?? true).toBe(true);
+      http
+        .expectOne((request) => request.url.endsWith('/cancel-start'))
+        .flush(session('Planned', [plan()]));
+    });
+
+    it('ne nudi ocenu umora dok nema nijedne serije', () => {
+      open(session('InProgress', [plan()]));
+
+      expect(text()).not.toContain('Kako se osećaš posle treninga');
     });
 
     it('počinje bez pitanja kad ništa drugo ne traje', () => {

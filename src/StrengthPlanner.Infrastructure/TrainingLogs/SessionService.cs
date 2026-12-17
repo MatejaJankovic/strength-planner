@@ -168,13 +168,22 @@ public class SessionService : ISessionService
                     : "Only a workout in progress can go back to the plan.");
         }
 
-        await _db.WorkoutSessions
+        // Zaključavanje već zatvara trku sa upisom serije; uslov je druga linija odbrane, pa se i
+        // njegov neuspeh prijavljuje kao 409, a ne kao uspeh koji ništa nije promenio.
+        var returned = await _db.WorkoutSessions
             .Where(candidate => candidate.Id == sessionId
                                 && candidate.Status == SessionStatus.InProgress
                                 && !candidate.ExercisePlans.Any(plan => plan.SetLogs.Any()))
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(candidate => candidate.Status, SessionStatus.Planned),
                 cancellationToken);
+
+        if (returned == 0)
+        {
+            throw new TrainingLogException(
+                TrainingLogErrorType.Conflict,
+                "A workout with logged sets cannot go back to the plan. Finish it, or delete its sets first.");
+        }
 
         await transaction.CommitAsync(cancellationToken);
 
@@ -185,7 +194,7 @@ public class SessionService : ISessionService
     /// Settles a session that produced nothing as skipped: by the lifter's choice (<see cref="SkipAsync"/>)
     /// or by finishing it without a single set (<see cref="CompleteAsync"/>).
     /// </summary>
-    private async Task SettleAsSkippedAsync(
+    private async Task<(DeloadOutcome? AutoDeload, MacrocycleAdvance? NextBlock)> SettleAsSkippedAsync(
         Guid userId,
         Guid sessionId,
         Guid mesocycleId,
@@ -212,11 +221,13 @@ public class SessionService : ISessionService
         //
         // Ocena umora i prelazak na sledeći blok se pokreću, jer oba pitaju da li je nešto
         // preostalo — a sada ne preostaje. To je cela poenta ove operacije.
-        await _deloads.EvaluatePendingWeeksAsync(userId, mesocycleId, cancellationToken);
+        var autoDeload = await _deloads.EvaluatePendingWeeksAsync(userId, mesocycleId, cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
 
-        await AdvanceBlockIfFinishedAsync(userId, mesocycleId, DateTime.UtcNow, transaction, cancellationToken);
+        var nextBlock = await AdvanceBlockIfFinishedAsync(userId, mesocycleId, DateTime.UtcNow, transaction, cancellationToken);
+
+        return (autoDeload, nextBlock);
     }
 
     private Task<bool> HasLoggedSetsAsync(Guid sessionId, CancellationToken cancellationToken)
@@ -387,7 +398,7 @@ public class SessionService : ISessionService
             && SessionLifecycle.StatusOnFinish(await HasLoggedSetsAsync(sessionId, cancellationToken))
                == SessionStatus.Skipped)
         {
-            await SettleAsSkippedAsync(
+            var (emptyDeload, emptyNextBlock) = await SettleAsSkippedAsync(
                 userId,
                 sessionId,
                 emptyInProgress.MesocycleId,
@@ -398,11 +409,7 @@ public class SessionService : ISessionService
 
             await transaction.CommitAsync(cancellationToken);
 
-            return new CompleteSessionResultDto
-            {
-                SessionId = sessionId,
-                Status = SessionStatus.Skipped.ToString()
-            };
+            return CompletionResults.Skipped(sessionId, emptyDeload, emptyNextBlock);
         }
 
         var session = await ClaimForCompletionAsync(userId, sessionId, cancellationToken);
