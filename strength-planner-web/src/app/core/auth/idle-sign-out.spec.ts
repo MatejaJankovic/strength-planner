@@ -1,6 +1,7 @@
 import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthService } from './auth.service';
@@ -8,6 +9,7 @@ import { AuthTokenStorage } from './auth-token-storage';
 import { IDLE_CHECK_INTERVAL_MS, IDLE_SIGN_OUT_MS, IdleSignOut } from './idle-sign-out';
 import { LAST_ACTIVITY_KEY, LastActivity } from './last-activity';
 import { SET_QUEUE_PREFIX } from '../sets/set-queue-storage';
+import { appConfig } from '../../app.config';
 
 const MINUTE = 60_000;
 
@@ -238,5 +240,22 @@ describe('IdleSignOut', () => {
     returnToTheApp();
 
     expect(tokens.accessToken()).not.toBeNull();
+  });
+});
+
+/**
+ * Nothing but the app initializer creates the service, so a suite that only tests the service would stay
+ * green with the initializer gone and no sign-out ever happening (round 19: the wake lock effect).
+ */
+describe('IdleSignOut in the app', () => {
+  it('is started by the app initializer, before anything is shown', async () => {
+    localStorage.clear();
+    const start = vi.spyOn(IdleSignOut.prototype, 'start');
+    TestBed.configureTestingModule({ providers: [...appConfig.providers, provideHttpClientTesting()] });
+
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+
+    expect(start).toHaveBeenCalledTimes(1);
+    start.mockRestore();
   });
 });

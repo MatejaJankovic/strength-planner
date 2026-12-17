@@ -77,4 +77,32 @@ obnavljanje na dodir, što je složenije od problema.
 
 ## Provera
 
-Rezultati su upisani posle merenja, u odeljku ispod.
+- Server 2272 → 2281 testova, klijent 690 → 705; `npm run build` prolazi.
+- **Revert merenja** (pravilo vraćeno, pa testovi, pa kod vraćen):
+
+  | Vraćeno pravilo | Pada |
+  | --- | --- |
+  | Dodir se računa bez provere (prvi dodir posle sati „oživi“ prijavu) | 1 |
+  | Prijava ne upisuje vreme (sveža prijava odmah odjavljena starim vremenom) | 1 |
+  | Pri pokretanju se adresa ne menja (prijava vraća na stari ekran) | 1 |
+  | Bez rezervne kopije u memoriji (telefon koji ne upisuje odjavljuje stalno) | 1 |
+  | Prijava bez zapisanog vremena se ne odjavljuje | 1 |
+  | `IdleSignOut.start()` nije pozvan iz inicijalizatora | 1 |
+  | Server: rok prijave opet 30 dana | 3 |
+
+  Test za inicijalizator je dodat posle prvog kruga merenja: servis pravi samo inicijalizator, pa bi bez
+  njega ceo paket ostao zelen i bez ijedne odjave (isti oblik kao wake lock u rundi 19).
+- **Uživo** (API i web lokalno, test nalog, vreme poslednjeg dodira pomereno u `localStorage`):
+  - posle prijave: pristupni token važi 15 minuta, prijava u bazi 75;
+  - `/profile`, 61 minut, ponovno otvaranje: `/login` bez `returnUrl`, tokeni i vreme obrisani, a red u
+    `LoginSessions` za taj uređaj obrisan (ostala je samo prijava koju je napravila registracija);
+  - ponovna prijava vodi na `/workout`;
+  - `/profile`, 59 minuta, ponovno otvaranje: ostaje prijavljen na Profilu;
+  - povratak u otvorenu aplikaciju (`visibilitychange`) posle 61 minuta: `/login`.
+- API pokrenut sa `Jwt__ExpiryMinutes=60` odbija start porukom
+  „Jwt:RefreshIdleMinutes (75) mora biti bar 120…“.
+- Migracija je primenjena na razvojnu bazu; tamo u tom trenutku nije bilo nijedne prijave, pa nije
+  imala šta da skrati. Njeno dejstvo na produkciji se vidi posle deploy-a: nijedna prijava ne ističe
+  kasnije od 75 minuta posle migracije.
+- **Nije provereno na pravom telefonu.** Ponašanje instalirane aplikacije posle zaključavanja i
+  povratka (`visibilitychange`, `pageshow`) proverava vlasnik posle deploy-a.
