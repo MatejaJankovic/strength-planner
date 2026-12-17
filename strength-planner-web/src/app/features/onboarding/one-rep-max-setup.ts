@@ -92,8 +92,14 @@ export class OneRepMaxSetup {
   protected readonly savingId = signal<string | null>(null);
   protected readonly saveError = signal<string | null>(null);
 
-  /** „Nastavi na plan“ čuva ono što je otkucano, pa dugme čeka odgovor. */
+  /** „Sačuvaj i nastavi“ čeka odgovor servera; redovi su dotle zaključani. */
   protected readonly continuing = signal(false);
+
+  /** „Nastavi na plan“ je zatekao otkucano, a nesačuvano, i pita šta s tim. */
+  protected readonly confirmingContinue = signal(false);
+
+  /** Greška čuvanja pri nastavku, prikazana uz dugmad pri dnu, ne na vrhu dugačke strane. */
+  protected readonly continueError = signal<string | null>(null);
 
   private readonly extraIds = signal<string[]>([]);
   private readonly drafts = signal<Record<string, number>>({});
@@ -218,7 +224,8 @@ export class OneRepMaxSetup {
       !row.isBodyweight &&
       this.valueOf(row) > 0 &&
       this.isDirty(row) &&
-      this.savingId() !== row.exerciseId
+      this.savingId() !== row.exerciseId &&
+      !this.continuing()
     );
   }
 
@@ -228,13 +235,9 @@ export class OneRepMaxSetup {
   }
 
   protected onInput(row: LiftRow, raw: string, field?: HTMLInputElement): void {
-    const value = commitNumber(
-      raw,
-      this.valueOf(row),
-      (typed) => clamp(roundToHalf(typed), MIN, MAX),
-      field,
-      emptyWhenZero,
-    );
+    // Prazno polje ovde znači „bez vrednosti“ (polje nulu i prikazuje kao prazno), a ne „zadrži
+    // broj“: obrisan pogrešan unos mora da nestane, inače bi ga „Nastavi na plan“ ponudio na čuvanje.
+    const value = commitNumber(raw, 0, (typed) => clamp(roundToHalf(typed), MIN, MAX), field, emptyWhenZero);
     this.setDraft(row.exerciseId, value);
   }
 
@@ -280,13 +283,8 @@ export class OneRepMaxSetup {
   }
 
   protected setTestWeight(row: LiftRow, raw: string, field?: HTMLInputElement): void {
-    const weightKg = commitNumber(
-      raw,
-      this.setDraftOf(row).weightKg,
-      (typed) => clamp(roundToHalf(typed), MIN, MAX),
-      field,
-      emptyWhenZero,
-    );
+    // Kao i 1RM: prazno je nula (kod vežbe sa telesnom masom i ispravna vrednost: ništa dodato).
+    const weightKg = commitNumber(raw, 0, (typed) => clamp(roundToHalf(typed), MIN, MAX), field, emptyWhenZero);
     this.patchSetDraft(row, { weightKg });
   }
 
@@ -314,7 +312,8 @@ export class OneRepMaxSetup {
     return (
       (row.isBodyweight || draft.weightKg > 0) &&
       draft.reps >= 1 &&
-      this.savingId() !== row.exerciseId
+      this.savingId() !== row.exerciseId &&
+      !this.continuing()
     );
   }
 
@@ -413,45 +412,106 @@ export class OneRepMaxSetup {
     this.exerciseToAdd.set('');
   }
 
+  /** Otkucani maksimumi koji još nisu sačuvani. */
+  protected readonly unsavedMaxima = computed(() =>
+    this.enterableRows().filter(
+      (row) => this.valueOf(row) > 0 && this.isDirty(row) && this.savingId() !== row.exerciseId,
+    ),
+  );
+
+  /** Otvorene test-serije u koje je nešto upisano, a koje se mogu sačuvati. */
+  protected readonly unsavedTestSets = computed(() =>
+    this.rows().filter(
+      (row) =>
+        this.isSetFormOpen(row) &&
+        this.setDrafts()[row.exerciseId] !== undefined &&
+        (row.isBodyweight || this.setDraftOf(row).weightKg > 0),
+    ),
+  );
+
+  /** Ne nastavlja se dok traje čuvanje nekog reda: njegov ishod bi se izgubio sa ekranom. */
+  protected readonly canContinue = computed(() => !this.continuing() && this.savingId() === null);
+
   /**
-   * Otkucan, a nesačuvan maksimum se čuva pre odlaska na plan. Ranije je „Nastavi na plan“ samo
-   * prelazio na plan, pa je broj nestajao bez upozorenja, a blok je kretao bez njega (G6). Ako
-   * čuvanje ne uspe, ekran ostaje i kaže zašto.
+   * „Nastavi na plan“ ne prelazi preko otkucanog. Ranije je samo prelazio na plan, pa je otkucan, a
+   * nesačuvan maksimum nestajao bez upozorenja, a blok kretao bez njega (G6). Ali ne čuva ni naslepo:
+   * broj koji je granica svela (otkucano 600, ili „142,5“ koje polje za broj pročita kao 1425) bi se
+   * tada sačuvao istim tapom kojim je potvrđen, a da ga vežbač nije video. Zato pored dugmeta kaže
+   * šta bi sačuvao i pita.
    */
   protected continueToPlan(): void {
-    if (this.continuing()) {
+    if (!this.canContinue()) {
       return;
     }
 
-    const unsaved = this.enterableRows().filter((row) => this.canSave(row));
-    if (unsaved.length === 0) {
+    if (this.unsavedMaxima().length === 0 && this.unsavedTestSets().length === 0) {
       void this.router.navigateByUrl('/plan');
       return;
     }
 
-    this.continuing.set(true);
-    this.saveError.set(null);
+    this.continueError.set(null);
+    this.confirmingContinue.set(true);
+  }
 
-    forkJoin(
-      unsaved.map((row) =>
-        this.oneRepMaxService.save({ exerciseId: row.exerciseId, valueKg: this.valueOf(row) }),
+  protected continueWithoutSaving(): void {
+    this.confirmingContinue.set(false);
+    void this.router.navigateByUrl('/plan');
+  }
+
+  protected cancelContinue(): void {
+    this.confirmingContinue.set(false);
+    this.continueError.set(null);
+  }
+
+  protected saveAndContinue(): void {
+    if (!this.canContinue()) {
+      return;
+    }
+
+    const maxima = this.unsavedMaxima().map((row) => ({ row, valueKg: this.valueOf(row) }));
+    const sets = this.unsavedTestSets().map((row) => ({ row, draft: this.setDraftOf(row) }));
+
+    this.continuing.set(true);
+    this.continueError.set(null);
+
+    forkJoin([
+      ...maxima.map(({ row, valueKg }) =>
+        this.oneRepMaxService.save({ exerciseId: row.exerciseId, valueKg }),
       ),
-    ).subscribe({
+      ...sets.map(({ row, draft }) =>
+        this.oneRepMaxService.saveFromSet({
+          exerciseId: row.exerciseId,
+          weightKg: draft.weightKg,
+          reps: draft.reps,
+          rir: draft.rir,
+        }),
+      ),
+    ]).subscribe({
       next: () => {
         this.continuing.set(false);
-        unsaved.forEach((row) => this.clearDraft(row.exerciseId));
+        this.confirmingContinue.set(false);
+        maxima.forEach(({ row }) => this.clearDraft(row.exerciseId));
         void this.router.navigateByUrl('/plan');
       },
       error: (err: unknown) => {
         this.continuing.set(false);
-        this.saveError.set(
-          extractErrorMessage(
-            err,
-            'Otkucani maksimumi nisu sačuvani, pa plan ne bi krenuo od njih. Pokušaj ponovo.',
-          ),
+        this.continueError.set(
+          extractErrorMessage(err, 'Nije sve sačuvano, pa plan ne bi krenuo od toga. Pokušaj ponovo.'),
         );
+        // Deo je možda sačuvan: spisak se čita ponovo, da ekran pokaže šta je stvarno na serveru.
+        this.oneRepMaxService.load().subscribe({ error: () => undefined });
       },
     });
+  }
+
+  /** Kako red izgleda u pitanju pre nastavka: „Back Squat 142,5 kg“. */
+  protected maximumLabel(row: LiftRow): string {
+    return `${row.name} ${formatKg(this.valueOf(row))} kg`;
+  }
+
+  protected testSetLabel(row: LiftRow): string {
+    const draft = this.setDraftOf(row);
+    return `${row.name}: test-serija ${formatKg(draft.weightKg)} kg × ${draft.reps}`;
   }
 
   private setDraft(exerciseId: string, value: number): void {
@@ -469,6 +529,10 @@ export class OneRepMaxSetup {
 
 function normalize(name: string): string {
   return name.trim().toLowerCase();
+}
+
+function formatKg(value: number): string {
+  return String(value).replace('.', ',');
 }
 
 /** Nula se u ovim poljima ne ispisuje: prazno polje sa „0“ kao uputom je čitljivije od broja. */

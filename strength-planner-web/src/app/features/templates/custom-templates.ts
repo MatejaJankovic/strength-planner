@@ -29,11 +29,12 @@ interface DraftDay {
   exercises: DraftExercise[];
 }
 
-/** Upis je izgubio trku sa drugim zahtevom nad istim šablonom (409). */
+/** Donja granica opsega je iznad gornje; takav šablon se ne čuva. */
 function isInverted(exercise: { repRangeMin: number; repRangeMax: number }): boolean {
   return exercise.repRangeMin > exercise.repRangeMax;
 }
 
+/** Upis je izgubio trku sa drugim zahtevom nad istim šablonom (409). */
 function isClash(err: unknown): boolean {
   return err instanceof HttpErrorResponse && err.status === 409;
 }

@@ -93,6 +93,7 @@
                   placeholder="0"
                   [attr.aria-label]="'1RM za ' + row.name + ' u kilogramima'"
                   [value]="valueOf(row) || ''"
+                  [disabled]="continuing()"
                   (change)="onInput(row, $any($event.target).value, $any($event.target))"
                 />
                 <button
@@ -166,6 +167,7 @@
                       min="0"
                       max="500"
                       [value]="draft.weightKg || ''"
+                      [disabled]="continuing()"
                       placeholder="0"
                       (change)="setTestWeight(row, $any($event.target).value, $any($event.target))"
                     />
@@ -180,6 +182,7 @@
                       min="1"
                       max="12"
                       [value]="draft.reps"
+                      [disabled]="continuing()"
                       (change)="setTestReps(row, $any($event.target).value, $any($event.target))"
                     />
                   </label>
@@ -243,9 +246,37 @@
         </div>
       }
 
+      @if (confirmingContinue()) {
+        <div class="confirm" role="group" aria-labelledby="confirm-title">
+          <p class="confirm__title" id="confirm-title">Ovo još nije sačuvano:</p>
+          <ul class="confirm__list">
+            @for (row of unsavedMaxima(); track row.exerciseId) {
+              <li class="numeric">{{ maximumLabel(row) }}</li>
+            }
+            @for (row of unsavedTestSets(); track row.exerciseId) {
+              <li class="numeric">{{ testSetLabel(row) }}</li>
+            }
+          </ul>
+          @if (continueError(); as message) {
+            <p class="confirm__error" role="alert">{{ message }}</p>
+          }
+          <div class="confirm__actions">
+            <button class="confirm__primary" type="button" [disabled]="!canContinue()" (click)="saveAndContinue()">
+              {{ continuing() ? 'Čuvam…' : 'Sačuvaj i nastavi' }}
+            </button>
+            <button class="confirm__secondary" type="button" [disabled]="continuing()" (click)="continueWithoutSaving()">
+              Nastavi bez čuvanja
+            </button>
+            <button class="confirm__secondary" type="button" [disabled]="continuing()" (click)="cancelContinue()">
+              Ostani
+            </button>
+          </div>
+        </div>
+      }
+
       @if (!inWizard()) {
         <div class="footer">
-          <button class="footer__continue" type="button" [disabled]="continuing()" (click)="continueToPlan()">
+          <button class="footer__continue" type="button" [disabled]="!canContinue()" (click)="continueToPlan()">
             Nastavi na plan
             <mat-icon aria-hidden="true">arrow_forward</mat-icon>
           </button>
@@ -265,7 +296,7 @@
     [stepCount]="stepCount"
     [footnote]="optionalNote"
     [showBack]="false"
-    [canContinue]="!continuing()"
+    [canContinue]="canContinue()"
     (next)="continueToPlan()"
   >
     <ng-container [ngTemplateOutlet]="liftsBody" />

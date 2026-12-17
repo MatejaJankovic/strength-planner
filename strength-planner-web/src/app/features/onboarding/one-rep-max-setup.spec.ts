@@ -5,18 +5,21 @@ import { provideRouter, Router } from '@angular/router';
 import { OneRepMaxSetup } from './one-rep-max-setup';
 
 /**
- * The 1RM screen holds numbers the lifter types before anything is saved, so the two things that went
- * wrong there were between the field and the model: a typed test-set number that the screen showed
- * and the model did not use (G4), and a typed maximum that "Nastavi na plan" dropped without a word
- * (G6).
+ * The 1RM screen holds numbers the lifter types before anything is saved, so what went wrong there
+ * was between the field and the model: a typed test-set number the screen showed and the model did
+ * not use (G4), and a typed maximum that "Nastavi na plan" dropped without a word (G6). Review of the
+ * first fix found the other side of G6: saving on continue without asking stored a number the lifter
+ * had erased, or one the bound had just changed, in the same tap. Everything here goes through the
+ * rendered fields and buttons, because the bindings are part of each defect.
  */
 describe('OneRepMaxSetup', () => {
   let fixture: ComponentFixture<OneRepMaxSetup>;
   let http: HttpTestingController;
+  let navigate: ReturnType<typeof vi.spyOn>;
 
   const catalog = [
-    { id: 'bench', name: 'Bench Press', isBodyweight: false },
     { id: 'squat', name: 'Back Squat', isBodyweight: false },
+    { id: 'bench', name: 'Bench Press', isBodyweight: false },
   ];
 
   beforeEach(async () => {
@@ -26,6 +29,7 @@ describe('OneRepMaxSetup', () => {
     });
 
     http = TestBed.inject(HttpTestingController);
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
     fixture = TestBed.createComponent(OneRepMaxSetup);
     http.expectOne((request) => request.url.endsWith('/exercises')).flush(catalog);
     http.expectOne((request) => request.method === 'GET' && request.url.endsWith('/onerepmax')).flush([]);
@@ -35,79 +39,157 @@ describe('OneRepMaxSetup', () => {
 
   afterEach(() => http.verify());
 
-  function screen(): any {
-    return fixture.componentInstance as any;
+  function page(): HTMLElement {
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
   }
 
-  function row(exerciseId: string): any {
-    return screen().rows().find((candidate: { exerciseId: string }) => candidate.exerciseId === exerciseId);
+  function maxField(name: string): HTMLInputElement {
+    return page().querySelector<HTMLInputElement>(`input[aria-label="1RM za ${name} u kilogramima"]`)!;
   }
 
-  function field(value: string): HTMLInputElement {
-    const input = document.createElement('input');
-    input.value = value;
-    return input;
+  function commit(field: HTMLInputElement, value: string): void {
+    field.value = value;
+    field.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
   }
 
-  it('writes the 12-rep cap back into the test-set field, also on a second entry over it', () => {
-    const bench = row('bench');
-    const first = field('20');
-    screen().setTestReps(bench, first.value, first);
-    expect(first.value).toBe('12');
+  function button(text: string): HTMLButtonElement {
+    const found = [...page().querySelectorAll<HTMLButtonElement>('button')].find((candidate) =>
+      candidate.textContent?.replace(/\s+/g, ' ').includes(text),
+    );
+    if (!found) {
+      throw new Error(`No button "${text}"`);
+    }
+    return found;
+  }
 
-    // The model already holds 12, so Angular would not rewrite the field; it used to keep showing 30.
-    const second = field('30');
-    screen().setTestReps(bench, second.value, second);
-    expect(second.value).toBe('12');
-    expect(screen().setDraftOf(bench).reps).toBe(12);
+  function openTestSet(): HTMLInputElement[] {
+    // First row is Back Squat: its form opens with the first "Izračunaj iz test-serije".
+    button('Izračunaj iz test-serije').click();
+    return [...page().querySelectorAll<HTMLInputElement>('.testset__input')];
+  }
+
+  describe('fields', () => {
+    it('writes the 12-rep cap back into the test-set field, also on a second entry over it', () => {
+      const [, reps] = openTestSet();
+
+      commit(reps, '20');
+      expect(reps.value).toBe('12');
+
+      // The model already holds 12, so Angular would not rewrite the field; it used to keep showing 30.
+      commit(reps, '30');
+      expect(reps.value).toBe('12');
+    });
+
+    it('writes the 500 kg bound back into the test-set weight', () => {
+      const [weight] = openTestSet();
+
+      commit(weight, '600');
+      expect(weight.value).toBe('500');
+
+      commit(weight, '900');
+      expect(weight.value).toBe('500');
+    });
+
+    it('drops a typed maximum when its field is emptied, so there is nothing left to save', () => {
+      const field = maxField('Back Squat');
+      commit(field, '100');
+      expect(field.value).toBe('100');
+
+      commit(field, '');
+      expect(field.value).toBe('');
+
+      button('Nastavi na plan').click();
+      http.expectNone((request) => request.method === 'POST');
+      expect(navigate).toHaveBeenCalledWith('/plan');
+    });
   });
 
-  it('keeps the typed maximum when its field is emptied', () => {
-    const bench = row('bench');
-    screen().onInput(bench, '100');
+  describe('Nastavi na plan', () => {
+    it('goes straight on when nothing typed is waiting', () => {
+      button('Nastavi na plan').click();
 
-    const emptied = field('');
-    screen().onInput(bench, emptied.value, emptied);
+      http.expectNone((request) => request.method === 'POST');
+      expect(navigate).toHaveBeenCalledWith('/plan');
+    });
 
-    expect(screen().valueOf(bench)).toBe(100);
-    expect(emptied.value).toBe('100');
-  });
+    it('does not save on its own: it lists what was typed, including a value the bound changed', () => {
+      commit(maxField('Back Squat'), '600');
 
-  it('saves a typed maximum before going on to the plan', () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
-    screen().onInput(row('bench'), '100');
+      button('Nastavi na plan').click();
 
-    screen().continueToPlan();
+      http.expectNone((request) => request.method === 'POST');
+      expect(navigate).not.toHaveBeenCalled();
+      expect(page().querySelector('.confirm')?.textContent).toContain('Back Squat 500 kg');
+    });
 
-    const saved = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/onerepmax'));
-    expect(saved.request.body).toEqual({ exerciseId: 'bench', valueKg: 100 });
-    expect(navigate).not.toHaveBeenCalled();
+    it('saves what was typed, then goes on, when asked to', () => {
+      commit(maxField('Back Squat'), '142.5');
+      button('Nastavi na plan').click();
 
-    saved.flush({ id: 'r1', exerciseId: 'bench', exercise: 'Bench Press', valueKg: 100, source: 'Manual' });
+      button('Sačuvaj i nastavi').click();
 
-    expect(navigate).toHaveBeenCalledWith('/plan');
-  });
+      const saved = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/onerepmax'));
+      expect(saved.request.body).toEqual({ exerciseId: 'squat', valueKg: 142.5 });
+      expect(navigate).not.toHaveBeenCalled();
 
-  it('stays on the screen and says so when the maximum could not be saved', () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
-    screen().onInput(row('bench'), '100');
+      saved.flush({ id: 'r1', exerciseId: 'squat', exercise: 'Back Squat', valueKg: 142.5, source: 'Manual' });
 
-    screen().continueToPlan();
-    http
-      .expectOne((request) => request.method === 'POST' && request.url.endsWith('/onerepmax'))
-      .flush(null, { status: 503, statusText: 'Unavailable' });
+      expect(navigate).toHaveBeenCalledWith('/plan');
+    });
 
-    expect(navigate).not.toHaveBeenCalled();
-    expect(screen().saveError()).toBeTruthy();
-    expect(screen().valueOf(row('bench'))).toBe(100);
-  });
+    it('goes on without saving when asked to', () => {
+      commit(maxField('Back Squat'), '142.5');
+      button('Nastavi na plan').click();
 
-  it('goes straight on when nothing typed is waiting', () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+      button('Nastavi bez čuvanja').click();
 
-    screen().continueToPlan();
+      http.expectNone((request) => request.method === 'POST');
+      expect(navigate).toHaveBeenCalledWith('/plan');
+    });
 
-    http.expectNone((request) => request.method === 'POST');
-    expect(navigate).toHaveBeenCalledWith('/plan');
+    it('saves an open, filled-in test set too, instead of dropping it', () => {
+      const [weight, reps] = openTestSet();
+      commit(weight, '100');
+      commit(reps, '5');
+      button('Nastavi na plan').click();
+      expect(page().querySelector('.confirm')?.textContent).toContain('test-serija 100 kg × 5');
+
+      button('Sačuvaj i nastavi').click();
+
+      const fromSet = http.expectOne((request) => request.url.endsWith('/onerepmax/from-set'));
+      expect(fromSet.request.body).toEqual({ exerciseId: 'squat', weightKg: 100, reps: 5, rir: 1 });
+      fromSet.flush({ id: 'r2', exerciseId: 'squat', exercise: 'Back Squat', valueKg: 116.7, source: 'Estimated' });
+      expect(navigate).toHaveBeenCalledWith('/plan');
+    });
+
+    it('shows a failed save next to the buttons and stays', () => {
+      commit(maxField('Back Squat'), '142.5');
+      button('Nastavi na plan').click();
+      button('Sačuvaj i nastavi').click();
+
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/onerepmax'))
+        .flush(null, { status: 503, statusText: 'Unavailable' });
+      // The list is read again, since part of it may have been saved.
+      http.expectOne((request) => request.method === 'GET' && request.url.endsWith('/onerepmax')).flush([]);
+
+      expect(navigate).not.toHaveBeenCalled();
+      expect(page().querySelector('.confirm .confirm__error')?.textContent).toBeTruthy();
+      expect(maxField('Back Squat').value).toBe('142.5');
+    });
+
+    it('waits while a row is being saved on its own', () => {
+      commit(maxField('Back Squat'), '142.5');
+      button('Sačuvaj').click();
+
+      expect(button('Nastavi na plan').disabled).toBe(true);
+
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/onerepmax'))
+        .flush({ id: 'r1', exerciseId: 'squat', exercise: 'Back Squat', valueKg: 142.5, source: 'Manual' });
+      expect(button('Nastavi na plan').disabled).toBe(false);
+    });
   });
 });

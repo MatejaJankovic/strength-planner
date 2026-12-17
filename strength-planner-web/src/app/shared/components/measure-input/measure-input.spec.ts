@@ -84,6 +84,26 @@ describe('MeasureInput', () => {
     expect(slider().value).toBe('300');
   });
 
+  /**
+   * Pregled #175: prikaz zaokružuje na korak, a model nije. Uzrast 30.4 se prikazivao kao 30, slao
+   * se kao 30.4, i server je nalog odbijao tek na poslednjem pitanju registracije.
+   */
+  it('svodi otkucanu vrednost na korak, da model drži ono što ekran pokazuje', () => {
+    create(25, 16, 100, 1);
+
+    type('30.4');
+
+    expect(emitted).toEqual([30]);
+  });
+
+  it('korak od pola zaokružuje na najbližu polovinu', () => {
+    create(75, 30, 300, 0.5);
+
+    type('80.3');
+
+    expect(emitted).toEqual([80.5]);
+  });
+
   it('prazno polje ne postaje nula i ne skače na donju granicu', () => {
     // Number('') je nula, pa je brisanje sadržaja radi ponovnog kucanja skakalo na 30 kg.
     create(82.5, 30, 300, 0.5);

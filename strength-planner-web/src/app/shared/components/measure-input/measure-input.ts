@@ -70,7 +70,11 @@ export class MeasureInput {
   }
 
   private emit(value: number): void {
-    const clamped = Math.min(Math.max(value, this.min()), this.max());
+    // Na korak, pa u granice: prikaz zaokružuje na korak, pa bi model inače držao broj koji ekran
+    // ne pokazuje (otkucano 30.4 godina, prikazano 30, poslato 30.4, i server odbija nalog tek na
+    // poslednjem pitanju registracije).
+    const stepped = Math.round(value / this.step()) * this.step();
+    const clamped = Math.min(Math.max(stepped, this.min()), this.max());
 
     // toFixed skida float drift kod koraka koji nisu stepen dvojke.
     const next = Number(clamped.toFixed(1));
