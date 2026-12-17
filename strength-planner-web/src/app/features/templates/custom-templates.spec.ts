@@ -133,18 +133,34 @@ describe('CustomTemplates - editor ličnog šablona', () => {
     expect(input.value).toBe('12');
   });
 
-  it('opseg ostaje opseg kada se donja granica podigne preko gornje', () => {
+  /**
+   * G4: susedna granica se više ne pomera sama. Pomerala se u istom tapu kojim se šablon čuva
+   * (polje se potvrdi tek kad ga dodir napusti), pa je ekran pokazivao 12-8, a sačuvano je 3×8.
+   * Obrnut opseg sada ostaje kako je otkucan, red to kaže, a čuvanje čeka ispravku.
+   */
+  it('obrnut opseg ostaje kako je otkucan i zaustavlja čuvanje dok se ne ispravi', () => {
     const instance = component();
     instance.startNew();
+    instance.name.set('Moj plan');
     instance.addExercise(0, 'ex-squat');
 
-    // Vežba kreće od 8-12; donja granica na 11 mora da povuče gornju sa sobom umesto da
-    // server odbije ceo šablon zbog jednog polja.
-    instance.setExerciseNumber(0, 0, 'repRangeMin', '11');
-    expect(instance.days()[0].exercises[0].repRangeMax).toBeGreaterThanOrEqual(11);
+    instance.setExerciseNumber(0, 0, 'repRangeMin', '12');
+    instance.setExerciseNumber(0, 0, 'repRangeMax', '8');
 
-    instance.setExerciseNumber(0, 0, 'repRangeMax', '4');
-    expect(instance.days()[0].exercises[0].repRangeMin).toBeLessThanOrEqual(4);
+    const exercise = instance.days()[0].exercises[0];
+    expect([exercise.repRangeMin, exercise.repRangeMax]).toEqual([12, 8]);
+    expect(instance.canSave()).toBe(false);
+    expect(instance.saveBlockedReason()).toContain('„od“ veće od „do“');
+
+    fixture.detectChanges();
+    const message = fixture.nativeElement.querySelector('.field__error');
+    expect(message?.textContent).toContain('„Od“ (12) je veće od „do“ (8).');
+
+    instance.save();
+    http.expectNone((request) => request.url.includes('/templates/custom') && request.method === 'POST');
+
+    instance.setExerciseNumber(0, 0, 'repRangeMin', '6');
+    expect(instance.canSave()).toBe(true);
   });
 
   it('ne nudi vežbu koju dan već ima', () => {

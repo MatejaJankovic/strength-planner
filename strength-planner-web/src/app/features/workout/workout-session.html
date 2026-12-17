@@ -257,7 +257,7 @@
                   max="100"
                   [value]="draft.reps"
                   [attr.aria-label]="'Ponavljanja za ' + plan.exerciseName"
-                  (change)="setReps(plan.id, $any($event.target).value)"
+                  (change)="setReps(plan.id, $any($event.target).value, $any($event.target))"
                 />
                 <button
                   class="reps__btn"
