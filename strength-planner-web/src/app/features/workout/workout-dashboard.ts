@@ -110,20 +110,29 @@ export class WorkoutDashboard {
     void this.router.navigateByUrl('/onboarding');
   }
 
-  // First not-yet-finished session across the whole plan (weeks then sessions in order).
+  /**
+   * Trening na koji tabla upućuje. Trening u toku ide prvi, gde god da je u bloku: ranije je
+   * „Sledeći trening“ pokazivao raniji planiran, a započet trening iz kasnije nedelje nije bio
+   * istaknut (G7). Bez treninga u toku, prvi nezavršen redom nedelja i dana.
+   */
   protected readonly nextSessionId = computed<string | null>(() => {
-    const plan = this.mesocycle();
-    if (!plan) {
-      return null;
-    }
-    for (const week of plan.weeks) {
-      for (const session of week.sessions) {
-        if (session.status === 'Planned' || session.status === 'InProgress') {
-          return session.id;
-        }
-      }
-    }
-    return null;
+    const sessions = this.mesocycle()?.weeks.flatMap((week) => week.sessions) ?? [];
+
+    return (
+      sessions.find((session) => session.status === 'InProgress')?.id ??
+      sessions.find((session) => session.status === 'Planned')?.id ??
+      null
+    );
+  });
+
+  /** „Nastavi trening“ kad je istaknuti trening već započet, inače „Sledeći trening“. */
+  protected readonly nextSessionLabel = computed(() => {
+    const id = this.nextSessionId();
+    const underway = this.mesocycle()
+      ?.weeks.flatMap((week) => week.sessions)
+      .some((session) => session.id === id && session.status === 'InProgress');
+
+    return underway ? 'Nastavi trening' : 'Sledeći trening';
   });
 
   constructor() {

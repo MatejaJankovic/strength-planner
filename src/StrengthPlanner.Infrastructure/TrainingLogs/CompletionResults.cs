@@ -40,26 +40,52 @@ public static class CompletionResults
                     Reason = adjustment.Reason?.ToString()
                 })
                 .ToList(),
-            AutoDeload = autoDeload is null
-                ? null
-                : new AutoDeloadDto
-                {
-                    TriggeredByWeek = autoDeload.TriggeredByWeek,
-                    DeloadWeek = autoDeload.DeloadWeek,
-                    FatigueScore = autoDeload.FatigueScore,
-                    PlannedDeloadReleasedWeek = autoDeload.PlannedDeloadReleasedWeek
-                },
-            NextBlock = nextBlock is null
-                ? null
-                : new MacrocycleAdvanceDto
-                {
-                    PlanName = nextBlock.PlanName,
-                    BlockOrder = nextBlock.BlockOrder,
-                    BlockCount = nextBlock.BlockCount,
-                    Goal = nextBlock.Goal.ToString(),
-                    MesocycleId = nextBlock.MesocycleId,
-                    MesocycleName = nextBlock.MesocycleName
-                }
+            AutoDeload = ToDto(autoDeload),
+            NextBlock = ToDto(nextBlock)
         };
+    }
+
+    /// <summary>
+    /// A workout finished without a single set, settled as skipped (G3). It has no exercises to report,
+    /// but it may still have closed the week (a fatigue deload) or the block (the next one), and the
+    /// lifter is told so the same way.
+    /// </summary>
+    public static CompleteSessionResultDto Skipped(Guid sessionId, DeloadOutcome? autoDeload, MacrocycleAdvance? nextBlock)
+    {
+        return new CompleteSessionResultDto
+        {
+            SessionId = sessionId,
+            Status = Domain.Enums.SessionStatus.Skipped.ToString(),
+            AutoDeload = ToDto(autoDeload),
+            NextBlock = ToDto(nextBlock)
+        };
+    }
+
+    private static AutoDeloadDto? ToDto(DeloadOutcome? autoDeload)
+    {
+        return autoDeload is null
+            ? null
+            : new AutoDeloadDto
+            {
+                TriggeredByWeek = autoDeload.TriggeredByWeek,
+                DeloadWeek = autoDeload.DeloadWeek,
+                FatigueScore = autoDeload.FatigueScore,
+                PlannedDeloadReleasedWeek = autoDeload.PlannedDeloadReleasedWeek
+            };
+    }
+
+    private static MacrocycleAdvanceDto? ToDto(MacrocycleAdvance? nextBlock)
+    {
+        return nextBlock is null
+            ? null
+            : new MacrocycleAdvanceDto
+            {
+                PlanName = nextBlock.PlanName,
+                BlockOrder = nextBlock.BlockOrder,
+                BlockCount = nextBlock.BlockCount,
+                Goal = nextBlock.Goal.ToString(),
+                MesocycleId = nextBlock.MesocycleId,
+                MesocycleName = nextBlock.MesocycleName
+            };
     }
 }

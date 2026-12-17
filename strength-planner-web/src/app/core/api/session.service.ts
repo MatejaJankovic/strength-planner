@@ -45,6 +45,11 @@ export class SessionService {
     return this.http.post<WorkoutSessionDto>(`${this.apiUrl}/sessions/${id}/skip`, {});
   }
 
+  /** Vraća na plan trening započet greškom; server odbija ako u njemu ima ijedna serija. */
+  cancelStart(id: string): Observable<WorkoutSessionDto> {
+    return this.http.post<WorkoutSessionDto>(`${this.apiUrl}/sessions/${id}/cancel-start`, {});
+  }
+
   unskip(id: string): Observable<WorkoutSessionDto> {
     return this.http.post<WorkoutSessionDto>(`${this.apiUrl}/sessions/${id}/unskip`, {});
   }

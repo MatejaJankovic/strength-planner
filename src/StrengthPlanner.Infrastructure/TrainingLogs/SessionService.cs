@@ -132,19 +132,88 @@ public class SessionService : ISessionService
                 "Only a workout that has not been started can be skipped.");
         }
 
+        await SettleAsSkippedAsync(
+            userId,
+            sessionId,
+            session.TrainingWeek.MesocycleId,
+            SessionStatus.Planned,
+            "Only a workout that has not been started can be skipped.",
+            transaction,
+            cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return await ReadBackAsync(userId, sessionId, cancellationToken);
+    }
+
+    public async Task<WorkoutSessionDto> CancelStartAsync(
+        Guid userId,
+        Guid sessionId,
+        CancellationToken cancellationToken = default)
+    {
+        // Pod istim zaključavanjem pod kojim se upisuju serije: provera „nema serija“ i vraćanje na
+        // plan ne smeju da propuste seriju upisanu između njih.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+
+        var session = await LoadForLifecycleChangeAsync(userId, sessionId, cancellationToken);
+        var hasLoggedSets = await HasLoggedSetsAsync(sessionId, cancellationToken);
+
+        if (!SessionLifecycle.CanCancelStart(session.Status, hasLoggedSets))
+        {
+            throw new TrainingLogException(
+                TrainingLogErrorType.Conflict,
+                hasLoggedSets
+                    ? "A workout with logged sets cannot go back to the plan. Finish it, or delete its sets first."
+                    : "Only a workout in progress can go back to the plan.");
+        }
+
+        // Zaključavanje već zatvara trku sa upisom serije; uslov je druga linija odbrane, pa se i
+        // njegov neuspeh prijavljuje kao 409, a ne kao uspeh koji ništa nije promenio.
+        var returned = await _db.WorkoutSessions
+            .Where(candidate => candidate.Id == sessionId
+                                && candidate.Status == SessionStatus.InProgress
+                                && !candidate.ExercisePlans.Any(plan => plan.SetLogs.Any()))
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(candidate => candidate.Status, SessionStatus.Planned),
+                cancellationToken);
+
+        if (returned == 0)
+        {
+            throw new TrainingLogException(
+                TrainingLogErrorType.Conflict,
+                "A workout with logged sets cannot go back to the plan. Finish it, or delete its sets first.");
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return await ReadBackAsync(userId, sessionId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Settles a session that produced nothing as skipped: by the lifter's choice (<see cref="SkipAsync"/>)
+    /// or by finishing it without a single set (<see cref="CompleteAsync"/>).
+    /// </summary>
+    private async Task<(DeloadOutcome? AutoDeload, MacrocycleAdvance? NextBlock)> SettleAsSkippedAsync(
+        Guid userId,
+        Guid sessionId,
+        Guid mesocycleId,
+        SessionStatus from,
+        string refusal,
+        IDbContextTransaction transaction,
+        CancellationToken cancellationToken)
+    {
         // Uslovni UPDATE, isto kao kod završetka: čitanje bez zaključavanja ne sprečava da
         // dva zahteva oba prođu, a sve ispod sme da se odigra tačno jednom.
         var claimed = await _db.WorkoutSessions
-            .Where(candidate => candidate.Id == sessionId && candidate.Status == SessionStatus.Planned)
+            .Where(candidate => candidate.Id == sessionId && candidate.Status == from)
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(candidate => candidate.Status, SessionStatus.Skipped),
                 cancellationToken);
 
         if (claimed == 0)
         {
-            throw new TrainingLogException(
-                TrainingLogErrorType.Conflict,
-                "Only a workout that has not been started can be skipped.");
+            throw new TrainingLogException(TrainingLogErrorType.Conflict, refusal);
         }
 
         // Granice volumena se NE obračunavaju: preskakanje nikada ne može da nedelju učini
@@ -152,23 +221,18 @@ public class SessionService : ISessionService
         //
         // Ocena umora i prelazak na sledeći blok se pokreću, jer oba pitaju da li je nešto
         // preostalo — a sada ne preostaje. To je cela poenta ove operacije.
-        await _deloads.EvaluatePendingWeeksAsync(
-            userId,
-            session.TrainingWeek.MesocycleId,
-            cancellationToken);
+        var autoDeload = await _deloads.EvaluatePendingWeeksAsync(userId, mesocycleId, cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
 
-        await AdvanceBlockIfFinishedAsync(
-            userId,
-            session.TrainingWeek.MesocycleId,
-            DateTime.UtcNow,
-            transaction,
-            cancellationToken);
+        var nextBlock = await AdvanceBlockIfFinishedAsync(userId, mesocycleId, DateTime.UtcNow, transaction, cancellationToken);
 
-        await transaction.CommitAsync(cancellationToken);
+        return (autoDeload, nextBlock);
+    }
 
-        return await ReadBackAsync(userId, sessionId, cancellationToken);
+    private Task<bool> HasLoggedSetsAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return _db.SetLogs.AnyAsync(set => set.ExercisePlan.WorkoutSessionId == sessionId, cancellationToken);
     }
 
     public async Task<WorkoutSessionDto> UnskipAsync(
@@ -319,6 +383,34 @@ public class SessionService : ISessionService
         await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
         await ApplyPendingCorrectionsAsync(userId, sessionId, cancellationToken);
+
+        // Trening bez ijedne serije se ne završava nego beleži kao preskočen (G3). Završen bi se
+        // brojao kao odrađen, pa bi nedelja učila granice volumena kao da je odrađena u celosti.
+        var emptyInProgress = await _db.WorkoutSessions
+            .AsNoTracking()
+            .Where(candidate => candidate.Id == sessionId
+                                && candidate.TrainingWeek.Mesocycle.UserId == userId
+                                && candidate.Status == SessionStatus.InProgress)
+            .Select(candidate => new { candidate.TrainingWeek.MesocycleId })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (emptyInProgress is not null
+            && SessionLifecycle.StatusOnFinish(await HasLoggedSetsAsync(sessionId, cancellationToken))
+               == SessionStatus.Skipped)
+        {
+            var (emptyDeload, emptyNextBlock) = await SettleAsSkippedAsync(
+                userId,
+                sessionId,
+                emptyInProgress.MesocycleId,
+                SessionStatus.InProgress,
+                CompletionRefusal(SessionStatus.Completed),
+                transaction,
+                cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+
+            return CompletionResults.Skipped(sessionId, emptyDeload, emptyNextBlock);
+        }
 
         var session = await ClaimForCompletionAsync(userId, sessionId, cancellationToken);
         var now = DateTime.UtcNow;

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { guestGuard } from './core/auth/guest.guard';
+import { SESSION_ROUTE_PATH } from './core/routing/session-route-reuse';
 
 export const routes: Routes = [
   {
@@ -103,7 +104,8 @@ export const routes: Routes = [
       import('./features/templates/custom-templates').then((m) => m.CustomTemplates),
   },
   {
-    path: 'session/:id',
+    // Ekran treninga se pravi iznova za svaki trening (SessionRouteReuseStrategy).
+    path: SESSION_ROUTE_PATH,
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/workout/workout-session').then((m) => m.WorkoutSession),

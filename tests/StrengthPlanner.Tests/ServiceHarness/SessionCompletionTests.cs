@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StrengthPlanner.Application.DTOs.Sessions;
+using StrengthPlanner.Application.DTOs.SetLogs;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Domain.Enums;
 using StrengthPlanner.Infrastructure.Analytics;
@@ -98,6 +99,106 @@ public class SessionCompletionTests
             .Where(record => record.ExerciseId == seed.Squat && record.WorkoutSessionId == seed.WeekOneSession)
             .SingleAsync();
         Assert.Equal(143.33m, newest.ValueKg);
+    }
+
+    /// <summary>G3: trening započet greškom, bez ijedne serije, vraća se na plan.</summary>
+    [Fact]
+    public async Task CancellingAStart_WithNothingLogged_PutsTheWorkoutBackOnThePlan()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await RemoveSetsAsync(database, seed.WeekOneSession);
+
+        await using (var context = database.NewContext())
+        {
+            var session = await NewService(context).CancelStartAsync(database.UserId, seed.WeekOneSession);
+            Assert.Equal(SessionStatus.Planned.ToString(), session.Status);
+        }
+
+        await using var read = database.NewContext();
+        Assert.Equal(
+            SessionStatus.Planned,
+            (await read.WorkoutSessions.SingleAsync(candidate => candidate.Id == seed.WeekOneSession)).Status);
+    }
+
+    /// <summary>Sa upisanom serijom početak nije greška nego trening, pa se ne vraća na plan.</summary>
+    [Fact]
+    public async Task CancellingAStart_WithALoggedSet_IsRefused_AndChangesNothing()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+
+        await using (var context = database.NewContext())
+        {
+            var error = await Assert.ThrowsAsync<StrengthPlanner.Application.Exceptions.TrainingLogException>(
+                () => NewService(context).CancelStartAsync(database.UserId, seed.WeekOneSession));
+            Assert.Equal(StrengthPlanner.Application.Exceptions.TrainingLogErrorType.Conflict, error.ErrorType);
+        }
+
+        await using var read = database.NewContext();
+        Assert.Equal(
+            SessionStatus.InProgress,
+            (await read.WorkoutSessions.SingleAsync(candidate => candidate.Id == seed.WeekOneSession)).Status);
+    }
+
+    /// <summary>
+    /// G3: „Završi trening“ bez ijedne serije je prolazio i trening se brojao kao odrađen. Sada se
+    /// beleži kao preskočen: bez procene maksimuma, bez progresije, i nedelja ne uči granice volumena.
+    /// </summary>
+    [Fact]
+    public async Task FinishingWithoutASet_SettlesTheWorkoutAsSkipped()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await RemoveSetsAsync(database, seed.WeekOneSession);
+
+        var result = await CompleteAsync(database, seed.WeekOneSession);
+
+        Assert.Equal(SessionStatus.Skipped.ToString(), result.Status);
+        Assert.Empty(result.Exercises);
+
+        await using var read = database.NewContext();
+        var session = await read.WorkoutSessions.SingleAsync(candidate => candidate.Id == seed.WeekOneSession);
+        Assert.Equal(SessionStatus.Skipped, session.Status);
+        Assert.Null(session.CompletedAt);
+        Assert.False(await read.OneRepMaxRecords.AnyAsync(record => record.WorkoutSessionId == seed.WeekOneSession));
+        // Pregled #177: „nema zapisa o promeni granica“ prolazi i za prazan završetak koji se broji kao
+        // odrađen, jer prazna nedelja ništa ne pomera. Nedelja koja je učila ima upisano vreme učenja.
+        Assert.Null((await read.TrainingWeeks.SingleAsync(week => week.Id == seed.WeekOne)).VolumeAdaptedAt);
+    }
+
+    /// <summary>
+    /// Pregled #177: posle „Otkaži početak“ server ne sme da primi seriju u trening vraćen na plan, ni
+    /// sa ovog uređaja ni kasnije iz reda drugog.
+    /// </summary>
+    [Fact]
+    public async Task APlannedWorkout_DoesNotTakeSets()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        Guid planId;
+        await using (var db = database.NewContext())
+        {
+            planId = await db.ExercisePlans
+                .Where(plan => plan.WorkoutSessionId == seed.WeekTwoSession && plan.ExerciseId == seed.Squat)
+                .Select(plan => plan.Id)
+                .SingleAsync();
+        }
+
+        await using var context = database.NewContext();
+        var error = await Assert.ThrowsAsync<StrengthPlanner.Application.Exceptions.TrainingLogException>(
+            () => new SetLogService(context).AddSetAsync(
+                database.UserId,
+                planId,
+                new() { WeightKg = 100m, Reps = 10, Rir = 1 }));
+        Assert.Equal(StrengthPlanner.Application.Exceptions.TrainingLogErrorType.Conflict, error.ErrorType);
+    }
+
+    private static async Task RemoveSetsAsync(SqliteDatabase database, Guid sessionId)
+    {
+        await using var db = database.NewContext();
+        db.SetLogs.RemoveRange(db.SetLogs.Where(set => set.ExercisePlan.WorkoutSessionId == sessionId));
+        await db.SaveChangesAsync();
     }
 
     /// <summary>

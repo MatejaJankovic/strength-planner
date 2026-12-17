@@ -93,6 +93,17 @@ public class SessionsController : AuthorizedControllerBase
         return Ok(session);
     }
 
+    /// <summary>Vraća na plan trening koji je započet greškom, dok u njemu nema nijedne serije.</summary>
+    [HttpPost("{id:guid}/cancel-start")]
+    [ProducesResponseType(typeof(WorkoutSessionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CancelStart(Guid id, CancellationToken cancellationToken)
+    {
+        var session = await _sessionService.CancelStartAsync(GetUserId(), id, cancellationToken);
+        return Ok(session);
+    }
+
     /// <summary>Vežbe koje mogu da zamene planiranu za ostatak bloka.</summary>
     [HttpGet("plans/{planId:guid}/alternatives")]
     [ProducesResponseType(typeof(IReadOnlyList<ExerciseAlternativeDto>), StatusCodes.Status200OK)]

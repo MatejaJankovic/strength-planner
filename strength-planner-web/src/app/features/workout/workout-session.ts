@@ -6,10 +6,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { SessionService } from '../../core/api/session.service';
+import { MesocycleService } from '../../core/api/mesocycle.service';
 import { mergeQueued } from '../../core/sets/queued-set';
 import { SetConfirmation, SetQueue } from '../../core/sets/set-queue.service';
 import { WakeLockService } from '../../core/wake-lock.service';
 import {
+  MesocycleDto,
   AddSetLogRequest,
   CompleteSessionResultDto,
   ExerciseAlternativeDto,
@@ -80,6 +82,7 @@ export class WorkoutSession {
   private readonly wakeLock = inject(WakeLockService);
   private readonly restTimer = inject(RestTimerService);
   private readonly queue = inject(SetQueue);
+  private readonly mesocycles = inject(MesocycleService);
 
   private readonly sessionId = this.route.snapshot.paramMap.get('id') ?? '';
 
@@ -134,9 +137,26 @@ export class WorkoutSession {
   protected readonly isCompleted = computed(() => this.status() === 'Completed');
   protected readonly isSkipped = computed(() => this.status() === 'Skipped');
 
+  /** U treningu postoji ijedna serija, i ona koja još čeka na telefonu. */
+  protected readonly hasAnySet = computed(() =>
+    (this.session()?.exercisePlans ?? []).some((plan) => plan.setLogs.length > 0),
+  );
+
+  protected readonly cancellingStart = signal(false);
+
+  /**
+   * Drugi trening istog bloka koji je već u toku, kad ovaj tek treba da počne. Dva treninga u toku
+   * su bila moguća bez ikakvog upozorenja (G7); sada se pita pre drugog početka.
+   */
+  protected readonly otherInProgress = signal<{ id: string; label: string } | null>(null);
+
   protected readonly correction = computed(() => this.session()?.correction ?? null);
   /** Unos serija je otvoren dok trening traje i dok se završen trening ispravlja. */
-  protected readonly canEnterSets = computed(() => this.isInProgress() || this.correcting());
+  // Dok se početak otkazuje, unos je zatvoren: serija poslata u tom trenutku završila bi u treningu
+  // koji se vraća na plan (server je tada i odbija).
+  protected readonly canEnterSets = computed(
+    () => (this.isInProgress() && !this.cancellingStart()) || this.correcting(),
+  );
   protected readonly correctionText = computed(() =>
     correctionNote(this.correction(), this.correcting()),
   );
@@ -596,10 +616,79 @@ export class WorkoutSession {
     });
   }
 
+  /**
+   * Pre početka proverava da li u bloku već traje drugi trening; ako traje, pita (G7). Plan se čita
+   * sa servera, ne iz keša: keš ume da zastari (drugi tab, završen ili preskočen trening), a početak
+   * je redak i namerni korak. Neuspeh tog čitanja ne zaustavlja početak.
+   */
   protected start(): void {
     if (this.starting()) {
       return;
     }
+    this.actionError.set(null);
+    this.starting.set(true);
+    this.mesocycles.loadActive().subscribe({
+      next: (plan) => {
+        this.starting.set(false);
+        this.startUnlessAnotherIsUnderway(plan);
+      },
+      error: () => {
+        this.starting.set(false);
+        this.startAnyway();
+      },
+    });
+  }
+
+  private startUnlessAnotherIsUnderway(plan: MesocycleDto): void {
+    for (const week of plan.weeks) {
+      const other = week.sessions.find(
+        (candidate) => candidate.status === 'InProgress' && candidate.id !== this.sessionId,
+      );
+      if (other) {
+        this.otherInProgress.set({ id: other.id, label: `${other.dayLabel}, nedelja ${week.weekNumber}` });
+        return;
+      }
+    }
+
+    this.startAnyway();
+  }
+
+  /**
+   * Otvara započeti trening. Preko `/workout` bez upisa u istoriju, jer ruter za istu rutu sa drugim
+   * id-jem zadržava ovu komponentu, a ona id čita jednom: adresa bi pokazivala drugi trening, a ekran
+   * i dugmad bi ostali na ovom (nađeno uživo, pri prvoj proveri ove izmene).
+   */
+  /** Otvara započeti trening; ekran se pravi iznova (SessionRouteReuseStrategy). */
+  protected openOtherInProgress(): void {
+    const other = this.otherInProgress();
+    this.otherInProgress.set(null);
+    if (other) {
+      void this.router.navigate(['/session', other.id]);
+    }
+  }
+
+  protected dismissSecondStart(): void {
+    this.otherInProgress.set(null);
+  }
+
+  /**
+   * „Otkaži početak“ čeka da sve serije stignu do servera i da nijedna izmena ne bude u toku: tek tada
+   * se zna da trening zaista nema nijednu seriju.
+   */
+  protected readonly canCancelStart = computed(
+    () =>
+      !this.hasAnySet() &&
+      !this.cancellingStart() &&
+      this.waiting().length === 0 &&
+      this.writesInFlight() === 0 &&
+      this.savingPlanId() === null,
+  );
+
+  protected startAnyway(): void {
+    if (this.starting()) {
+      return;
+    }
+    this.otherInProgress.set(null);
     this.starting.set(true);
     this.actionError.set(null);
 
@@ -612,6 +701,33 @@ export class WorkoutSession {
       error: (err: unknown) => {
         this.starting.set(false);
         this.actionError.set(extractErrorMessage(err, 'Ne mogu da započnem trening. Pokušaj ponovo.'));
+      },
+    });
+  }
+
+  /**
+   * Vraća na plan trening započet greškom (G3). Do sada je jedini izlaz bio „Završi trening“, koji je
+   * prolazio i bez ijedne serije. Nudi se samo dok nema nijedne serije, ni one koja čeka na telefonu.
+   */
+  protected cancelStart(): void {
+    if (!this.canCancelStart()) {
+      return;
+    }
+    this.cancellingStart.set(true);
+    this.actionError.set(null);
+
+    this.sessionService.cancelStart(this.sessionId).subscribe({
+      next: (session) => {
+        this.serverSession.set(session);
+        this.initDrafts(session);
+        this.cancellingStart.set(false);
+        this.restTimer.stop();
+        this.mesocycles.reset();
+        this.showToast('Trening je vraćen na plan.');
+      },
+      error: (err: unknown) => {
+        this.cancellingStart.set(false);
+        this.actionError.set(extractErrorMessage(err, 'Ne mogu da vratim trening na plan. Pokušaj ponovo.'));
       },
     });
   }
@@ -631,6 +747,16 @@ export class WorkoutSession {
 
     this.sessionService.complete(this.sessionId, this.fatigueRating()).subscribe({
       next: (result) => {
+        // Bez ijedne serije server trening beleži kao preskočen (G3): tada nema rezimea.
+        if (result.status === 'Skipped') {
+          this.serverSession.update((session) => (session ? { ...session, status: 'Skipped' } : session));
+          this.completing.set(false);
+          this.mesocycles.reset();
+          this.showToast('Bez ijedne serije trening je zabeležen kao preskočen.');
+          window.scrollTo({ top: 0 });
+          return;
+        }
+
         this.summary.set(result);
         this.serverSession.update((session) =>
           session ? { ...session, status: 'Completed' } : session,

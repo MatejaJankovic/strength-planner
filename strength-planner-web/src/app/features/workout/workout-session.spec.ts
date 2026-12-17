@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { WakeLockService } from '../../core/wake-lock.service';
 import { RestTimerService } from './rest-timer.service';
 import { WorkoutSession } from './workout-session';
@@ -338,6 +338,125 @@ describe('WorkoutSession: pomagala', () => {
 
       commit(field, '300');
       expect(field.value).toBe('100');
+    });
+  });
+
+  /** G3 i G7: izlaz iz treninga započetog greškom, prazan završetak i drugi trening u toku. */
+  describe('početak i kraj', () => {
+    function button(text: string): HTMLButtonElement | undefined {
+      fixture.detectChanges();
+      return [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')].find(
+        (candidate) => candidate.textContent?.includes(text),
+      );
+    }
+
+    it('nudi „Otkaži početak“ dok nema serija i vraća trening na plan', () => {
+      open(session('InProgress', [plan()]));
+      expect(text()).toContain('beleži kao preskočen');
+
+      button('Otkaži početak')!.click();
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/cancel-start'))
+        .flush(session('Planned', [plan()]));
+
+      expect(button('Započni trening')).toBeTruthy();
+      expect(button('Otkaži početak')).toBeUndefined();
+    });
+
+    it('ne nudi „Otkaži početak“ kad je upisana ijedna serija', () => {
+      const logged = {
+        id: 'set-0', exercisePlanId: 'p1', setNumber: 1, weightKg: 100, reps: 5, rir: 2,
+        isFailure: false, bodyweightLoadKg: 0, performedAt: new Date().toISOString(),
+      };
+      open(session('InProgress', [plan({ setLogs: [logged] })]));
+
+      expect(button('Otkaži početak')).toBeUndefined();
+      expect(text()).not.toContain('beleži kao preskočen');
+    });
+
+    it('trening završen bez serija prikazuje kao preskočen, bez rezimea', () => {
+      open(session('InProgress', [plan()]));
+
+      (fixture.componentInstance as unknown as { complete(): void }).complete();
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/complete'))
+        .flush({ sessionId: 's1', status: 'Skipped', exercises: [], volumeAdjustments: [] });
+
+      expect(text()).toContain('Ovaj trening je preskočen');
+      expect(text()).not.toContain('Trening završen');
+    });
+
+    function activePlan(otherStatus: string) {
+      return {
+        id: 'm1', name: 'Blok', goal: 'Hypertrophy', startDate: '2026-12-14', durationWeeks: 2, isActive: true,
+        weeks: [
+          { id: 'w1', weekNumber: 1, isDeload: false, sessions: [{ id: 's0', status: otherStatus, dayLabel: 'Day B', exercisePlans: [] }] },
+          { id: 'w2', weekNumber: 2, isDeload: false, sessions: [{ id: 's1', status: 'Planned', dayLabel: 'Day A', exercisePlans: [] }] },
+        ],
+      };
+    }
+
+    it('pita pre početka kad u bloku već traje drugi trening', () => {
+      open(session('Planned', [plan()]));
+
+      button('Započni trening')!.click();
+      http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(activePlan('InProgress'));
+
+      http.expectNone((request) => request.url.endsWith('/start'));
+      expect(text()).toContain('Trening „Day B, nedelja 1“ je već u toku');
+
+      button('Započni i ovaj')!.click();
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/start'))
+        .flush(session('InProgress', [plan()]));
+    });
+
+    /** Prelaz je običan; da ekran bude nov za drugi trening, stara se SessionRouteReuseStrategy. */
+    it('„Nastavi započeti“ otvara započeti trening, a „Ne sada“ samo zatvara pitanje', () => {
+      const toSession = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      open(session('Planned', [plan()]));
+
+      button('Započni trening')!.click();
+      http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(activePlan('InProgress'));
+      button('Ne sada')!.click();
+      expect(text()).not.toContain('je već u toku');
+      expect(button('Započni trening')).toBeTruthy();
+
+      button('Započni trening')!.click();
+      http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(activePlan('InProgress'));
+      button('Nastavi započeti')!.click();
+
+      expect(toSession).toHaveBeenCalledWith(['/session', 's0']);
+      http.expectNone((request) => request.url.endsWith('/start'));
+    });
+
+    it('zatvara unos serija dok se početak otkazuje', () => {
+      open(session('InProgress', [plan()]));
+      expect(button('Dodaj seriju')?.disabled).toBe(false);
+
+      button('Otkaži početak')!.click();
+
+      expect(button('Dodaj seriju')?.disabled ?? true).toBe(true);
+      http
+        .expectOne((request) => request.url.endsWith('/cancel-start'))
+        .flush(session('Planned', [plan()]));
+    });
+
+    it('ne nudi ocenu umora dok nema nijedne serije', () => {
+      open(session('InProgress', [plan()]));
+
+      expect(text()).not.toContain('Kako se osećaš posle treninga');
+    });
+
+    it('počinje bez pitanja kad ništa drugo ne traje', () => {
+      open(session('Planned', [plan()]));
+
+      button('Započni trening')!.click();
+      http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(activePlan('Completed'));
+
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/start'))
+        .flush(session('InProgress', [plan()]));
     });
   });
 

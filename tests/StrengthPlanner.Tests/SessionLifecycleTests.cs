@@ -63,6 +63,33 @@ public class SessionLifecycleTests
         Assert.Equal(expected, SessionLifecycle.CanSkip(status));
     }
 
+    /// <summary>G3: a start made by mistake can be taken back, but only while nothing was logged.</summary>
+    [Theory]
+    [InlineData(SessionStatus.InProgress, false, true)]
+    [InlineData(SessionStatus.InProgress, true, false)]
+    [InlineData(SessionStatus.Planned, false, false)]
+    [InlineData(SessionStatus.Completed, false, false)]
+    [InlineData(SessionStatus.Skipped, false, false)]
+    public void OnlyAStartWithNothingLogged_CanBeTakenBack(SessionStatus status, bool hasLoggedSets, bool expected)
+    {
+        Assert.Equal(expected, SessionLifecycle.CanCancelStart(status, hasLoggedSets));
+    }
+
+    /// <summary>
+    /// G3: a workout finished with no set is settled as skipped, so the week does not teach the
+    /// volume limits as if it had been trained in full.
+    /// </summary>
+    [Fact]
+    public void FinishingWithoutASet_SettlesAsSkipped_AndKeepsTheWeekFromTeachingVolume()
+    {
+        Assert.Equal(SessionStatus.Completed, SessionLifecycle.StatusOnFinish(hasLoggedSets: true));
+        Assert.Equal(SessionStatus.Skipped, SessionLifecycle.StatusOnFinish(hasLoggedSets: false));
+
+        var week = new[] { SessionStatus.Completed, SessionLifecycle.StatusOnFinish(hasLoggedSets: false) };
+        Assert.True(SessionLifecycle.IsOver(week));
+        Assert.False(SessionLifecycle.TeachesVolume(week));
+    }
+
     [Theory]
     [InlineData(SessionStatus.Skipped, true)]
     [InlineData(SessionStatus.Planned, false)]
