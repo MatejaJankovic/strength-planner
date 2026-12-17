@@ -13,7 +13,7 @@
     <PackageReference Include="coverlet.collector" Version="6.0.0" />
     <!-- Zbog ServiceHarness: pravi AppDbContext nad SQLite-om u memoriji, jer servisi koriste
          ExecuteUpdate, ExecuteDelete i transakcije, koje EF InMemory nema. -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="xunit" Version="2.5.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />

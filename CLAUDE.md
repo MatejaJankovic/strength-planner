@@ -41,7 +41,7 @@ npm --prefix strength-planner-web run build
 Angular dev server: start it through the `web` configuration in `.claude/launch.json`
 (preview tooling), never with a bare `npm start` in a background shell.
 
-EF Core migrations use the **local** tool pinned in `.config/dotnet-tools.json` (10.0.15),
+EF Core migrations use the **local** tool pinned in `.config/dotnet-tools.json` (10.0.16),
 not a globally installed `dotnet-ef`:
 
 ```bash
