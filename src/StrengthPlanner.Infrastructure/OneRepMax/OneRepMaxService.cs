@@ -107,7 +107,10 @@ public class OneRepMaxService : IOneRepMaxService
         var bodyweightKg = exercise.BodyweightShare > 0
             ? await BodyweightPortionResolver.LoadBodyweightAsync(_db, userId, cancellationToken)
             : 0m;
-        var totalLoadKg = request.WeightKg + (bodyweightKg * exercise.BodyweightShare);
+        // Deo tela se računa kao kod upisane serije (BodyweightLoad.PortionKg, dve decimale), ne
+        // kao neokrugljen proizvod: ista serija mora da da istu procenu na oba puta, inače se
+        // zapisi razlikuju za 0.01 kg i ponovljena serija na treningu dobija lažan rekord (G2).
+        var totalLoadKg = request.WeightKg + BodyweightLoad.PortionKg(bodyweightKg, exercise.BodyweightShare);
 
         // Isti predikat koji odlučuje da li upisana serija sme da proizvede procenu. Bez
         // njega bi ovaj ekran bio rupa kroz koju se vraća tačno ono što je deveta runda

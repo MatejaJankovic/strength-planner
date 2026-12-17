@@ -11,8 +11,11 @@ Uzrok: Epley čita 40 kg × 7 kao 49,333… kg, a zapis maksimuma u bazi ima dve
 hiljadita dela kilograma.
 
 Izmereno preko svih serija iz kojih se procena čita (2,5–300 kg na 2,5 kg, 1–12 ponavljanja, RIR 0–3):
-staro poređenje je označavalo **1.700 od 5.760 kombinacija (29,5%)** kao rekord protiv same sebe. Izveštaj
-je na svom gridu izmerio 28% (1.291 od 4.608).
+staro poređenje je označavalo **1.656 od 5.760 kombinacija (28,75%)** kao rekord protiv same sebe.
+Izveštaj je na svom gridu izmerio 28% (1.291 od 4.608). Broj je zakucan u test (`PersonalRecordTests`).
+Deo dolazi od toga što C# `decimal` beskonačan razlomak n/30 zaokružuje naviše: 60 kg × 5 se čita kao
+70,000…0002, a to je iznad sačuvanih 70,00. Prvi broj u ovoj belešci (1.700 od 5.760, 29,5%) bio je
+izračunat u Python-u i bio je pogrešan; pregled ga je izmerio na pravom kodu.
 
 ## Rešenje
 
@@ -24,18 +27,25 @@ je na svom gridu izmerio 28% (1.291 od 4.608).
   obori.
 
 Završetak treninga (`SessionOutcomes`) i procena iz test-serije (`OneRepMaxService`) sada **upisuju**
-zaokruženu vrednost. Baza i poređenje u memoriji tako ne mogu da se razlikuju. Do sada je to radila
-baza, tiho, pri upisu.
+zaokruženu vrednost. Do sada je zaokruživala baza, tiho, pri upisu.
+
+**Druga vrata, nađena u pregledu.** Test-serija vežbe sa telesnom masom računala je ukupno opterećenje
+od neokrugljenog dela tela (`masa × udeo`), a upisana serija čuva deo zaokružen na dve decimale
+(`BodyweightLoad.PortionKg`). Pri 70,5 kg i udelu 0,85 (Split Squat) deo je 59,925: test-serija 0 × 2
+davala je 63,92, a ista serija na treningu 63,93, pa bi je trening proglasio rekordom. Test-serija sada
+računa deo tela istom funkcijom kao upisana serija, pa ista serija daje istu procenu na oba puta.
 
 ## Provera
 
 - `PersonalRecordTests`:
   - prijavljeni slučaj;
-  - grid: nijedna serija nije rekord protiv same sebe, a test proverava i da grid stvarno dotiče
-    kvar (više od desetine slučajeva bi staro pravilo označilo);
+  - grid: nijedna serija nije rekord protiv same sebe, a test zakucava i koliko bi ih staro pravilo
+    označilo (1.656 od 5.760), pa grid sigurno dotiče kvar;
   - jedno ponavljanje više jeste rekord;
   - najmanja sačuvana razlika (0,01) se broji;
   - zaokruživanje polovine.
+- `OneRepMaxServiceTests`: test-serija 40 kg × 7 se upisuje kao 49,33; test-serija Split Squat 0 × 2
+  pri 70,5 kg daje istu procenu kao ista upisana serija.
 - `SessionCompletionTests`: trening sa 100 kg × 12 uz RIR 1 (143,333 kg) posle sačuvanih 143,33 od
   prošle nedelje → nije rekord, a upisana procena je 143,33. Test sklop (SQLite) decimalu čuva tačno, pa
   bi stari kod tamo upisao 143,333…; zato test proverava upisanu vrednost, a ne samo poređenje.
@@ -45,7 +55,10 @@ baza, tiho, pri upisu.
   | --- | --- |
   | Stari `SessionOutcomes` (sirova procena, bez zaokruživanja) | 1 |
   | `IsNew` poredi sirovu procenu | 3 |
+  | Test-serija upisuje sirovu procenu | 2 |
+  | Test-serija računa neokrugljen deo tela | 1 |
 
-- Ništa se ne menja na ekranu osim toga da oznaka rekorda više ne stoji tamo gde rekorda nema, pa
-  provera kroz pregledač nije rađena. Rezime prikazuje `E1Rm` koji je sada zaokružen na dve decimale,
-  isto kao zapis koji se iz njega pravi.
+- **Uživo** (lokalni API i web, test nalog): Bench Press 2,5 kg × 8 uz RIR 2 (procena 3,333) završen u
+  prvoj nedelji, pa ista serija u drugoj. Rezime druge nedelje: „e1RM 3,3 kg, Sledeće 2,5 kg“, bez
+  oznake „PR“; u bazi su oba zapisa 3,33. Stari kod bi u drugoj nedelji poredio 3,333 sa 3,33 i dao
+  rekord.

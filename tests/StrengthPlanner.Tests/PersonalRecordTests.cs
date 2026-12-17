@@ -47,8 +47,11 @@ public class PersonalRecordTests
                 $"{weight} kg × {reps} at RIR {rir} is a record against itself");
         }
 
-        // The grid really exercises the defect: a large share of these sets used to be marked.
-        Assert.True(falseUnderOldRule > cases / 10, $"only {falseUnderOldRule} of {cases} reached the defect");
+        // The measurement the write-up quotes, taken here rather than remembered: the old rule marked
+        // 1,656 of 5,760 (28.75%). Part of it is C# decimal rounding a repeating n/30 upward (60 kg x 5
+        // reads 70.000...0002), not only a third left over; a Python port counted 1,700 and was wrong.
+        Assert.Equal(5760, cases);
+        Assert.Equal(1656, falseUnderOldRule);
     }
 
     [Fact]
