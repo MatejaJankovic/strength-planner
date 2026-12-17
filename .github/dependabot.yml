@@ -1,0 +1,31 @@
+# Security updates only.
+#
+# `open-pull-requests-limit: 0` turns off routine version updates: a pull request for every new
+# package version would be noise in a repository with one maintainer. Security updates ignore that
+# limit and still open a pull request when an advisory hits a dependency, which is the point: the
+# CI vulnerability check reports a finding, but only on the next run and only to someone who reads it.
+#
+# Security updates themselves are switched on in the repository settings
+# (Settings → Advanced Security → Dependabot security updates); this file only says where to look.
+#
+# The Docker images are not listed: they use floating tags (sdk:10.0, aspnet:10.0, node:24-alpine,
+# nginx-unprivileged:1.30-alpine), so a rebuild with `--pull` already takes the patched image.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: npm
+    directory: /strength-planner-web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
