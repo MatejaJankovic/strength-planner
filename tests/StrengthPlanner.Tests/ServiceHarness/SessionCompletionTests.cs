@@ -100,6 +100,77 @@ public class SessionCompletionTests
         Assert.Equal(143.33m, newest.ValueKg);
     }
 
+    /// <summary>G3: trening započet greškom, bez ijedne serije, vraća se na plan.</summary>
+    [Fact]
+    public async Task CancellingAStart_WithNothingLogged_PutsTheWorkoutBackOnThePlan()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await RemoveSetsAsync(database, seed.WeekOneSession);
+
+        await using (var context = database.NewContext())
+        {
+            var session = await NewService(context).CancelStartAsync(database.UserId, seed.WeekOneSession);
+            Assert.Equal(SessionStatus.Planned.ToString(), session.Status);
+        }
+
+        await using var read = database.NewContext();
+        Assert.Equal(
+            SessionStatus.Planned,
+            (await read.WorkoutSessions.SingleAsync(candidate => candidate.Id == seed.WeekOneSession)).Status);
+    }
+
+    /// <summary>Sa upisanom serijom početak nije greška nego trening, pa se ne vraća na plan.</summary>
+    [Fact]
+    public async Task CancellingAStart_WithALoggedSet_IsRefused_AndChangesNothing()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+
+        await using (var context = database.NewContext())
+        {
+            var error = await Assert.ThrowsAsync<StrengthPlanner.Application.Exceptions.TrainingLogException>(
+                () => NewService(context).CancelStartAsync(database.UserId, seed.WeekOneSession));
+            Assert.Equal(StrengthPlanner.Application.Exceptions.TrainingLogErrorType.Conflict, error.ErrorType);
+        }
+
+        await using var read = database.NewContext();
+        Assert.Equal(
+            SessionStatus.InProgress,
+            (await read.WorkoutSessions.SingleAsync(candidate => candidate.Id == seed.WeekOneSession)).Status);
+    }
+
+    /// <summary>
+    /// G3: „Završi trening“ bez ijedne serije je prolazio i trening se brojao kao odrađen. Sada se
+    /// beleži kao preskočen: bez procene maksimuma, bez progresije, i nedelja ne uči granice volumena.
+    /// </summary>
+    [Fact]
+    public async Task FinishingWithoutASet_SettlesTheWorkoutAsSkipped()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await RemoveSetsAsync(database, seed.WeekOneSession);
+
+        var result = await CompleteAsync(database, seed.WeekOneSession);
+
+        Assert.Equal(SessionStatus.Skipped.ToString(), result.Status);
+        Assert.Empty(result.Exercises);
+
+        await using var read = database.NewContext();
+        var session = await read.WorkoutSessions.SingleAsync(candidate => candidate.Id == seed.WeekOneSession);
+        Assert.Equal(SessionStatus.Skipped, session.Status);
+        Assert.Null(session.CompletedAt);
+        Assert.False(await read.OneRepMaxRecords.AnyAsync(record => record.WorkoutSessionId == seed.WeekOneSession));
+        Assert.False(await read.VolumeLandmarkChanges.AnyAsync());
+    }
+
+    private static async Task RemoveSetsAsync(SqliteDatabase database, Guid sessionId)
+    {
+        await using var db = database.NewContext();
+        db.SetLogs.RemoveRange(db.SetLogs.Where(set => set.ExercisePlan.WorkoutSessionId == sessionId));
+        await db.SaveChangesAsync();
+    }
+
     /// <summary>
     /// Nedelja je zatvorena kad je poslednji trening nedelje završen: tada dobija ocenu umora i
     /// obračun granica volumena, oba tačno jednom.

@@ -40,6 +40,23 @@ public static class SessionLifecycle
     /// </summary>
     public static bool CanSkip(SessionStatus status) => status == SessionStatus.Planned;
 
+    /// <summary>
+    /// Taking back a start: a session under way goes back to the plan while nothing has been
+    /// logged in it. Report G3: a workout started by mistake had no way out but "Završi trening",
+    /// which went through with no sets at all. With a set logged the start is no longer a
+    /// mistake to undo but a workout that happened, and it is finished (or its sets deleted).
+    /// </summary>
+    public static bool CanCancelStart(SessionStatus status, bool hasLoggedSets) =>
+        status == SessionStatus.InProgress && !hasLoggedSets;
+
+    /// <summary>
+    /// A session finished without a single set is settled as skipped, not completed. A completed
+    /// session counts toward <see cref="TeachesVolume"/>, and an empty one would teach the limits
+    /// from a week that did less than it prescribed, as if it had been trained in full (G3).
+    /// </summary>
+    public static SessionStatus StatusOnFinish(bool hasLoggedSets) =>
+        hasLoggedSets ? SessionStatus.Completed : SessionStatus.Skipped;
+
     /// <summary>Putting a skipped session back on the plan.</summary>
     public static bool CanUnskip(SessionStatus status) => status == SessionStatus.Skipped;
 

@@ -15,6 +15,29 @@
 
 // Poruka o grešci i poruka o završenom treningu imaju isti okvir; razlikuje ih samo boja.
 .panel__error,
+.second-start {
+  border: 1px solid var(--color-border);
+  border-radius: 0.55rem;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.second-start__title,
+.empty-finish {
+  margin: 0;
+}
+
+.second-start__actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.empty-finish {
+  color: var(--color-muted);
+  font-size: 0.88rem;
+}
+
 .done-note {
   align-items: center;
   border-radius: 0.55rem;

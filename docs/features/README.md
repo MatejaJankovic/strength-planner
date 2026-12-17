@@ -259,6 +259,7 @@ počela.
 | [Odjava posle 1 sata](idle-sign-out.md) | Telefon odjavljuje posle 60 minuta bez dodira i posle prijave vodi na Trening; server gasi prijavu posle 4 sata bez obnavljanja (trening bez signala ne prekida prijavu), pristupni token traje 15 minuta, postojeće prijave skraćene migracijom | #174 |
 | [Polja za unos](set-entry-fields.md) | Prazno polje ponavljanja više ne upisuje seriju od 1 ponavljanja, svedeni broj se vraća u polje, obrnut opseg u šablonu se ne čuva tiho, a „Nastavi na plan“ čuva otkucan 1RM (G1, G4, G6) | #175 |
 | [Lažan rekord](false-personal-record.md) | Procena se poredi sa zapisom i upisuje na dve decimale, kao kolona: ista serija ponovljena nedelju kasnije više ne dobija oznaku rekorda (G2) | #176 |
+| [Izlaz iz započetog treninga](cancel-workout-start.md) | „Otkaži početak“ dok nema serija, trening završen bez serija se beleži kao preskočen, tabla ističe trening u toku kao „Nastavi trening“, a pre drugog početka aplikacija pita (G3, G7) | — |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

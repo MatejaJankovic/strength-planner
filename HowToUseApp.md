@@ -465,7 +465,8 @@ nedelja, a u svakoj nedelji spisak treninga.
 
 Šta se čita sa ekrana:
 
-- **„Sledeći trening"** — prvi trening koji nije završen. To je ono što treba da uradiš.
+- **„Nastavi trening"** — trening koji si započeo, gde god da je u bloku. Ako nijedan nije u toku,
+  **„Sledeći trening"** je prvi planiran. To je ono što treba da uradiš.
 - **Status svakog treninga** — `Planirano`, `U toku`, `Završeno`.
 - **Broj vežbi** u tom treningu.
 - **Deload** oznaka na nedelji rasterećenja. Ako piše **„Deload zbog umora"**, tu nedelju
@@ -488,6 +489,10 @@ Klik na trening otvara ekran sesije. Redosled je uvek isti:
 
 Dugme **„Započni trening"**. Dok trening nije započet, polja za unos su zaključana — to je
 namerno, da se plan ne bi „popunjavao" kod kuće.
+
+Ako u bloku već traje drugi trening, aplikacija pita pre početka: „Nastavi započeti" otvara taj trening,
+a „Započni i ovaj" ipak počinje ovaj. Trening započet greškom vraćaš na plan dugmetom **„Otkaži
+početak"**, dok u njemu nema nijedne serije.
 
 ### 2. Za svaku vežbu
 
@@ -682,6 +687,9 @@ Ikona otvara aplikaciju bez trake pregledača. Aplikacija i dalje traži vezu sa
 
 Dugme **„Završi trening"** na dnu. Tek tada se sve obračunava. Dok neka serija čeka slanje, dugme to piše i ne radi. Završen trening se ne
 otvara ponovo, ali se pogrešna serija može ispraviti (vidi odmah ispod).
+
+Trening završen **bez ijedne serije** beleži se kao preskočen, a ne kao odrađen: nedelja ga više ne čeka, ali
+iz nje se ne uče granice volumena, kao ni iz nedelje sa preskočenim treningom.
 
 Ne moraš uneti sve serije koje plan traži; sistem računa sa onim što si stvarno uneo. Vežba
 bez ijedne serije prenosi **planirano** opterećenje u narednu nedelju, ali i za nju važe

@@ -105,7 +105,7 @@
                 </div>
                 <div class="session__right">
                   @if (session.id === nextSessionId()) {
-                    <app-stat-chip label="Sledeći trening" tone="accent" />
+                    <app-stat-chip [label]="nextSessionLabel()" tone="accent" />
                   }
                   <app-stat-chip [label]="meta.label" [tone]="meta.tone" />
                   <mat-icon class="session__chevron" aria-hidden="true">chevron_right</mat-icon>

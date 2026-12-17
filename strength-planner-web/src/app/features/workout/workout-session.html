@@ -68,7 +68,24 @@
     }
   }
 
-  @if (isPlanned()) {
+  @if (isPlanned() && otherInProgress(); as other) {
+    <div class="second-start" role="group" aria-labelledby="second-start-title">
+      <p class="second-start__title" id="second-start-title">
+        Trening „{{ other.label }}“ je već u toku. Započni i ovaj?
+      </p>
+      <div class="second-start__actions">
+        <button class="cta" type="button" (click)="openOtherInProgress()">
+          <mat-icon aria-hidden="true">play_arrow</mat-icon>
+          Nastavi započeti
+        </button>
+        <button class="cta cta--quiet" type="button" [disabled]="starting()" (click)="startAnyway()">
+          Započni i ovaj
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (isPlanned() && !otherInProgress()) {
     <button class="cta" type="button" [disabled]="starting()" (click)="start()">
       @if (starting()) {
         <span class="cta__spinner" aria-hidden="true"></span>
@@ -472,6 +489,16 @@
 
   @if (isInProgress()) {
     <app-fatigue-rating [(value)]="fatigueRating" />
+
+    @if (!hasAnySet()) {
+      <p class="empty-finish" role="note">
+        Još nema nijedne serije. Ako sada završiš, trening se beleži kao preskočen, a ne kao odrađen.
+      </p>
+      <button class="cta cta--quiet" type="button" [disabled]="cancellingStart()" (click)="cancelStart()">
+        <mat-icon aria-hidden="true">undo</mat-icon>
+        {{ cancellingStart() ? 'Vraćam…' : 'Otkaži početak' }}
+      </button>
+    }
 
     <button
       class="cta cta--finish"
