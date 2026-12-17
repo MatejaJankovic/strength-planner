@@ -108,6 +108,16 @@ public static class TrainingConstants
     public const int E1RmMaxRir = StimulativeVolume.FullCreditRir;
 
     /// <summary>
+    /// Heaviest load a set, a test set or a typed maximum may carry, in kg.
+    ///
+    /// Report G11: the API accepted 9999 kg, and an estimate from such a set (up to 1.5 times the load by
+    /// Epley within the 12-rep, 3-RIR limits) overflowed the numeric(6,2) column and answered 500. A
+    /// thousand is far above any lift and keeps the largest estimate, with body mass added, well inside
+    /// the column. The request DTOs carry the same number in their <c>[Range]</c>, which a test checks.
+    /// </summary>
+    public const int MaxLoadKg = 1000;
+
+    /// <summary>
     /// Decimals a stored maximum keeps (the column is numeric(6,2)). Every comparison between an
     /// estimate and a stored record is made at this precision (<see cref="PersonalRecord"/>).
     /// </summary>

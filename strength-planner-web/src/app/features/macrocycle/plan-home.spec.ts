@@ -207,6 +207,33 @@ describe('PlanHome - sadržaj šablona u čarobnjaku', () => {
       .flush([{ goal: 1, templateKey: 'upper-lower', periodizationModel: 2 }]);
   }
 
+  /** G5: bez datuma ili sa godinom 0001 ništa se ne šalje, a čarobnjak kaže zašto. */
+  it('ne pravi plan bez ispravnog datuma početka i kaže zašto', async () => {
+    openWizard();
+    component().setPlanName('Nov plan');
+
+    component().setStartDate('');
+    fixture.detectChanges();
+    expect(component().canSubmit()).toBe(false);
+    expect(fixture.nativeElement.querySelector('#plan-start-problem')?.textContent).toContain('Izaberi datum');
+
+    component().setStartDate('0001-01-01');
+    fixture.detectChanges();
+    expect(component().canSubmit()).toBe(false);
+    expect(fixture.nativeElement.querySelector('#plan-start-problem')?.textContent).toContain('godinu dana');
+
+    component().submit();
+    http.expectNone((item) => item.method === 'POST');
+  });
+
+  /** G10: podrazumevani početak je današnji lokalni dan, ne UTC. */
+  it('nudi današnji lokalni dan kao početak', () => {
+    const today = new Date();
+    const expected = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+    expect(component().startDate()).toBe(expected);
+  });
+
   it('deli šablone na lične i ugrađene', async () => {
     openWizard();
     await fixture.whenStable();

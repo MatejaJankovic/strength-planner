@@ -20,6 +20,7 @@ import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { repRangeLabel } from '../../shared/rep-range-label';
 import { Loading } from '../../shared/components/loading/loading';
 import { templateDaysFor } from './template-days';
+import { localIsoDate, planStartProblem } from '../../shared/local-date';
 
 /**
  * Rezerva ako spisak šablona ne stigne: čarobnjak mora da ponudi bar nešto, a
@@ -185,13 +186,17 @@ export class PlanHome {
   protected readonly previewWeek = signal<TrainingWeekDto | null>(null);
 
   protected readonly planName = signal('');
-  protected readonly startDate = signal(new Date().toISOString().slice(0, 10));
+  // Lokalni dan, ne UTC: posle ponoći se inače nudio jučerašnji (G10).
+  protected readonly startDate = signal(localIsoDate());
   protected readonly blocks = signal<CreateMacrocycleBlockDto[]>([]);
 
   protected readonly canAddBlock = computed(() => this.blocks().length < MAX_BLOCKS);
   protected readonly canRemoveBlock = computed(() => this.blocks().length > MIN_BLOCKS);
+  /** Šta ne valja sa datumom početka, pre slanja (G5). */
+  protected readonly startDateProblem = computed(() => planStartProblem(this.startDate()));
+
   protected readonly canSubmit = computed(
-    () => this.planName().trim().length > 0 && !this.creating(),
+    () => this.planName().trim().length > 0 && this.startDateProblem() === null && !this.creating(),
   );
 
   /** Ukupno trajanje plana. Blok traje 4 ili 6 nedelja, zavisno od modela. */

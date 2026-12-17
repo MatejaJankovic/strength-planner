@@ -4,7 +4,7 @@ namespace StrengthPlanner.Application.DTOs.SetLogs;
 
 public class AddSetLogRequest
 {
-    [Range(typeof(decimal), "0", "9999", ErrorMessage = "WeightKg must be greater than or equal to zero.")]
+    [Range(typeof(decimal), "0", "1000", ErrorMessage = "WeightKg must be between 0 and 1000.")]
     public decimal WeightKg { get; set; }
 
     [Range(1, 100)]

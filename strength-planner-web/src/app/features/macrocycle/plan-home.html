@@ -225,8 +225,13 @@
           class="control"
           type="date"
           [value]="startDate()"
+          [attr.aria-invalid]="startDateProblem() !== null"
+          [attr.aria-describedby]="startDateProblem() ? 'plan-start-problem' : null"
           (change)="setStartDate($any($event.target).value)"
         />
+        @if (startDateProblem(); as problem) {
+          <p class="preview__note preview__note--error" id="plan-start-problem" role="alert">{{ problem }}</p>
+        }
       </div>
 
       <ol class="blocks">

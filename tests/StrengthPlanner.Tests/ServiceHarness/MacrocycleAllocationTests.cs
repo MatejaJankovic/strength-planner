@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.DTOs.Macrocycles;
 using StrengthPlanner.Application.DTOs.Mesocycles;
 using StrengthPlanner.Application.Interfaces;
@@ -56,7 +57,8 @@ public class MacrocycleAllocationTests
         var plan = await service.CreateAsync(database.UserId, new CreateMacrocycleRequest
         {
             Name = "Harness",
-            StartDate = new DateTime(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc),
+            // Današnji dan: plan sme da počne najviše godinu dana od danas (PlanStartDate).
+            StartDate = DateTime.UtcNow.Date,
             Blocks =
             [
                 Block(customKey, SetAllocation.FollowTemplate),
@@ -68,6 +70,25 @@ public class MacrocycleAllocationTests
             [SetAllocation.FollowTemplate, SetAllocation.TargetVolume],
             plan.Blocks.OrderBy(block => block.Order).Select(block => block.SetAllocation));
         Assert.Equal(SetAllocation.FollowTemplate, generator.Requests.Single().SetAllocation);
+    }
+
+    /// <summary>G5: plan iz godine 0001 (ili bez datuma) se ne pravi, i ništa se ne upisuje.</summary>
+    [Fact]
+    public async Task APlanFarFromToday_IsRefused()
+    {
+        using var database = new SqliteDatabase();
+        await using var db = database.NewContext();
+        var service = new MacrocycleService(db, new RecordingGenerator(db), new WorkoutTemplateResolver(db));
+
+        await Assert.ThrowsAsync<MesocycleGenerationException>(() => service.CreateAsync(database.UserId, new CreateMacrocycleRequest
+        {
+            Name = "Godina 1",
+            StartDate = DateTime.MinValue,
+            Blocks = [Block("upper-lower", SetAllocation.TargetVolume)]
+        }));
+
+        await using var read = database.NewContext();
+        Assert.False(await read.Macrocycles.AnyAsync());
     }
 
     /// <summary>
