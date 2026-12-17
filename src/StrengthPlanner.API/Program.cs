@@ -291,6 +291,12 @@ if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32
         + "user-secrets, u ostalim okruženjima kroz environment varijablu Jwt__Key.");
 }
 
+// Rokovi se proveravaju pri pokretanju: prekratka prijava bi odjavljivala bez ikakve poruke.
+if (jwtSettings.LifetimeProblem() is { } lifetimeProblem)
+{
+    throw new InvalidOperationException(lifetimeProblem);
+}
+
 // Placeholder vrednosti se odbijaju samo van Development-a — pokrivaju ključeve iz
 // .env.example i docker-compose.yml, koji su namerno prepoznatljivi.
 if (!builder.Environment.IsDevelopment())
@@ -315,16 +321,7 @@ builder.Services.AddAuthentication(options =>
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false; // zadrži "sub"/"email" claim-ove kakvi jesu
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtSettings.Issuer,
-            ValidAudience = jwtSettings.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
-        };
+        options.TokenValidationParameters = jwtSettings.ValidationParameters();
 
         // Potpis i rok ne vide ni odjavu ni promenu lozinke; to proverava AccessTokenCheck.
         options.Events = new JwtBearerEvents

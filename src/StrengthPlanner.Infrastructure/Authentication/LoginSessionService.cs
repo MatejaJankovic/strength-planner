@@ -188,6 +188,6 @@ public class LoginSessionService : ILoginSessionService
 
     private DateTime ExpiryFrom(DateTime now)
     {
-        return now.AddDays(_settings.RefreshExpiryDays);
+        return now.AddMinutes(_settings.RefreshIdleMinutes);
     }
 }

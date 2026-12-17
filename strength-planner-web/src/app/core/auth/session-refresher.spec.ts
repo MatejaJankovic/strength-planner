@@ -9,7 +9,7 @@ import { AuthTokenStorage } from './auth-token-storage';
 import { REFRESH_LOCK_WAIT_MS, REFRESH_TIMEOUT_MS, SessionRefresher } from './session-refresher';
 
 /**
- * Pristupni token traje sat vremena, a trening duže. Ovi testovi drže ono zbog čega obnavljanje
+ * Pristupni token traje 15 minuta, a trening duže. Ovi testovi drže ono zbog čega obnavljanje
  * postoji: istekao token ne sme da odjavi vežbača, osim kada prijave zaista više nema.
  */
 describe('obnavljanje prijave', () => {

@@ -245,7 +245,7 @@ Stranica `/privacy` otvorena je i bez naloga. Pre puštanja:
    Helsinki). Tekst to navodi; Hetzner ima i lokacije van EU.
 3. **Pročitaj ceo tekst.** On opisuje ovu aplikaciju i ovakvu isporuku, ali nije pravni savet. Ako
    promeniš šta se čuva, koliko dugo ili ko to dobija (na primer dodaš analitiku, promeniš
-   `JWT_REFRESH_EXPIRY_DAYS`, broj kopija ili broj snapshot-ova), izmeni tekst
+   `JWT_REFRESH_IDLE_MINUTES`, broj kopija ili broj snapshot-ova), izmeni tekst
    (`features/privacy/privacy-page.html`) i datum u `PrivacyPolicy.Version`. Uključivanje pošte tekst
    već pokriva: servis se pojavi kao primalac čim je pošta podešena. Ako je aplikacija tada već imala
    korisnike, obavesti ih o novom primaocu.
@@ -486,5 +486,5 @@ Box-a.
   prihvatljivo; ako postane smetnja, sve granice po adresi su na jednom mestu u `Program.cs`.
 - **Tokeni stoje u `localStorage`.** Uobičajen kompromis za SPA — kolačić sa `httpOnly` bi tražio
   zaštitu od CSRF-a. CSP je ono što ovde nosi odbranu.
-- **Odjava bez mreže** odjavljuje uređaj; prijava na serveru tada ističe sama, posle 30 dana.
+- **Odjava bez mreže** odjavljuje uređaj; prijava na serveru tada ističe sama, posle 4 sata.
   „Odjavi me svuda" postoji samo kao promena lozinke.
