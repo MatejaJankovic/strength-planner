@@ -148,14 +148,18 @@ public sealed class SessionOutcomes
 
             // Deload serije su namerno submaksimalne — njihov e1RM bi veštački
             // oborio trend snage i start sledećeg mezociklusa, pa se ne upisuje.
+            // Procena se čuva i poredi sa dve decimale, kao zapis: neokrugljena 49.333 je
+            // „tukla“ sačuvanih 49.33 iste serije od prošle nedelje i dobijala oznaku rekorda (G2).
             var bestEstimate = load is null || session.TrainingWeek.IsDeload
                 ? null
                 : EstimateBestOneRepMax(logs);
             if (bestEstimate.HasValue)
             {
+                bestEstimate = PersonalRecord.AsStored(bestEstimate.Value);
                 summary.E1Rm = bestEstimate.Value;
-                summary.IsPr = previousMaxByExerciseId.TryGetValue(plan.ExerciseId, out var previousMax)
-                               && bestEstimate.Value > previousMax;
+                summary.IsPr = PersonalRecord.IsNew(
+                    bestEstimate.Value,
+                    previousMaxByExerciseId.TryGetValue(plan.ExerciseId, out var previousMax) ? previousMax : null);
 
                 _db.OneRepMaxRecords.Add(new OneRepMaxRecord
                 {

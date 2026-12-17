@@ -107,6 +107,12 @@ public static class TrainingConstants
     /// </summary>
     public const int E1RmMaxRir = StimulativeVolume.FullCreditRir;
 
+    /// <summary>
+    /// Decimals a stored maximum keeps (the column is numeric(6,2)). Every comparison between an
+    /// estimate and a stored record is made at this precision (<see cref="PersonalRecord"/>).
+    /// </summary>
+    public const int OneRepMaxDecimals = 2;
+
     // Prozor u kome se traži najbolji 1RM za start novog mezociklusa.
     public const int OneRepMaxLookbackDays = 56;
 

@@ -1,3 +1,4 @@
+using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Domain.Enums;
 using StrengthPlanner.Infrastructure.OneRepMax;
@@ -58,6 +59,70 @@ public class OneRepMaxServiceTests
         var current = await new OneRepMaxService(context).GetCurrentAsync(database.UserId);
 
         Assert.False(current.Single().IsOutsideLookback);
+    }
+
+    /// <summary>
+    /// G2: procena iz test-serije se upisuje sa dve decimale, kao i ona sa završenog treninga.
+    /// 40 kg x 7 čita 49.333; test sklop (SQLite) bi bez zaokruživanja upisao baš to.
+    /// </summary>
+    [Fact]
+    public async Task ATestSetEstimate_IsStoredAtRecordPrecision()
+    {
+        using var database = new SqliteDatabase();
+        var curl = database.AddExercise("Seated Leg Curl", ExerciseType.Isolation, "Machine");
+
+        await using (var db = database.NewContext())
+        {
+            var saved = await new OneRepMaxService(db).AddFromSetAsync(
+                database.UserId,
+                new() { ExerciseId = curl, WeightKg = 40m, Reps = 7, Rir = 0 });
+            Assert.Equal(49.33m, saved.ValueKg);
+        }
+
+        await using var context = database.NewContext();
+        Assert.Equal(49.33m, context.OneRepMaxRecords.Single().ValueKg);
+    }
+
+    /// <summary>
+    /// Pregled #176: ista serija sa telesnom masom mora da da istu procenu iz test-serije i iz
+    /// upisane serije. Upisana serija čuva deo tela zaokružen na dve decimale
+    /// (<see cref="BodyweightLoad.PortionKg"/>); test-serija je računala sa neokrugljenim. Pri
+    /// 70.5 kg i udelu 0.85 deo je 59.925: test-serija 0 x 2 je davala 63.92, a ista serija na
+    /// treningu 63.93, pa bi je trening proglasio rekordom.
+    /// </summary>
+    [Fact]
+    public async Task ABodyweightTestSet_IsEstimatedFromTheSamePortionALoggedSetStores()
+    {
+        using var database = new SqliteDatabase();
+        var splitSquat = database.AddExercise("Split Squat");
+        await using (var db = database.NewContext())
+        {
+            db.Exercises.Single(exercise => exercise.Id == splitSquat).BodyweightShare = 0.85m;
+            db.Profiles.Add(new Profile
+            {
+                Id = Guid.NewGuid(),
+                UserId = database.UserId,
+                Age = 30,
+                BodyweightKg = 70.5m,
+                ExperienceLevel = ExperienceLevel.Intermediate
+            });
+            await db.SaveChangesAsync();
+        }
+
+        decimal fromTestSet;
+        await using (var db = database.NewContext())
+        {
+            fromTestSet = (await new OneRepMaxService(db).AddFromSetAsync(
+                database.UserId,
+                new() { ExerciseId = splitSquat, WeightKg = 0m, Reps = 2, Rir = 0 })).ValueKg;
+        }
+
+        var loggedPortion = BodyweightLoad.PortionKg(70.5m, 0.85m);
+        var fromLoggedSet = PersonalRecord.AsStored(new E1RmCalculator().EstimateOneRepMax(loggedPortion, 2));
+
+        Assert.Equal(59.93m, loggedPortion);
+        Assert.Equal(fromLoggedSet, fromTestSet);
+        Assert.False(PersonalRecord.IsNew(fromLoggedSet, fromTestSet));
     }
 
     private static OneRepMaxRecord Record(Guid userId, Guid exerciseId, decimal valueKg, int daysAgo)
