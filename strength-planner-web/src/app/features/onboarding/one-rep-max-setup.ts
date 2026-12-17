@@ -13,6 +13,7 @@ import { REGISTRATION_STEP_COUNT } from '../../core/models/auth.models';
 import { ExerciseDto } from '../../core/models/training.models';
 import { WizardShell } from '../../shared/components/wizard-shell/wizard-shell';
 import { staleMaxAgeWeeks, weeksLabel } from '../../shared/stale-max-age';
+import { commitNumber } from '../../shared/number-field';
 
 const MAIN_LIFT_NAMES = ['Back Squat', 'Bench Press', 'Deadlift', 'Overhead Press', 'Barbell Row'];
 const STEP = 2.5;
@@ -90,6 +91,9 @@ export class OneRepMaxSetup {
   protected readonly error = signal<string | null>(null);
   protected readonly savingId = signal<string | null>(null);
   protected readonly saveError = signal<string | null>(null);
+
+  /** „Nastavi na plan“ čuva ono što je otkucano, pa dugme čeka odgovor. */
+  protected readonly continuing = signal(false);
 
   private readonly extraIds = signal<string[]>([]);
   private readonly drafts = signal<Record<string, number>>({});
@@ -223,12 +227,15 @@ export class OneRepMaxSetup {
     this.setDraft(row.exerciseId, next);
   }
 
-  protected onInput(row: LiftRow, raw: string): void {
-    const parsed = Number(raw);
-    if (Number.isNaN(parsed)) {
-      return;
-    }
-    this.setDraft(row.exerciseId, clamp(roundToHalf(parsed), MIN, MAX));
+  protected onInput(row: LiftRow, raw: string, field?: HTMLInputElement): void {
+    const value = commitNumber(
+      raw,
+      this.valueOf(row),
+      (typed) => clamp(roundToHalf(typed), MIN, MAX),
+      field,
+      emptyWhenZero,
+    );
+    this.setDraft(row.exerciseId, value);
   }
 
   protected save(row: LiftRow): void {
@@ -272,21 +279,25 @@ export class OneRepMaxSetup {
     return this.setDrafts()[row.exerciseId] ?? { weightKg: 0, reps: 5, rir: 1 };
   }
 
-  protected setTestWeight(row: LiftRow, raw: string): void {
-    const parsed = Number(raw);
-    if (Number.isNaN(parsed)) {
-      return;
-    }
-    this.patchSetDraft(row, { weightKg: clamp(roundToHalf(parsed), MIN, MAX) });
+  protected setTestWeight(row: LiftRow, raw: string, field?: HTMLInputElement): void {
+    const weightKg = commitNumber(
+      raw,
+      this.setDraftOf(row).weightKg,
+      (typed) => clamp(roundToHalf(typed), MIN, MAX),
+      field,
+      emptyWhenZero,
+    );
+    this.patchSetDraft(row, { weightKg });
   }
 
-  protected setTestReps(row: LiftRow, raw: string): void {
-    const parsed = Number(raw);
-    if (Number.isNaN(parsed)) {
-      return;
-    }
-    // Ista granica koju server primenjuje: iznad 12 ponavljanja Epley procena ne važi.
-    this.patchSetDraft(row, { reps: clamp(Math.round(parsed), 1, 12) });
+  /**
+   * Ista granica koju server primenjuje: iznad 12 ponavljanja Epley procena ne važi. Broj se vraća u
+   * polje i kada je model već držao 12: drugi unos (30 posle 20) je inače ostajao ispisan, a računalo
+   * se sa 12 (G4).
+   */
+  protected setTestReps(row: LiftRow, raw: string, field?: HTMLInputElement): void {
+    const reps = commitNumber(raw, this.setDraftOf(row).reps, (typed) => clamp(Math.round(typed), 1, 12), field);
+    this.patchSetDraft(row, { reps });
   }
 
   protected setTestRir(row: LiftRow, rir: number): void {
@@ -402,8 +413,45 @@ export class OneRepMaxSetup {
     this.exerciseToAdd.set('');
   }
 
+  /**
+   * Otkucan, a nesačuvan maksimum se čuva pre odlaska na plan. Ranije je „Nastavi na plan“ samo
+   * prelazio na plan, pa je broj nestajao bez upozorenja, a blok je kretao bez njega (G6). Ako
+   * čuvanje ne uspe, ekran ostaje i kaže zašto.
+   */
   protected continueToPlan(): void {
-    void this.router.navigateByUrl('/plan');
+    if (this.continuing()) {
+      return;
+    }
+
+    const unsaved = this.enterableRows().filter((row) => this.canSave(row));
+    if (unsaved.length === 0) {
+      void this.router.navigateByUrl('/plan');
+      return;
+    }
+
+    this.continuing.set(true);
+    this.saveError.set(null);
+
+    forkJoin(
+      unsaved.map((row) =>
+        this.oneRepMaxService.save({ exerciseId: row.exerciseId, valueKg: this.valueOf(row) }),
+      ),
+    ).subscribe({
+      next: () => {
+        this.continuing.set(false);
+        unsaved.forEach((row) => this.clearDraft(row.exerciseId));
+        void this.router.navigateByUrl('/plan');
+      },
+      error: (err: unknown) => {
+        this.continuing.set(false);
+        this.saveError.set(
+          extractErrorMessage(
+            err,
+            'Otkucani maksimumi nisu sačuvani, pa plan ne bi krenuo od njih. Pokušaj ponovo.',
+          ),
+        );
+      },
+    });
   }
 
   private setDraft(exerciseId: string, value: number): void {
@@ -421,6 +469,11 @@ export class OneRepMaxSetup {
 
 function normalize(name: string): string {
   return name.trim().toLowerCase();
+}
+
+/** Nula se u ovim poljima ne ispisuje: prazno polje sa „0“ kao uputom je čitljivije od broja. */
+function emptyWhenZero(value: number): string {
+  return value ? String(value) : '';
 }
 
 function clamp(value: number, min: number, max: number): number {

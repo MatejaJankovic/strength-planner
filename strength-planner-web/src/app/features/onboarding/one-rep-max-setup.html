@@ -93,7 +93,7 @@
                   placeholder="0"
                   [attr.aria-label]="'1RM za ' + row.name + ' u kilogramima'"
                   [value]="valueOf(row) || ''"
-                  (change)="onInput(row, $any($event.target).value)"
+                  (change)="onInput(row, $any($event.target).value, $any($event.target))"
                 />
                 <button
                   class="stepper__button"
@@ -167,7 +167,7 @@
                       max="500"
                       [value]="draft.weightKg || ''"
                       placeholder="0"
-                      (change)="setTestWeight(row, $any($event.target).value)"
+                      (change)="setTestWeight(row, $any($event.target).value, $any($event.target))"
                     />
                   </label>
 
@@ -180,7 +180,7 @@
                       min="1"
                       max="12"
                       [value]="draft.reps"
-                      (change)="setTestReps(row, $any($event.target).value)"
+                      (change)="setTestReps(row, $any($event.target).value, $any($event.target))"
                     />
                   </label>
                 </div>
@@ -245,7 +245,7 @@
 
       @if (!inWizard()) {
         <div class="footer">
-          <button class="footer__continue" type="button" (click)="continueToPlan()">
+          <button class="footer__continue" type="button" [disabled]="continuing()" (click)="continueToPlan()">
             Nastavi na plan
             <mat-icon aria-hidden="true">arrow_forward</mat-icon>
           </button>
@@ -265,6 +265,7 @@
     [stepCount]="stepCount"
     [footnote]="optionalNote"
     [showBack]="false"
+    [canContinue]="!continuing()"
     (next)="continueToPlan()"
   >
     <ng-container [ngTemplateOutlet]="liftsBody" />

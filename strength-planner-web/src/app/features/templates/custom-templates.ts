@@ -14,6 +14,7 @@ import {
 } from '../../core/models/training.models';
 import { Loading } from '../../shared/components/loading/loading';
 import { repRangeLabel } from '../../shared/rep-range-label';
+import { commitNumber } from '../../shared/number-field';
 
 /** Vežba u danu koji se sastavlja. Drži se identifikator, naziv se čita iz kataloga. */
 interface DraftExercise {
@@ -29,6 +30,10 @@ interface DraftDay {
 }
 
 /** Upis je izgubio trku sa drugim zahtevom nad istim šablonom (409). */
+function isInverted(exercise: { repRangeMin: number; repRangeMax: number }): boolean {
+  return exercise.repRangeMin > exercise.repRangeMax;
+}
+
 function isClash(err: unknown): boolean {
   return err instanceof HttpErrorResponse && err.status === 409;
 }
@@ -96,13 +101,18 @@ export class CustomTemplates {
       this.name().trim().length > 0 &&
       days.length > 0 &&
       days.every((day) => day.name.trim().length > 0 && day.exercises.length > 0) &&
-      new Set(names).size === names.length
+      new Set(names).size === names.length &&
+      !days.some((day) => day.exercises.some(isInverted))
     );
   });
 
   /** Poruka uz zaključano dugme, da se ne pogađa šta nedostaje. */
   protected readonly saveBlockedReason = computed(() => {
     const days = this.days();
+
+    if (days.some((day) => day.exercises.some(isInverted))) {
+      return 'Kod neke vežbe je „od“ veće od „do“. Ispravi opseg.';
+    }
 
     if (this.name().trim().length === 0) {
       return 'Unesi naziv šablona.';
@@ -298,10 +308,18 @@ export class CustomTemplates {
     );
   }
 
+  /** Opseg čija je donja granica iznad gornje: šablon se takav ne čuva (vidi `setExerciseNumber`). */
+  protected isInverted(exercise: { repRangeMin: number; repRangeMax: number }): boolean {
+    return isInverted(exercise);
+  }
+
   /**
-   * Upisuje broj u vežbu, sveden u granice. `input` je polje iz kog je broj došao: kada
-   * granica odbije unos, a vrednost u modelu se ne promeni, Angular polje ne prepisuje, pa
-   * bi ostao broj koji plan nikad neće dobiti (isti kvar kao u runda 8, `MeasureInput`).
+   * Upisuje broj u vežbu, sveden u granice, i vraća ga u polje iz kog je došao (`commitNumber`).
+   *
+   * Susedno polje se namerno **ne** pomera. Ranije je „od“ preko „do“ tiho povlačilo drugu granicu:
+   * ko otkuca „do“ 8 pa odmah tapne „Sačuvaj“, video je 12–8, a sačuvano je 3×8, jer se polje
+   * potvrdi tek u tom tapu (G4). Obrnut opseg sada ostaje kako je otkucan, red to kaže, a čuvanje
+   * čeka ispravku.
    */
   protected setExerciseNumber(
     dayIndex: number,
@@ -310,21 +328,21 @@ export class CustomTemplates {
     value: string,
     input?: HTMLInputElement,
   ): void {
-    const parsed = Number(value);
-    if (Number.isNaN(parsed)) {
+    const exercise = this.days()[dayIndex]?.exercises[exerciseIndex];
+    if (!exercise) {
       return;
     }
 
-    const exerciseId = this.days()[dayIndex]?.exercises[exerciseIndex]?.exerciseId ?? '';
     const bounds =
       field === 'sets'
         ? { min: this.limits.minSets, max: this.limits.maxSets }
-        : { min: this.limits.minReps, max: this.maxRepsFor(exerciseId) };
-    const clamped = Math.min(Math.max(Math.round(parsed), bounds.min), bounds.max);
-
-    if (input) {
-      input.value = String(clamped);
-    }
+        : { min: this.limits.minReps, max: this.maxRepsFor(exercise.exerciseId) };
+    const clamped = commitNumber(
+      value,
+      exercise[field],
+      (typed) => Math.min(Math.max(Math.round(typed), bounds.min), bounds.max),
+      input,
+    );
 
     this.days.update((days) =>
       days.map((day, index) => {
@@ -339,18 +357,7 @@ export class CustomTemplates {
               return exercise;
             }
 
-            const next = { ...exercise, [field]: clamped };
-
-            // Opseg mora da ostane opseg. Podizanje donje granice preko gornje pomera
-            // gornju sa njom, umesto da server odbije ceo šablon zbog jednog polja.
-            if (field === 'repRangeMin' && next.repRangeMin > next.repRangeMax) {
-              next.repRangeMax = next.repRangeMin;
-            }
-            if (field === 'repRangeMax' && next.repRangeMax < next.repRangeMin) {
-              next.repRangeMin = next.repRangeMax;
-            }
-
-            return next;
+            return { ...exercise, [field]: clamped };
           }),
         };
       }),

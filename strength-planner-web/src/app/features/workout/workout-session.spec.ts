@@ -294,6 +294,53 @@ describe('WorkoutSession: pomagala', () => {
     });
   });
 
+  /**
+   * G1: obrisano polje ponavljanja je `Number('') = 0`, granica ga je dizala na 1, i dodir na „Dodaj
+   * seriju“ upisivao je seriju od jednog ponavljanja, koja je ulazila u predlog sledeće težine.
+   * Test ide kroz polje na ekranu, jer je i vezivanje polja deo kvara.
+   */
+  describe('polje ponavljanja', () => {
+    function repsField(): HTMLInputElement {
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.reps__input')!;
+    }
+
+    function commit(field: HTMLInputElement, value: string): void {
+      field.value = value;
+      field.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+
+    it('obrisano polje zadržava prethodni broj i ne upisuje seriju od jednog ponavljanja', () => {
+      const bench = plan();
+      open(session('InProgress', [bench]));
+      const field = repsField();
+      const before = field.value;
+      expect(Number(before)).toBeGreaterThan(1);
+
+      commit(field, '');
+      expect(field.value).toBe(before);
+
+      (fixture.componentInstance as unknown as { submitSet(p: unknown): void }).submitSet(bench);
+      const sent = http.expectOne(
+        (request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'),
+      );
+      expect(sent.request.body.reps).toBe(Number(before));
+    });
+
+    it('broj iznad granice se svodi i vraća u polje i kad je model već na granici', () => {
+      const bench = plan();
+      open(session('InProgress', [bench]));
+      const field = repsField();
+
+      commit(field, '150');
+      expect(field.value).toBe('100');
+
+      commit(field, '300');
+      expect(field.value).toBe('100');
+    });
+  });
+
   describe('pauza i izmena serije, i serija koja nije sačuvana', () => {
     it('izmena već sačuvane serije ne počinje novu pauzu', () => {
       const logged = {

@@ -39,6 +39,7 @@ import { RestTimer } from './rest-timer';
 import { RestTimerService } from './rest-timer.service';
 import { platesHint, warmupHint } from './workout-aids';
 import { SetSyncState } from './set-sync-state';
+import { commitNumber } from '../../shared/number-field';
 
 interface SetDraft {
   weightKg: number;
@@ -313,12 +314,19 @@ export class WorkoutSession {
     this.patchDraft(planId, { reps: next });
   }
 
-  protected setReps(planId: string, raw: string): void {
-    const parsed = Number(raw);
-    if (Number.isNaN(parsed)) {
-      return;
-    }
-    this.patchDraft(planId, { reps: clamp(Math.round(parsed), REP_STEP_MIN, REP_STEP_MAX) });
+  /**
+   * Prazno polje zadržava prethodni broj: `Number('')` je nula, pa je obrisano polje i dodir na
+   * „Dodaj seriju“ upisivao seriju od jednog ponavljanja (G1), koja je ulazila u predlog sledeće
+   * težine. Broj koji granica svede vraća se i u polje (`commitNumber`).
+   */
+  protected setReps(planId: string, raw: string, field?: HTMLInputElement): void {
+    const reps = commitNumber(
+      raw,
+      this.draftOf(planId).reps,
+      (typed) => clamp(Math.round(typed), REP_STEP_MIN, REP_STEP_MAX),
+      field,
+    );
+    this.patchDraft(planId, { reps });
   }
 
   protected setRir(planId: string, rir: number): void {
