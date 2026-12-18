@@ -366,10 +366,15 @@ describe('WorkoutSession: izmena bloka', () => {
 
       open(status);
 
-      // Meni ostaje (beleška se piše i uz istoriju), ali bez zamene i uklanjanja.
-      const menu = menuLabels(fixture, 0);
-      expect(menu.some((label) => label.includes('belešku')), status).toBe(true);
-      expect(menu.some((label) => label.includes('Ukloni vežbu') || label.includes('Zameni vežbu')), status).toBe(false);
+      // Meni ostaje (beleška se piše i uz istoriju), ali bez zamene i uklanjanja, na svakoj kartici.
+      for (const index of [0, 1]) {
+        const menu = menuLabels(fixture, index);
+        expect(menu.some((label) => label.includes('belešku')), `${status} ${index}`).toBe(true);
+        expect(
+          menu.some((label) => label.includes('Ukloni vežbu') || label.includes('Zameni vežbu')),
+          `${status} ${index}`,
+        ).toBe(false);
+      }
       expect(labels().some((label) => label.includes('Dodaj vežbu')), status).toBe(false);
       http.verify();
     }
@@ -410,7 +415,9 @@ describe('WorkoutSession: izmena bloka', () => {
 
     expect(component.draftOf('p1').weightKg).toBe(77.5);
     expect(component.draftOf('p3').weightKg).toBe(25);
-    expect(menuLabels(fixture, 2).some((label) => label.includes('Ukloni vežbu'))).toBe(true);
+    for (const index of [0, 1, 2]) {
+      expect(menuLabels(fixture, index).some((label) => label.includes('Ukloni vežbu')), `${index}`).toBe(true);
+    }
   });
 
   /**

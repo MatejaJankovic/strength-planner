@@ -84,6 +84,20 @@
     }
   </div>
 
+  <!-- Beleška ostaje na kartici i kad je skupljena (samo sakrivena): sačuvana beleška živi u polju, a
+       otkucan tekst se ne gubi kad se kartica skupi (pregled #184). -->
+  <div class="card__kept" [hidden]="!expanded()">
+    <app-note-field
+      label="Beleška uz vežbu"
+      addLabel="Dodaj belešku uz vežbu"
+      kind="exercise"
+      [addButton]="false"
+      [targetId]="plan().exerciseId"
+      [value]="plan().exerciseNote"
+      (closed)="focusMenuButton()"
+    />
+  </div>
+
   @if (expanded()) {
     <div class="card__body" [id]="bodyId">
       <div class="card__head">
@@ -96,15 +110,6 @@
           <app-stat-chip label="Opseg" [value]="repRange()" />
           <app-stat-chip label="RIR cilj" [value]="plan().targetRir" />
         </div>
-        <app-note-field
-          label="Beleška uz vežbu"
-          addLabel="Dodaj belešku uz vežbu"
-          kind="exercise"
-          [addButton]="false"
-          [targetId]="plan().exerciseId"
-          [value]="plan().exerciseNote"
-          (closed)="focusMenuButton()"
-        />
         @if (plan().targetSets !== plan().prescribedSets && volumeReasonOpen()) {
           <p class="card__hint card__hint--volume" [id]="bodyId + '-why'">
             <mat-icon aria-hidden="true">tune</mat-icon>
@@ -428,15 +433,20 @@
         </div>
       }
 
-      @if (canRemove()) {
-        <app-remove-exercise
-          [planId]="plan().id"
-          [exerciseName]="plan().exerciseName"
-          [trigger]="false"
-          (removed)="removed.emit($event)"
-          (cancelled)="focusMenuButton()"
-        />
-      }
+    </div>
+  }
+
+  <!-- Uklanjanje ostaje na kartici i kad je skupljena (samo sakriveno): uklanjanje koje još čeka server
+       mora da dočeka odgovor, inače ekran zadrži vežbu koju je server već uklonio (pregled #184). -->
+  @if (canRemove()) {
+    <div class="card__kept" [hidden]="!expanded()">
+      <app-remove-exercise
+        [planId]="plan().id"
+        [exerciseName]="plan().exerciseName"
+        [trigger]="false"
+        (removed)="removed.emit($event)"
+        (cancelled)="focusMenuButton()"
+      />
     </div>
   }
 </section>

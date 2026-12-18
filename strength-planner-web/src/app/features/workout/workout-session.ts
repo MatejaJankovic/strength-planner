@@ -127,8 +127,11 @@ export class WorkoutSession {
   /**
    * Kartica koju je lifter sam otvorio, ili `null` kad je sve sam skupio. `undefined` znači da ekran prati
    * tekuću vežbu (`current-exercise.ts`), pa se posle poslednje serije sam otvara sledeća.
+   *
+   * Izbor važi samo u stanju treninga u kome je napravljen: kartica otvorena tokom treninga ne ostaje
+   * otvorena kad se trening završi ili preskoči, a pregled plana pre početka ne vodi trening (pregled #184).
    */
-  private readonly chosenOpen = signal<{ planId: string | null } | undefined>(undefined);
+  private readonly chosenOpen = signal<{ planId: string | null; status: string } | undefined>(undefined);
 
   /** Jedina otvorena kartica; ostale su skupljene u red. */
   protected readonly openPlanId = computed(() => {
@@ -138,7 +141,11 @@ export class WorkoutSession {
     }
 
     const chosen = this.chosenOpen();
-    if (chosen && (chosen.planId === null || session.exercisePlans.some((plan) => plan.id === chosen.planId))) {
+    if (
+      chosen &&
+      chosen.status === session.status &&
+      (chosen.planId === null || session.exercisePlans.some((plan) => plan.id === chosen.planId))
+    ) {
       return chosen.planId;
     }
 
@@ -370,7 +377,7 @@ export class WorkoutSession {
 
   /**
    * Otvara ili skuplja karticu. Kartica koja se skuplja ne zadržava otvoren izbor zamene ni izmenu
-   * serije: ne vide se, a izmena bi držala karticu otvorenom.
+   * serije: ne vide se, a izmena bi čekala na kartici koju lifter više ne gleda.
    */
   protected setExpanded(planId: string, expanded: boolean): void {
     const previous = this.openPlanId();
@@ -381,7 +388,7 @@ export class WorkoutSession {
       }
     }
 
-    this.chosenOpen.set({ planId: expanded ? planId : null });
+    this.chosenOpen.set({ planId: expanded ? planId : null, status: this.status() ?? '' });
   }
 
   /** Izbor zamene je otvoren na najviše jednoj kartici. */
@@ -799,8 +806,9 @@ export class WorkoutSession {
     }
 
     // Poslednja propisana serija vraća ekran na tekuću vežbu: ova se skuplja i otvara se sledeća. Serija
-    // preko predloga ne: ko radi dodatnu, ostaje na istoj vežbi.
-    if (plan.setLogs.length + 1 === plan.targetSets) {
+    // preko predloga ne: ko radi dodatnu, ostaje na istoj vežbi. Ni ispravka završenog treninga: tamo
+    // tekuće vežbe nema, pa bi se samo skupila kartica na kojoj se ispravlja (pregled #184).
+    if (this.isInProgress() && plan.setLogs.length + 1 === plan.targetSets) {
       this.chosenOpen.set(undefined);
     }
 

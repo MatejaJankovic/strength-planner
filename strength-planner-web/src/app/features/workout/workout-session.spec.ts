@@ -948,6 +948,11 @@ describe('WorkoutSession: pomagala', () => {
       );
 
       expect(text()).not.toContain('Po strani');
+      // I mašina, čija je kartica skupljena dok se ne otvori (pregled #184).
+      expandCard(fixture, 1);
+      expect(text()).toContain('Leg Press');
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('app-weight-stepper').length).toBe(1);
+      expect(text()).not.toContain('Po strani');
     });
   });
 
@@ -1085,6 +1090,33 @@ describe('WorkoutSession: pomagala', () => {
 
       // Najdalja vežba sa serijama je Row, i odrađena je, pa je tekuća sledeća posle nje.
       expect(expanded()).toEqual(['false', 'false', 'true']);
+    });
+
+    it('ispravka završenog treninga ne skuplja karticu posle poslednje serije', async () => {
+      const bench = plan({ targetSets: 2, setLogs: [logged('p1')] });
+      open(
+        session('Completed', [bench, exercise('p2', 'Row', { setLogs: [logged('p2')] })], {
+          correction: { canCorrect: true, mode: 'Recalculate', revisionPending: true },
+        }),
+      );
+      expect(expanded()).toEqual(['true', 'false']);
+
+      await saveSet(bench);
+
+      expect(expanded()).toEqual(['true', 'false']);
+    });
+
+    it('kartica otvorena tokom treninga ne ostaje otvorena kad se trening preskoči', () => {
+      open(session('InProgress', [exercise('p1', 'Bench Press'), exercise('p2', 'Row')]));
+      expandCard(fixture, 1);
+      expect(expanded()).toEqual(['false', 'true']);
+
+      (fixture.componentInstance as unknown as { skip(): void }).skip();
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/skip'))
+        .flush(session('Skipped', [exercise('p1', 'Bench Press'), exercise('p2', 'Row')]));
+
+      expect(expanded()).toEqual(['false', 'false']);
     });
 
     it('dodir na otvorenu vežbu je skuplja, i tada nijedna nije otvorena', () => {

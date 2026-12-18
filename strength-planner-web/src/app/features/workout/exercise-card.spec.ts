@@ -288,6 +288,63 @@ describe('ExerciseCard: sažeta kartica i meni', () => {
     expect(document.activeElement).toBe(root.querySelector('.card__toggle'));
   });
 
+  it('skupljanje ne pomera fokus kad nije bio u kartici (Safari dodirom ne fokusira dugme)', async () => {
+    const { fixture } = render(plan());
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+
+    fixture.componentRef.setInput('expanded', false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('sačuvana beleška i otkucan tekst ostaju kad se kartica skupi i ponovo otvori', async () => {
+    const { fixture, root, text, button } = render(plan());
+
+    choose(fixture, 'Dodaj belešku');
+    const field = () => root.querySelector('textarea')!;
+    field().value = 'Sedište 4';
+    field().dispatchEvent(new Event('input'));
+    button('Sačuvaj')!.click();
+    http.expectOne((request) => request.method === 'PUT' && request.url.endsWith('/exercises/e1/note')).flush({
+      note: 'Sedište 4',
+    });
+
+    fixture.componentRef.setInput('expanded', false);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('expanded', true);
+    expect(text()).toContain('Sedište 4');
+
+    // Izmena koja je otvorena kad se kartica skupi čeka na istom mestu.
+    button('Izmeni')!.click();
+    fixture.detectChanges();
+    field().value = 'Sedište 5';
+    field().dispatchEvent(new Event('input'));
+    fixture.componentRef.setInput('expanded', false);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('expanded', true);
+    fixture.detectChanges();
+    expect(field().value).toBe('Sedište 5');
+  });
+
+  it('uklanjanje koje čeka server stiže do ekrana i kad se kartica u međuvremenu skupi', async () => {
+    const { fixture, button } = render(plan());
+    const removed: unknown[] = [];
+    fixture.componentInstance.removed.subscribe((session) => removed.push(session));
+
+    choose(fixture, 'Ukloni vežbu');
+    button('Ukloni do kraja bloka')!.click();
+    const request = http.expectOne((candidate) => candidate.method === 'DELETE' && candidate.url.endsWith('/sessions/plans/p1'));
+
+    fixture.componentRef.setInput('expanded', false);
+    fixture.detectChanges();
+    request.flush({ id: 's1', exercisePlans: [] });
+
+    expect(removed.length).toBe(1);
+  });
+
   it('skupljanje ne otima fokus koji je već na drugom mestu', async () => {
     const { fixture } = render(plan());
     const elsewhere = document.createElement('button');

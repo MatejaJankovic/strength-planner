@@ -57,6 +57,7 @@ let nextId = 0;
 export class ExerciseCard {
   private readonly sessionService = inject(SessionService);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toggleButton = viewChild<ElementRef<HTMLButtonElement>>('toggleRef');
   private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
   private readonly swapBox = viewChild<ElementRef<HTMLElement>>('swapBox');
@@ -292,12 +293,14 @@ export class ExerciseCard {
   constructor() {
     // Kad se otvorena kartica skupi, nestaje dugme koje je imalo fokus („Dodaj seriju“ posle poslednje
     // serije), pa bi fokus pao na stranu. Vraća se na naziv vežbe, koji ostaje: tako čitač ekrana ostaje
-    // na istom mestu, a dodir na telefonu ne ostavlja stranu pomerenu ispod sledeće vežbe.
+    // na istom mestu. Samo ako je fokus bio u kartici: Safari dodirom ne daje fokus dugmetu, pa je posle
+    // dodira na naziv druge vežbe fokus na strani, a fokus na ovoj kartici bi pomerio stranu sa vežbe koja
+    // se upravo otvorila (pregled #184). Efekat se izvršava pre iscrtavanja, dok je dugme još u kartici.
     effect(() => {
       const expanded = this.expanded();
       const collapsed = this.wasExpanded === true && !expanded;
       this.wasExpanded = expanded;
-      if (!collapsed) {
+      if (!collapsed || !this.host.nativeElement.contains(document.activeElement)) {
         return;
       }
 

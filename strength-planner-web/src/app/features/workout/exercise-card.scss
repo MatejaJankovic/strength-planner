@@ -171,6 +171,11 @@
   }
 }
 
+// Beleška i uklanjanje ostaju u kartici i kad je skupljena; prazni ne zauzimaju red mreže.
+.card__kept:has(> :empty) {
+  display: none;
+}
+
 .card--collapsed.card--done {
   border-left-color: var(--volume-optimal);
 }
