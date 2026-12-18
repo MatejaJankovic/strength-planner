@@ -62,6 +62,13 @@ public class MacrocycleService : IMacrocycleService
             }
         }
 
+        // G5: bez datuma je stizala sirova greška iz JSON-a, a godina 0001 je prolazila.
+        if (!PlanStartDate.IsAllowed(request.StartDate, DateTime.UtcNow))
+        {
+            throw new MesocycleGenerationException(
+                $"A plan must start within {PlanStartDate.WindowYears} year of today.");
+        }
+
         // await using i na null-u je legalan no-op, pa se transakcija oslobadja i kada
         // se izadje izuzetkom, a ne samo posle uspesnog commit-a.
         await using var transaction = _db.Database.CurrentTransaction is null

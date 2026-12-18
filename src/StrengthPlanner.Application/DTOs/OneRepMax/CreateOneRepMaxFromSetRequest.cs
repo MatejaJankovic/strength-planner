@@ -18,7 +18,7 @@ public class CreateOneRepMaxFromSetRequest
     /// What was on the bar, or added on top of body mass. Zero is legitimate for a
     /// bodyweight exercise — the load is the lifter.
     /// </summary>
-    [Range(typeof(decimal), "0", "9999", ErrorMessage = "WeightKg cannot be negative.")]
+    [Range(typeof(decimal), "0", "1000", ErrorMessage = "WeightKg must be between 0 and 1000.")]
     public decimal WeightKg { get; set; }
 
     [Range(1, 12, ErrorMessage = "Reps must be between 1 and 12.")]

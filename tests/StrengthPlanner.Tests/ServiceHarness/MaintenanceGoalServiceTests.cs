@@ -337,7 +337,8 @@ public class MaintenanceGoalServiceTests
             new CreateMacrocycleRequest
             {
                 Name = $"Plan {goal}",
-                StartDate = new DateTime(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc),
+                // Današnji dan: plan sme da počne najviše godinu dana od danas (PlanStartDate).
+                StartDate = DateTime.UtcNow.Date,
                 Blocks =
                 [
                     new CreateMacrocycleBlockDto

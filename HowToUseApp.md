@@ -334,7 +334,7 @@ U svakom modelu je **poslednja nedelja deload** (rasterećenje), osim u ravnom b
 početnika: tamo je i četvrta nedelja trenažna.
 
 **4. Naziv i datum početka.** Naziv se predlaže iz šablona; datum je danas, ali ga možeš
-pomeriti. Datumi treninga se iz njega razmeštaju kroz nedelju, tako da slične složene vežbe
+pomeriti, najviše godinu dana unazad ili unapred. Datumi treninga se iz njega razmeštaju kroz nedelju, tako da slične složene vežbe
 (čučanj i mrtvo dizanje, benč i potisak za ramena) ne padnu u uzastopne dane: Legs
 Specialization smenjuje dane za noge i gornji deo, a Full Body (4 dana) ide prvog, trećeg,
 četvrtog i šestog dana od početka (pon, sre, čet, sub kad počneš u ponedeljak). Tu jedan par
