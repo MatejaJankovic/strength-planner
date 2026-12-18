@@ -14,9 +14,11 @@ namespace StrengthPlanner.Infrastructure.TrainingLogs;
 /// <list type="bullet">
 /// <item>A deload week is not "last time": its load and effort were lowered on purpose, and progression
 /// resumes from the last training week (<c>SessionOutcomes.LoadResumePointsAsync</c>).</item>
-/// <item>The same day comes first: today's load was computed from this day's previous session, and an
-/// exercise on two days of the week is done differently on each. Another day is used only when this
-/// day has never been done.</item>
+/// <item>The same day of the same block comes first: today's load was computed from this day's previous
+/// session in the block, and an exercise on two days of the week is done differently on each. Only
+/// inside the block, because day names repeat across templates ("Day A" is in three), and a "Day A"
+/// from a block months ago is not the session today's load came from (check of #182). Otherwise the
+/// most recent lift wins.</item>
 /// </list>
 /// </summary>
 public static class LastPerformanceResolver
@@ -26,6 +28,7 @@ public static class LastPerformanceResolver
         AppDbContext db,
         Guid userId,
         Guid sessionId,
+        Guid mesocycleId,
         string dayLabel,
         IReadOnlyCollection<Guid> exerciseIds,
         CancellationToken cancellationToken)
@@ -42,12 +45,19 @@ public static class LastPerformanceResolver
                           && set.ExercisePlan.WorkoutSession.Status == SessionStatus.Completed
                           && !set.ExercisePlan.WorkoutSession.TrainingWeek.IsDeload
                           && set.ExercisePlan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId)
-            .GroupBy(set => new { set.ExercisePlan.ExerciseId, set.ExercisePlanId, set.ExercisePlan.WorkoutSession.DayLabel })
+            .GroupBy(set => new
+            {
+                set.ExercisePlan.ExerciseId,
+                set.ExercisePlanId,
+                set.ExercisePlan.WorkoutSession.DayLabel,
+                set.ExercisePlan.WorkoutSession.TrainingWeek.MesocycleId,
+            })
             .Select(group => new
             {
                 group.Key.ExerciseId,
                 group.Key.ExercisePlanId,
                 group.Key.DayLabel,
+                group.Key.MesocycleId,
                 LiftedAt = group.Max(set => set.PerformedAt),
             })
             .ToListAsync(cancellationToken);
@@ -57,7 +67,7 @@ public static class LastPerformanceResolver
             .ToDictionary(
                 group => group.Key,
                 group => group
-                    .OrderByDescending(performance => performance.DayLabel == dayLabel)
+                    .OrderByDescending(performance => performance.MesocycleId == mesocycleId && performance.DayLabel == dayLabel)
                     .ThenByDescending(performance => performance.LiftedAt)
                     .First().ExercisePlanId);
 

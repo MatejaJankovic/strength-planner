@@ -110,6 +110,63 @@ public class LastPerformanceTests
         Assert.Equal(80m, last.CommonLoadKg);
     }
 
+    /// <summary>
+    /// Provera #182: imena dana se ponavljaju kroz šablone, pa „Day A“ iz bloka od pre osam meseci nije
+    /// trening iz koga je izračunata današnja težina. Isti dan ima prednost samo u istom bloku.
+    /// </summary>
+    [Fact]
+    public async Task TheSameDayOfAnOlderBlock_DoesNotBeatARecentLift()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, block =>
+        {
+            block.Completed("Day C", Monday, (block.Bench, 95m, [8, 8, 7, 7]));
+        });
+
+        await using (var db = database.NewContext())
+        {
+            var oldWeek = new TrainingWeek { Id = Guid.NewGuid(), WeekNumber = 1 };
+            var oldDay = new WorkoutSession
+            {
+                Id = Guid.NewGuid(),
+                DayLabel = "Day A",
+                Status = SessionStatus.Completed,
+                CompletedAt = Monday.AddDays(-240),
+            };
+            var oldPlan = Plan(seed.Bench, 1, 80m);
+            for (var number = 1; number <= 4; number++)
+            {
+                oldPlan.SetLogs.Add(new SetLog
+                {
+                    Id = Guid.NewGuid(),
+                    SetNumber = number,
+                    WeightKg = 80m,
+                    Reps = 10,
+                    Rir = 2,
+                    PerformedAt = Monday.AddDays(-240).AddMinutes(number),
+                });
+            }
+            oldDay.ExercisePlans.Add(oldPlan);
+            oldWeek.Sessions.Add(oldDay);
+            db.Mesocycles.Add(new Mesocycle
+            {
+                Id = Guid.NewGuid(),
+                UserId = database.UserId,
+                Name = "Stari blok",
+                Goal = Goal.Hypertrophy,
+                ExperienceLevel = ExperienceLevel.Intermediate,
+                StartDate = Monday.AddDays(-250).Date,
+                IsActive = false,
+                Weeks = [oldWeek]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var last = (await ReadAsync(database, seed.Today)).Single(plan => plan.ExerciseId == seed.Bench).LastPerformance!;
+
+        Assert.Equal(95m, last.CommonLoadKg);
+    }
+
     /// <summary>Pregled #182: deload je namerno lakši, a progresija nastavlja od poslednje trenažne nedelje.</summary>
     [Fact]
     public async Task ADeloadWeek_IsNotLastTime()

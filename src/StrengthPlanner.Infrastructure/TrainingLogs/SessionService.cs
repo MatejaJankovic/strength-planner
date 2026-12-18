@@ -600,6 +600,7 @@ public class SessionService : ISessionService
                 _db,
                 userId,
                 session.Id,
+                session.TrainingWeek.MesocycleId,
                 session.DayLabel,
                 session.ExercisePlans.Select(plan => plan.ExerciseId).Distinct().ToList(),
                 cancellationToken);

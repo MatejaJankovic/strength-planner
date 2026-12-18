@@ -21,7 +21,8 @@ namespace StrengthPlanner.Domain.Algorithms;
 /// available; the earliest of equal ones is the fresher.</item>
 /// <item><b>Inside the range.</b> No set is asked for fewer reps than the floor: doing exactly a target
 /// below the floor lowers the load (7, 7, 7 at target became "8, 7, 7", and 8, 7, 7 at RIR 2 steps
-/// 100 kg down to 97.5), and the card warns about it (review of #182). No set is asked for more than
+/// 100 kg down to 97.5), and the card warns about it (review of #182). When the floor already raises a
+/// set above what it showed, that is the session's step up, and no rep is added on top. No set is asked for more than
 /// the ceiling, the card's own rep target at that load
 /// (<see cref="StepAbsorption.RepsToEarnStep(decimal, decimal, decimal, int, int, int)"/>): above it the
 /// next thing to earn is load.</item>
@@ -53,10 +54,20 @@ public static class SetRepTargets
 
         var floor = Math.Clamp(repRangeMin, 1, ceiling);
         var targets = new int[setCount];
+        var raisedToTheFloor = false;
         for (var index = 0; index < setCount; index++)
         {
             var set = index < lastSets.Count ? lastSets[index] : lastSets[^1];
-            targets[index] = Math.Clamp(CapacityAtTarget(set, repRangeMin, targetRir), floor, ceiling);
+            var capacity = CapacityAtTarget(set, repRangeMin, targetRir);
+            raisedToTheFloor |= capacity < floor;
+            targets[index] = Math.Clamp(capacity, floor, ceiling);
+        }
+
+        // Reaching the floor is already more than last time showed, and at target it holds the load:
+        // a rep on top of it asks for more with nothing gained (6, 6, 6 became 9, 8, 8; check of #182).
+        if (raisedToTheFloor)
+        {
+            return targets;
         }
 
         var weakest = -1;

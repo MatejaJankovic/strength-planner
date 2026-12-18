@@ -86,6 +86,17 @@ public class SetRepTargetsTests
     }
 
     /// <summary>
+    /// Check of #182: 6, 6, 6 on target asked for 9, 8, 8. Reaching the floor is already the step up,
+    /// and at target it holds the load, so no rep is added on top of it.
+    /// </summary>
+    [Fact]
+    public void WhenTheFloorRaisesASet_NoRepIsAddedOnTop()
+    {
+        Assert.Equal([8, 8, 8], Targets(AtTarget(6, 6, 6), 3));
+        Assert.Equal([10, 8, 8], Targets(AtTarget(10, 7, 6), 3));
+    }
+
+    /// <summary>
     /// Review of #182: a set to failure was asked for one rep more at the same load. Read at the target
     /// reserve it was worth fewer reps than it showed.
     /// </summary>
@@ -138,7 +149,8 @@ public class SetRepTargetsTests
 
             Assert.All(targets, target => Assert.InRange(target, min, ceiling));
             Assert.All(targets.Zip(bases), pair => Assert.True(pair.First >= pair.Second));
-            Assert.Equal(bases.All(value => value == ceiling) ? 0 : 1, targets.Sum() - bases.Sum());
+            var raised = last.Any(set => SetRepTargets.CapacityAtTarget(set, min, targetRir) < min);
+            Assert.Equal(raised || bases.All(value => value == ceiling) ? 0 : 1, targets.Sum() - bases.Sum());
         }
     }
 

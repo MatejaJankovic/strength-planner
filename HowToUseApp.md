@@ -512,11 +512,12 @@ težine koju upravo unosiš, pa se menja kad je promeniš. Uzak ili fiksan propi
 produžava — tamo korak nosi rezerva — a u deload nedelji cilj je uvek vrh opsega.
 
 Iznad težine stoji **„Prošli put: 80 kg × 10, 9, 8, 8"**: serije iste vežbe iz poslednjeg
-završenog treninga, koji nije bio u deload nedelji. Prvo se gleda isti dan, a drugi dan tek ako
-ovaj još nije odrađen. Uz njega stoji i **„Danas po seriji: 10, 9, 9, 8"**, ali samo dok je težina
+završenog treninga, koji nije bio u deload nedelji. Prvo se gleda isti dan u istom bloku, a inače
+poslednji put kad je vežba rađena. Uz njega stoji i **„Danas po seriji: 10, 9, 9, 8"**, ali samo dok je težina
 ista kao prošli put. Cilj traži **jedno ponavljanje više nego prošli put**, u najslabijoj seriji.
 Serija se pri tom čita na današnjoj rezervi: 7 ponavljanja sa 3 u rezervi, kad je cilj 2, vredi
-kao 8. Nijedna serija ne traži manje od dna opsega ni više od cilja N. Dok cilj po seriji važi,
+kao 8. Nijedna serija ne traži manje od dna opsega ni više od cilja N. Kad dno opsega već traži
+više nego što je prošli put pokazano, to je današnji korak i ponavljanje se ne dodaje. Dok cilj po seriji važi,
 „Ponavljanja · cilj" pokazuje cilj baš te serije. Težina se i dalje diže tek kad sve serije stignu
 do N. U deload nedelji i u bloku održavanja nema cilja po seriji, nego stoji samo „prošli put".
 
