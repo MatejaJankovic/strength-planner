@@ -265,6 +265,7 @@ počela.
 | [Kartica vežbe kao zasebna komponenta](exercise-card-component.md) | Ekran treninga je podeljen: jedna vežba je komponenta, a ekran drži ono što zna za ceo trening; izgled izmeren element po element (isti), dodati testovi zamene | #180 |
 | [Kucanje težine serije](typed-weight-input.md) | Težina se kuca (zarez ili tačka), van koraka se prihvata uz napomenu, dugo držanje + i − ubrzava; otkucana težina se ne gubi na dodir +, a čitač ekrana čuje novu težinu | #181 |
 | [Prošli put i cilj po seriji](last-result-and-set-targets.md) | Kartica pokazuje serije iz poslednjeg trenažnog treninga iste vežbe, a na istoj težini i cilj po seriji: jedno ponavljanje više u najslabijoj seriji, čitano na ciljnoj rezervi i u opsegu | #182 |
+| [Pitanje pre završetka treninga](finish-confirmation.md) | „Nisi uradio X i Y. Završi ipak?“ kad cele vežbe nemaju nijednu seriju; fokus na pitanje, i isto čekanje na serije kao glavno dugme | #183 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno
