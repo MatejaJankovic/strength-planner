@@ -496,7 +496,19 @@ početak"**, dok u njemu nema nijedne serije.
 
 ### 2. Za svaku vežbu
 
-Svaka vežba je jedna kartica i na njoj piše šta se traži:
+Svaka vežba je jedna kartica. Otvorena je samo **tekuća vežba**, a ostale su skupljene u jedan red: naziv,
+upisane serije („80 kg × 10, 9, 9") ili, dok ih nema, propis („4 × 8–12 · 80 kg"), i broj serija („2/4").
+Kad upišeš poslednju propisanu seriju, vežba se skupi i otvori se sledeća. Dodir na naziv otvara bilo koju
+drugu vežbu, a dodir na naziv otvorene je skuplja. Vežba koju si sam otvorio ostaje otvorena i za seriju
+preko predloga. Ako vežbu ostaviš sa serijom manje i pređeš na sledeću, ekran te ne vraća na nju: tekuća
+je vežba posle one koju si poslednju radio. Na završenom i preskočenom treningu sve vežbe su skupljene, a
+vežba bez serija piše „nije odrađeno".
+
+Beleška uz vežbu, zamena i uklanjanje su u meniju sa **tri tačke** (⋮) pored naziva. Kad je broj serija
+promenjen u odnosu na propis (vidi „Pravila koja sistem primenjuje"), pored naziva stoji ikonica **ⓘ**,
+koja otvara objašnjenje.
+
+Na otvorenoj kartici piše šta se traži:
 
 - **Opseg** — npr. `8–12` ponavljanja.
 - **RIR cilj** — koliko ponavljanja treba da ostane u rezervi (npr. `1`).
@@ -602,7 +614,7 @@ telefonu i šalju se kad je sledeći put otvoriš sa vezom.
 > blok snage je imaju.
 
 > **Zamena vežbe.** Ako ti neka vežba ne odgovara (sprava je zauzeta, boli te zglob, nemaš
-> šipku), dugme **„Zameni vežbu"** na kartici nudi vežbe koje blok može da propiše isto: isti
+> šipku), **„Zameni vežbu"** u meniju sa tri tačke na kartici nudi vežbe koje blok može da propiše isto: isti
 > glavni mišić, isti tip (složena ili izolaciona) i, za složenu, isti opseg (vežba na jednoj nozi
 > ne zamenjuje čučanj u bloku snage). Latovi i gornja leđa su dva različita glavna mišića: zgib se
 > menja pulldown-om, a veslanje veslanjem, ali ne jedno drugim. Vežba se menja u tom treningu i u svakom sledećem treningu
@@ -613,8 +625,8 @@ telefonu i šalju se kad je sledeći put otvoriš sa vezom.
 > koji novu vežbu već ima zadržava staru, da je ne bi imao dvaput.
 >
 > **Dodavanje i uklanjanje vežbe.** Dugme **„Dodaj vežbu"** na dnu ekrana treninga nudi vežbe koje se
-> rade sa opterećenjem, a još nisu u tom danu, sa mišićem koji direktno rade; dugme **„Ukloni vežbu"**
-> stoji na kartici. Oba važe za taj dan **do kraja bloka**: u ovom treningu i u svakom sledećem treningu
+> rade sa opterećenjem, a još nisu u tom danu, sa mišićem koji direktno rade; **„Ukloni vežbu"** je u
+> meniju sa tri tačke na kartici. Oba važe za taj dan **do kraja bloka**: u ovom treningu i u svakom sledećem treningu
 > istog dana koji još čeka. Odrađeni i preskočeni treninzi, kao i ostali započeti, ostaju kakvi su bili (trening iz koga menjaš menja
 > se i kad je u toku), a vežba na kojoj
 > već postoji upisana serija ne uklanja se. Dodata vežba ide na kraj dana i dobija ono što bi joj blok
@@ -681,7 +693,7 @@ progresiju. Nestaje čim sačuvaš prvu radnu seriju.
 
 - **Uz trening** („Beleška o treningu", ispod zaglavlja): kako je prošao, šta je bolelo. Vidi se i u Istoriji, skraćena
   na dva reda.
-- **Uz vežbu** (na kartici vežbe): podešavanje sprave („sedište 4, pin 7"), napomena koja štiti rame. Pripada vežbi, a
+- **Uz vežbu** („Dodaj belešku" u meniju sa tri tačke na kartici; sačuvana stoji na kartici): podešavanje sprave („sedište 4, pin 7"), napomena koja štiti rame. Pripada vežbi, a
   ne ovom treningu: pojavljuje se pri svakom treningu te vežbe, u ovom bloku i u svim sledećim. Kad vežbu zameniš
   drugom, važi beleška te druge vežbe (ako je ima), a ova ostaje sačuvana za dan kad se vratiš na nju.
 

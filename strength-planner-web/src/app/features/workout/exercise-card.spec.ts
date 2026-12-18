@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ExerciseCard } from './exercise-card';
 
 /** „Prošli put“ i cilj po seriji na kartici vežbe (izveštaj o testiranju). */
@@ -120,5 +120,188 @@ describe('ExerciseCard: prošli put', () => {
 
   it('vežba koja nije rađena nema red prošli put', () => {
     expect(render(plan({ lastPerformance: null })).text()).not.toContain('Prošli put');
+  });
+});
+
+/** Skupljena kartica, obrazloženje iza ikonice i meni sa tri tačke (izveštaj o testiranju). */
+describe('ExerciseCard: sažeta kartica i meni', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  const logged = (reps: number, index: number) => ({
+    id: `s${index + 1}`, exercisePlanId: 'p1', setNumber: index + 1, weightKg: 80, reps, rir: 2,
+    isFailure: false, bodyweightLoadKg: 0, performedAt: '2026-12-17T18:00:00Z',
+  });
+
+  function plan(overrides: Record<string, unknown> = {}) {
+    return {
+      id: 'p1', exerciseId: 'e1', exerciseName: 'Bench Press', order: 1, targetSets: 4, prescribedSets: 4,
+      repRangeMin: 8, repRangeMax: 12, targetRir: 2, targetWeightKg: 80, weightStepKg: 2.5, equipment: 'Barbell',
+      exerciseType: 'Compound', isBodyweight: false, bodyweightLoadKg: 0, setLogs: [] as unknown[],
+      exerciseNote: null, lastPerformance: null,
+      ...overrides,
+    };
+  }
+
+  function render(planDto: ReturnType<typeof plan>, options: { expanded?: boolean; status?: string } = {}) {
+    const fixture = TestBed.createComponent(ExerciseCard);
+    fixture.componentRef.setInput('plan', planDto);
+    fixture.componentRef.setInput('draft', { weightKg: 80, reps: 8, rir: 2, isFailure: false });
+    fixture.componentRef.setInput('status', options.status ?? 'InProgress');
+    fixture.componentRef.setInput('canEnterSets', (options.status ?? 'InProgress') === 'InProgress');
+    fixture.componentRef.setInput('exerciseCount', 2);
+    fixture.componentRef.setInput('expanded', options.expanded ?? true);
+    const expandedChanges: boolean[] = [];
+    const swapChanges: boolean[] = [];
+    fixture.componentInstance.expandedChange.subscribe((value) => expandedChanges.push(value));
+    fixture.componentInstance.swapOpenChange.subscribe((value) => {
+      swapChanges.push(value);
+      fixture.componentRef.setInput('swapOpen', value);
+    });
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const text = () => {
+      fixture.detectChanges();
+      return (root.textContent ?? '').replace(/\s+/g, ' ');
+    };
+    const button = (label: string) =>
+      Array.from(root.querySelectorAll('button')).find((candidate) => (candidate.textContent ?? '').includes(label));
+    return { fixture, root, text, button, expandedChanges, swapChanges };
+  }
+
+  function choose(fixture: ComponentFixture<ExerciseCard>, label: string): void {
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.card__more')!.click();
+    fixture.detectChanges();
+    const items = Array.from(document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-item'));
+    items.find((item) => (item.textContent ?? '').includes(label))!.click();
+    fixture.detectChanges();
+  }
+
+  it('skupljena pokazuje naziv, serije u jednom redu i broj, a unosa nema', () => {
+    const { root, text, expandedChanges } = render(plan({ setLogs: [10, 9].map(logged) }), { expanded: false });
+
+    expect(text()).toContain('Bench Press');
+    expect(text()).toContain('80 kg × 10, 9');
+    expect(text()).toContain('2/4');
+    expect(root.querySelector('app-weight-stepper')).toBeNull();
+    expect(root.querySelector('.card__more')).toBeNull();
+
+    const toggle = root.querySelector<HTMLButtonElement>('.card__toggle')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    expect(expandedChanges).toEqual([true]);
+  });
+
+  it('skupljena bez serija pokazuje propis, a na odrađenom treningu da vežba nije odrađena', () => {
+    expect(render(plan(), { expanded: false, status: 'Planned' }).text()).toContain('4 × 8–12 · 80 kg');
+    expect(render(plan(), { expanded: false, status: 'Completed' }).text()).toContain('nije odrađeno');
+  });
+
+  it('obrazloženje promenjenog broja serija je iza ikonice', () => {
+    const { root, text } = render(plan({ targetSets: 6 }));
+    const why = root.querySelector<HTMLButtonElement>('.card__why')!;
+
+    expect(text()).not.toContain('Predlog serija je podignut');
+    expect(why.getAttribute('aria-expanded')).toBe('false');
+
+    why.click();
+    expect(text()).toContain('Predlog serija je podignut sa 4 na 6');
+    expect(why.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('bez promene broja serija nema ni ikonice', () => {
+    expect(render(plan()).root.querySelector('.card__why')).toBeNull();
+  });
+
+  it('meni nudi belešku, zamenu i uklanjanje, a dugmadi za njih na kartici nema', () => {
+    const { fixture, button } = render(plan());
+
+    expect(button('Zameni vežbu')).toBeUndefined();
+    expect(button('Ukloni vežbu')).toBeUndefined();
+    expect(button('Dodaj belešku')).toBeUndefined();
+
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.card__more')!.click();
+    fixture.detectChanges();
+    const items = Array.from(document.querySelectorAll('.mat-mdc-menu-item .mat-mdc-menu-item-text')).map((item) =>
+      (item.textContent ?? '').trim(),
+    );
+    expect(items).toEqual(['Dodaj belešku', 'Zameni vežbu', 'Ukloni vežbu']);
+  });
+
+  it('beleška iz menija otvara polje sa fokusom, a otkazivanje vraća fokus na tri tačke', async () => {
+    const { fixture, root, button } = render(plan());
+
+    choose(fixture, 'Dodaj belešku');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(root.querySelector('textarea'));
+
+    button('Otkaži')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(root.querySelector('.card__more'));
+  });
+
+  it('zamena iz menija otvara izbor i vodi fokus na njega', async () => {
+    const { fixture, root, swapChanges } = render(plan());
+
+    choose(fixture, 'Zameni vežbu');
+    http.expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives')).flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(swapChanges).toEqual([true]);
+    expect(document.activeElement).toBe(root.querySelector('.swap'));
+  });
+
+  it('uklanjanje iz menija traži potvrdu, sa fokusom na objašnjenju', async () => {
+    const { fixture, root, text, button } = render(plan());
+
+    choose(fixture, 'Ukloni vežbu');
+    await fixture.whenStable();
+
+    expect(text()).toContain('Ukloni do kraja bloka');
+    expect(document.activeElement).toBe(root.querySelector('app-remove-exercise .edit__hint'));
+
+    // Odustajanje: dugme koje je imalo fokus nestaje, pa se fokus vraća na tri tačke.
+    button('Odustani')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(root.querySelector('.card__more'));
+  });
+
+  it('kad se otvorena kartica skupi, fokus koji je pao na stranu ide na naziv vežbe', async () => {
+    const { fixture, root, button } = render(plan());
+    const add = button('Dodaj seriju')!;
+    add.focus();
+    expect(document.activeElement).toBe(add);
+
+    fixture.componentRef.setInput('expanded', false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(root.querySelector('.card__toggle'));
+  });
+
+  it('skupljanje ne otima fokus koji je već na drugom mestu', async () => {
+    const { fixture } = render(plan());
+    const elsewhere = document.createElement('button');
+    document.body.appendChild(elsewhere);
+    try {
+      elsewhere.focus();
+
+      fixture.componentRef.setInput('expanded', false);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(elsewhere);
+    } finally {
+      elsewhere.remove();
+    }
   });
 });

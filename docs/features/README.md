@@ -266,6 +266,7 @@ počela.
 | [Kucanje težine serije](typed-weight-input.md) | Težina se kuca (zarez ili tačka), van koraka se prihvata uz napomenu, dugo držanje + i − ubrzava; otkucana težina se ne gubi na dodir +, a čitač ekrana čuje novu težinu | #181 |
 | [Prošli put i cilj po seriji](last-result-and-set-targets.md) | Kartica pokazuje serije iz poslednjeg trenažnog treninga iste vežbe, a na istoj težini i cilj po seriji: jedno ponavljanje više u najslabijoj seriji, čitano na ciljnoj rezervi i u opsegu | #182 |
 | [Pitanje pre završetka treninga](finish-confirmation.md) | „Nisi uradio X i Y. Završi ipak?“ kad cele vežbe nemaju nijednu seriju; fokus na pitanje, i isto čekanje na serije kao glavno dugme | #183 |
+| [Sažete kartice vežbi](compact-exercise-cards.md) | Otvorena je samo tekuća vežba, ostale su red sa serijama; beleška, zamena i uklanjanje u meniju sa tri tačke, obrazloženje serija iza ikonice. Trening u toku 5.572 → 1.619 px | #184 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

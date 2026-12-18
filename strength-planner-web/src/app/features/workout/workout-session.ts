@@ -36,6 +36,7 @@ import { Loading } from '../../shared/components/loading/loading';
 import { CompletionSummary } from './completion-summary';
 import { FatigueRating } from './fatigue-rating';
 import { correctionNote, recalculates, revisionNotes } from './correction-note';
+import { currentExercisePlanId } from './current-exercise';
 import { isCalibrationEntry } from './calibration';
 import { ExerciseCard } from './exercise-card';
 import { joinNames, untouchedExercises } from './finish-check';
@@ -122,6 +123,27 @@ export class WorkoutSession {
 
   private readonly drafts = signal<Record<string, SetDraft>>({});
   private readonly editingSetId = signal<Record<string, string | null>>({});
+
+  /**
+   * Kartica koju je lifter sam otvorio, ili `null` kad je sve sam skupio. `undefined` znači da ekran prati
+   * tekuću vežbu (`current-exercise.ts`), pa se posle poslednje serije sam otvara sledeća.
+   */
+  private readonly chosenOpen = signal<{ planId: string | null } | undefined>(undefined);
+
+  /** Jedina otvorena kartica; ostale su skupljene u red. */
+  protected readonly openPlanId = computed(() => {
+    const session = this.session();
+    if (!session) {
+      return null;
+    }
+
+    const chosen = this.chosenOpen();
+    if (chosen && (chosen.planId === null || session.exercisePlans.some((plan) => plan.id === chosen.planId))) {
+      return chosen.planId;
+    }
+
+    return currentExercisePlanId(session.status, session.exercisePlans);
+  });
   protected readonly savingPlanId = signal<string | null>(null);
 
   protected readonly status = computed(() => this.session()?.status ?? null);
@@ -344,6 +366,22 @@ export class WorkoutSession {
     });
     this.actionError.set(null);
     this.showToast(message);
+  }
+
+  /**
+   * Otvara ili skuplja karticu. Kartica koja se skuplja ne zadržava otvoren izbor zamene ni izmenu
+   * serije: ne vide se, a izmena bi držala karticu otvorenom.
+   */
+  protected setExpanded(planId: string, expanded: boolean): void {
+    const previous = this.openPlanId();
+    if (previous !== null && (previous !== planId || !expanded)) {
+      this.setSwapOpen(previous, false);
+      if (this.editingId(previous) !== null) {
+        this.cancelEdit(previous);
+      }
+    }
+
+    this.chosenOpen.set({ planId: expanded ? planId : null });
   }
 
   /** Izbor zamene je otvoren na najviše jednoj kartici. */
@@ -758,6 +796,12 @@ export class WorkoutSession {
     if (!queued) {
       this.actionError.set('Serija nije upisana: prijavi se ponovo.');
       return;
+    }
+
+    // Poslednja propisana serija vraća ekran na tekuću vežbu: ova se skuplja i otvara se sledeća. Serija
+    // preko predloga ne: ko radi dodatnu, ostaje na istoj vežbi.
+    if (plan.setLogs.length + 1 === plan.targetSets) {
+      this.chosenOpen.set(undefined);
     }
 
     // Pauza počinje kad je serija odrađena, ne kad server odgovori. Ne počinje dok se ispravlja

@@ -1,6 +1,19 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { SessionService } from '../../core/api/session.service';
 import { ExerciseAlternativeDto, ExercisePlanDto, SetLogDto, WorkoutSessionDto } from '../../core/models/training.models';
@@ -16,11 +29,18 @@ import { RemoveExercise } from './remove-exercise';
 import { REP_STEP_MAX, REP_STEP_MIN, SetDraft } from './set-draft';
 import { SetFeedback, setFeedback } from './set-feedback';
 import { SetSyncState } from './set-sync-state';
+import { setsLine } from './sets-line';
 import { repTargetFor } from './step-absorption';
 import { platesHint, warmupHint } from './workout-aids';
 
+let nextId = 0;
+
 /**
  * Jedna vežba na ekranu treninga: propis, unos sledeće serije, upisane serije, zamena i uklanjanje.
+ *
+ * Kartica je otvorena ili skupljena u jedan red (naziv, serije, broj); koja je otvorena, odlučuje ekran
+ * (`current-exercise.ts`). Beleška, zamena i uklanjanje su u meniju sa tri tačke, jer su kao stalna
+ * dugmad bili tri reda po vežbi (izveštaj o testiranju).
  *
  * Kartica ne piše na server ništa od onoga što ide kroz trening: serije idu kroz red na telefonu, a
  * to drži ekran treninga, koji zna za ceo trening (pauzu, ispravku završenog treninga, dupli dodir).
@@ -30,12 +50,18 @@ import { platesHint, warmupHint } from './workout-aids';
  */
 @Component({
   selector: 'app-exercise-card',
-  imports: [DecimalPipe, MatIconModule, WeightStepper, StatChip, NoteField, RemoveExercise, SetSyncState],
+  imports: [DecimalPipe, MatIconModule, MatMenuModule, WeightStepper, StatChip, NoteField, RemoveExercise, SetSyncState],
   templateUrl: './exercise-card.html',
   styleUrl: './exercise-card.scss',
 })
 export class ExerciseCard {
   private readonly sessionService = inject(SessionService);
+  private readonly injector = inject(Injector);
+  private readonly toggleButton = viewChild<ElementRef<HTMLButtonElement>>('toggleRef');
+  private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
+  private readonly swapBox = viewChild<ElementRef<HTMLElement>>('swapBox');
+  protected readonly noteField = viewChild(NoteField);
+  private readonly removeExercise = viewChild(RemoveExercise);
 
   readonly plan = input.required<ExercisePlanDto>();
   readonly draft = input.required<SetDraft>();
@@ -52,7 +78,11 @@ export class ExerciseCard {
   readonly swapOpen = input(false);
   /** Neka zamena u treningu čeka server; dok čeka, nijedna kartica ne šalje novu. */
   readonly swapping = input(false);
+  /** Kartica je otvorena; skupljena pokazuje samo red sa nazivom i serijama. */
+  readonly expanded = input(true);
 
+  /** Lifter je dodirnuo naziv vežbe: otvori ili skupi karticu. */
+  readonly expandedChange = output<boolean>();
   readonly draftChange = output<Partial<SetDraft>>();
   readonly submitted = output<void>();
   readonly editRequested = output<SetLogDto>();
@@ -70,6 +100,15 @@ export class ExerciseCard {
 
   protected readonly swapOptions = signal<ExerciseAlternativeDto[] | null>(null);
   protected readonly swapChoice = signal('');
+  /** Obrazloženje promenjenog broja serija je iza ikonice, ne stalno na kartici (izveštaj o testiranju). */
+  protected readonly volumeReasonOpen = signal(false);
+  protected readonly bodyId = `exercise-card-${nextId++}`;
+  /**
+   * Šta je izabrano u meniju. Radi se kad se meni zatvori: meni tada vrati fokus na tri tačke, a stavka ga
+   * posle iscrtavanja vodi dalje (polje beleške, izbor zamene, potvrda uklanjanja).
+   */
+  private pendingMenuAction: (() => void) | null = null;
+  private wasExpanded: boolean | null = null;
 
   private readonly isPlanned = computed(() => this.status() === 'Planned');
   private readonly isInProgress = computed(() => this.status() === 'InProgress');
@@ -86,6 +125,27 @@ export class ExerciseCard {
     }
 
     return this.isCompleted() ? 'below' : 'neutral';
+  });
+
+  /** Sve propisane serije su upisane. */
+  protected readonly isDone = computed(() => this.plan().setLogs.length >= this.plan().targetSets);
+
+  /**
+   * Red skupljene kartice: upisane serije, a dok ih nema, propis („4 × 8–12 · 80 kg“). Na završenom ili
+   * preskočenom treningu vežba bez serija nije odrađena, a propis tu više ništa ne kaže.
+   */
+  protected readonly summary = computed(() => {
+    const plan = this.plan();
+    if (plan.setLogs.length > 0) {
+      return setsLine(plan.setLogs);
+    }
+
+    if (!this.isPlanned() && !this.isInProgress()) {
+      return 'nije odrađeno';
+    }
+
+    const load = plan.targetWeightKg == null ? '' : ` · ${loadLabel(plan.targetWeightKg, plan.isBodyweight)}`;
+    return `${plan.targetSets} × ${this.repRange()}${load}`;
   });
 
   /** Propisana ponavljanja: `8–12`, ili samo `5` kada je propisan tačan broj. */
@@ -229,6 +289,56 @@ export class ExerciseCard {
    * masa postojala u računu nosi 0 i mora da se čita kao obična težina, jer se tako i
    * računala.
    */
+  constructor() {
+    // Kad se otvorena kartica skupi, nestaje dugme koje je imalo fokus („Dodaj seriju“ posle poslednje
+    // serije), pa bi fokus pao na stranu. Vraća se na naziv vežbe, koji ostaje: tako čitač ekrana ostaje
+    // na istom mestu, a dodir na telefonu ne ostavlja stranu pomerenu ispod sledeće vežbe.
+    effect(() => {
+      const expanded = this.expanded();
+      const collapsed = this.wasExpanded === true && !expanded;
+      this.wasExpanded = expanded;
+      if (!collapsed) {
+        return;
+      }
+
+      afterNextRender(
+        () => {
+          const active = document.activeElement;
+          if (active === null || active === document.body) {
+            this.toggleButton()?.nativeElement.focus();
+          }
+        },
+        { injector: this.injector },
+      );
+    });
+  }
+
+  protected toggle(): void {
+    this.expandedChange.emit(!this.expanded());
+  }
+
+  protected chooseNote(): void {
+    this.pendingMenuAction = () => this.noteField()?.open();
+  }
+
+  protected chooseSwap(): void {
+    this.pendingMenuAction = () => this.openSwap();
+  }
+
+  protected chooseRemove(): void {
+    this.pendingMenuAction = () => this.removeExercise()?.ask();
+  }
+
+  protected menuClosed(): void {
+    const action = this.pendingMenuAction;
+    this.pendingMenuAction = null;
+    action?.();
+  }
+
+  protected focusMenuButton(): void {
+    afterNextRender(() => this.menuButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
   protected setLoad(set: SetLogDto): string {
     return loadLabel(set.weightKg, set.bodyweightLoadKg > 0);
   }
@@ -276,6 +386,7 @@ export class ExerciseCard {
     this.swapOptions.set(null);
     this.swapChoice.set('');
     this.swapOpenChange.emit(true);
+    afterNextRender(() => this.swapBox()?.nativeElement.focus(), { injector: this.injector });
 
     // Odgovor za karticu čiji izbor više nije otvoren se odbacuje (pregled #111). Za ponudu je to
     // samo urednost: zatvoren izbor se ne crta, a ponovno otvaranje briše staru ponudu. Za grešku nije:
@@ -300,6 +411,7 @@ export class ExerciseCard {
 
   protected cancelSwap(): void {
     this.swapOpenChange.emit(false);
+    this.focusMenuButton();
   }
 
   protected confirmSwap(): void {

@@ -37,7 +37,7 @@
       Izmeni
     </button>
   </div>
-} @else {
+} @else if (addButton()) {
   <button type="button" class="note__btn note__btn--add" (click)="edit()">
     <mat-icon aria-hidden="true">edit_note</mat-icon>
     {{ addLabel() }}

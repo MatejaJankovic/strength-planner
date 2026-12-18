@@ -94,10 +94,87 @@
   padding: 1rem;
 }
 
-.card__head {
+.card__head,
+.card__body {
   display: grid;
   gap: 0.5rem;
 }
+
+.card__body {
+  gap: 0.9rem;
+}
+
+// Red sa nazivom: isto dugme otvara i skuplja karticu, a pored njega su tri tačke.
+.card__top {
+  align-items: center;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.card__title {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
+
+.card__toggle {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.card__label {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.card__summary {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card__state,
+.card__chevron,
+.card__count {
+  color: var(--color-muted);
+  flex: none;
+}
+
+.card__count {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.card--done .card__state {
+  color: var(--color-optimal-ink);
+}
+
+.card--collapsed {
+  border-left-color: var(--color-border);
+  padding: 0.4rem 0.75rem;
+
+  .card__name {
+    font-size: 1.02rem;
+  }
+}
+
+.card--collapsed.card--done {
+  border-left-color: var(--volume-optimal);
+}
+
 
 .card__name {
   font-family: var(--font-display);

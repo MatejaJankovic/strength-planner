@@ -2,10 +2,12 @@ import {
   Component,
   ElementRef,
   Injector,
+  computed,
   afterNextRender,
   inject,
   input,
   linkedSignal,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -47,6 +49,13 @@ export class NoteField {
   readonly targetId = input.required<string>();
   /** Beleška koju je server poslao. */
   readonly value = input<string | null | undefined>(null);
+  /**
+   * Dugme „Dodaj belešku“ dok beleške nema. Kartica vežbe ga ne crta: tamo se beleška dodaje iz menija
+   * sa tri tačke (izveštaj o testiranju), pa se polje otvara spolja, kroz `open()`.
+   */
+  readonly addButton = input(true);
+  /** Polje za pisanje se zatvorilo (sačuvano ili otkazano): ko ga je otvorio spolja, vraća fokus. */
+  readonly closed = output<void>();
 
   protected readonly maxLength = NOTE_MAX_LENGTH;
   protected readonly fieldId = `note-field-${nextId++}`;
@@ -68,9 +77,17 @@ export class NoteField {
     return false;
   });
 
+  /** Beleška postoji (sačuvana), pa meni nudi „Izmeni“ umesto „Dodaj“. */
+  readonly hasNote = computed(() => this.saved() !== null && this.saved() !== '');
+
   protected readonly draft = signal('');
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  /** Otvara polje za pisanje, kao dodir na „Dodaj belešku“ ili „Izmeni“. */
+  open(): void {
+    this.edit();
+  }
 
   protected edit(): void {
     this.draft.set(this.saved() ?? '');
@@ -85,6 +102,7 @@ export class NoteField {
   protected cancel(): void {
     this.editing.set(false);
     this.error.set(null);
+    this.closed.emit();
   }
 
   protected setDraft(text: string): void {
@@ -117,6 +135,7 @@ export class NoteField {
 
         this.saved.set(result.note);
         this.editing.set(false);
+        this.closed.emit();
       },
       error: (err: unknown) => {
         this.saving.set(false);
