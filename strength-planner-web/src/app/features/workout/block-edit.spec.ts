@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { WorkoutSessionDto } from '../../core/models/training.models';
 import { AddExercise } from './add-exercise';
 import { blockEditError } from './block-edit-error';
+import { chooseFromMenu, menuLabels } from './card-menu.testing';
 import { RemoveExercise } from './remove-exercise';
 import { WorkoutSession } from './workout-session';
 
@@ -346,7 +347,10 @@ describe('WorkoutSession: izmena bloka', () => {
 
       open(status);
 
-      expect(labels().filter((label) => label.includes('Ukloni vežbu')).length, status).toBe(2);
+      // Uklanjanje je u meniju sa tri tačke svake kartice.
+      for (const index of [0, 1]) {
+        expect(menuLabels(fixture, index).some((label) => label.includes('Ukloni vežbu')), `${status} ${index}`).toBe(true);
+      }
       expect(labels().some((label) => label.includes('Dodaj vežbu')), status).toBe(true);
       http.verify();
     }
@@ -362,7 +366,15 @@ describe('WorkoutSession: izmena bloka', () => {
 
       open(status);
 
-      expect(labels().some((label) => label.includes('Ukloni vežbu')), status).toBe(false);
+      // Meni ostaje (beleška se piše i uz istoriju), ali bez zamene i uklanjanja, na svakoj kartici.
+      for (const index of [0, 1]) {
+        const menu = menuLabels(fixture, index);
+        expect(menu.some((label) => label.includes('belešku')), `${status} ${index}`).toBe(true);
+        expect(
+          menu.some((label) => label.includes('Ukloni vežbu') || label.includes('Zameni vežbu')),
+          `${status} ${index}`,
+        ).toBe(false);
+      }
       expect(labels().some((label) => label.includes('Dodaj vežbu')), status).toBe(false);
       http.verify();
     }
@@ -371,7 +383,9 @@ describe('WorkoutSession: izmena bloka', () => {
   it('jedina vežba u danu se ne uklanja, ali se druga može dodati', () => {
     open('Planned', 1);
 
-    expect(labels().some((label) => label.includes('Ukloni vežbu'))).toBe(false);
+    const menu = menuLabels(fixture, 0);
+    expect(menu.some((label) => label.includes('Zameni vežbu'))).toBe(true);
+    expect(menu.some((label) => label.includes('Ukloni vežbu'))).toBe(false);
     expect(labels().some((label) => label.includes('Dodaj vežbu'))).toBe(true);
   });
 
@@ -379,7 +393,9 @@ describe('WorkoutSession: izmena bloka', () => {
     open('Planned', 12);
 
     expect(labels().some((label) => label.includes('Dodaj vežbu'))).toBe(false);
-    expect(labels().filter((label) => label.includes('Ukloni vežbu')).length).toBe(12);
+    for (let index = 0; index < 12; index++) {
+      expect(menuLabels(fixture, index).some((label) => label.includes('Ukloni vežbu')), `${index}`).toBe(true);
+    }
   });
 
   it('posle dodavanja nesačuvan unos na drugoj kartici ostaje, a nova kartica dobija svoj', () => {
@@ -399,7 +415,9 @@ describe('WorkoutSession: izmena bloka', () => {
 
     expect(component.draftOf('p1').weightKg).toBe(77.5);
     expect(component.draftOf('p3').weightKg).toBe(25);
-    expect(labels().filter((label) => label.includes('Ukloni vežbu')).length).toBe(3);
+    for (const index of [0, 1, 2]) {
+      expect(menuLabels(fixture, index).some((label) => label.includes('Ukloni vežbu')), `${index}`).toBe(true);
+    }
   });
 
   /**
@@ -436,9 +454,8 @@ describe('WorkoutSession: izmena bloka', () => {
           candidate.textContent?.includes(text),
         )!;
 
-      // Kroz dugmad kartice, da test vidi i vezu kartice sa ekranom.
-      button('Zameni vežbu').click();
-      fixture.detectChanges();
+      // Kroz meni kartice, da test vidi i vezu kartice sa ekranom.
+      chooseFromMenu(fixture, 0, 'Zameni vežbu');
       http.expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives')).flush([
         { exerciseId: 'alt', name: 'Druga', equipment: 'Barbell', isCustom: false },
       ]);
@@ -465,17 +482,11 @@ describe('WorkoutSession: izmena bloka', () => {
    */
   it('kasna ponuda za karticu čiji je izbor zatvoren ne stiže ni pod jednu karticu', () => {
     open('Planned');
-    const swapButtons = (): HTMLButtonElement[] =>
-      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].filter((candidate) =>
-        candidate.textContent?.includes('Zameni vežbu'),
-      );
 
-    swapButtons()[0].click();
-    fixture.detectChanges();
+    chooseFromMenu(fixture, 0, 'Zameni vežbu');
     const late = http.expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'));
     // Druga kartica otvara svoj izbor pre nego što stigne ponuda za prvu.
-    swapButtons()[0].click();
-    fixture.detectChanges();
+    chooseFromMenu(fixture, 1, 'Zameni vežbu');
     const current = http.expectOne((request) => request.url.endsWith('/sessions/plans/p2/alternatives'));
 
     late.flush([{ exerciseId: 'za-prvu', name: 'Ponuda za prvu', equipment: 'Barbell', isCustom: false }]);
@@ -490,16 +501,10 @@ describe('WorkoutSession: izmena bloka', () => {
 
   it('kasna greška za karticu čiji je izbor zatvoren ne zatvara tuđi izbor i ne javlja se', () => {
     open('Planned');
-    const swapButtons = (): HTMLButtonElement[] =>
-      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].filter((candidate) =>
-        candidate.textContent?.includes('Zameni vežbu'),
-      );
 
-    swapButtons()[0].click();
-    fixture.detectChanges();
+    chooseFromMenu(fixture, 0, 'Zameni vežbu');
     const late = http.expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'));
-    swapButtons()[0].click();
-    fixture.detectChanges();
+    chooseFromMenu(fixture, 1, 'Zameni vežbu');
     http
       .expectOne((request) => request.url.endsWith('/sessions/plans/p2/alternatives'))
       .flush([{ exerciseId: 'za-drugu', name: 'Ponuda za drugu', equipment: 'Barbell', isCustom: false }]);
@@ -518,8 +523,7 @@ describe('WorkoutSession: izmena bloka', () => {
     const button = (text: string): HTMLButtonElement | undefined =>
       [...root.querySelectorAll('button')].find((candidate) => candidate.textContent?.includes(text));
 
-    button('Zameni vežbu')!.click();
-    fixture.detectChanges();
+    chooseFromMenu(fixture, 0, 'Zameni vežbu');
     http
       .expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'))
       .flush([{ exerciseId: 'alt-1', name: 'Druga 1', equipment: 'Barbell', isCustom: false }]);
@@ -530,8 +534,7 @@ describe('WorkoutSession: izmena bloka', () => {
     // Prva kartica zatvara izbor dok zamena još čeka, druga otvara svoj.
     button('Odustani')!.click();
     fixture.detectChanges();
-    [...root.querySelectorAll('button')].filter((candidate) => candidate.textContent?.includes('Zameni vežbu'))[1].click();
-    fixture.detectChanges();
+    chooseFromMenu(fixture, 1, 'Zameni vežbu');
     http
       .expectOne((request) => request.url.endsWith('/sessions/plans/p2/alternatives'))
       .flush([{ exerciseId: 'alt-2', name: 'Druga 2', equipment: 'Barbell', isCustom: false }]);
@@ -548,10 +551,7 @@ describe('WorkoutSession: izmena bloka', () => {
 
   it('neuspelo učitavanje ponude zatvara izbor i kaže zašto iznad kartica', () => {
     open('Planned');
-    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
-      .find((candidate) => candidate.textContent?.includes('Zameni vežbu'))!
-      .click();
-    fixture.detectChanges();
+    chooseFromMenu(fixture, 0, 'Zameni vežbu');
     http
       .expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'))
       .flush('', { status: 0, statusText: 'Unknown Error' });

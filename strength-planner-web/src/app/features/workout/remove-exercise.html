@@ -1,6 +1,6 @@
 @if (confirming()) {
   <div class="edit">
-    <p class="edit__hint user-text">
+    <p #hint class="edit__hint user-text" tabindex="-1">
       „{{ exerciseName() }}" se uklanja iz ovog i iz svakog sledećeg treninga ovog dana, do kraja bloka.
       Odrađeni treninzi ostaju kakvi su bili. Ako blok cilja volumen mišića, serije ostalih vežbi se ponovo
       raspoređuju.
@@ -15,7 +15,7 @@
     </button>
     <button class="edit__btn edit__btn--quiet" type="button" (click)="cancel()">Odustani</button>
   </div>
-} @else {
+} @else if (trigger()) {
   <button class="edit__btn edit__btn--quiet" type="button" (click)="ask()">
     <mat-icon aria-hidden="true">delete_outline</mat-icon>
     Ukloni vežbu

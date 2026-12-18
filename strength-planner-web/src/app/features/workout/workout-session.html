@@ -141,6 +141,8 @@
         [exerciseCount]="ws.exercisePlans.length"
         [swapOpen]="swapPlanId() === plan.id"
         [swapping]="swapping()"
+        [expanded]="openPlanId() === plan.id"
+        (expandedChange)="setExpanded(plan.id, $event)"
         (draftChange)="patchDraft(plan.id, $event)"
         (submitted)="submitSet(plan)"
         (editRequested)="editSet(plan.id, $event)"

@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { WakeLockService } from '../../core/wake-lock.service';
+import { chooseFromMenu, expandCard, menuLabels } from './card-menu.testing';
 import { RestTimerService } from './rest-timer.service';
 import { WorkoutSession } from './workout-session';
 
@@ -180,12 +181,17 @@ describe('WorkoutSession: pomagala', () => {
     };
   }
 
-  function open(dto: object): void {
+  function open(dto: object, expandFirst = true): void {
     fixture = TestBed.createComponent(WorkoutSession);
     fixture.detectChanges();
     http.expectOne((request) => request.method === 'GET' && request.url.includes('/sessions/')).flush(dto);
     fixture.detectChanges();
     TestBed.tick();
+    // Ovi testovi gledaju sadržaj prve kartice, i na završenom treningu, gde su kartice skupljene: bez
+    // ovoga bi „ne piše ploče na završenom treningu“ prolazilo i kad bi ih pisao.
+    if (expandFirst && (fixture.nativeElement as HTMLElement).querySelector('app-exercise-card')) {
+      expandCard(fixture, 0);
+    }
   }
 
   function text(): string {
@@ -816,9 +822,10 @@ describe('WorkoutSession: pomagala', () => {
         ),
       );
 
-      // Jedna beleška uz trening, jedna uz prvu vežbu; druga vežba je bez nje i nudi dodavanje.
+      // Jedna beleška uz trening, jedna uz prvu vežbu; meni prve nudi izmenu, a druge, bez beleške, dodavanje.
       expect(notesShown()).toEqual(['Težak dan', 'Sedište 4, pin 7']);
-      expect(text()).toContain('Dodaj belešku uz vežbu');
+      expect(menuLabels(fixture, 0).some((label) => label.includes('Izmeni belešku'))).toBe(true);
+      expect(menuLabels(fixture, 1).some((label) => label.includes('Dodaj belešku'))).toBe(true);
     });
 
     it('nudi dodavanje beleške u svakom statusu treninga, i na završenom i na preskočenom', () => {
@@ -864,8 +871,7 @@ describe('WorkoutSession: pomagala', () => {
 
     it('beleška uz vežbu ide vežbi, ne planu', () => {
       open(session('InProgress', [plan({ exerciseId: 'e-77' })]));
-      addButton('Dodaj belešku uz vežbu').click();
-      fixture.detectChanges();
+      chooseFromMenu(fixture, 0, 'Dodaj belešku');
 
       const field = (fixture.nativeElement as HTMLElement).querySelector('textarea')!;
       field.value = 'Sedište 4';
@@ -942,6 +948,11 @@ describe('WorkoutSession: pomagala', () => {
       );
 
       expect(text()).not.toContain('Po strani');
+      // I mašina, čija je kartica skupljena dok se ne otvori (pregled #184).
+      expandCard(fixture, 1);
+      expect(text()).toContain('Leg Press');
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('app-weight-stepper').length).toBe(1);
+      expect(text()).not.toContain('Po strani');
     });
   });
 
@@ -1003,6 +1014,181 @@ describe('WorkoutSession: pomagala', () => {
       open(session('InProgress', [plan({ equipment: 'Dumbbell', weightStepKg: 2 })]));
 
       expect(text()).not.toContain('Zagrevanje');
+    });
+  });
+
+  /**
+   * Izveštaj o testiranju: trening sa šest vežbi bio je preko šest ekrana na telefonu. Otvorena je samo
+   * tekuća vežba (`current-exercise.ts`), a ostale su red sa nazivom i serijama.
+   */
+  describe('sažete kartice', () => {
+    const exercise = (id: string, exerciseName: string, extra: Record<string, unknown> = {}) =>
+      plan({ id, exerciseId: `e-${id}`, exerciseName, targetSets: 1, prescribedSets: 1, ...extra });
+    const logged = (planId: string, id = `${planId}-s1`) => ({
+      id,
+      exercisePlanId: planId,
+      setNumber: 1,
+      weightKg: 100,
+      reps: 5,
+      rir: 2,
+      isFailure: false,
+      bodyweightLoadKg: 0,
+      performedAt: '2026-12-18T10:00:00Z',
+    });
+
+    function expanded(): string[] {
+      fixture.detectChanges();
+      return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.card__toggle')).map(
+        (toggle) => toggle.getAttribute('aria-expanded') ?? '',
+      );
+    }
+
+    function card(index: number): HTMLElement {
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('app-exercise-card')[index];
+    }
+
+    it('otvorena je samo tekuća vežba; ostale su red sa propisom', () => {
+      open(session('InProgress', [exercise('p1', 'Bench Press'), exercise('p2', 'Row'), exercise('p3', 'Curl')]));
+
+      expect(expanded()).toEqual(['true', 'false', 'false']);
+      expect(card(1).textContent?.replace(/\s+/g, ' ')).toContain('1 × 5–8 · 100 kg');
+      expect(card(1).querySelector('app-weight-stepper')).toBeNull();
+    });
+
+    it('posle poslednje propisane serije vežba se skuplja u red sa serijama i otvara se sledeća', async () => {
+      const bench = exercise('p1', 'Bench Press');
+      open(session('InProgress', [bench, exercise('p2', 'Row'), exercise('p3', 'Curl')]));
+
+      await saveSet(bench);
+
+      expect(expanded()).toEqual(['false', 'true', 'false']);
+      expect(card(0).textContent?.replace(/\s+/g, ' ')).toContain('100 kg × 5');
+      expect(card(0).textContent).toContain('1/1');
+    });
+
+    it('vežba otvorena rukom ostaje otvorena za seriju preko predloga', async () => {
+      const bench = exercise('p1', 'Bench Press', { setLogs: [logged('p1')] });
+      open(session('InProgress', [bench, exercise('p2', 'Row')]), false);
+      expect(expanded()).toEqual(['false', 'true']);
+
+      expandCard(fixture, 0);
+      await saveSet(bench);
+
+      expect(expanded()).toEqual(['true', 'false']);
+    });
+
+    it('vežba otvorena rukom posle poslednje serije vraća ekran na tekuću vežbu', async () => {
+      const row = exercise('p2', 'Row');
+      open(session('InProgress', [exercise('p1', 'Bench Press'), row, exercise('p3', 'Curl')]));
+      expandCard(fixture, 1);
+
+      (fixture.componentInstance as unknown as { submitSet(p: unknown): void }).submitSet(row);
+      const sent = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p2/sets'));
+      sent.flush({ ...logged('p2', sent.request.body.id) });
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+      // Najdalja vežba sa serijama je Row, i odrađena je, pa je tekuća sledeća posle nje.
+      expect(expanded()).toEqual(['false', 'false', 'true']);
+    });
+
+    it('ispravka završenog treninga ne skuplja karticu posle poslednje serije', async () => {
+      const bench = plan({ targetSets: 2, setLogs: [logged('p1')] });
+      open(
+        session('Completed', [bench, exercise('p2', 'Row', { setLogs: [logged('p2')] })], {
+          correction: { canCorrect: true, mode: 'Recalculate', revisionPending: true },
+        }),
+      );
+      expect(expanded()).toEqual(['true', 'false']);
+
+      await saveSet(bench);
+
+      expect(expanded()).toEqual(['true', 'false']);
+    });
+
+    it('kartica otvorena tokom treninga ne ostaje otvorena kad se trening preskoči', () => {
+      open(session('InProgress', [exercise('p1', 'Bench Press'), exercise('p2', 'Row')]));
+      expandCard(fixture, 1);
+      expect(expanded()).toEqual(['false', 'true']);
+
+      (fixture.componentInstance as unknown as { skip(): void }).skip();
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/skip'))
+        .flush(session('Skipped', [exercise('p1', 'Bench Press'), exercise('p2', 'Row')]));
+
+      expect(expanded()).toEqual(['false', 'false']);
+    });
+
+    it('izbor ne oživljava kad se trening posle otkazanog početka ponovo započne', () => {
+      const plans = () => [exercise('p1', 'Bench Press'), exercise('p2', 'Row'), exercise('p3', 'Curl')];
+      open(session('InProgress', plans()));
+      expandCard(fixture, 2);
+      const screen = fixture.componentInstance as unknown as { cancelStart(): void; startAnyway(): void };
+
+      screen.cancelStart();
+      http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/cancel-start')).flush(session('Planned', plans()));
+      expect(expanded()).toEqual(['true', 'false', 'false']);
+
+      screen.startAnyway();
+      http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/start')).flush(session('InProgress', plans()));
+
+      expect(expanded()).toEqual(['true', 'false', 'false']);
+    });
+
+    it('dodir na otvorenu vežbu je skuplja, i tada nijedna nije otvorena', () => {
+      open(session('InProgress', [exercise('p1', 'Bench Press'), exercise('p2', 'Row')]));
+
+      card(0).querySelector<HTMLButtonElement>('.card__toggle')!.click();
+
+      expect(expanded()).toEqual(['false', 'false']);
+    });
+
+    it('otvaranje druge vežbe prekida izmenu serije na prvoj', () => {
+      const bench = plan({ setLogs: [logged('p1')] });
+      open(session('InProgress', [bench, exercise('p2', 'Row')]));
+      (fixture.componentInstance as unknown as { editSet(planId: string, set: unknown): void }).editSet('p1', logged('p1'));
+      expect(card(0).textContent).toContain('Sačuvaj izmenu');
+
+      expandCard(fixture, 1);
+      expect(expanded()).toEqual(['false', 'true']);
+      expandCard(fixture, 0);
+
+      expect(card(0).textContent).not.toContain('Sačuvaj izmenu');
+      expect(card(0).textContent).toContain('Dodaj seriju');
+    });
+
+    it('otvaranje druge vežbe zatvara izbor zamene na prvoj', () => {
+      open(session('Planned', [exercise('p1', 'Bench Press'), exercise('p2', 'Row')]));
+      chooseFromMenu(fixture, 0, 'Zameni vežbu');
+      http.expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives')).flush([]);
+      expect(card(0).querySelector('.swap')).not.toBeNull();
+
+      expandCard(fixture, 1);
+      expandCard(fixture, 0);
+
+      expect(card(0).querySelector('.swap')).toBeNull();
+    });
+
+    it('na odrađenom i preskočenom treningu sve su skupljene, a vežba bez serija piše da nije odrađena', () => {
+      for (const status of ['Completed', 'Skipped']) {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+          providers: [
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            provideRouter([]),
+            { provide: WakeLockService, useValue: wakeLock },
+          ],
+        });
+        http = TestBed.inject(HttpTestingController);
+        restTimer = TestBed.inject(RestTimerService);
+
+        open(session(status, [exercise('p1', 'Bench Press', { setLogs: [logged('p1')] }), exercise('p2', 'Row')]), false);
+
+        expect(expanded(), status).toEqual(['false', 'false']);
+        expect(card(1).textContent, status).toContain('nije odrađeno');
+        http.verify();
+      }
     });
   });
 });
