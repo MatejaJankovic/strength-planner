@@ -6,7 +6,8 @@ nijedan nisu imenovale.
 | Unos | Ranije | Sada |
 | --- | --- | --- |
 | Naziv koji već postoji (`bench press`) | „Radnja nije moguća u trenutnom stanju. Osveži ekran i pokušaj ponovo.“ | „Vežba „Bench Press“ već postoji u katalogu.“ |
-| Prazan naziv (ili samo razmaci) | „The Name field is required.“ | „Unesi naziv vežbe.“ |
+| Naziv od samih razmaka | „The Name field is required.“ (prošao je proveru na ekranu, a server ga je skratio na ništa) | „Unesi naziv vežbe.“ |
+| Prazan naziv | „Unesi naziv vežbe.“ (već je bilo dobro) | „Unesi naziv vežbe.“ |
 | Naziv duži od 128 znakova | „Unesi naziv vežbe.“ | „Naziv može da ima najviše 128 znakova, a ovaj ima 142.“ |
 
 ## Kako
@@ -28,19 +29,27 @@ Dve stvari je našao tek telefon, a ne testovi:
    dobija fokus, i polje sa porukom dolazi na ekran.
 2. **409 od servera** (vežbu je u međuvremenu dodao drugi tab ili uređaj) prvo je išao u poruku iznad forme,
    koja je takođe van ekrana. Sada se spisak učita ponovo (`ExerciseService.refresh()`). Vežba se pojavi u
-   katalogu, polje kaže koja vežba nosi naziv i dobija fokus. Ako ni novi spisak ne objasni odbijanje (npr.
-   nema mreže), poruka iznad forme kaže da naziv postoji i da se ekran osveži.
+   katalogu, polje kaže koja vežba nosi naziv i dobija fokus. Ako ni novi spisak ne objasni odbijanje (nema
+   mreže, ili baza poredi velika i mala slova drugačije od pregledača), poruka iznad forme kaže „Vežba sa tim
+   nazivom već postoji. Izaberi drugi naziv.“, a polje opet dobija fokus.
+
+Pregled je dodao još jedno: fokus je dolazio pre nego što je poruka iscrtana, pa bi čitač ekrana pročitao
+polje bez nje. Fokus sada čeka iscrtavanje (`afterNextRender`), a poruka ima `role="alert"`. Pregled je
+takođe ispravio tabelu iznad: ova beleška je prvo tvrdila da je i potpuno prazan naziv dobijao englesku
+poruku, a nije.
 
 ## Provera
 
-- Server 2326 (bez izmena), klijent 755 → 764 (posle spajanja sa #178); `npm run build` prolazi.
+- Server 2326 (bez izmena), klijent 755 → 767 (posle spajanja sa #178); `npm run build` prolazi.
 - **Revert merenja:**
 
   | Vraćeno | Pada |
   | --- | --- |
-  | Stari ekran (komponenta sa `main`) | 4 od 18 |
-  | Bez fokusa na odbijen naziv | 1 |
-  | 409 bez ponovnog učitavanja spiska | 2 |
+  | Stari ekran (komponenta sa `main`) | 7 od 21 |
+  | Bez fokusa na odbijen naziv | 2 |
+  | Fokus pre iscrtavanja poruke | 1 |
+  | 409 bez ponovnog učitavanja spiska | 3 |
+  | Posle ponovnog učitavanja bez poruke kad naziva nema | 1 |
 
 - Jedan postojeći test je dodavao „Hack Squat“, koji već stoji u spisku istog testa. Nova provera ga s
   pravom odbija, pa test sada dodaje „Leg Press“.

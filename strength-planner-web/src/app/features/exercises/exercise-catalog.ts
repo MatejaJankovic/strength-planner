@@ -1,5 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
@@ -32,6 +41,7 @@ export class ExerciseCatalog {
   private readonly fb = inject(FormBuilder);
   private readonly exerciseService = inject(ExerciseService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -231,7 +241,7 @@ export class ExerciseCatalog {
       // Na telefonu je naziv iznad ekrana kad se pritisne „Dodaj vežbu“, pa bi poruka stajala gde se
       // ne vidi i izgledalo bi da se ništa nije desilo. Fokus dovodi polje i poruku na ekran.
       if (this.nameProblem() !== null) {
-        this.nameInput()?.nativeElement.focus();
+        this.focusName();
       }
       return;
     }
@@ -294,13 +304,23 @@ export class ExerciseCatalog {
       next: () => {
         if (this.nameProblem() === null) {
           this.exerciseError.set(NAME_TAKEN_ON_SERVER);
-          return;
         }
 
         this.exerciseForm.controls.name.markAsTouched();
-        this.nameInput()?.nativeElement.focus();
+        this.focusName();
       },
-      error: () => this.exerciseError.set(NAME_TAKEN_ON_SERVER),
+      error: () => {
+        this.exerciseError.set(NAME_TAKEN_ON_SERVER);
+        this.focusName();
+      },
     });
+  }
+
+  /**
+   * Fokus tek posle iscrtavanja: poruka i `aria-describedby` nastaju u istom crtanju koje fokus treba da
+   * zatekne, inače čitač ekrana pročita polje bez poruke (pregled #179).
+   */
+  private focusName(): void {
+    afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
   }
 }

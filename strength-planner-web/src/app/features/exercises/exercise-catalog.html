@@ -57,7 +57,7 @@
               "
             />
             @if (exerciseForm.controls.name.touched && nameProblem(); as problem) {
-              <p class="field__error" id="ex-name-problem">{{ problem }}</p>
+              <p class="field__error" id="ex-name-problem" role="alert">{{ problem }}</p>
             }
           </div>
 

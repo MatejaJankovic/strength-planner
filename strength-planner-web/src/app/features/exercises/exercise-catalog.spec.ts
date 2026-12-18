@@ -293,14 +293,19 @@ describe('ExerciseCatalog', () => {
     return fixture.nativeElement.querySelector('#ex-name-problem');
   }
 
-  it('naziv koji već postoji se ne šalje, i poruka kaže koja vežba ga nosi', () => {
+  it('naziv koji već postoji se ne šalje, i poruka kaže koja vežba ga nosi', async () => {
     load();
 
     const problem = typeName('bench press');
+    await fixture.whenStable();
 
     expect(problem?.textContent?.trim()).toBe('Vežba „Bench Press“ već postoji u katalogu.');
     // Na telefonu je polje iznad ekrana kad se pritisne dugme, pa fokus dovodi poruku na ekran.
-    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('#ex-name'));
+    // Fokus dolazi posle iscrtavanja, pa ga čitač ekrana zatiče sa porukom (pregled #179).
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#ex-name');
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe('ex-name-problem');
     // Nema zahteva; `http.verify()` u `afterEach` to potvrđuje.
   });
 
@@ -312,7 +317,7 @@ describe('ExerciseCatalog', () => {
     expect(problem?.textContent?.trim()).toBe('Naziv može da ima najviše 128 znakova, a ovaj ima 129.');
   });
 
-  it('kad server ipak odbije naziv kao zauzet (409), spisak se učitava ponovo i polje kaže ko ga nosi', () => {
+  it('kad server ipak odbije naziv kao zauzet (409), spisak se učitava ponovo i polje kaže ko ga nosi', async () => {
     load();
 
     expect(typeName('Front Squat')).toBeNull();
@@ -327,6 +332,7 @@ describe('ExerciseCatalog', () => {
       .expectOne((candidate) => candidate.url.endsWith('/exercises') && candidate.method === 'GET')
       .flush([BACK_SQUAT, BENCH, OWN, { ...OWN, id: 'e5', name: 'Front Squat' }]);
     fixture.detectChanges();
+    await fixture.whenStable();
 
     const problem = fixture.nativeElement.querySelector('#ex-name-problem');
     expect(problem?.textContent?.trim()).toBe('Vežba „Front Squat“ već postoji u katalogu.');
@@ -348,8 +354,61 @@ describe('ExerciseCatalog', () => {
       .expectOne((candidate) => candidate.url.endsWith('/exercises') && candidate.method === 'GET')
       .flush('', { status: 0, statusText: 'Unknown Error' });
 
-    expect(component().exerciseError()).toBe(
-      'Vežba sa tim nazivom već postoji u katalogu. Osveži ekran da je vidiš.',
-    );
+    expect(component().exerciseError()).toBe('Vežba sa tim nazivom već postoji. Izaberi drugi naziv.');
+  });
+
+  it('ako novi spisak stigne, a naziva u njemu nema, poruka ipak kaže da naziv postoji', () => {
+    load();
+
+    typeName('Front Squat');
+    http
+      .expectOne((candidate) => candidate.url.endsWith('/exercises') && candidate.method === 'POST')
+      .flush(
+        { title: 'Request conflicts with current state.', status: 409 },
+        { status: 409, statusText: 'Conflict' },
+      );
+    // Baza poredi velika i mala slova drugačije od pregledača, pa novi spisak ne objašnjava odbijanje.
+    http
+      .expectOne((candidate) => candidate.url.endsWith('/exercises') && candidate.method === 'GET')
+      .flush([BACK_SQUAT, BENCH, OWN]);
+
+    expect(component().exerciseError()).toBe('Vežba sa tim nazivom već postoji. Izaberi drugi naziv.');
+  });
+
+  it('polje dobija fokus tek kad već nosi poruku, da je čitač ekrana pročita', async () => {
+    load();
+
+    component().toggleAdd();
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#ex-name');
+    let describedByAtFocus: string | null = 'not focused';
+    input.addEventListener('focus', () => (describedByAtFocus = input.getAttribute('aria-describedby')));
+
+    component().exerciseForm.setValue({
+      name: 'bench press',
+      type: 'Compound',
+      equipment: 'Barbell',
+      primaryMuscle: 'Quads',
+    });
+    component().saveExercise();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(describedByAtFocus).toBe('ex-name-problem');
+  });
+
+  it('ispravan naziv nema ni poruku ni oznaku greške', () => {
+    load();
+
+    component().toggleAdd();
+    fixture.detectChanges();
+    component().exerciseForm.controls.name.setValue('Front Squat');
+    component().exerciseForm.controls.name.markAsTouched();
+    fixture.detectChanges();
+
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#ex-name');
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
+    expect(fixture.nativeElement.querySelector('#ex-name-problem')).toBeNull();
   });
 });

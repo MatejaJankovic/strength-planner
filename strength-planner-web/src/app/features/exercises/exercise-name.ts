@@ -4,9 +4,9 @@ export const EXERCISE_NAME_MAX_LENGTH = 128;
 /**
  * Why a new exercise cannot have the name `value`, or null when it can.
  *
- * Report G9: an empty name answered "The Name field is required.", a name over the limit "Unesi naziv
- * vežbe." and a taken one "Radnja nije moguća u trenutnom stanju" — three causes and no message that
- * named any of them. Each now has its own message, before anything is sent.
+ * Report G9: a name of only spaces passed the old `Validators.required`, was trimmed to nothing and came
+ * back as "The Name field is required."; a name over the limit was told "Unesi naziv vežbe."; a taken
+ * one "Radnja nije moguća u trenutnom stanju". Each now has its own message, before anything is sent.
  *
  * A name is taken when an exercise the lifter can see carries it, ignoring case, which is the server's
  * rule: built-in exercises and the lifter's own, and those are exactly what the catalogue lists.
@@ -28,8 +28,9 @@ export function exerciseNameProblem(value: string, existingNames: readonly strin
 }
 
 /**
- * What to say when the server still refuses the name as taken (409): another tab or device added it
- * after this screen loaded its list. The only conflict this endpoint returns is a taken name, and the
- * production server sends no detail, so the reason is read from the status (round 20).
+ * What to say when the server refuses the name as taken (409) and the reloaded list does not show which
+ * exercise holds it (the reload failed, or the database compares case differently from the browser).
+ * The only conflict this endpoint returns is a taken name, and the production server sends no detail,
+ * so the reason is read from the status (round 20).
  */
-export const NAME_TAKEN_ON_SERVER = 'Vežba sa tim nazivom već postoji u katalogu. Osveži ekran da je vidiš.';
+export const NAME_TAKEN_ON_SERVER = 'Vežba sa tim nazivom već postoji. Izaberi drugi naziv.';
