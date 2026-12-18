@@ -1,0 +1,282 @@
+import { DecimalPipe } from '@angular/common';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { extractErrorMessage } from '../../core/api/http-error';
+import { SessionService } from '../../core/api/session.service';
+import {
+  ExerciseAlternativeDto,
+  ExercisePlanDto,
+  SetLogDto,
+  WorkoutSessionDto,
+} from '../../core/models/training.models';
+import { MAX_LOAD_KG, WeightStepper } from '../../shared/components/weight-stepper/weight-stepper';
+import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
+import { commitNumber } from '../../shared/number-field';
+import { repRangeLabel } from '../../shared/rep-range-label';
+import { isCalibrationEntry } from './calibration';
+import { LoadInputNote, loadInputNote, zeroLoadWarning } from './load-input-note';
+import { loadLabel } from './load-label';
+import { NoteField } from './note-field';
+import { RemoveExercise } from './remove-exercise';
+import { REP_STEP_MAX, REP_STEP_MIN, SetDraft } from './set-draft';
+import { SetFeedback, setFeedback } from './set-feedback';
+import { SetSyncState } from './set-sync-state';
+import { repTargetFor } from './step-absorption';
+import { platesHint, warmupHint } from './workout-aids';
+
+/**
+ * Jedna vežba na ekranu treninga: propis, unos sledeće serije, upisane serije, zamena i uklanjanje.
+ *
+ * Kartica ne piše na server ništa od onoga što ide kroz trening: serije idu kroz red na telefonu, a
+ * to drži ekran treninga, koji zna za ceo trening (pauzu, ispravku završenog treninga, dupli dodir).
+ * Kartica zato javlja šta je lifter uradio, a ekran odlučuje. Zamena i uklanjanje su izuzetak: one
+ * menjaju blok, a ne trening, pa ih kartica šalje sama, kao `app-add-exercise`.
+ */
+@Component({
+  selector: 'app-exercise-card',
+  imports: [DecimalPipe, MatIconModule, WeightStepper, StatChip, NoteField, RemoveExercise, SetSyncState],
+  templateUrl: './exercise-card.html',
+  styleUrl: './exercise-card.scss',
+})
+export class ExerciseCard {
+  private readonly sessionService = inject(SessionService);
+
+  readonly plan = input.required<ExercisePlanDto>();
+  readonly draft = input.required<SetDraft>();
+  readonly status = input.required<string>();
+  readonly canEnterSets = input(false);
+  readonly isDeload = input(false);
+  /** Serija koja se menja, ili null kad se dodaje nova. */
+  readonly editingId = input<string | null>(null);
+  /** Izmena serije ove vežbe čeka server. */
+  readonly saving = input(false);
+  /** Koliko vežbi ima trening: jedina vežba se ne uklanja. */
+  readonly exerciseCount = input(1);
+  /** Izbor zamene je otvoren samo na jednoj kartici; koja je to, zna ekran. */
+  readonly swapOpen = input(false);
+
+  readonly draftChange = output<Partial<SetDraft>>();
+  readonly submitted = output<void>();
+  readonly editRequested = output<SetLogDto>();
+  readonly editCancelled = output<void>();
+  readonly deleteRequested = output<SetLogDto>();
+  readonly swapOpenChange = output<boolean>();
+  readonly swapped = output<WorkoutSessionDto>();
+  readonly removed = output<WorkoutSessionDto>();
+  /** Poruka o grešci za traku iznad kartica. */
+  readonly failed = output<string>();
+
+  protected readonly rirOptions = [0, 1, 2, 3, 4, 5];
+  protected readonly zeroLoadWarning = zeroLoadWarning;
+
+  protected readonly swapOptions = signal<ExerciseAlternativeDto[] | null>(null);
+  protected readonly swapChoice = signal('');
+  protected readonly swapping = signal(false);
+
+  private readonly isPlanned = computed(() => this.status() === 'Planned');
+  private readonly isInProgress = computed(() => this.status() === 'InProgress');
+  private readonly isCompleted = computed(() => this.status() === 'Completed');
+
+  /**
+   * Boja brojača serija. Zeleno tek kada je predlog ispunjen, crveno tek kada je trening
+   * zatvoren ispod njega — dok trening traje, manjak serija nije greška nego stanje.
+   */
+  protected readonly setsTone = computed<StatChipTone>(() => {
+    const plan = this.plan();
+    if (plan.setLogs.length >= plan.targetSets) {
+      return 'optimal';
+    }
+
+    return this.isCompleted() ? 'below' : 'neutral';
+  });
+
+  /** Propisana ponavljanja: `8–12`, ili samo `5` kada je propisan tačan broj. */
+  protected readonly repRange = computed(() => repRangeLabel(this.plan().repRangeMin, this.plan().repRangeMax));
+
+  /**
+   * Broj ponavljanja ka kome se radi.
+   *
+   * Dupla progresija ide ka vrhu opsega, a kada ga sve serije dostignu, sledeći put ide
+   * teže; kod propisa sa tačnim brojem ponavljanja (5x5) cilj je taj broj. Kod lakog tega,
+   * gde je korak veliki u odnosu na težinu (bučica od 8 kg, korak 2 kg), cilj je viši - broj
+   * ponavljanja na kome korak staje (vidi step-absorption.ts). Računa se iz težine koja se
+   * unosi, jer server sudi o onome što je zaista podignuto. U deload nedelji je to vrh
+   * opsega: posle deload-a se nastavlja od težine zarađene pre njega.
+   */
+  protected readonly repTarget = computed(() =>
+    repTargetFor(this.plan(), this.draft().weightKg, this.isDeload()),
+  );
+
+  /**
+   * Koliki je korak tega u odnosu na težinu koja se unosi, u procentima. Prikazuje se samo
+   * kad je cilj ponavljanja iznad vrha opsega: tada je razlog upravo to što je korak velik.
+   */
+  protected readonly stepSharePercent = computed(() => {
+    const totalKg = this.draft().weightKg + this.plan().bodyweightLoadKg;
+    return totalKg > 0 ? Math.round((this.plan().weightStepKg / totalKg) * 100) : 0;
+  });
+
+  /** Serija koja se upravo unosi ili menja je kalibraciona (prva serija označene vežbe). */
+  protected readonly isCalibrationSet = computed(() => {
+    const editingId = this.editingId();
+    const plan = this.plan();
+    const editingSetNumber =
+      editingId === null ? null : (plan.setLogs.find((log) => log.id === editingId)?.setNumber ?? null);
+    return isCalibrationEntry(plan, editingSetNumber);
+  });
+
+  /** Napomena ispod unosa: šta ova serija znači za sledeći trening (vidi set-feedback.ts). */
+  protected readonly feedback = computed<SetFeedback | null>(() =>
+    // Otkaz kalibracione serije je propisan, a ne znak da je težina prevelika, pa napomena
+    // o sledećem treningu tu nema šta da kaže.
+    this.isCalibrationSet() ? null : setFeedback(this.plan(), this.draft(), this.isDeload()),
+  );
+
+  /** Napomena uz polje za težinu: jedna bučica, ili nula na vežbi koja se opterećuje. */
+  protected readonly loadNote = computed<LoadInputNote>(() =>
+    loadInputNote(this.plan().equipment, this.draft().weightKg),
+  );
+
+  /**
+   * Koje ploče idu na šipku za težinu koja se unosi (samo složene vežbe sa šipkom). Prikazuje se
+   * dok se trening sprema ili traje: na završenom ili preskočenom nema šta da se stavlja na šipku.
+   */
+  protected readonly platesHint = computed(() =>
+    this.isPlanned() || this.isInProgress()
+      ? platesHint(this.plan().equipment, this.plan().exerciseType, this.draft().weightKg)
+      : null,
+  );
+
+  /** Predlog zagrevanja pre prve radne serije; samo dok trening traje. */
+  protected readonly warmupHint = computed(() => {
+    const plan = this.plan();
+    return this.isInProgress()
+      ? warmupHint(plan.equipment, plan.exerciseType, this.draft().weightKg, plan.weightStepKg, plan.setLogs.length)
+      : null;
+  });
+
+  /** Kalibracija se najavljuje dok se trening sprema i dok se serije upisuju. */
+  protected readonly showsCalibration = computed(
+    () => (this.isPlanned() || this.canEnterSets()) && this.isCalibrationSet(),
+  );
+
+  protected readonly canSubmit = computed(() => this.draft().reps >= REP_STEP_MIN && !this.saving());
+
+  /**
+   * Vežba se menja samo u treningu koji čeka i dok na njoj nema upisane serije - server traži
+   * isto. Odrađen ili preskočen trening je istorija.
+   */
+  protected readonly canSwap = computed(
+    () => (this.isPlanned() || this.isInProgress()) && this.plan().setLogs.length === 0,
+  );
+
+  /**
+   * Vežba se uklanja pod istim uslovom kao zamena, i samo dok u danu ostaje bar jedna druga: trening bez
+   * vežbe nije trening, a server to ne dozvoljava.
+   */
+  protected readonly canRemove = computed(() => this.canSwap() && this.exerciseCount() > 1);
+
+  /**
+   * Opterećenje jedne odrađene serije. Kod vežbe sa telesnom masom je upisana težina samo
+   * ono što je dodato, pa se piše „TM + 5 kg".
+   *
+   * Gleda SNIMAK iz serije, a ne zastavicu plana: serija upisana pre nego što je telesna
+   * masa postojala u računu nosi 0 i mora da se čita kao obična težina, jer se tako i
+   * računala.
+   */
+  protected setLoad(set: SetLogDto): string {
+    return loadLabel(set.weightKg, set.bodyweightLoadKg > 0);
+  }
+
+  protected setWeight(weightKg: number): void {
+    this.draftChange.emit({ weightKg: clamp(weightKg, 0, MAX_LOAD_KG) });
+  }
+
+  protected stepReps(direction: 1 | -1): void {
+    this.draftChange.emit({ reps: clamp(this.draft().reps + direction, REP_STEP_MIN, REP_STEP_MAX) });
+  }
+
+  /**
+   * Prazno polje zadržava prethodni broj: `Number('')` je nula, pa je obrisano polje i dodir na
+   * „Dodaj seriju“ upisivao seriju od jednog ponavljanja (G1), koja je ulazila u predlog sledeće
+   * težine. Broj koji granica svede vraća se i u polje (`commitNumber`).
+   */
+  protected setReps(raw: string, field?: HTMLInputElement): void {
+    const reps = commitNumber(
+      raw,
+      this.draft().reps,
+      (typed) => clamp(Math.round(typed), REP_STEP_MIN, REP_STEP_MAX),
+      field,
+    );
+    this.draftChange.emit({ reps });
+  }
+
+  protected setRir(rir: number): void {
+    if (this.draft().isFailure) {
+      return;
+    }
+
+    this.draftChange.emit({ rir });
+  }
+
+  /** Otkaz i RIR se isključuju — serija do otkaza po definiciji nema rezervu. */
+  protected toggleFailure(): void {
+    // RIR se namerno ne dira: gašenje otkaza mora da vrati izbor koji je korisnik
+    // imao pre kvačice. Nula se šalje u submitSet-u i normalizuje na serveru.
+    this.draftChange.emit({ isFailure: !this.draft().isFailure });
+  }
+
+  protected openSwap(): void {
+    const planId = this.plan().id;
+    this.swapOptions.set(null);
+    this.swapChoice.set('');
+    this.swapOpenChange.emit(true);
+
+    // Odgovor za karticu čiji izbor više nije otvoren se odbacuje (pregled #111). Za ponudu je to
+    // samo urednost: zatvoren izbor se ne crta, a ponovno otvaranje briše staru ponudu. Za grešku nije:
+    // kasna greška bi iznad kartica javila da ponuda nije učitana, dok je otvoren izbor druge kartice.
+    this.sessionService.alternatives(planId).subscribe({
+      next: (options) => {
+        if (!this.swapOpen() || this.plan().id !== planId) {
+          return;
+        }
+        this.swapOptions.set(options);
+        this.swapChoice.set(options[0]?.exerciseId ?? '');
+      },
+      error: (err: unknown) => {
+        if (!this.swapOpen() || this.plan().id !== planId) {
+          return;
+        }
+        this.swapOpenChange.emit(false);
+        this.failed.emit(extractErrorMessage(err, 'Ne mogu da učitam vežbe za zamenu.'));
+      },
+    });
+  }
+
+  protected cancelSwap(): void {
+    this.swapOpenChange.emit(false);
+  }
+
+  protected confirmSwap(): void {
+    const exerciseId = this.swapChoice();
+    if (!exerciseId || this.swapping()) {
+      return;
+    }
+    this.swapping.set(true);
+
+    this.sessionService.substitute(this.plan().id, exerciseId).subscribe({
+      next: (session) => {
+        this.swapping.set(false);
+        this.swapped.emit(session);
+      },
+      error: (err: unknown) => {
+        this.swapping.set(false);
+        this.failed.emit(extractErrorMessage(err, 'Zamena nije sačuvana. Pokušaj ponovo.'));
+      },
+    });
+  }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
