@@ -374,6 +374,109 @@ describe('WorkoutSession: pomagala', () => {
       expect(text()).not.toContain('beleži kao preskočen');
     });
 
+    /** Izveštaj o testiranju: „Nisi uradio Barbell Curl i Face Pull. Završi ipak?“ */
+    it('pita pre završetka kad cele vežbe nisu odrađene, i završava tek na „Završi ipak“', () => {
+      const logged = {
+        id: 'set-0', exercisePlanId: 'p1', setNumber: 1, weightKg: 100, reps: 5, rir: 2,
+        isFailure: false, bodyweightLoadKg: 0, performedAt: new Date().toISOString(),
+      };
+      open(session('InProgress', [
+        plan({ setLogs: [logged] }),
+        plan({ id: 'p2', exerciseId: 'e2', exerciseName: 'Barbell Curl' }),
+        plan({ id: 'p3', exerciseId: 'e3', exerciseName: 'Face Pull' }),
+      ]));
+      const isComplete = (request: { method: string; url: string }) =>
+        request.method === 'POST' && request.url.endsWith('/complete');
+
+      button('Završi trening')!.click();
+      expect(text()).toContain('Nisi uradio Barbell Curl i Face Pull. Završi ipak?');
+      http.expectNone(isComplete);
+
+      button('Nastavi trening')!.click();
+      expect(text()).not.toContain('Nisi uradio');
+      http.expectNone(isComplete);
+
+      button('Završi trening')!.click();
+      button('Završi ipak')!.click();
+      http.expectOne(isComplete).flush({ sessionId: 's1', status: 'Completed', exercises: [], volumeAdjustments: [] });
+      http.match(() => true).forEach((request) => request.flush(session('Completed', [plan()])));
+    });
+
+    describe('pitanje pre završetka (pregled)', () => {
+      const logged = (planId: string) => ({
+        id: `set-${planId}`, exercisePlanId: planId, setNumber: 1, weightKg: 100, reps: 5, rir: 2,
+        isFailure: false, bodyweightLoadKg: 0, performedAt: new Date().toISOString(),
+      });
+      type Screen = { onBlockEdited(result: unknown, message: string): void; submitSet(p: unknown): void };
+      const screen = () => fixture.componentInstance as unknown as Screen;
+      const curl = () => plan({ id: 'p2', exerciseId: 'e2', exerciseName: 'Barbell Curl' });
+
+      it('kad više nema neodrađenih vežbi, pitanje se zaboravlja i ne vraća se samo', () => {
+        open(session('InProgress', [plan({ setLogs: [logged('p1')] }), curl()]));
+        button('Završi trening')!.click();
+        expect(text()).toContain('Nisi uradio Barbell Curl');
+
+        screen().onBlockEdited(session('InProgress', [plan({ setLogs: [logged('p1')] }), plan({ ...curl(), setLogs: [logged('p2')] })]), 'x');
+        expect(text()).not.toContain('Nisi uradio');
+
+        // Nova vežba bez serija ne sme da vrati pitanje bez novog dodira na „Završi trening“.
+        screen().onBlockEdited(
+          session('InProgress', [
+            plan({ setLogs: [logged('p1')] }),
+            plan({ ...curl(), setLogs: [logged('p2')] }),
+            plan({ id: 'p3', exerciseId: 'e3', exerciseName: 'Face Pull' }),
+          ]),
+          'x',
+        );
+        expect(text()).not.toContain('Nisi uradio');
+        expect(button('Završi trening')).toBeTruthy();
+      });
+
+      it('fokus ide na pitanje, a posle „Nastavi trening“ nazad na dugme za završetak', async () => {
+        open(session('InProgress', [plan({ setLogs: [logged('p1')] }), curl()]));
+
+        button('Završi trening')!.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(document.activeElement?.id).toBe('finish-check-title');
+
+        button('Nastavi trening')!.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(document.activeElement).toBe(button('Završi trening'));
+      });
+
+      it('„Završi ipak“ čeka seriju koja još nije poslata, i kaže to', () => {
+        const face = plan({ id: 'p3', exerciseId: 'e3', exerciseName: 'Face Pull' });
+        open(session('InProgress', [plan({ setLogs: [logged('p1')] }), curl(), face]));
+        button('Završi trening')!.click();
+
+        screen().submitSet(curl());
+        const pending = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p2/sets'));
+
+        expect(text()).toContain('Nisi uradio Face Pull');
+        const finish = button('Čeka slanje serija: 1');
+        expect(finish?.disabled).toBe(true);
+        pending.error(new ProgressEvent('error'), { status: 0 });
+      });
+    });
+
+    it('bez neodrađenih vežbi završava odmah, bez pitanja', () => {
+      const logged = {
+        id: 'set-0', exercisePlanId: 'p1', setNumber: 1, weightKg: 100, reps: 5, rir: 2,
+        isFailure: false, bodyweightLoadKg: 0, performedAt: new Date().toISOString(),
+      };
+      open(session('InProgress', [plan({ setLogs: [logged] })]));
+
+      button('Završi trening')!.click();
+
+      expect(text()).not.toContain('Nisi uradio');
+      http
+        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/complete'))
+        .flush({ sessionId: 's1', status: 'Completed', exercises: [], volumeAdjustments: [] });
+      http.match(() => true).forEach((request) => request.flush(session('Completed', [plan()])));
+    });
+
     it('trening završen bez serija prikazuje kao preskočen, bez rezimea', () => {
       open(session('InProgress', [plan()]));
 

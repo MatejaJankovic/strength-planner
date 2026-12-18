@@ -174,23 +174,49 @@
       </button>
     }
 
-    <button
-      class="cta cta--finish"
-      type="button"
-      [disabled]="completing() || waiting().length > 0"
-      (click)="complete()"
-    >
-      @if (completing()) {
-        <span class="cta__spinner" aria-hidden="true"></span>
-        Završavam…
-      } @else if (refused()) {
-        Reši neprihvaćene serije
-      } @else if (waiting().length > 0) {
-        Čeka slanje serija: {{ waiting().length }}
-      } @else {
-        Završi trening
-      }
-    </button>
+    @if (confirmingFinish() && untouchedNames(); as names) {
+      <div class="second-start" role="group" aria-labelledby="finish-check-title">
+        <p class="second-start__title" id="finish-check-title" tabindex="-1" #finishCheckTitle>
+          Nisi uradio {{ names }}. Završi ipak?
+        </p>
+        <div class="second-start__actions">
+          <button
+            class="cta cta--finish"
+            type="button"
+            [disabled]="completing() || waiting().length > 0"
+            (click)="complete(true)"
+          >
+            @if (refused()) {
+              Reši neprihvaćene serije
+            } @else if (waiting().length > 0) {
+              Čeka slanje serija: {{ waiting().length }}
+            } @else {
+              Završi ipak
+            }
+          </button>
+          <button class="cta cta--quiet" type="button" (click)="keepTraining()">Nastavi trening</button>
+        </div>
+      </div>
+    } @else {
+      <button
+        #finishButton
+        class="cta cta--finish"
+        type="button"
+        [disabled]="completing() || waiting().length > 0"
+        (click)="complete()"
+      >
+        @if (completing()) {
+          <span class="cta__spinner" aria-hidden="true"></span>
+          Završavam…
+        } @else if (refused()) {
+          Reši neprihvaćene serije
+        } @else if (waiting().length > 0) {
+          Čeka slanje serija: {{ waiting().length }}
+        } @else {
+          Završi trening
+        }
+      </button>
+    }
   } @else if (correcting()) {
     <button
       class="cta cta--finish"

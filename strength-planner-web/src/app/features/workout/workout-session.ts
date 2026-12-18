@@ -1,5 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -26,6 +38,7 @@ import { FatigueRating } from './fatigue-rating';
 import { correctionNote, recalculates, revisionNotes } from './correction-note';
 import { isCalibrationEntry } from './calibration';
 import { ExerciseCard } from './exercise-card';
+import { joinNames, untouchedExercises } from './finish-check';
 import { NoteField } from './note-field';
 import { REP_STEP_MIN, SetDraft, initialDraft } from './set-draft';
 import { AddExercise } from './add-exercise';
@@ -72,6 +85,14 @@ export class WorkoutSession {
   protected readonly swapPlanId = signal<string | null>(null);
   protected readonly swapping = signal(false);
   protected readonly completing = signal(false);
+  /** Pitanje pre završetka kad cele vežbe nisu odrađene; vidi `finish-check.ts`. */
+  protected readonly confirmingFinish = signal(false);
+  protected readonly untouchedNames = computed(() =>
+    joinNames(untouchedExercises(this.session()?.exercisePlans ?? [])),
+  );
+  private readonly injector = inject(Injector);
+  private readonly finishCheckTitle = viewChild<ElementRef<HTMLElement>>('finishCheckTitle');
+  private readonly finishButton = viewChild<ElementRef<HTMLButtonElement>>('finishButton');
   // Odgovor o umoru (1-5) koji ide uz „Završi trening"; null kad vežbač ne odgovara.
   protected readonly fatigueRating = signal<number | null>(null);
   protected readonly actionError = signal<string | null>(null);
@@ -148,6 +169,15 @@ export class WorkoutSession {
   protected readonly screenStaysOn = this.wakeLock.active;
 
   constructor() {
+    // Pitanje važi dok ima neodrađenih vežbi. Kad ih više nema, pitanje se zaboravlja, a ne samo skriva:
+    // inače bi se samo vratilo pri sledećoj vežbi bez serije (dodavanje, brisanje), bez novog dodira na
+    // „Završi trening“ (pregled).
+    effect(() => {
+      if (this.untouchedNames() === '') {
+        untracked(() => this.confirmingFinish.set(false));
+      }
+    });
+
     this.queue.confirmed$.pipe(takeUntilDestroyed()).subscribe((confirmation) => this.onConfirmed(confirmation));
     this.load();
 
@@ -518,7 +548,14 @@ export class WorkoutSession {
     });
   }
 
-  protected complete(): void {
+  /** „Nastavi trening“: pitanje se zatvara, a fokus se vraća na dugme za završetak. */
+  protected keepTraining(): void {
+    this.confirmingFinish.set(false);
+    afterNextRender(() => this.finishButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /** @param confirmed lifter je već odgovorio „Završi ipak“ na pitanje o neodrađenim vežbama. */
+  protected complete(confirmed = false): void {
     // Server računa sledeće težine iz serija koje ima; dok neka čeka na telefonu, trening se ne završava.
     if (this.waiting().length > 0) {
       void this.queue.flush();
@@ -528,6 +565,15 @@ export class WorkoutSession {
     if (this.completing()) {
       return;
     }
+
+    if (!confirmed && this.untouchedNames() !== '') {
+      this.confirmingFinish.set(true);
+      // Dugme koje je pritisnuto nestaje, pa fokus ide na pitanje: inače pada na stranu, a čitač ekrana
+      // ne kaže ništa (pregled).
+      afterNextRender(() => this.finishCheckTitle()?.nativeElement.focus(), { injector: this.injector });
+      return;
+    }
+    this.confirmingFinish.set(false);
     this.completing.set(true);
     this.actionError.set(null);
 
