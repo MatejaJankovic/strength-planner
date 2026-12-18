@@ -153,6 +153,53 @@ export class ExerciseCard {
       : null;
   });
 
+  /**
+   * „Prošli put“ sa izveštaja o testiranju: broj koji treba nadmašiti. Uz jednu težinu za sve serije
+   * piše se jednom („80 kg × 10, 9, 8, 8“), a uz različite uz svaku seriju.
+   */
+  protected readonly lastTime = computed(() => {
+    const last = this.plan().lastPerformance;
+    if (!last || last.sets.length === 0) {
+      return null;
+    }
+
+    if (last.commonLoadKg !== null) {
+      const carriesBody = last.sets.some((set) => set.bodyweightLoadKg > 0);
+      return `${loadLabel(last.commonLoadKg, carriesBody)} × ${last.sets.map((set) => set.reps).join(', ')}`;
+    }
+
+    return last.sets.map((set) => `${loadLabel(set.weightKg, set.bodyweightLoadKg > 0)} × ${set.reps}`).join(', ');
+  });
+
+  /**
+   * Cilj po seriji danas. Važi samo na težini od prošlog puta (ponavljanja na drugoj težini se ne
+   * porede serija po serija), i ne uz kalibraciju, gde je prva serija do otkaza.
+   */
+  protected readonly setTargets = computed(() => {
+    const last = this.plan().lastPerformance;
+    if (!last?.targetReps || last.commonLoadKg === null || this.plan().isCalibration) {
+      return null;
+    }
+
+    return Math.abs(this.draft().weightKg - last.commonLoadKg) < 0.001 ? last.targetReps : null;
+  });
+
+  /** Cilj serije koja se upravo unosi ili menja, kad cilj po seriji važi. */
+  protected readonly nextSetTarget = computed(() => {
+    const targets = this.setTargets();
+    if (!targets) {
+      return null;
+    }
+
+    // Položaj u listi, i za seriju koja se dodaje i za onu koja se menja: brojevi serija posle brisanja
+    // ostaju sa rupom (1, 3), pa bi se po broju dve serije brojale različito (pregled #182). Serija preko
+    // propisanih ponavlja poslednji cilj, kao i dodatna serija danas na serveru.
+    const editingId = this.editingId();
+    const logs = this.plan().setLogs;
+    const index = editingId === null ? logs.length : logs.findIndex((log) => log.id === editingId);
+    return index < 0 ? null : targets[Math.min(index, targets.length - 1)];
+  });
+
   /** Kalibracija se najavljuje dok se trening sprema i dok se serije upisuju. */
   protected readonly showsCalibration = computed(
     () => (this.isPlanned() || this.canEnterSets()) && this.isCalibrationSet(),

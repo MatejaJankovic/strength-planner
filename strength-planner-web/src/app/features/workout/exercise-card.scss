@@ -119,6 +119,7 @@
 .card__hint--volume,
 .card__hint--bodyweight,
 .card__hint--estimate,
+.card__hint--last,
 .card__hint--warn {
   align-items: flex-start;
   display: flex;
@@ -359,6 +360,7 @@
 .card__hint--volume mat-icon,
 .card__hint--bodyweight mat-icon,
 .card__hint--estimate mat-icon,
+.card__hint--last mat-icon,
 .card__hint--warn mat-icon {
   flex: none;
   font-size: 1rem;
