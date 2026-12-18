@@ -213,7 +213,7 @@ describe('ExerciseCatalog', () => {
     expect(component().addOpen()).toBe(true);
 
     component().exerciseForm.setValue({
-      name: '  Hack Squat  ',
+      name: '  Leg Press  ',
       type: 'Compound',
       equipment: 'Machine',
       primaryMuscle: 'Quads',
@@ -225,18 +225,18 @@ describe('ExerciseCatalog', () => {
       (candidate) => candidate.url.endsWith('/exercises') && candidate.method === 'POST',
     );
 
-    expect(request.request.body.name).toBe('Hack Squat');
+    expect(request.request.body.name).toBe('Leg Press');
     expect(request.request.body.muscles).toEqual([
       { muscleGroup: 'Quads', contribution: 1.0 },
       { muscleGroup: 'Glutes', contribution: 0.5 },
     ]);
 
-    request.flush({ ...OWN, name: 'Hack Squat' });
+    request.flush({ ...OWN, id: 'e4', name: 'Leg Press' });
     fixture.detectChanges();
 
     // Nova vežba je na dnu spiska, pa se forma zatvara da se spisak vidi.
     expect(component().addOpen()).toBe(false);
-    expect(component().exerciseSaved()).toContain('Hack Squat');
+    expect(component().exerciseSaved()).toContain('Leg Press');
   });
 
   it('primarna grupa se ne šalje i kao sekundarna', () => {
@@ -276,5 +276,80 @@ describe('ExerciseCatalog', () => {
 
     // Nema zahteva; `http.verify()` u `afterEach` to potvrđuje.
     expect(component().savingExercise()).toBe(false);
+  });
+
+  // Izveštaj G9: tri razloga odbijanja naziva imala su poruke koje nisu imenovale nijedan.
+  function typeName(name: string): HTMLElement | null {
+    component().toggleAdd();
+    fixture.detectChanges();
+    component().exerciseForm.setValue({
+      name,
+      type: 'Compound',
+      equipment: 'Barbell',
+      primaryMuscle: 'Quads',
+    });
+    component().saveExercise();
+    fixture.detectChanges();
+    return fixture.nativeElement.querySelector('#ex-name-problem');
+  }
+
+  it('naziv koji već postoji se ne šalje, i poruka kaže koja vežba ga nosi', () => {
+    load();
+
+    const problem = typeName('bench press');
+
+    expect(problem?.textContent?.trim()).toBe('Vežba „Bench Press“ već postoji u katalogu.');
+    // Na telefonu je polje iznad ekrana kad se pritisne dugme, pa fokus dovodi poruku na ekran.
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('#ex-name'));
+    // Nema zahteva; `http.verify()` u `afterEach` to potvrđuje.
+  });
+
+  it('predug naziv kaže granicu, a ne „Unesi naziv vežbe“', () => {
+    load();
+
+    const problem = typeName('x'.repeat(129));
+
+    expect(problem?.textContent?.trim()).toBe('Naziv može da ima najviše 128 znakova, a ovaj ima 129.');
+  });
+
+  it('kad server ipak odbije naziv kao zauzet (409), spisak se učitava ponovo i polje kaže ko ga nosi', () => {
+    load();
+
+    expect(typeName('Front Squat')).toBeNull();
+    http
+      .expectOne((candidate) => candidate.url.endsWith('/exercises') && candidate.method === 'POST')
+      .flush(
+        { title: 'Request conflicts with current state.', status: 409 },
+        { status: 409, statusText: 'Conflict' },
+      );
+    // Vežbu je u međuvremenu dodao drugi uređaj; novi spisak je sadrži.
+    http
+      .expectOne((candidate) => candidate.url.endsWith('/exercises') && candidate.method === 'GET')
+      .flush([BACK_SQUAT, BENCH, OWN, { ...OWN, id: 'e5', name: 'Front Squat' }]);
+    fixture.detectChanges();
+
+    const problem = fixture.nativeElement.querySelector('#ex-name-problem');
+    expect(problem?.textContent?.trim()).toBe('Vežba „Front Squat“ već postoji u katalogu.');
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('#ex-name'));
+    expect(component().exerciseError()).toBeNull();
+  });
+
+  it('ako ni novi spisak ne objasni 409, poruka kaže da naziv postoji, a ne opšte stanje', () => {
+    load();
+
+    typeName('Front Squat');
+    http
+      .expectOne((candidate) => candidate.url.endsWith('/exercises') && candidate.method === 'POST')
+      .flush(
+        { title: 'Request conflicts with current state.', status: 409 },
+        { status: 409, statusText: 'Conflict' },
+      );
+    http
+      .expectOne((candidate) => candidate.url.endsWith('/exercises') && candidate.method === 'GET')
+      .flush('', { status: 0, statusText: 'Unknown Error' });
+
+    expect(component().exerciseError()).toBe(
+      'Vežba sa tim nazivom već postoji u katalogu. Osveži ekran da je vidiš.',
+    );
   });
 });

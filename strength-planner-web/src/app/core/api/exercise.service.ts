@@ -35,6 +35,19 @@ export class ExerciseService {
     return this.request;
   }
 
+  /**
+   * Loads the catalogue again even when it is cached: when the server knows an exercise this screen does
+   * not (one added from another tab or device), the list has to catch up before it can be shown.
+   */
+  refresh(): Observable<ExerciseDto[]> {
+    this.request = this.http.get<ExerciseDto[]>(`${this.apiUrl}/exercises`).pipe(
+      tap((exercises) => this.exercisesSignal.set(exercises)),
+      shareReplay(1),
+    );
+
+    return this.request;
+  }
+
   /** Prazni keš — poziva se pri prijavi/odjavi da podaci ne procure između naloga. */
   reset(): void {
     this.exercisesSignal.set([]);
