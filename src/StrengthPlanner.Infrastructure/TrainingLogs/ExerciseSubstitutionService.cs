@@ -11,7 +11,10 @@ namespace StrengthPlanner.Infrastructure.TrainingLogs;
 
 /// <summary>
 /// Zamena vežbe za ostatak bloka (A2): vežba se menja u svakom treningu istog dana koji još
-/// čeka, od izabranog treninga do kraja bloka.
+/// čeka, od izabranog treninga do kraja bloka. Ili samo za jedan trening (izveštaj o testiranju:
+/// sprava je danas zauzeta): tada mesto u danu i dalje pripada vežbi bloka
+/// (<see cref="Domain.Entities.ExercisePlan.ReplacedExerciseId"/>), ostali treninzi i deload je
+/// zadržavaju, a izbor vežbe bloka među zamenama poništava zamenu.
 ///
 /// Menja se samo vežba. Opseg, RIR i serije ostaju propis bloka za to mesto, pa je zamena
 /// dozvoljena samo vežbi kojoj bi blok propisao isto (<see cref="ExerciseSubstitution"/>).
@@ -54,6 +57,7 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
         Guid userId,
         Guid exercisePlanId,
         Guid exerciseId,
+        bool thisSessionOnly = false,
         CancellationToken cancellationToken = default)
     {
         // Zamena i balansiranje idu zajedno ili nikako: blok sa zamenjenom vežbom a bez
@@ -74,30 +78,84 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
                 "Ova vežba ne može da zameni planiranu: mora da radi isti mišić, da bude istog tipa i da je blok propisuje isto.");
         }
 
-        // Isti dan bloka od ovog treninga do kraja, u treninzima koji još čekaju. Ovaj plan je
-        // uključen i kad je njegov trening započet, ako na njemu još nema serije.
-        var targets = await _db.ExercisePlans
-            .Include(other => other.WorkoutSession)
-                .ThenInclude(session => session.ExercisePlans)
-            .Where(other => other.WorkoutSession.TrainingWeek.MesocycleId == plan.MesocycleId
-                            && other.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
-                            && other.WorkoutSession.DayLabel == plan.DayLabel
-                            && other.WorkoutSession.TrainingWeek.WeekNumber >= plan.WeekNumber
-                            && other.ExerciseId == plan.ExerciseId
-                            && !other.SetLogs.Any()
-                            && (other.WorkoutSession.Status == SessionStatus.Planned || other.Id == plan.PlanId))
-            .ToListAsync(cancellationToken);
-
-        foreach (var target in targets)
+        // Vraćanje vežbe bloka je uvek samo ovaj trening: ostali je i onako imaju.
+        if (thisSessionOnly || exerciseId == plan.SlotExerciseId)
         {
-            // Trening koji novu vežbu već ima ne dobija je dvaput.
-            if (target.WorkoutSession.ExercisePlans.Any(other => other.ExerciseId == exerciseId))
+            var only = await _db.ExercisePlans.SingleAsync(other => other.Id == plan.PlanId, cancellationToken);
+            if (exerciseId == plan.SlotExerciseId)
             {
-                continue;
+                // Vraćanje vežbe bloka poništava zamenu, sa težinom koju je imala.
+                only.ExerciseId = exerciseId;
+                only.TargetWeightKg = only.ReplacedTargetWeightKg;
+                only.ReplacedExerciseId = null;
+                only.ReplacedTargetWeightKg = null;
             }
+            else
+            {
+                // Prva zamena pamti vežbu bloka i njenu težinu; druga zamena istog dana ih ne dira.
+                if (only.ReplacedExerciseId is null)
+                {
+                    only.ReplacedExerciseId = only.ExerciseId;
+                    only.ReplacedTargetWeightKg = only.TargetWeightKg;
+                }
 
-            target.ExerciseId = exerciseId;
-            target.TargetWeightKg = null;
+                only.ExerciseId = exerciseId;
+                only.TargetWeightKg = null;
+            }
+        }
+        else
+        {
+            // Isti dan bloka od ovog treninga do kraja, u treninzima koji još čekaju. Ovaj plan je
+            // uključen i kad je njegov trening započet, ako na njemu još nema serije. Mesto se traži
+            // po vežbi bloka, pa zamena iz treninga u kome je vežba već zamenjena samo za taj dan
+            // stiže i do ostalih treninga.
+            var targets = await _db.ExercisePlans
+                .Include(other => other.WorkoutSession)
+                    .ThenInclude(session => session.ExercisePlans)
+                .Where(other => other.WorkoutSession.TrainingWeek.MesocycleId == plan.MesocycleId
+                                && other.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
+                                && other.WorkoutSession.DayLabel == plan.DayLabel
+                                && other.WorkoutSession.TrainingWeek.WeekNumber >= plan.WeekNumber
+                                && (other.Id == plan.PlanId
+                                    || ((other.ExerciseId == plan.SlotExerciseId
+                                         || other.ReplacedExerciseId == plan.SlotExerciseId)
+                                        && other.WorkoutSession.Status == SessionStatus.Planned))
+                                && !other.SetLogs.Any())
+                .ToListAsync(cancellationToken);
+
+            foreach (var target in targets)
+            {
+                // Kasniji trening u kome je vežba zamenjena samo za taj dan zadržava tu zamenu, a mesto
+                // sada pripada novoj vežbi bloka: povratak tog dana vraća nju. Ako je zamena tog dana baš
+                // nova vežba, to više nije zamena.
+                if (target.Id != plan.PlanId && target.ReplacedExerciseId is not null)
+                {
+                    if (target.ExerciseId == exerciseId)
+                    {
+                        target.ReplacedExerciseId = null;
+                        target.ReplacedTargetWeightKg = null;
+                    }
+                    else
+                    {
+                        target.ReplacedExerciseId = exerciseId;
+                        target.ReplacedTargetWeightKg = null;
+                    }
+
+                    continue;
+                }
+
+                // Trening koji novu vežbu već ima ne dobija je dvaput.
+                if (target.Id != plan.PlanId
+                    && target.WorkoutSession.ExercisePlans.Any(other => other.ExerciseId == exerciseId))
+                {
+                    continue;
+                }
+
+                target.ExerciseId = exerciseId;
+                target.TargetWeightKg = null;
+                target.ReplacedExerciseId = null;
+                target.ReplacedTargetWeightKg = null;
+            }
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -119,18 +177,24 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
         return plan.SessionId;
     }
 
+    /// <summary>
+    /// Vežbe koje mogu da stoje na ovom mestu. Pravilo se pita za vežbu bloka, ne za današnju zamenu:
+    /// mesto je njeno. Zato je, dok je vežba zamenjena samo za danas, ponuđena i vežba bloka (to je
+    /// povratak), a ne nudi se ono što trening već ima, uključujući današnju zamenu.
+    /// </summary>
     private static IEnumerable<ExerciseOption> Alternatives(
         ReplaceablePlan plan,
         IReadOnlyDictionary<Guid, ExerciseOption> exercises)
     {
-        if (!exercises.TryGetValue(plan.ExerciseId, out var current))
+        if (!exercises.TryGetValue(plan.SlotExerciseId, out var slot))
         {
             return [];
         }
 
         return exercises.Values.Where(candidate =>
-            ExerciseSubstitution.CanReplace(current.Profile, candidate.Profile)
-            && !plan.SessionExerciseIds.Contains(candidate.Profile.ExerciseId));
+            (candidate.Profile.ExerciseId == plan.SlotExerciseId && plan.SlotExerciseId != plan.ExerciseId)
+            || (ExerciseSubstitution.CanReplace(slot.Profile, candidate.Profile)
+                && !plan.SessionExerciseIds.Contains(candidate.Profile.ExerciseId)));
     }
 
     private async Task<ReplaceablePlan> LoadReplaceablePlanAsync(
@@ -146,6 +210,7 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
             {
                 candidate.Id,
                 candidate.ExerciseId,
+                candidate.ReplacedExerciseId,
                 candidate.WorkoutSessionId,
                 candidate.WorkoutSession.DayLabel,
                 candidate.WorkoutSession.Status,
@@ -179,6 +244,7 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
         return new ReplaceablePlan(
             plan.Id,
             plan.ExerciseId,
+            plan.ReplacedExerciseId ?? plan.ExerciseId,
             plan.WorkoutSessionId,
             plan.DayLabel,
             plan.WeekNumber,
@@ -234,9 +300,13 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
                 exercise.IsCustom));
     }
 
+    /// <param name="SlotExerciseId">
+    /// Vežba bloka na ovom mestu: ona koju je današnja zamena zamenila, ili sama vežba plana.
+    /// </param>
     private sealed record ReplaceablePlan(
         Guid PlanId,
         Guid ExerciseId,
+        Guid SlotExerciseId,
         Guid SessionId,
         string DayLabel,
         int WeekNumber,

@@ -498,6 +498,8 @@ public class SessionService : ISessionService
                 .ThenInclude(plan => plan.Exercise)
             .Include(workoutSession => workoutSession.ExercisePlans)
                 .ThenInclude(plan => plan.SetLogs)
+            .Include(workoutSession => workoutSession.ExercisePlans)
+                .ThenInclude(plan => plan.ReplacedExercise)
             .FirstOrDefaultAsync(
                 workoutSession => workoutSession.Id == sessionId
                                   && workoutSession.TrainingWeek.Mesocycle.UserId == userId,
@@ -851,6 +853,8 @@ public class SessionService : ISessionService
                 .ThenInclude(plan => plan.Exercise)
             .Include(workoutSession => workoutSession.ExercisePlans)
                 .ThenInclude(plan => plan.SetLogs)
+            .Include(workoutSession => workoutSession.ExercisePlans)
+                .ThenInclude(plan => plan.ReplacedExercise)
             .Where(workoutSession => workoutSession.TrainingWeek.Mesocycle.UserId == userId);
     }
 
@@ -880,6 +884,8 @@ public class SessionService : ISessionService
                     Id = plan.Id,
                     ExerciseId = plan.ExerciseId,
                     ExerciseName = plan.Exercise.Name,
+                    ReplacedExerciseId = plan.ReplacedExerciseId,
+                    ReplacedExerciseName = plan.ReplacedExercise?.Name,
                     Order = plan.Order,
                     TargetSets = plan.TargetSets,
                     PrescribedSets = plan.PrescribedSets,

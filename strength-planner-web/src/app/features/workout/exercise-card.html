@@ -124,6 +124,16 @@
         }
       </div>
 
+      @if (plan().replacedExerciseName; as replaced) {
+        <p class="card__hint card__hint--swap">
+          <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+          <span>
+            Danas umesto: <strong class="user-text">{{ replaced }}</strong>. Ostali treninzi bloka je
+            zadržavaju, a vraća se kroz „Zameni vežbu“.
+          </span>
+        </p>
+      }
+
       @if (lastTime(); as last) {
         <p class="card__hint card__hint--last">
           <mat-icon aria-hidden="true">history</mat-icon>
@@ -419,13 +429,31 @@
                   <option [value]="option.exerciseId">{{ option.name }}</option>
                 }
               </select>
-              <p class="card__hint">
-                Vežba se menja u ovom i u svakom sledećem treningu ovog dana, do kraja bloka. Opseg,
-                rezerva i serije ostaju; težina se računa iz maksimuma nove vežbe.
-              </p>
-              <button class="cta" type="button" [disabled]="swapping()" (click)="confirmSwap()">
-                {{ swapping() ? 'Menjam…' : 'Zameni do kraja bloka' }}
-              </button>
+              @if (swapChoiceIsReturn()) {
+                <p class="card__hint">
+                  Vraća vežbu bloka u ovaj trening, sa težinom koju je imala pre zamene.
+                </p>
+                <button class="cta" type="button" [disabled]="swapping()" (click)="confirmSwap(true)">
+                  {{ swapping() ? 'Menjam…' : 'Vrati ' + plan().replacedExerciseName }}
+                </button>
+              } @else {
+                <p class="card__hint">
+                  Samo za ovaj trening: ostali treninzi bloka i deload zadržavaju vežbu bloka. Do kraja
+                  bloka: menja se u ovom i u svakom sledećem treningu ovog dana. Opseg, rezerva i serije
+                  ostaju; težina se računa iz maksimuma nove vežbe.
+                </p>
+                <button class="cta" type="button" [disabled]="swapping()" (click)="confirmSwap(true)">
+                  {{ swapping() ? 'Menjam…' : 'Samo za ovaj trening' }}
+                </button>
+                <button
+                  class="cta cta--quiet"
+                  type="button"
+                  [disabled]="swapping()"
+                  (click)="confirmSwap(false)"
+                >
+                  Do kraja bloka
+                </button>
+              }
             }
           } @else {
             <p class="card__hint">Tražim vežbe…</p>

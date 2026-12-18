@@ -36,6 +36,12 @@ import { platesHint, warmupHint } from './workout-aids';
 
 let nextId = 0;
 
+/** Zamena koju je lifter izabrao: vežba, i da li samo za ovaj trening ili do kraja bloka. */
+export interface SwapChoice {
+  exerciseId: string;
+  thisSessionOnly: boolean;
+}
+
 /**
  * Jedna vežba na ekranu treninga: propis, unos sledeće serije, upisane serije, zamena i uklanjanje.
  *
@@ -91,8 +97,8 @@ export class ExerciseCard {
   readonly editCancelled = output<void>();
   readonly deleteRequested = output<SetLogDto>();
   readonly swapOpenChange = output<boolean>();
-  /** Izabrana vežba za zamenu; šalje je ekran. */
-  readonly swapConfirmed = output<string>();
+  /** Izabrana vežba za zamenu i za koliko treninga; šalje je ekran. */
+  readonly swapConfirmed = output<SwapChoice>();
   readonly removed = output<WorkoutSessionDto>();
   /** Poruka o grešci za traku iznad kartica. */
   readonly failed = output<string>();
@@ -433,13 +439,18 @@ export class ExerciseCard {
     this.focusMenuButton();
   }
 
-  protected confirmSwap(): void {
+  /** Izabrana je vežba bloka koju je današnja zamena zamenila: to je povratak, ne nova zamena. */
+  protected readonly swapChoiceIsReturn = computed(
+    () => !!this.plan().replacedExerciseId && this.swapChoice() === this.plan().replacedExerciseId,
+  );
+
+  protected confirmSwap(thisSessionOnly: boolean): void {
     const exerciseId = this.swapChoice();
     if (!exerciseId || this.swapping()) {
       return;
     }
 
-    this.swapConfirmed.emit(exerciseId);
+    this.swapConfirmed.emit({ exerciseId, thisSessionOnly });
   }
 }
 

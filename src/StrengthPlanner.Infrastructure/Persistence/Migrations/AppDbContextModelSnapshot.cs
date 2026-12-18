@@ -17,7 +17,7 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -261,6 +261,13 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                     b.Property<int>("RepRangeMin")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("ReplacedExerciseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("ReplacedTargetWeightKg")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
                     b.Property<int>("TargetRir")
                         .HasColumnType("integer");
 
@@ -277,6 +284,8 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExerciseId");
+
+                    b.HasIndex("ReplacedExerciseId");
 
                     b.HasIndex("WorkoutSessionId");
 
@@ -1106,6 +1115,11 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("StrengthPlanner.Domain.Entities.Exercise", "ReplacedExercise")
+                        .WithMany()
+                        .HasForeignKey("ReplacedExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("StrengthPlanner.Domain.Entities.WorkoutSession", "WorkoutSession")
                         .WithMany("ExercisePlans")
                         .HasForeignKey("WorkoutSessionId")
@@ -1113,6 +1127,8 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Exercise");
+
+                    b.Navigation("ReplacedExercise");
 
                     b.Navigation("WorkoutSession");
                 });

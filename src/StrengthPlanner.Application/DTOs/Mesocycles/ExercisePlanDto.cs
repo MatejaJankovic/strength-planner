@@ -7,6 +7,12 @@ public class ExercisePlanDto
     public Guid Id { get; set; }
     public Guid ExerciseId { get; set; }
     public string ExerciseName { get; set; } = string.Empty;
+
+    /// <summary>Vežba koju je ova zamenila samo za ovaj trening („danas umesto …“), ili null.</summary>
+    public Guid? ReplacedExerciseId { get; set; }
+
+    /// <inheritdoc cref="ReplacedExerciseId"/>
+    public string? ReplacedExerciseName { get; set; }
     public int Order { get; set; }
 
     /// <summary>Predloženi broj radnih serija — propis pomeren ka ciljnoj zoni volumena.</summary>

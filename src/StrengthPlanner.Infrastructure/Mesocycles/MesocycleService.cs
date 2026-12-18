@@ -134,6 +134,7 @@ public class MesocycleService : IMesocycleService
                                     Id = plan.Id,
                                     ExerciseId = plan.ExerciseId,
                                     ExerciseName = plan.Exercise.Name,
+                                    ReplacedExerciseId = plan.ReplacedExerciseId,
                                     Order = plan.Order,
                                     TargetSets = plan.TargetSets,
                                     PrescribedSets = plan.PrescribedSets,

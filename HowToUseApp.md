@@ -620,8 +620,17 @@ telefonu i šalju se kad je sledeći put otvoriš sa vezom.
 > šipku), **„Zameni vežbu"** u meniju sa tri tačke na kartici nudi vežbe koje blok može da propiše isto: isti
 > glavni mišić, isti tip (složena ili izolaciona) i, za složenu, isti opseg (vežba na jednoj nozi
 > ne zamenjuje čučanj u bloku snage). Latovi i gornja leđa su dva različita glavna mišića: zgib se
-> menja pulldown-om, a veslanje veslanjem, ali ne jedno drugim. Vežba se menja u tom treningu i u svakom sledećem treningu
-> istog dana **do kraja bloka**. Opseg, rezerva i serije ostaju, a težina se računa iz maksimuma
+> menja pulldown-om, a veslanje veslanjem, ali ne jedno drugim. Biraš obim zamene:
+>
+> - **„Samo za ovaj trening"**: menja se samo ovaj trening. Ostali treninzi bloka i deload zadržavaju vežbu
+>   bloka, a kartica piše „Danas umesto: Bench Press". Ponuda zamena tada nudi i vežbu bloka: njen izbor,
+>   „Vrati Bench Press", poništava zamenu i vraća joj težinu koju je imala. Težina zamenske vežbe se ne
+>   prenosi na vežbu bloka. Sledeće nedelje vežba bloka ima težinu koju bi imala posle preskočenog
+>   treninga, jer ovaj trening za nju ništa nije rekao. Uklanjanje vežbe sa takve kartice uklanja mesto do
+>   kraja bloka, kao i inače.
+> - **„Do kraja bloka"**: vežba se menja u tom treningu i u svakom sledećem treningu istog dana.
+>
+> Opseg, rezerva i serije ostaju, a težina se računa iz maksimuma
 > nove vežbe; ako maksimuma nema, unesi ga ili prvi put upiši težinu po osećaju. Odrađeni,
 > započeti i preskočeni treninzi ostaju sa vežbom koju su imali (preskočen trening je zadržava i
 > kad ga vratiš na plan), a zamena nije moguća kad na vežbi već postoji upisana serija. Trening

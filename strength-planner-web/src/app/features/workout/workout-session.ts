@@ -39,7 +39,7 @@ import { FatigueRating } from './fatigue-rating';
 import { correctionNote, recalculates, revisionNotes } from './correction-note';
 import { currentExercisePlanId } from './current-exercise';
 import { isCalibrationEntry } from './calibration';
-import { ExerciseCard } from './exercise-card';
+import { ExerciseCard, SwapChoice } from './exercise-card';
 import { joinNames, untouchedExercises } from './finish-check';
 import { NoteField } from './note-field';
 import { REP_STEP_MIN, SetDraft, initialDraft } from './set-draft';
@@ -403,13 +403,15 @@ export class WorkoutSession {
   }
 
   /** Jedna zamena u isto vreme za ceo trening: dok čeka, nijedna kartica ne šalje drugu. */
-  protected confirmSwap(plan: ExercisePlanDto, exerciseId: string): void {
+  protected confirmSwap(plan: ExercisePlanDto, choice: SwapChoice): void {
     if (this.swapping()) {
       return;
     }
     this.swapping.set(true);
+    const { exerciseId, thisSessionOnly } = choice;
+    const isReturn = !!plan.replacedExerciseId && exerciseId === plan.replacedExerciseId;
 
-    this.sessionService.substitute(plan.id, exerciseId).subscribe({
+    this.sessionService.substitute(plan.id, exerciseId, thisSessionOnly).subscribe({
       next: (session) => {
         this.serverSession.set(session);
         // Samo zamenjena kartica dobija nov unos; nesačuvani unosi na ostalim karticama ostaju.
@@ -419,7 +421,13 @@ export class WorkoutSession {
         }
         this.swapping.set(false);
         this.swapPlanId.set(null);
-        this.showToast('Vežba je zamenjena do kraja bloka.');
+        this.showToast(
+          isReturn
+            ? 'Vežba bloka je vraćena.'
+            : thisSessionOnly
+              ? 'Vežba je zamenjena samo za ovaj trening.'
+              : 'Vežba je zamenjena do kraja bloka.',
+        );
       },
       error: (err: unknown) => {
         this.swapping.set(false);

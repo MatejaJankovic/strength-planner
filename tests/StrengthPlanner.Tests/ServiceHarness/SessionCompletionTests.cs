@@ -590,6 +590,40 @@ public class SessionCompletionTests
         Assert.Empty(stranger);
     }
 
+    /// <summary>
+    /// Zamena samo za ovaj trening: sledeća nedelja ima vežbu bloka, pa je završetak ne dira. Težina zamenske
+    /// vežbe ne prelazi na vežbu bloka, a vežba bloka sledeće nedelje zadržava svoj cilj, kao posle
+    /// preskočenog treninga.
+    /// </summary>
+    [Fact]
+    public async Task Completing_AOneDaySwap_LeavesTheBlockExerciseOfNextWeekAlone()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        var legPress = database.AddExercise("Leg Press", equipment: "Machine");
+
+        await using (var db = database.NewContext())
+        {
+            var squat = await db.ExercisePlans.SingleAsync(plan =>
+                plan.WorkoutSessionId == seed.WeekOneSession && plan.ExerciseId == seed.Squat);
+            squat.ReplacedExerciseId = seed.Squat;
+            squat.ReplacedTargetWeightKg = squat.TargetWeightKg;
+            squat.ExerciseId = legPress;
+            squat.TargetWeightKg = null;
+            await db.SaveChangesAsync();
+        }
+
+        var result = await CompleteAsync(database, seed.WeekOneSession);
+        Assert.Contains(result.Exercises, summary => summary.ExerciseId == legPress);
+
+        await using var read = database.NewContext();
+        var nextWeek = await read.ExercisePlans
+            .Where(plan => plan.WorkoutSessionId == seed.WeekTwoSession)
+            .ToDictionaryAsync(plan => plan.ExerciseId, plan => plan.TargetWeightKg);
+        Assert.Equal(100m, nextWeek[seed.Squat]);
+        Assert.False(nextWeek.ContainsKey(legPress));
+    }
+
     private static Task<WorkoutSession> LoadSessionAsync(AppDbContext context, Guid sessionId)
     {
         return context.WorkoutSessions

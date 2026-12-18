@@ -176,6 +176,195 @@ public class ExerciseSubstitutionServiceTests
         Assert.Equal(TrainingLogErrorType.Validation, foreignExercise.ErrorType);
     }
 
+    // --- Zamena samo za ovaj trening (izveštaj o testiranju: sprava je danas zauzeta) ---
+
+    private static readonly Guid PauseSquat = Guid.NewGuid();
+
+    [Fact]
+    public async Task ForThisSessionOnly_TheSwapStaysInThatSession_AndRemembersTheBlockExercise()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.TargetVolume);
+
+        await using (var context = database.NewContext())
+        {
+            await Service(context).SubstituteAsync(database.UserId, block.WeekTwoSquat, FrontSquat, thisSessionOnly: true);
+        }
+
+        await using var read = database.NewContext();
+        var today = read.ExercisePlans.Single(plan => plan.Id == block.WeekTwoSquat);
+        Assert.Equal(FrontSquat, today.ExerciseId);
+        Assert.Equal(BackSquat, today.ReplacedExerciseId);
+        Assert.Equal(100m, today.ReplacedTargetWeightKg);
+        Assert.Null(today.TargetWeightKg);
+
+        var nextWeek = read.ExercisePlans.Single(plan => plan.Id == block.WeekThreeSquat);
+        Assert.Equal(BackSquat, nextWeek.ExerciseId);
+        Assert.Null(nextWeek.ReplacedExerciseId);
+        Assert.Equal(100m, nextWeek.TargetWeightKg);
+    }
+
+    /// <summary>Dok je vežba danas zamenjena, ponuđena je i vežba bloka; zamena koju trening već ima nije.</summary>
+    [Fact]
+    public async Task AOneDaySwap_OffersTheBlockExerciseBack()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await AddPauseSquatAsync(database);
+
+        await using var context = database.NewContext();
+        var service = Service(context);
+        await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, FrontSquat, thisSessionOnly: true);
+
+        var alternatives = await service.GetAlternativesAsync(database.UserId, block.WeekTwoSquat);
+
+        Assert.Equal(["Back Squat", "Pause Squat"], alternatives.Select(alternative => alternative.Name));
+    }
+
+    [Fact]
+    public async Task PickingTheBlockExerciseBack_UndoesTheSwap_WithTheLoadItHad()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.FollowTemplate);
+
+        await using (var context = database.NewContext())
+        {
+            var service = Service(context);
+            await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, FrontSquat, thisSessionOnly: true);
+            await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, BackSquat, thisSessionOnly: true);
+        }
+
+        await using var read = database.NewContext();
+        var today = read.ExercisePlans.Single(plan => plan.Id == block.WeekTwoSquat);
+        Assert.Equal(BackSquat, today.ExerciseId);
+        Assert.Equal(100m, today.TargetWeightKg);
+        Assert.Null(today.ReplacedExerciseId);
+        Assert.Null(today.ReplacedTargetWeightKg);
+    }
+
+    /// <summary>
+    /// Povratak izabran kao „do kraja bloka“ je isti povratak: ostali treninzi vežbu bloka već imaju, pa im
+    /// ne sme da se obriše težina koju je progresija upisala.
+    /// </summary>
+    [Fact]
+    public async Task PickingTheBlockExerciseBack_ForTheRestOfTheBlock_LeavesTheOtherSessionsAlone()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.FollowTemplate);
+
+        await using (var context = database.NewContext())
+        {
+            var service = Service(context);
+            await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, FrontSquat, thisSessionOnly: true);
+            await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, BackSquat);
+        }
+
+        await using var read = database.NewContext();
+        Assert.Equal(100m, read.ExercisePlans.Single(plan => plan.Id == block.WeekTwoSquat).TargetWeightKg);
+        Assert.Equal(100m, read.ExercisePlans.Single(plan => plan.Id == block.WeekThreeSquat).TargetWeightKg);
+    }
+
+    [Fact]
+    public async Task ASecondOneDaySwap_KeepsTheBlockExercise_ItReplaced()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await AddPauseSquatAsync(database);
+
+        await using (var context = database.NewContext())
+        {
+            var service = Service(context);
+            await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, FrontSquat, thisSessionOnly: true);
+            await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, PauseSquat, thisSessionOnly: true);
+        }
+
+        await using var read = database.NewContext();
+        var today = read.ExercisePlans.Single(plan => plan.Id == block.WeekTwoSquat);
+        Assert.Equal(PauseSquat, today.ExerciseId);
+        Assert.Equal(BackSquat, today.ReplacedExerciseId);
+        Assert.Equal(100m, today.ReplacedTargetWeightKg);
+    }
+
+    /// <summary>
+    /// Zamena do kraja bloka iz treninga u kome je vežba danas zamenjena traži mesto po vežbi bloka, pa
+    /// stiže i do kasnijih treninga, a današnja zamena prestaje da bude zamena.
+    /// </summary>
+    [Fact]
+    public async Task ASwapForTheRestOfTheBlock_FromAOneDaySwap_FindsTheSlotByTheBlockExercise()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await AddPauseSquatAsync(database);
+
+        await using (var context = database.NewContext())
+        {
+            var service = Service(context);
+            await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, FrontSquat, thisSessionOnly: true);
+            await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, PauseSquat);
+        }
+
+        await using var read = database.NewContext();
+        var today = read.ExercisePlans.Single(plan => plan.Id == block.WeekTwoSquat);
+        Assert.Equal(PauseSquat, today.ExerciseId);
+        Assert.Null(today.ReplacedExerciseId);
+        Assert.Equal(PauseSquat, read.ExercisePlans.Single(plan => plan.Id == block.WeekThreeSquat).ExerciseId);
+    }
+
+    /// <summary>
+    /// Kasniji trening sa svojom zamenom samo za taj dan zadržava je, a mesto prelazi na novu vežbu bloka:
+    /// povratak tog dana vraća nju, ne staru.
+    /// </summary>
+    [Fact]
+    public async Task ALaterOneDaySwap_StaysAndNowStandsInForTheNewBlockExercise()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await AddPauseSquatAsync(database);
+
+        await using (var context = database.NewContext())
+        {
+            var service = Service(context);
+            await service.SubstituteAsync(database.UserId, block.WeekThreeSquat, FrontSquat, thisSessionOnly: true);
+            await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, PauseSquat);
+        }
+
+        await using var read = database.NewContext();
+        var later = read.ExercisePlans.Single(plan => plan.Id == block.WeekThreeSquat);
+        Assert.Equal(FrontSquat, later.ExerciseId);
+        Assert.Equal(PauseSquat, later.ReplacedExerciseId);
+        Assert.Null(later.ReplacedTargetWeightKg);
+    }
+
+    /// <summary>Ekran treninga piše „danas umesto …“: trening nosi vežbu bloka koju je zamena zamenila.</summary>
+    [Fact]
+    public async Task TheWorkoutScreen_NamesTheBlockExercise_ThatTheSwapStandsInFor()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.FollowTemplate);
+
+        await using (var context = database.NewContext())
+        {
+            await Service(context).SubstituteAsync(database.UserId, block.WeekTwoSquat, FrontSquat, thisSessionOnly: true);
+        }
+
+        await using var read = database.NewContext();
+        var session = await SessionCompletionTests.NewService(read).GetByIdAsync(database.UserId, block.WeekTwoSession);
+        var swapped = session!.ExercisePlans.Single(plan => plan.Id == block.WeekTwoSquat);
+        Assert.Equal("Front Squat", swapped.ExerciseName);
+        Assert.Equal(BackSquat, swapped.ReplacedExerciseId);
+        Assert.Equal("Back Squat", swapped.ReplacedExerciseName);
+        Assert.All(
+            session.ExercisePlans.Where(plan => plan.Id != block.WeekTwoSquat),
+            plan => Assert.Null(plan.ReplacedExerciseName));
+    }
+
+    private static async Task AddPauseSquatAsync(SqliteDatabase database)
+    {
+        await using var db = database.NewContext();
+        db.Exercises.Add(Exercise(PauseSquat, "Pause Squat", ExerciseType.Compound, suitsLowReps: true, Quads));
+        await db.SaveChangesAsync();
+    }
+
     private static ExerciseSubstitutionService Service(AppDbContext context)
     {
         var landmarks = new VolumeLandmarkService(context);
