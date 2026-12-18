@@ -7,21 +7,55 @@
       type="button"
       [disabled]="!canDecrease()"
       [attr.aria-label]="'Smanji opterećenje za ' + stepLabel() + ' kg'"
-      (click)="decrease()"
+      (pointerdown)="startHold(-1, $event)"
+      (pointerup)="stopHold()"
+      (pointerleave)="stopHold()"
+      (pointercancel)="stopHold()"
+      (contextmenu)="$event.preventDefault()"
+      (click)="click(-1)"
     >
       −
     </button>
 
-    <output class="weight-stepper__value numeric">{{ value() | number: '1.1-2' }} kg</output>
+    <span class="weight-stepper__field">
+      <input
+        class="weight-stepper__input numeric"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        enterkeyhint="done"
+        [class.weight-stepper__input--long]="isLong()"
+        [value]="display()"
+        [disabled]="disabled()"
+        [attr.aria-label]="label() + ' u kilogramima'"
+        [attr.aria-describedby]="offStepNote() ? noteId : null"
+        (focus)="$any($event.target).select()"
+        (change)="commit($any($event.target).value, $any($event.target))"
+        (keydown.enter)="$any($event.target).blur()"
+      />
+      <span class="weight-stepper__unit" aria-hidden="true">kg</span>
+    </span>
 
     <button
       class="weight-stepper__button"
       type="button"
       [disabled]="!canIncrease()"
       [attr.aria-label]="'Povećaj opterećenje za ' + stepLabel() + ' kg'"
-      (click)="increase()"
+      (pointerdown)="startHold(1, $event)"
+      (pointerup)="stopHold()"
+      (pointerleave)="stopHold()"
+      (pointercancel)="stopHold()"
+      (contextmenu)="$event.preventDefault()"
+      (click)="click(1)"
     >
       +
     </button>
   </div>
+
+  @if (offStepNote(); as note) {
+    <p class="weight-stepper__note" [id]="noteId">{{ note }}</p>
+  }
+
+  <!-- Polje za kucanje ne javlja novu težinu posle + ili −; ranije je to radio <output>. -->
+  <span class="weight-stepper__announce" aria-live="polite">{{ announcement() }}</span>
 </div>
