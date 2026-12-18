@@ -592,6 +592,30 @@ public class SessionService : ISessionService
             planDto.ExerciseNote = exerciseNotes.GetValueOrDefault(planDto.ExerciseId);
         }
 
+        // Prošli put i cilj po seriji vode trening koji je pred lifterom. Na završenom treningu bi
+        // „prošli put" mogao da bude neki kasniji, pa se tamo ne prikazuje.
+        if (session.Status is SessionStatus.Planned or SessionStatus.InProgress)
+        {
+            var lastPerformances = await LastPerformanceResolver.ResolveAsync(
+                _db,
+                userId,
+                session.Id,
+                session.TrainingWeek.MesocycleId,
+                session.DayLabel,
+                session.ExercisePlans.Select(plan => plan.ExerciseId).Distinct().ToList(),
+                cancellationToken);
+            // Cilj po seriji traži ponavljanje više. U deload nedelji se odmara, a u bloku održavanja
+            // se zadržava ono što je izgrađeno, pa tamo stoji samo „prošli put" (pregled #182).
+            var asksForMore = !dto.IsDeload && session.TrainingWeek.Mesocycle.Goal != Goal.Maintenance;
+            foreach (var planDto in dto.ExercisePlans)
+            {
+                if (lastPerformances.TryGetValue(planDto.ExerciseId, out var lastSets))
+                {
+                    planDto.LastPerformance = ToLastPerformance(planDto, lastSets, asksForMore);
+                }
+            }
+        }
+
         // Samo završen trening ima prozor ispravke; za ostale polje ostaje prazno.
         if (session.Status == SessionStatus.Completed)
         {
@@ -755,6 +779,50 @@ public class SessionService : ISessionService
         }
 
         return estimates;
+    }
+
+    /// <summary>
+    /// The last performance as the card shows it. Targets per set come only from a session done at
+    /// one load, inside today's range and up to the card's own rep target at that load, so the card
+    /// never asks one set for more than it asks of the exercise, nor for fewer than the floor.
+    /// </summary>
+    private static LastPerformanceDto ToLastPerformance(ExercisePlanDto plan, IReadOnlyList<SetLog> lastSets, bool asksForMore)
+    {
+        var commonLoad = SetRepTargets.CommonLoad(lastSets.Select(set => set.WeightKg).ToList());
+        List<int>? targets = null;
+        if (commonLoad is not null && asksForMore)
+        {
+            var ceiling = StepAbsorption.RepsToEarnStep(
+                commonLoad.Value,
+                plan.BodyweightLoadKg,
+                plan.WeightStepKg,
+                plan.RepRangeMin,
+                plan.RepRangeMax,
+                plan.TargetRir);
+            targets = SetRepTargets.ForSameLoad(
+                lastSets.Select(set => new WorkingSet(set.Reps, set.Rir, set.IsFailure)).ToList(),
+                plan.TargetSets,
+                plan.RepRangeMin,
+                plan.TargetRir,
+                ceiling)?.ToList();
+        }
+
+        return new LastPerformanceDto
+        {
+            PerformedAt = lastSets.Max(set => set.PerformedAt),
+            Sets = lastSets
+                .Select(set => new LastSetDto
+                {
+                    WeightKg = set.WeightKg,
+                    Reps = set.Reps,
+                    Rir = set.Rir,
+                    IsFailure = set.IsFailure,
+                    BodyweightLoadKg = set.BodyweightLoadKg,
+                })
+                .ToList(),
+            CommonLoadKg = commonLoad,
+            TargetReps = targets,
+        };
     }
 
     /// <summary>A target computed on read, and whether it came from a maximum on file.</summary>

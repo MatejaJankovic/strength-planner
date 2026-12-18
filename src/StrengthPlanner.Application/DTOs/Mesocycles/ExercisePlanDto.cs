@@ -89,4 +89,10 @@ public class ExercisePlanDto
     /// <summary>Koliko kilograma telesne mase ova vežba nosi; 0 za spoljno opterećenje.</summary>
     public decimal BodyweightLoadKg { get; set; }
     public List<SetLogDto> SetLogs { get; set; } = new();
+
+    /// <summary>
+    /// This exercise the last time it was done, for a workout that is planned or under way; null for a
+    /// workout that is over, where "last time" would be a later one, and for an exercise never done.
+    /// </summary>
+    public LastPerformanceDto? LastPerformance { get; set; }
 }

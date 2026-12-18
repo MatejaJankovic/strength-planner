@@ -254,6 +254,26 @@ export interface ExercisePlanDto {
   /** Koliko kilograma telesne mase vezba nosi; 0 za spoljno opterecenje. */
   bodyweightLoadKg: number;
   setLogs: SetLogDto[];
+  /** Ova vežba prošli put, za trening koji je pred lifterom; null za završen trening i vežbu koja nije rađena. */
+  lastPerformance?: LastPerformanceDto | null;
+}
+
+/** Ista vežba prošli put, u završenom treningu (vidi `SetRepTargets` na serveru). */
+export interface LastPerformanceDto {
+  performedAt: string;
+  sets: LastSetDto[];
+  /** Težina koju su nosile sve serije, ili null kad se razlikuju. */
+  commonLoadKg: number | null;
+  /** Cilj ponavljanja po seriji danas, samo uz `commonLoadKg`; null kad su težine bile različite. */
+  targetReps: number[] | null;
+}
+
+export interface LastSetDto {
+  weightKg: number;
+  reps: number;
+  rir: number;
+  isFailure: boolean;
+  bodyweightLoadKg: number;
 }
 
 export interface SetLogDto {

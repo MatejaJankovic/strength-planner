@@ -29,6 +29,18 @@
     }
   </div>
 
+  @if (lastTime(); as last) {
+    <p class="card__hint card__hint--last">
+      <mat-icon aria-hidden="true">history</mat-icon>
+      <span>
+        Prošli put: <strong class="numeric">{{ last }}</strong>
+        @if (setTargets(); as targets) {
+          <br />Danas po seriji: <strong class="numeric">{{ targets.join(', ') }}</strong>
+        }
+      </span>
+    </p>
+  }
+
   <app-weight-stepper
     [label]="plan().isBodyweight ? 'Dodatno opterećenje' : 'Težina serije'"
     [value]="draft().weightKg"
@@ -122,7 +134,7 @@
       <div class="entry__field">
         <span class="entry__label">
           Ponavljanja &middot;
-          {{ isCalibrationSet() ? 'do otkaza' : 'cilj ' + repTarget() }}
+          {{ isCalibrationSet() ? 'do otkaza' : 'cilj ' + (nextSetTarget() ?? repTarget()) }}
         </span>
         <div class="reps">
           <button
