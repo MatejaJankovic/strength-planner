@@ -33,6 +33,10 @@
   justify-content: center;
   line-height: 1;
   min-width: 44px;
+  // Dugo držanje ponavlja korak: bez ovoga telefon na držanje izabere tekst ili otvori meni.
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .weight-stepper__button:disabled {
@@ -41,13 +45,73 @@
   cursor: not-allowed;
 }
 
-.weight-stepper__value {
+// Broj izgleda kao pre, kad je bio samo prikaz, a podvučen je jer se sada kuca.
+.weight-stepper__field {
+  align-items: baseline;
+  display: flex;
+  gap: 0.3rem;
+  justify-content: center;
+  min-width: 0;
+}
+
+.weight-stepper__input {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--color-border);
+  border-radius: 0;
   color: var(--color-ink);
+  // Polje je široko koliko broj u njemu. Izričita `width` bi to poništila (izmereno: polje je ostalo
+  // 134 px i sečelo „102,25“). Bez `field-sizing` polje se skuplja u redu, pa ne izlazi iz njega.
+  field-sizing: content;
+  flex: 0 1 auto;
   font-family: var(--font-display);
   font-size: clamp(2rem, 11vw, 3.35rem);
   font-weight: 700;
   line-height: 0.95;
+  min-width: 2ch;
+  padding: 0;
   text-align: center;
+}
+
+.weight-stepper__input:focus {
+  border-bottom-color: var(--color-primary);
+  outline: none;
+}
+
+// iOS Safari daje ugašenom polju `opacity: 0.4`, što se množi sa `.is-disabled` (0,72) u oko 1,9:1.
+// Ugašen broj treba da izgleda kao ranije ugašen prikaz.
+.weight-stepper__input:disabled {
+  -webkit-text-fill-color: var(--color-ink);
+  border-bottom-color: transparent;
+  opacity: 1;
+}
+
+.weight-stepper__input--long {
+  font-size: clamp(1.6rem, 8.5vw, 2.7rem);
+}
+
+.weight-stepper__announce {
+  border: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.weight-stepper__unit {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 7vw, 2.2rem);
+  font-weight: 700;
+}
+
+.weight-stepper__note {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  margin: 0;
 }
 
 .is-disabled {
