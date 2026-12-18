@@ -4,6 +4,9 @@ import { DecimalPipe } from '@angular/common';
 // Tolerancija za poređenje sa mrežom koraka (npr. 82.5 / 2.5 ne sme da promaši zbog float-a).
 const GRID_EPSILON = 1e-9;
 
+/** Najveće opterećenje koje server prima (`TrainingConstants.MaxLoadKg`); serija preko njega bi bila odbijena. */
+export const MAX_LOAD_KG = 1000;
+
 @Component({
   selector: 'app-weight-stepper',
   imports: [DecimalPipe],
@@ -14,11 +17,13 @@ export class WeightStepper {
   readonly value = input(0);
   readonly step = input(2.5);
   readonly min = input(0);
+  readonly max = input(MAX_LOAD_KG);
   readonly label = input('Ciljno opterećenje');
   readonly disabled = input(false);
   readonly valueChange = output<number>();
 
   readonly canDecrease = computed(() => !this.disabled() && this.snapped(-1) >= this.min());
+  readonly canIncrease = computed(() => !this.disabled() && this.snapped(1) <= this.max());
 
   /** Korak u tekstu dugmadi, bez veštačkog zaokruživanja (1.25 ostaje "1.25"). */
   readonly stepLabel = computed(() => String(this.step()));
@@ -32,7 +37,7 @@ export class WeightStepper {
   }
 
   increase(): void {
-    if (this.disabled()) {
+    if (!this.canIncrease()) {
       return;
     }
 

@@ -311,7 +311,9 @@ def run() -> None:
 
     anna = register("anna")
     status, _ = call("POST", "/macrocycles", {
-        "name": "Plan pre kopije", "startDate": "2026-01-05T00:00:00Z",
+        "name": "Plan pre kopije",
+        # Plan mora da počne u roku od godinu dana od danas (PlanStartDate), pa datum ne sme biti fiksan.
+        "startDate": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT00:00:00Z"),
         "blocks": [{"goal": 1, "templateKey": "full-body", "periodizationModel": 0}]}, anna["token"])
     assert status == 201, f"plan: {status}"
     output = tool("backup.sh").stdout

@@ -17,7 +17,7 @@
     <button
       class="weight-stepper__button"
       type="button"
-      [disabled]="disabled()"
+      [disabled]="!canIncrease()"
       [attr.aria-label]="'Povećaj opterećenje za ' + stepLabel() + ' kg'"
       (click)="increase()"
     >

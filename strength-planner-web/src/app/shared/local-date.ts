@@ -11,7 +11,10 @@ export function localIsoDate(date: Date = new Date()): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-/** How far from today, in either direction, a plan may start; the server holds the same rule. */
+/**
+ * How far from today, in either direction, a plan may start. The server holds the same rule with one day
+ * of slack on each side, because its "today" is the UTC day (`PlanStartDate.ZoneToleranceDays`).
+ */
 export const PLAN_START_WINDOW_YEARS = 1;
 
 /**
@@ -27,8 +30,18 @@ export function planStartProblem(value: string, today: Date = new Date()): strin
 
   const [year, month, day] = value.split('-').map(Number);
   const start = new Date(year, month - 1, day);
-  const earliest = new Date(today.getFullYear() - PLAN_START_WINDOW_YEARS, today.getMonth(), today.getDate());
-  const latest = new Date(today.getFullYear() + PLAN_START_WINDOW_YEARS, today.getMonth(), today.getDate());
+  const earliest = sameDayYearsAway(today, -PLAN_START_WINDOW_YEARS);
+  const latest = sameDayYearsAway(today, PLAN_START_WINDOW_YEARS);
 
   return start < earliest || start > latest ? 'Plan može da počne najviše godinu dana pre ili posle današnjeg dana.' : null;
+}
+
+/**
+ * The same calendar day `years` away, with the 29th of February going to the 28th as .NET's `AddYears`
+ * does. `new Date(2029, 1, 29)` rolls over to the 1st of March, which the server would refuse.
+ */
+function sameDayYearsAway(today: Date, years: number): Date {
+  const year = today.getFullYear() + years;
+  const result = new Date(year, today.getMonth(), today.getDate());
+  return result.getMonth() === today.getMonth() ? result : new Date(year, today.getMonth() + 1, 0);
 }

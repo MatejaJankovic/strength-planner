@@ -21,7 +21,7 @@ import {
   TEMPLATE_LIMITS,
   WorkoutSessionDto,
 } from '../../core/models/training.models';
-import { WeightStepper } from '../../shared/components/weight-stepper/weight-stepper';
+import { MAX_LOAD_KG, WeightStepper } from '../../shared/components/weight-stepper/weight-stepper';
 import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Loading } from '../../shared/components/loading/loading';
@@ -326,7 +326,7 @@ export class WorkoutSession {
   }
 
   protected setWeight(planId: string, weightKg: number): void {
-    this.patchDraft(planId, { weightKg: Math.max(0, weightKg) });
+    this.patchDraft(planId, { weightKg: clamp(weightKg, 0, MAX_LOAD_KG) });
   }
 
   protected stepReps(planId: string, direction: 1 | -1): void {
