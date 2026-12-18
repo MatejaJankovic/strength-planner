@@ -56,6 +56,8 @@ export class NoteField {
   readonly addButton = input(true);
   /** Polje za pisanje se zatvorilo (sačuvano ili otkazano): ko ga je otvorio spolja, vraća fokus. */
   readonly closed = output<void>();
+  /** Čuvanje nije uspelo; poruka stoji i ovde, a kartica je javlja ekranu kad je skupljena. */
+  readonly failed = output<string>();
 
   protected readonly maxLength = NOTE_MAX_LENGTH;
   protected readonly fieldId = `note-field-${nextId++}`;
@@ -140,7 +142,9 @@ export class NoteField {
       error: (err: unknown) => {
         this.saving.set(false);
         // Posle zamene vežbe izmena je zatvorena, pa ovde ništa nije vidljivo, a `edit()` briše grešku.
-        this.error.set(extractErrorMessage(err, 'Beleška nije sačuvana. Pokušaj ponovo.'));
+        const message = extractErrorMessage(err, 'Beleška nije sačuvana. Pokušaj ponovo.');
+        this.error.set(message);
+        this.failed.emit(message);
       },
     });
   }

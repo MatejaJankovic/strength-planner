@@ -30,6 +30,8 @@ export class RemoveExercise {
   readonly trigger = input(true);
   /** Lifter je odustao: ko je potvrdu otvorio spolja, vraća fokus. */
   readonly cancelled = output<void>();
+  /** Uklanjanje nije uspelo; poruka stoji i ovde, a kartica je javlja ekranu kad je skupljena. */
+  readonly failed = output<string>();
 
   protected readonly confirming = signal(false);
   protected readonly busy = signal(false);
@@ -43,6 +45,17 @@ export class RemoveExercise {
     this.confirming.set(true);
     this.error.set(null);
     afterNextRender(() => this.hint()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /**
+   * Zatvara potvrdu na koju lifter nije odgovorio, kad se kartica skupi: kao izbor zamene, ne čeka na
+   * kartici koju lifter više ne gleda. Uklanjanje koje je već poslato čeka svoj odgovor.
+   */
+  dismiss(): void {
+    if (!this.busy()) {
+      this.confirming.set(false);
+      this.error.set(null);
+    }
   }
 
   protected cancel(): void {
@@ -66,7 +79,9 @@ export class RemoveExercise {
       },
       error: (err: unknown) => {
         this.busy.set(false);
-        this.error.set(blockEditError(err, 'Vežba nije uklonjena. Pokušaj ponovo.'));
+        const message = blockEditError(err, 'Vežba nije uklonjena. Pokušaj ponovo.');
+        this.error.set(message);
+        this.failed.emit(message);
       },
     });
   }

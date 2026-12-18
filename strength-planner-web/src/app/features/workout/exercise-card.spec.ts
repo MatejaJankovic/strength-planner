@@ -345,6 +345,56 @@ describe('ExerciseCard: sažeta kartica i meni', () => {
     expect(removed.length).toBe(1);
   });
 
+  it('potvrda uklanjanja na koju lifter nije odgovorio zatvara se kad se kartica skupi', () => {
+    const { fixture, text } = render(plan());
+
+    choose(fixture, 'Ukloni vežbu');
+    expect(text()).toContain('Ukloni do kraja bloka');
+
+    fixture.componentRef.setInput('expanded', false);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('expanded', true);
+
+    expect(text()).not.toContain('Ukloni do kraja bloka');
+  });
+
+  it('greška uklanjanja ili beleške na skupljenoj kartici ide ekranu, a na otvorenoj ostaje na kartici', () => {
+    const { fixture, root, button } = render(plan());
+    const failures: string[] = [];
+    fixture.componentInstance.failed.subscribe((message) => failures.push(message));
+
+    // Uklanjanje poslato, pa kartica skupljena pre odgovora.
+    choose(fixture, 'Ukloni vežbu');
+    button('Ukloni do kraja bloka')!.click();
+    const removal = http.expectOne((request) => request.method === 'DELETE' && request.url.endsWith('/sessions/plans/p1'));
+    fixture.componentRef.setInput('expanded', false);
+    fixture.detectChanges();
+    removal.flush('', { status: 0, statusText: 'Unknown Error' });
+    expect(failures).toEqual(['Vežba nije uklonjena. Pokušaj ponovo.']);
+
+    // Beleška čija greška stigne dok je kartica otvorena se ne javlja dvaput.
+    fixture.componentRef.setInput('expanded', true);
+    fixture.detectChanges();
+    choose(fixture, 'belešku');
+    const field = root.querySelector('textarea')!;
+    field.value = 'Sedište 4';
+    field.dispatchEvent(new Event('input'));
+    button('Sačuvaj')!.click();
+    http
+      .expectOne((request) => request.method === 'PUT' && request.url.endsWith('/exercises/e1/note'))
+      .flush('', { status: 0, statusText: 'Unknown Error' });
+    expect(failures.length).toBe(1);
+
+    // A ona koja stigne posle skupljanja ide ekranu.
+    button('Sačuvaj')!.click();
+    const note = http.expectOne((request) => request.method === 'PUT' && request.url.endsWith('/exercises/e1/note'));
+    fixture.componentRef.setInput('expanded', false);
+    fixture.detectChanges();
+    note.flush('', { status: 0, statusText: 'Unknown Error' });
+    expect(failures.length).toBe(2);
+    expect(failures[1]).toContain('Beleška nije sačuvana');
+  });
+
   it('skupljanje ne otima fokus koji je već na drugom mestu', async () => {
     const { fixture } = render(plan());
     const elsewhere = document.createElement('button');

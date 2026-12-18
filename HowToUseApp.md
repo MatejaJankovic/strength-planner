@@ -500,9 +500,12 @@ Svaka vežba je jedna kartica. Otvorena je samo **tekuća vežba**, a ostale su 
 upisane serije („80 kg × 10, 9, 9") ili, dok ih nema, propis („4 × 8–12 · 80 kg"), i broj serija („2/4").
 Kad upišeš poslednju propisanu seriju, vežba se skupi i otvori se sledeća. Dodir na naziv otvara bilo koju
 drugu vežbu, a dodir na naziv otvorene je skuplja. Vežba koju si sam otvorio ostaje otvorena i za seriju
-preko predloga. Ako vežbu ostaviš sa serijom manje i pređeš na sledeću, ekran te ne vraća na nju: tekuća
-je vežba posle one koju si poslednju radio. Na završenom i preskočenom treningu sve vežbe su skupljene, a
-vežba bez serija piše „nije odrađeno".
+preko predloga. Koja je vežba tekuća, ekran gleda po redu vežbi: polazi od poslednje vežbe na listi koja
+ima bar jednu seriju. Ako joj fale serije, ona je tekuća; ako ne fale, tekuća je prva posle nje kojoj
+fale. Zato vežba koju ostaviš sa serijom manje ne iskače dok radiš one posle nje. Tek kad posle
+poslednje rađene nema vežbe kojoj fale serije, ekran se vraća na prvu raniju kojoj fale. Na završenom
+i preskočenom treningu sve vežbe su skupljene, a vežba bez serija piše „nije odrađeno". Dok ispravljaš
+završen trening, otvorena ostaje vežba koju si otvorio.
 
 Beleška uz vežbu, zamena i uklanjanje su u meniju sa **tri tačke** (⋮) pored naziva. Kad je broj serija
 promenjen u odnosu na propis (vidi „Pravila koja sistem primenjuje"), pored naziva stoji ikonica **ⓘ**,

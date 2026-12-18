@@ -95,6 +95,7 @@
       [targetId]="plan().exerciseId"
       [value]="plan().exerciseNote"
       (closed)="focusMenuButton()"
+      (failed)="keptFailed($event)"
     />
   </div>
 
@@ -446,6 +447,7 @@
         [trigger]="false"
         (removed)="removed.emit($event)"
         (cancelled)="focusMenuButton()"
+        (failed)="keptFailed($event)"
       />
     </div>
   }

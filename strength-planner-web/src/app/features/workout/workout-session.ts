@@ -8,6 +8,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -128,10 +129,14 @@ export class WorkoutSession {
    * Kartica koju je lifter sam otvorio, ili `null` kad je sve sam skupio. `undefined` znači da ekran prati
    * tekuću vežbu (`current-exercise.ts`), pa se posle poslednje serije sam otvara sledeća.
    *
-   * Izbor važi samo u stanju treninga u kome je napravljen: kartica otvorena tokom treninga ne ostaje
-   * otvorena kad se trening završi ili preskoči, a pregled plana pre početka ne vodi trening (pregled #184).
+   * Izbor se briše pri svakoj promeni stanja treninga: kartica otvorena tokom treninga ne ostaje otvorena
+   * kad se trening završi ili preskoči, pregled plana pre početka ne vodi trening, a izbor ne oživljava
+   * kad se trening vrati u stanje u kome je napravljen (otkazan početak, pa nov početak; pregled #184).
    */
-  private readonly chosenOpen = signal<{ planId: string | null; status: string } | undefined>(undefined);
+  private readonly chosenOpen = linkedSignal<string | null, { planId: string | null } | undefined>({
+    source: () => this.status(),
+    computation: () => undefined,
+  });
 
   /** Jedina otvorena kartica; ostale su skupljene u red. */
   protected readonly openPlanId = computed(() => {
@@ -141,11 +146,7 @@ export class WorkoutSession {
     }
 
     const chosen = this.chosenOpen();
-    if (
-      chosen &&
-      chosen.status === session.status &&
-      (chosen.planId === null || session.exercisePlans.some((plan) => plan.id === chosen.planId))
-    ) {
+    if (chosen && (chosen.planId === null || session.exercisePlans.some((plan) => plan.id === chosen.planId))) {
       return chosen.planId;
     }
 
@@ -388,7 +389,7 @@ export class WorkoutSession {
       }
     }
 
-    this.chosenOpen.set({ planId: expanded ? planId : null, status: this.status() ?? '' });
+    this.chosenOpen.set({ planId: expanded ? planId : null });
   }
 
   /** Izbor zamene je otvoren na najviše jednoj kartici. */

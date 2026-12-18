@@ -10,6 +10,7 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
@@ -300,7 +301,12 @@ export class ExerciseCard {
       const expanded = this.expanded();
       const collapsed = this.wasExpanded === true && !expanded;
       this.wasExpanded = expanded;
-      if (!collapsed || !this.host.nativeElement.contains(document.activeElement)) {
+      if (!collapsed) {
+        return;
+      }
+
+      untracked(() => this.removeExercise()?.dismiss());
+      if (!this.host.nativeElement.contains(document.activeElement)) {
         return;
       }
 
@@ -336,6 +342,16 @@ export class ExerciseCard {
     const action = this.pendingMenuAction;
     this.pendingMenuAction = null;
     action?.();
+  }
+
+  /**
+   * Beleška i uklanjanje ostaju u skupljenoj kartici, ali se njihova poruka o grešci tada ne vidi. Javlja
+   * se ekranu, iznad kartica; na otvorenoj kartici stoji na svom mestu (pregled #184).
+   */
+  protected keptFailed(message: string): void {
+    if (!this.expanded()) {
+      this.failed.emit(message);
+    }
   }
 
   protected focusMenuButton(): void {

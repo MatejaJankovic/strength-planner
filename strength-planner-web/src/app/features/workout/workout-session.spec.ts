@@ -1119,6 +1119,22 @@ describe('WorkoutSession: pomagala', () => {
       expect(expanded()).toEqual(['false', 'false']);
     });
 
+    it('izbor ne oživljava kad se trening posle otkazanog početka ponovo započne', () => {
+      const plans = () => [exercise('p1', 'Bench Press'), exercise('p2', 'Row'), exercise('p3', 'Curl')];
+      open(session('InProgress', plans()));
+      expandCard(fixture, 2);
+      const screen = fixture.componentInstance as unknown as { cancelStart(): void; startAnyway(): void };
+
+      screen.cancelStart();
+      http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/cancel-start')).flush(session('Planned', plans()));
+      expect(expanded()).toEqual(['true', 'false', 'false']);
+
+      screen.startAnyway();
+      http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/start')).flush(session('InProgress', plans()));
+
+      expect(expanded()).toEqual(['true', 'false', 'false']);
+    });
+
     it('dodir na otvorenu vežbu je skuplja, i tada nijedna nije otvorena', () => {
       open(session('InProgress', [exercise('p1', 'Bench Press'), exercise('p2', 'Row')]));
 
