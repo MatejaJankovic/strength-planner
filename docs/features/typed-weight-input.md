@@ -66,4 +66,18 @@ pa je „102,25“ bilo odsečeno. Izričita širina poništava `field-sizing`. 
   pojavi ili nestane napomena o koraku, dugme se pomeri između pritiska i puštanja, i klik se izgubi.
   Na telefonu se to ne dešava, jer dodir stiže u jednom zadatku.
 
-Testovi stepera: 15. Klijent 772 → 785.
+## Provera ispravki
+
+Još jedna provera, ovaj put samo ispravki, našla je grešku u mojoj ispravci za izgubljenu težinu.
+- **Šta je bilo pogrešno.** Poslata težina je ostajala zapamćena i pošto ju je ekran već preuzeo. Vraćala
+  se kad ekran opet postavi težinu od koje je krenula, što se dešava pri izmeni serije, zameni vežbe,
+  početku treninga i povratku iz preskakanja. Primer: 60, pa + na 62,5, pa izmena serije sa 60 kg. Polje
+  pokazuje 60, a + je davao 65. Otkucana težina jednaka zapamćenoj se tiho gubila.
+- **Ispravka.** Zapamćena težina se sada briše čim ekran pošalje bilo koju novu.
+  - Test pada bez brisanja.
+  - Uživo: 60, + na 62,5, izmena serije na 60, pa + daje 62,5.
+- **Čitač ekrana.** Kartice su se same javljale čitaču ekrana kad trening počne ili se završi, jer se
+  napomena o koraku gasila zajedno sa unosom. Javljanje sada ne zavisi od toga da li je unos ugašen (test
+  pada bez toga).
+
+Testovi stepera: 17. Klijent 772 → 787.

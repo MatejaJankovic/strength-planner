@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { commitNumber } from '../../number-field';
 
 let nextId = 0;
@@ -73,9 +73,12 @@ export class WeightStepper {
 
   readonly display = computed(() => formatKg(this.value()));
 
-  /** Šta čitač ekrana kaže posle + ili −: polje za kucanje to samo ne javlja, a `<output>` jeste. */
+  /**
+   * Šta čitač ekrana kaže posle + ili −: polje za kucanje to samo ne javlja, a `<output>` jeste. Ne zavisi
+   * od toga da li je unos ugašen, da se kartice ne bi javljale same kad trening počne ili se završi.
+   */
   readonly announcement = computed(() => {
-    const note = this.offStepNote();
+    const note = this.offStepText();
     return `${formatKg(this.value())} kg${note ? `. ${note}` : ''}`;
   });
 
@@ -86,10 +89,12 @@ export class WeightStepper {
    * Težina koja nije na koraku (81 kg uz korak od 2,5 kg) se prihvata: tako je možda stvarno podignuta.
    * Napomena kaže kuda vode + i −, jer oni idu po koraku.
    */
-  readonly offStepNote = computed(() => {
+  readonly offStepNote = computed(() => (this.disabled() ? null : this.offStepText()));
+
+  private readonly offStepText = computed(() => {
     const value = this.value();
     const step = this.step();
-    if (this.disabled() || step <= 0 || Math.abs(value / step - Math.round(value / step)) < 1e-6) {
+    if (step <= 0 || Math.abs(value / step - Math.round(value / step)) < 1e-6) {
       return null;
     }
 
@@ -106,6 +111,19 @@ export class WeightStepper {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stopHold());
+
+    // Čim ekran pošalje novu težinu, ona važi, a poslata se zaboravlja. Inače bi se vratila kad ekran
+    // kasnije postavi istu težinu od koje je krenula (izmena serije, zamena, početak treninga), pa bi +
+    // išao od težine koju polje ne pokazuje (provera ispravki u #181).
+    effect(() => {
+      const value = this.value();
+      untracked(() => {
+        const sent = this.sent();
+        if (sent !== null && value !== sent.input) {
+          this.sent.set(null);
+        }
+      });
+    });
   }
 
   decrease(): void {

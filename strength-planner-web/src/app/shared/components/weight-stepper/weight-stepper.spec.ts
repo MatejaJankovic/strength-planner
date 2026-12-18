@@ -13,11 +13,12 @@ import {
 /** Ekran koji vraća težinu u stepper, kao kartica vežbe: bez njega + uvek kreće od iste težine. */
 @Component({
   imports: [WeightStepper],
-  template: `<app-weight-stepper [value]="value()" [step]="step()" (valueChange)="changed($event)" />`,
+  template: `<app-weight-stepper [value]="value()" [step]="step()" [disabled]="disabled()" (valueChange)="changed($event)" />`,
 })
 class Host {
   readonly value = signal(0);
   readonly step = signal(2.5);
+  readonly disabled = signal(false);
   readonly emitted: number[] = [];
   changed(next: number): void {
     this.emitted.push(next);
@@ -131,6 +132,50 @@ describe('WeightStepper', () => {
 
       expect(screen.emitted).toEqual([80, 82.5]);
       expect(field.value).toBe('82,5');
+    });
+
+    /**
+     * Provera ispravki u #181: poslata težina je ostajala zapamćena i posle nego što ju je ekran preuzeo, pa
+     * se vraćala kad ekran opet postavi težinu od koje je krenula (izmena serije na 60 kg posle + na 62,5).
+     */
+    it('kad ekran vrati raniju težinu, + i kucanje idu od nje', () => {
+      const { field, fixture, host: screen, type } = host(60);
+      const [minus, plus] = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+
+      plus.click();
+      fixture.detectChanges();
+      screen.value.set(60);
+      fixture.detectChanges();
+      expect(field.value).toBe('60,0');
+
+      plus.click();
+      fixture.detectChanges();
+      expect(screen.value()).toBe(62.5);
+
+      screen.value.set(60);
+      fixture.detectChanges();
+      minus.click();
+      fixture.detectChanges();
+      expect(screen.value()).toBe(57.5);
+
+      screen.value.set(60);
+      fixture.detectChanges();
+      type('62,5');
+      expect(screen.value()).toBe(62.5);
+    });
+
+    it('ugašen unos ne menja ono što čitač ekrana čuje', () => {
+      const { fixture, root, host: screen } = host(81);
+      const live = () => root.querySelector('[aria-live="polite"]')?.textContent?.trim();
+      const before = live();
+
+      // Završen trening gasi unos na svim karticama odjednom; nijedna ne treba da se javi.
+      screen.disabled.set(true);
+      fixture.detectChanges();
+
+      expect(before).toContain('Van koraka');
+      expect(live()).toBe(before);
+      expect(root.querySelector('.weight-stepper__note')).toBeNull();
     });
 
     it('korak sa nulom posle zareza se piše tačno', () => {
