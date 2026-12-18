@@ -572,6 +572,55 @@ describe('WorkoutSession: pomagala', () => {
       await settle();
     }
 
+    /**
+     * Pregled #180: ostali testovi zovu metode ekrana, pa nijedan ne bi primetio da veza kartice sa
+     * ekranom (`draftChange`, `submitted`, `editRequested`, `editCancelled`, `deleteRequested`) pukne.
+     * Ovaj ide kroz dugmad kartice.
+     */
+    it('serija se upisuje, menja i briše kroz dugmad kartice', async () => {
+      open(session('InProgress', [plan()]));
+      const root = fixture.nativeElement as HTMLElement;
+      const button = (text: string): HTMLButtonElement =>
+        [...root.querySelectorAll('button')].find((candidate) => candidate.textContent?.trim() === text)!;
+      const byLabel = (label: string): HTMLButtonElement =>
+        root.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement;
+
+      byLabel('Povećaj opterećenje za 2.5 kg').click();
+      byLabel('Više ponavljanja').click();
+      button('3').click();
+      fixture.detectChanges();
+      button('Dodaj seriju').click();
+      const sent = http.expectOne(isAdd);
+      expect(sent.request.body).toEqual(
+        expect.objectContaining({ weightKg: 102.5, reps: 6, rir: 3, isFailure: false }),
+      );
+      sent.flush(answer({ id: sent.request.body.id, setNumber: 1, weightKg: 102.5, reps: 6, rir: 3 }));
+      await settle();
+      fixture.detectChanges();
+
+      byLabel('Izmeni seriju').click();
+      fixture.detectChanges();
+      expect(button('Sačuvaj izmenu')).toBeDefined();
+      button('Otkaži').click();
+      fixture.detectChanges();
+      expect(button('Dodaj seriju')).toBeDefined();
+
+      byLabel('Izmeni seriju').click();
+      fixture.detectChanges();
+      byLabel('Manje ponavljanja').click();
+      fixture.detectChanges();
+      button('Sačuvaj izmenu').click();
+      const update = http.expectOne((request) => request.method === 'PUT');
+      expect(update.request.body).toEqual(expect.objectContaining({ reps: 5 }));
+      update.flush(answer({ id: sent.request.body.id, setNumber: 1, weightKg: 102.5, reps: 5, rir: 3 }));
+      fixture.detectChanges();
+
+      byLabel('Obriši seriju').click();
+      http.expectOne((request) => request.method === 'DELETE' && request.url.endsWith(sent.request.body.id)).flush(null);
+      fixture.detectChanges();
+      expect(logs()).toHaveLength(0);
+    });
+
     it('serija ispravke koja stigne kad ispravka nije otvorena ostavlja je da se sačuva', async () => {
       open(finished());
       screen().startCorrection();

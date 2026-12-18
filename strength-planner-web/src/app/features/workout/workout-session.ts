@@ -70,6 +70,7 @@ export class WorkoutSession {
   // Zamena vežbe za ostatak bloka: koja kartica je otvorila izbor, šta je ponuđeno i šta je
   // izabrano. Ponuda je null dok se učitava.
   protected readonly swapPlanId = signal<string | null>(null);
+  protected readonly swapping = signal(false);
   protected readonly completing = signal(false);
   // Odgovor o umoru (1-5) koji ide uz „Završi trening"; null kad vežbač ne odgovara.
   protected readonly fatigueRating = signal<number | null>(null);
@@ -325,15 +326,30 @@ export class WorkoutSession {
     }
   }
 
-  protected onSwapped(planId: string, session: WorkoutSessionDto): void {
-    this.serverSession.set(session);
-    // Samo zamenjena kartica dobija nov unos; nesačuvani unosi na ostalim karticama ostaju.
-    const swapped = session.exercisePlans.find((candidate) => candidate.id === planId);
-    if (swapped) {
-      this.patchDraft(planId, initialDraft(swapped));
+  /** Jedna zamena u isto vreme za ceo trening: dok čeka, nijedna kartica ne šalje drugu. */
+  protected confirmSwap(plan: ExercisePlanDto, exerciseId: string): void {
+    if (this.swapping()) {
+      return;
     }
-    this.swapPlanId.set(null);
-    this.showToast('Vežba je zamenjena do kraja bloka.');
+    this.swapping.set(true);
+
+    this.sessionService.substitute(plan.id, exerciseId).subscribe({
+      next: (session) => {
+        this.serverSession.set(session);
+        // Samo zamenjena kartica dobija nov unos; nesačuvani unosi na ostalim karticama ostaju.
+        const swapped = session.exercisePlans.find((candidate) => candidate.id === plan.id);
+        if (swapped) {
+          this.patchDraft(plan.id, initialDraft(swapped));
+        }
+        this.swapping.set(false);
+        this.swapPlanId.set(null);
+        this.showToast('Vežba je zamenjena do kraja bloka.');
+      },
+      error: (err: unknown) => {
+        this.swapping.set(false);
+        this.actionError.set(extractErrorMessage(err, 'Zamena nije sačuvana. Pokušaj ponovo.'));
+      },
+    });
   }
 
   /**

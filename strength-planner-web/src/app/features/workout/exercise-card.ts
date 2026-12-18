@@ -3,12 +3,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { SessionService } from '../../core/api/session.service';
-import {
-  ExerciseAlternativeDto,
-  ExercisePlanDto,
-  SetLogDto,
-  WorkoutSessionDto,
-} from '../../core/models/training.models';
+import { ExerciseAlternativeDto, ExercisePlanDto, SetLogDto, WorkoutSessionDto } from '../../core/models/training.models';
 import { MAX_LOAD_KG, WeightStepper } from '../../shared/components/weight-stepper/weight-stepper';
 import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
 import { commitNumber } from '../../shared/number-field';
@@ -29,8 +24,9 @@ import { platesHint, warmupHint } from './workout-aids';
  *
  * Kartica ne piše na server ništa od onoga što ide kroz trening: serije idu kroz red na telefonu, a
  * to drži ekran treninga, koji zna za ceo trening (pauzu, ispravku završenog treninga, dupli dodir).
- * Kartica zato javlja šta je lifter uradio, a ekran odlučuje. Zamena i uklanjanje su izuzetak: one
- * menjaju blok, a ne trening, pa ih kartica šalje sama, kao `app-add-exercise`.
+ * Kartica zato javlja šta je lifter uradio, a ekran odlučuje. Isto važi za zamenu: kartica učitava
+ * ponudu, a zamenu šalje ekran, jer dok jedna zamena čeka, nijedna kartica ne sme da pošalje drugu
+ * (pregled #180). Uklanjanje kartica šalje sama, kao `app-add-exercise`.
  */
 @Component({
   selector: 'app-exercise-card',
@@ -54,6 +50,8 @@ export class ExerciseCard {
   readonly exerciseCount = input(1);
   /** Izbor zamene je otvoren samo na jednoj kartici; koja je to, zna ekran. */
   readonly swapOpen = input(false);
+  /** Neka zamena u treningu čeka server; dok čeka, nijedna kartica ne šalje novu. */
+  readonly swapping = input(false);
 
   readonly draftChange = output<Partial<SetDraft>>();
   readonly submitted = output<void>();
@@ -61,7 +59,8 @@ export class ExerciseCard {
   readonly editCancelled = output<void>();
   readonly deleteRequested = output<SetLogDto>();
   readonly swapOpenChange = output<boolean>();
-  readonly swapped = output<WorkoutSessionDto>();
+  /** Izabrana vežba za zamenu; šalje je ekran. */
+  readonly swapConfirmed = output<string>();
   readonly removed = output<WorkoutSessionDto>();
   /** Poruka o grešci za traku iznad kartica. */
   readonly failed = output<string>();
@@ -71,7 +70,6 @@ export class ExerciseCard {
 
   protected readonly swapOptions = signal<ExerciseAlternativeDto[] | null>(null);
   protected readonly swapChoice = signal('');
-  protected readonly swapping = signal(false);
 
   private readonly isPlanned = computed(() => this.status() === 'Planned');
   private readonly isInProgress = computed(() => this.status() === 'InProgress');
@@ -262,18 +260,8 @@ export class ExerciseCard {
     if (!exerciseId || this.swapping()) {
       return;
     }
-    this.swapping.set(true);
 
-    this.sessionService.substitute(this.plan().id, exerciseId).subscribe({
-      next: (session) => {
-        this.swapping.set(false);
-        this.swapped.emit(session);
-      },
-      error: (err: unknown) => {
-        this.swapping.set(false);
-        this.failed.emit(extractErrorMessage(err, 'Zamena nije sačuvana. Pokušaj ponovo.'));
-      },
-    });
+    this.swapConfirmed.emit(exerciseId);
   }
 }
 

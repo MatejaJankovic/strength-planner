@@ -107,15 +107,15 @@
 // Kvadratno dugme sa ikonom u zaglavlju.
 .back {
   align-items: center;
-  cursor: pointer;
-  display: inline-flex;
-  flex: none;
-  justify-content: center;
   background: var(--color-elevated);
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
   color: var(--color-ink);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
   height: 44px;
+  justify-content: center;
   width: 44px;
 }
 

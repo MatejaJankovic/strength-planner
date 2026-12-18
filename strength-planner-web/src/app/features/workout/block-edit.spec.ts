@@ -511,6 +511,41 @@ describe('WorkoutSession: izmena bloka', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Ne mogu da učitam vežbe za zamenu.');
   });
 
+  /** Pregled #180: `swapping` je bio jedan za ceo ekran, pa ga kartica ne sme da drži sama. */
+  it('dok jedna zamena čeka server, druga kartica ne može da pošalje svoju', () => {
+    open('Planned');
+    const root = fixture.nativeElement as HTMLElement;
+    const button = (text: string): HTMLButtonElement | undefined =>
+      [...root.querySelectorAll('button')].find((candidate) => candidate.textContent?.includes(text));
+
+    button('Zameni vežbu')!.click();
+    fixture.detectChanges();
+    http
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'))
+      .flush([{ exerciseId: 'alt-1', name: 'Druga 1', equipment: 'Barbell', isCustom: false }]);
+    fixture.detectChanges();
+    button('Zameni do kraja bloka')!.click();
+    const pending = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/plans/p1/substitute'));
+
+    // Prva kartica zatvara izbor dok zamena još čeka, druga otvara svoj.
+    button('Odustani')!.click();
+    fixture.detectChanges();
+    [...root.querySelectorAll('button')].filter((candidate) => candidate.textContent?.includes('Zameni vežbu'))[1].click();
+    fixture.detectChanges();
+    http
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p2/alternatives'))
+      .flush([{ exerciseId: 'alt-2', name: 'Druga 2', equipment: 'Barbell', isCustom: false }]);
+    fixture.detectChanges();
+
+    const confirm = root.querySelector('#swap-p2')!.parentElement!.querySelector('button.cta:not(.cta--quiet)') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(confirm.textContent?.trim()).toBe('Menjam…');
+    confirm.click();
+    http.expectNone((request) => request.url.endsWith('/plans/p2/substitute'));
+
+    pending.flush(session('Planned', [plan('p1', 'Druga 1'), plan('p2', 'Vežba 2')]));
+  });
+
   it('neuspelo učitavanje ponude zatvara izbor i kaže zašto iznad kartica', () => {
     open('Planned');
     [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]

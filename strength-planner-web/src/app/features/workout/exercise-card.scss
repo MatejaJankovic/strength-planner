@@ -1,5 +1,6 @@
-// Kartica jedne vežbe na ekranu treninga. Pravila su preneta sa ekrana treninga bez izmene; `cta` i
-// kvadratna dugmad sa ikonom su i tamo, jer stilovi komponente ne prelaze u drugu komponentu.
+// Kartica jedne vežbe na ekranu treninga. Pravila su preneta sa ekrana treninga bez izmene. `cta` i
+// `card__hint` postoje i tamo, jer ih ekran i dalje koristi, a stilovi komponente ne prelaze u drugu
+// komponentu; `iconbtn` je preseljen ovamo, jer ga koristi samo kartica.
 
 // Puna dugmad zamene vežbe: isti oblik kao glavna akcija treninga.
 .cta {
@@ -47,6 +48,7 @@
   height: 1.2rem;
   width: 1.2rem;
 }
+
 // Liste bez oznaka i beleške uz unos serije.
 .sets {
   display: grid;
