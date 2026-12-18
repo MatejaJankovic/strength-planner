@@ -444,12 +444,22 @@ export class ExerciseCard {
     () => !!this.plan().replacedExerciseId && this.swapChoice() === this.plan().replacedExerciseId,
   );
 
+  /**
+   * Zamena samo za ovaj trening ide dok trening traje: server je odbija za trening koji nije počeo, jer
+   * planiran trening prepisuju progresija, deload i nov maksimum (pregled #185).
+   */
+  protected readonly offersThisSessionOnly = computed(() => this.isInProgress());
+
+  /** Koje je dugme pritisnuto, da „Menjam…“ piše na njemu, a ne na drugom. */
+  protected readonly pressedThisSessionOnly = signal<boolean | null>(null);
+
   protected confirmSwap(thisSessionOnly: boolean): void {
     const exerciseId = this.swapChoice();
     if (!exerciseId || this.swapping()) {
       return;
     }
 
+    this.pressedThisSessionOnly.set(thisSessionOnly);
     this.swapConfirmed.emit({ exerciseId, thisSessionOnly });
   }
 }

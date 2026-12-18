@@ -109,9 +109,11 @@ public sealed class WeeklyVolumeTargetResolver
                            && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId)
             // Join, a ne SelectMany preko navigacije: to drugo SQLite prevodi u APPLY, koji ne
             // podržava, pa balansiranje nije moglo u test nad bazom (vidi CalibrationSets, #110).
+            // Vežba bloka, ne zamena samo za jedan trening: osnovna nedelja nosi propis bloka, a zamena
+            // jednog treninga ne sme da pomeri cilj volumena svih ostalih nedelja (pregled #185).
             .Join(
                 _db.ExerciseMuscles,
-                plan => plan.ExerciseId,
+                plan => plan.ReplacedExerciseId ?? plan.ExerciseId,
                 muscle => muscle.ExerciseId,
                 (plan, muscle) => new
                 {

@@ -121,6 +121,70 @@ public class SessionCompletionTests
             (await read.WorkoutSessions.SingleAsync(candidate => candidate.Id == seed.WeekOneSession)).Status);
     }
 
+    /// <summary>
+    /// Zamena samo za ovaj trening postoji samo u treningu koji je počeo. Kad se trening vrati na plan,
+    /// vežba bloka se vraća sa svojom težinom (pregled #185): planiran trening prepisuju progresija, deload
+    /// i nov maksimum, a svi traže plan po vežbi.
+    /// </summary>
+    [Fact]
+    public async Task CancellingAStart_UndoesAOneSessionSwap()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await RemoveSetsAsync(database, seed.WeekOneSession);
+        var legPress = await SwapSquatForTodayAsync(database, seed.WeekOneSession, seed.Squat);
+
+        await using (var context = database.NewContext())
+        {
+            await NewService(context).CancelStartAsync(database.UserId, seed.WeekOneSession);
+        }
+
+        await AssertSquatIsBackAsync(database, seed.WeekOneSession, seed.Squat, legPress);
+    }
+
+    /// <summary>Isto važi kad se na plan vrati trening završen bez serije, pa zabeležen kao preskočen.</summary>
+    [Fact]
+    public async Task PuttingASkippedWorkoutBackOnThePlan_UndoesAOneSessionSwap()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await RemoveSetsAsync(database, seed.WeekOneSession);
+        var legPress = await SwapSquatForTodayAsync(database, seed.WeekOneSession, seed.Squat);
+        await CompleteAsync(database, seed.WeekOneSession);
+
+        await using (var context = database.NewContext())
+        {
+            var session = await NewService(context).UnskipAsync(database.UserId, seed.WeekOneSession);
+            Assert.Equal(SessionStatus.Planned.ToString(), session.Status);
+        }
+
+        await AssertSquatIsBackAsync(database, seed.WeekOneSession, seed.Squat, legPress);
+    }
+
+    private static async Task<Guid> SwapSquatForTodayAsync(SqliteDatabase database, Guid sessionId, Guid squatId)
+    {
+        var legPress = database.AddExercise("Leg Press", equipment: "Machine");
+        await using var db = database.NewContext();
+        var squat = await db.ExercisePlans.SingleAsync(plan => plan.WorkoutSessionId == sessionId && plan.ExerciseId == squatId);
+        squat.ReplacedExerciseId = squatId;
+        squat.ReplacedTargetWeightKg = squat.TargetWeightKg;
+        squat.ExerciseId = legPress;
+        squat.TargetWeightKg = null;
+        await db.SaveChangesAsync();
+        return legPress;
+    }
+
+    private static async Task AssertSquatIsBackAsync(SqliteDatabase database, Guid sessionId, Guid squatId, Guid legPress)
+    {
+        await using var read = database.NewContext();
+        var plans = await read.ExercisePlans.Where(plan => plan.WorkoutSessionId == sessionId).ToListAsync();
+        var squat = Assert.Single(plans, plan => plan.ExerciseId == squatId);
+        Assert.Equal(100m, squat.TargetWeightKg);
+        Assert.Null(squat.ReplacedExerciseId);
+        Assert.Null(squat.ReplacedTargetWeightKg);
+        Assert.DoesNotContain(plans, plan => plan.ExerciseId == legPress);
+    }
+
     /// <summary>Sa upisanom serijom početak nije greška nego trening, pa se ne vraća na plan.</summary>
     [Fact]
     public async Task CancellingAStart_WithALoggedSet_IsRefused_AndChangesNothing()

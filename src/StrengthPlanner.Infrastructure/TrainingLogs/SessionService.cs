@@ -185,6 +185,8 @@ public class SessionService : ISessionService
                 "A workout with logged sets cannot go back to the plan. Finish it, or delete its sets first.");
         }
 
+        await UndoOneSessionSwapsAsync(userId, session.TrainingWeek.MesocycleId, sessionId, cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
 
         return await ReadBackAsync(userId, sessionId, cancellationToken);
@@ -253,13 +255,46 @@ public class SessionService : ISessionService
         // ostaje, i sledeći blok koji je generisan ostaje — oba su se desila zato što u tom
         // trenutku zaista nije bilo šta da se čeka, i oba su upisana u istoriju vežbača.
         // Vraćanje treninga na plan znači da će se odraditi, ne da se prošlost prepisuje.
-        await _db.WorkoutSessions
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
+
+        var returned = await _db.WorkoutSessions
             .Where(candidate => candidate.Id == sessionId && candidate.Status == SessionStatus.Skipped)
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(candidate => candidate.Status, SessionStatus.Planned),
                 cancellationToken);
 
+        if (returned > 0)
+        {
+            await UndoOneSessionSwapsAsync(userId, session.TrainingWeek.MesocycleId, sessionId, cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+
         return await ReadBackAsync(userId, sessionId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Trening koji se vraća na plan vraća i vežbe bloka koje su u njemu bile zamenjene samo za njega
+    /// (<see cref="OneSessionSwaps"/>). Nedelja je bila balansirana sa zamenom, pa se ponovo balansira.
+    /// </summary>
+    private async Task UndoOneSessionSwapsAsync(
+        Guid userId,
+        Guid mesocycleId,
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        if (await OneSessionSwaps.UndoAsync(_db, sessionId, cancellationToken) == 0)
+        {
+            return;
+        }
+
+        var allocation = await _db.Mesocycles
+            .Where(mesocycle => mesocycle.Id == mesocycleId && mesocycle.UserId == userId)
+            .Select(mesocycle => mesocycle.SetAllocation)
+            .SingleAsync(cancellationToken);
+        await _week.RebalanceAsync(userId, mesocycleId, allocation, cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>

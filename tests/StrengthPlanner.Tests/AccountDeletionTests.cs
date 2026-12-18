@@ -146,6 +146,7 @@ public class AccountDeletionTests
     [Theory]
     [InlineData(typeof(UserWorkoutTemplateExercise), nameof(UserWorkoutTemplateExercise.ExerciseId))]
     [InlineData(typeof(ExercisePlan), nameof(ExercisePlan.ExerciseId))]
+    [InlineData(typeof(ExercisePlan), nameof(ExercisePlan.ReplacedExerciseId))]
     [InlineData(typeof(OneRepMaxRecord), nameof(OneRepMaxRecord.ExerciseId))]
     [InlineData(typeof(UserExerciseSetting), nameof(UserExerciseSetting.ExerciseId))]
     [InlineData(typeof(UserExerciseNote), nameof(UserExerciseNote.ExerciseId))]
