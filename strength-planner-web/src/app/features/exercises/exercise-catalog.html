@@ -44,17 +44,20 @@
           <div class="field field--wide">
             <label class="field__label" for="ex-name">Naziv vežbe</label>
             <input
+              #nameInput
               id="ex-name"
               class="control"
               type="text"
               formControlName="name"
               placeholder="npr. Hack Squat"
-              [class.control--invalid]="
-                exerciseForm.controls.name.invalid && exerciseForm.controls.name.touched
+              [class.control--invalid]="exerciseForm.controls.name.touched && nameProblem()"
+              [attr.aria-invalid]="exerciseForm.controls.name.touched && nameProblem() ? 'true' : null"
+              [attr.aria-describedby]="
+                exerciseForm.controls.name.touched && nameProblem() ? 'ex-name-problem' : null
               "
             />
-            @if (exerciseForm.controls.name.touched && exerciseForm.controls.name.invalid) {
-              <p class="field__error">Unesi naziv vežbe.</p>
+            @if (exerciseForm.controls.name.touched && nameProblem(); as problem) {
+              <p class="field__error" id="ex-name-problem" role="alert">{{ problem }}</p>
             }
           </div>
 

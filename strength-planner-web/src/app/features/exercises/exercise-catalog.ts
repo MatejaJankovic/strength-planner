@@ -1,4 +1,14 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
@@ -8,6 +18,7 @@ import { ExerciseService } from '../../core/api/exercise.service';
 import { CreateExerciseRequest, ExerciseDto } from '../../core/models/training.models';
 import { Loading } from '../../shared/components/loading/loading';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
+import { NAME_TAKEN_ON_SERVER, exerciseNameProblem } from './exercise-name';
 
 /**
  * Vežbe: ceo katalog, korak opterećenja po vežbi, i pravljenje sopstvenih vežbi.
@@ -30,6 +41,7 @@ export class ExerciseCatalog {
   private readonly fb = inject(FormBuilder);
   private readonly exerciseService = inject(ExerciseService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -82,13 +94,16 @@ export class ExerciseCatalog {
   protected readonly equipmentOptions = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight'];
 
   protected readonly exerciseForm = this.fb.nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(128)]],
+    // Naziv proverava `nameProblem()`: tri razloga odbijanja imaju tri poruke (G9).
+    name: [''],
     type: ['Compound', [Validators.required]],
     equipment: ['Barbell', [Validators.required]],
     primaryMuscle: ['', [Validators.required]],
   });
 
   private readonly secondarySelection = signal<Set<string>>(new Set());
+
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   constructor() {
     this.load();
@@ -205,13 +220,29 @@ export class ExerciseCatalog {
     });
   }
 
+  /**
+   * Šta ne valja sa upisanim nazivom, ili null. Metoda, a ne `computed`: vrednost kontrole nije signal,
+   * pa bi `computed` ostao na prvoj vrednosti (runda 8). Šablon je čita pri svakoj proveri izmena.
+   */
+  protected nameProblem(): string | null {
+    return exerciseNameProblem(
+      this.exerciseForm.controls.name.value,
+      this.exerciseService.exercises().map((exercise) => exercise.name),
+    );
+  }
+
   protected saveExercise(): void {
     if (this.savingExercise()) {
       return;
     }
 
-    if (this.exerciseForm.invalid) {
+    if (this.exerciseForm.invalid || this.nameProblem() !== null) {
       this.exerciseForm.markAllAsTouched();
+      // Na telefonu je naziv iznad ekrana kad se pritisne „Dodaj vežbu“, pa bi poruka stajala gde se
+      // ne vidi i izgledalo bi da se ništa nije desilo. Fokus dovodi polje i poruku na ekran.
+      if (this.nameProblem() !== null) {
+        this.focusName();
+      }
       return;
     }
 
@@ -250,10 +281,46 @@ export class ExerciseCatalog {
       },
       error: (err: unknown) => {
         this.savingExercise.set(false);
+        if (err instanceof HttpErrorResponse && err.status === 409) {
+          this.showNameTakenOnServer();
+          return;
+        }
+
         this.exerciseError.set(
           extractErrorMessage(err, 'Vežba nije sačuvana. Proveri podatke i pokušaj ponovo.'),
         );
       },
     });
+  }
+
+  /**
+   * Server je odbio naziv kao zauzet (409), a spisak na ekranu ga ne sadrži: vežbu je u međuvremenu
+   * dodao drugi tab ili uređaj. Spisak se učitava ponovo, pa polje kaže koja vežba nosi naziv, i fokus
+   * ga dovodi na ekran (poruka iznad forme je na telefonu van ekrana). Ako ni novi spisak ne objasni
+   * odbijanje, poruka ide iznad forme.
+   */
+  private showNameTakenOnServer(): void {
+    this.exerciseService.refresh().subscribe({
+      next: () => {
+        if (this.nameProblem() === null) {
+          this.exerciseError.set(NAME_TAKEN_ON_SERVER);
+        }
+
+        this.exerciseForm.controls.name.markAsTouched();
+        this.focusName();
+      },
+      error: () => {
+        this.exerciseError.set(NAME_TAKEN_ON_SERVER);
+        this.focusName();
+      },
+    });
+  }
+
+  /**
+   * Fokus tek posle iscrtavanja: poruka i `aria-describedby` nastaju u istom crtanju koje fokus treba da
+   * zatekne, inače čitač ekrana pročita polje bez poruke (pregled #179).
+   */
+  private focusName(): void {
+    afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
   }
 }
