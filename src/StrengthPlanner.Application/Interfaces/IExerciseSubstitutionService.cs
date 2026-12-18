@@ -3,7 +3,8 @@ using StrengthPlanner.Application.DTOs.Sessions;
 namespace StrengthPlanner.Application.Interfaces;
 
 /// <summary>
-/// Zamena vežbe za ostatak bloka: ista vežba na istom danu, u svakom treningu koji još čeka.
+/// Zamena vežbe za ostatak bloka (ista vežba na istom danu, u svakom treningu koji još čeka) ili samo
+/// za jedan trening.
 /// </summary>
 public interface IExerciseSubstitutionService
 {
@@ -13,10 +14,14 @@ public interface IExerciseSubstitutionService
         Guid exercisePlanId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Menja vežbu i vraća id treninga iz koga je zamena tražena.</summary>
+    /// <summary>
+    /// Menja vežbu i vraća id treninga iz koga je zamena tražena. Sa <paramref name="thisSessionOnly"/>
+    /// menja se samo taj trening.
+    /// </summary>
     Task<Guid> SubstituteAsync(
         Guid userId,
         Guid exercisePlanId,
         Guid exerciseId,
+        bool thisSessionOnly = false,
         CancellationToken cancellationToken = default);
 }

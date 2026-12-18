@@ -605,6 +605,109 @@ public class BlockEditServiceTests
 
     // ---- priprema ------------------------------------------------------------------------
 
+    // --- Vežba zamenjena samo za jedan trening ---
+
+    /// <summary>Danas je bench zamenjen kablovskim razvlačenjem; mesto u danu i dalje pripada benču.</summary>
+    private static async Task<Guid> SwapBenchForTodayAsync(SqliteDatabase database, int week)
+    {
+        await using var db = database.NewContext();
+        var benchId = await PlanId(db, "Day A", week, Bench);
+        var plan = await db.ExercisePlans.SingleAsync(candidate => candidate.Id == benchId);
+        plan.ReplacedExerciseId = Bench;
+        plan.ReplacedTargetWeightKg = plan.TargetWeightKg;
+        plan.ExerciseId = CableFly;
+        plan.TargetWeightKg = null;
+        await db.SaveChangesAsync();
+        return benchId;
+    }
+
+    /// <summary>
+    /// Uklanjanje zamenjene vežbe uklanja mesto: današnju zamenu i bench iz ostalih treninga do kraja bloka.
+    /// Da je traženo po današnjoj vežbi, bench bi ostao u svakoj sledećoj nedelji.
+    /// </summary>
+    [Fact]
+    public async Task RemovingAOneDaySwap_RemovesTheSlotForTheRestOfTheBlock()
+    {
+        using var database = new SqliteDatabase();
+        await SeedAsync(database, SetAllocation.FollowTemplate);
+        var swapped = await SwapBenchForTodayAsync(database, 2);
+
+        await using (var context = database.NewContext())
+        {
+            await Service(context).RemoveExerciseAsync(database.UserId, swapped);
+        }
+
+        await using var read = database.NewContext();
+        var dayA = read.ExercisePlans
+            .Where(plan => plan.WorkoutSession.DayLabel == "Day A" && plan.WorkoutSession.TrainingWeek.WeekNumber >= 2)
+            .Select(plan => plan.ExerciseId)
+            .ToList();
+        Assert.All(dayA, exerciseId => Assert.Equal(Pushdown, exerciseId));
+    }
+
+    /// <summary>
+    /// Vežba bloka koja je danas zamenjena se vraća kroz zamenu, pa se ne nudi za dodavanje: inače bi trening
+    /// imao i nju i njenu zamenu. Današnja zamena se ne nudi jer je već u treningu.
+    /// </summary>
+    [Fact]
+    public async Task TheBlockExerciseOfAOneDaySwap_IsNotOfferedForAdding()
+    {
+        using var database = new SqliteDatabase();
+        await SeedAsync(database, SetAllocation.FollowTemplate);
+        await SwapBenchForTodayAsync(database, 2);
+
+        await using var context = database.NewContext();
+        var service = Service(context);
+        var sessionId = await SessionId(context, "Day A", 2);
+
+        var offered = await service.GetAddableAsync(database.UserId, sessionId);
+        Assert.Empty(offered.Exercises);
+
+        var error = await Assert.ThrowsAsync<TrainingLogException>(() =>
+            service.AddExerciseAsync(database.UserId, sessionId, Bench));
+        Assert.Equal(TrainingLogErrorType.Validation, error.ErrorType);
+    }
+
+    /// <summary>
+    /// Granica dana broji vežbe u treningu, ne vežbe koje trening pamti: dan sa jednim mestom manje od
+    /// granice prima još jednu i kad je jedna vežba danas zamenjena.
+    /// </summary>
+    [Fact]
+    public async Task ADayOneShortOfTheLimit_WithAOneDaySwap_StillTakesAnExercise()
+    {
+        using var database = new SqliteDatabase();
+        await SeedAsync(database, SetAllocation.FollowTemplate);
+        var extra = Guid.NewGuid();
+
+        await using (var context = database.NewContext())
+        {
+            context.Exercises.Add(NewExercise(extra, "Dodatak", ExerciseType.Isolation, Triceps));
+            var day = await context.WorkoutSessions
+                .Include(session => session.ExercisePlans)
+                .SingleAsync(session => session.DayLabel == "Day A" && session.TrainingWeek.WeekNumber == 3);
+
+            for (var index = day.ExercisePlans.Count; index < TrainingConstants.MaxTemplateExercisesPerDay - 1; index++)
+            {
+                var filler = Guid.NewGuid();
+                context.Exercises.Add(NewExercise(filler, $"Filler {index}", ExerciseType.Isolation, Chest));
+                var plan = Plan(filler, index + 1, 3);
+                plan.WorkoutSessionId = day.Id;
+                context.ExercisePlans.Add(plan);
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        await SwapBenchForTodayAsync(database, 3);
+
+        await using var read = database.NewContext();
+        await Service(read).AddExerciseAsync(database.UserId, await SessionId(read, "Day A", 3), extra);
+
+        Assert.Equal(
+            TrainingConstants.MaxTemplateExercisesPerDay,
+            read.ExercisePlans.Count(plan => plan.WorkoutSession.DayLabel == "Day A" && plan.WorkoutSession.TrainingWeek.WeekNumber == 3));
+    }
+
     private static BlockEditService Service(AppDbContext context)
     {
         var landmarks = new VolumeLandmarkService(context);

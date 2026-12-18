@@ -12,6 +12,14 @@ public class ExercisePlanConfiguration : IEntityTypeConfiguration<ExercisePlan>
 
         // Preporučeno opterećenje koje puni algoritam.
         builder.Property(ep => ep.TargetWeightKg).HasPrecision(6, 2);
+        builder.Property(ep => ep.ReplacedTargetWeightKg).HasPrecision(6, 2);
+
+        // Zamena samo za ovaj trening pamti vežbu koju je zamenila. Kao i glavna veza ka vežbi, ne briše
+        // se kaskadno: vežba sa planovima se ne briše.
+        builder.HasOne(ep => ep.ReplacedExercise)
+            .WithMany()
+            .HasForeignKey(ep => ep.ReplacedExerciseId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Kaskadni lanac: ExercisePlans -> SetLogs.
         builder.HasMany(ep => ep.SetLogs)

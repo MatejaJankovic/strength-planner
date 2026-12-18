@@ -46,11 +46,7 @@ public sealed class BlockEditService : IBlockEditService
             return new AddableExercisesDto { Unavailable = AutoDeloadRefusal };
         }
 
-        var inSession = await _db.ExercisePlans
-            .AsNoTracking()
-            .Where(plan => plan.WorkoutSessionId == sessionId)
-            .Select(plan => plan.ExerciseId)
-            .ToListAsync(cancellationToken);
+        var inSession = await ExercisesOfSessionAsync(sessionId, cancellationToken);
 
         var exercises = await _db.Exercises
             .AsNoTracking()
@@ -147,7 +143,7 @@ public sealed class BlockEditService : IBlockEditService
             throw new TrainingLogException(TrainingLogErrorType.Validation, "Ova vežba je već u treningu.");
         }
 
-        if (context.ExerciseIds.Count >= TrainingConstants.MaxTemplateExercisesPerDay)
+        if (context.PlanCount >= TrainingConstants.MaxTemplateExercisesPerDay)
         {
             throw new TrainingLogException(
                 TrainingLogErrorType.Conflict,
@@ -217,7 +213,7 @@ public sealed class BlockEditService : IBlockEditService
             .Select(candidate => new
             {
                 candidate.Id,
-                candidate.ExerciseId,
+                SlotExerciseId = candidate.ReplacedExerciseId ?? candidate.ExerciseId,
                 candidate.WorkoutSessionId,
                 HasSets = candidate.SetLogs.Any()
             })
@@ -239,7 +235,7 @@ public sealed class BlockEditService : IBlockEditService
 
         var targets = await LoadTargetSessionsAsync(userId, context, cancellationToken);
         var affected = targets
-            .Where(target => target.ExercisePlans.Any(other => other.ExerciseId == plan.ExerciseId))
+            .Where(target => target.ExercisePlans.Any(other => SlotOf(other) == plan.SlotExerciseId))
             .ToList();
 
         // Trening bez vežbe nije trening: ni jedan od onih koji bi ostao prazan ne sme da se izmeni,
@@ -255,7 +251,7 @@ public sealed class BlockEditService : IBlockEditService
         {
             // Na planu nema serije: trening sa upisanom serijom nije meta (LoadTargetSessionsAsync), a
             // izabrani je proveren iznad. Zato se ovde ništa ne preskače.
-            var removed = target.ExercisePlans.Where(other => other.ExerciseId == plan.ExerciseId).ToList();
+            var removed = target.ExercisePlans.Where(other => SlotOf(other) == plan.SlotExerciseId).ToList();
 
             foreach (var item in removed)
             {
@@ -282,6 +278,34 @@ public sealed class BlockEditService : IBlockEditService
         }
 
         return plan.WorkoutSessionId;
+    }
+
+    /// <summary>
+    /// Vežba bloka na mestu plana: ona koju je zamena samo za taj trening zamenila, ili sama vežba plana.
+    /// Uklanjanje uklanja mesto, pa i iz treninga u kome je danas zamenjeno, i iz ostalih.
+    /// </summary>
+    private static Guid SlotOf(ExercisePlan plan)
+    {
+        return plan.ReplacedExerciseId ?? plan.ExerciseId;
+    }
+
+    /// <summary>
+    /// Vežbe treninga, sa vežbama koje su danas zamenjene: vežba bloka se vraća kroz zamenu, pa se ne
+    /// dodaje kao nova pored svoje zamene.
+    /// </summary>
+    private async Task<List<Guid>> ExercisesOfSessionAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        var plans = await _db.ExercisePlans
+            .AsNoTracking()
+            .Where(plan => plan.WorkoutSessionId == sessionId)
+            .Select(plan => new { plan.ExerciseId, plan.ReplacedExerciseId })
+            .ToListAsync(cancellationToken);
+
+        return plans
+            .SelectMany(plan => plan.ReplacedExerciseId is { } replaced
+                ? new[] { plan.ExerciseId, replaced }
+                : new[] { plan.ExerciseId })
+            .ToList();
     }
 
     /// <summary>
@@ -323,11 +347,8 @@ public sealed class BlockEditService : IBlockEditService
                 "Vežbe se menjaju samo u treningu koji još čeka ili je u toku.");
         }
 
-        var exerciseIds = await _db.ExercisePlans
-            .AsNoTracking()
-            .Where(plan => plan.WorkoutSessionId == sessionId)
-            .Select(plan => plan.ExerciseId)
-            .ToListAsync(cancellationToken);
+        var exerciseIds = await ExercisesOfSessionAsync(sessionId, cancellationToken);
+        var planCount = await _db.ExercisePlans.CountAsync(plan => plan.WorkoutSessionId == sessionId, cancellationToken);
 
         return new EditContext(
             session.Id,
@@ -338,7 +359,8 @@ public sealed class BlockEditService : IBlockEditService
             session.PeriodizationModel,
             session.ExperienceLevel,
             session.SetAllocation,
-            exerciseIds.ToHashSet());
+            exerciseIds.ToHashSet(),
+            planCount);
     }
 
     /// <summary>
@@ -415,5 +437,6 @@ public sealed class BlockEditService : IBlockEditService
         PeriodizationModel PeriodizationModel,
         ExperienceLevel ExperienceLevel,
         SetAllocation SetAllocation,
-        IReadOnlySet<Guid> ExerciseIds);
+        IReadOnlySet<Guid> ExerciseIds,
+        int PlanCount);
 }

@@ -44,5 +44,19 @@ public class ExercisePlan
     public int TargetRir { get; set; } // ciljni RIR; RPE = 10 - RIR
     public decimal? TargetWeightKg { get; set; } // preporučeno opterećenje; puni ga algoritam
 
+    /// <summary>
+    /// Vežba koju je ova zamenila samo za ovaj trening, ili null. Mesto u danu i dalje pripada njoj: u
+    /// ostalim treninzima bloka je ona, zamena do kraja bloka i uklanjanje traže mesto po njoj, a vraćanje
+    /// na nju poništava zamenu.
+    /// </summary>
+    public Guid? ReplacedExerciseId { get; set; }
+    public Exercise? ReplacedExercise { get; set; }
+
+    /// <summary>
+    /// Ciljna težina zamenjene vežbe u trenutku zamene. Vraća se kad se zamena poništi, jer je težina
+    /// zamenske vežbe druga, a ova je zarađena progresijom.
+    /// </summary>
+    public decimal? ReplacedTargetWeightKg { get; set; }
+
     public ICollection<SetLog> SetLogs { get; set; } = new List<SetLog>();
 }

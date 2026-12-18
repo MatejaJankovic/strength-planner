@@ -190,7 +190,7 @@ public class AccountTrainingLockTests
             new WeeklySetPlanner(context, landmarks, new WeeklyVolumeTargetResolver(context)));
 
         await Assert.ThrowsAsync<TrainingLogException>(() => substitutions
-            .SubstituteAsync(database.UserId, Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
+            .SubstituteAsync(database.UserId, Guid.NewGuid(), Guid.NewGuid(), cancellationToken: CancellationToken.None));
 
         AssertLockedFirst(database, commands);
         Assert.True(commands.All[0].InTransaction);

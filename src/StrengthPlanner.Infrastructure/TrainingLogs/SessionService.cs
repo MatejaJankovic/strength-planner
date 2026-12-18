@@ -185,6 +185,8 @@ public class SessionService : ISessionService
                 "A workout with logged sets cannot go back to the plan. Finish it, or delete its sets first.");
         }
 
+        await UndoOneSessionSwapsAsync(sessionId, cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
 
         return await ReadBackAsync(userId, sessionId, cancellationToken);
@@ -215,6 +217,11 @@ public class SessionService : ISessionService
         {
             throw new TrainingLogException(TrainingLogErrorType.Conflict, refusal);
         }
+
+        // Trening završen bez ijedne serije nosi i zamene samo za njega. Preskočen trening prepisuje
+        // osvežavanje posle novog maksimuma, po vežbi plana, pa bi zapamćena težina vežbe bloka zastarela
+        // (druga provera #185). Zamena se zato poništava ovde, a ne tek kad se trening vrati na plan.
+        await UndoOneSessionSwapsAsync(sessionId, cancellationToken);
 
         // Granice volumena se NE obračunavaju: preskakanje nikada ne može da nedelju učini
         // u celosti odrađenom, a nedelja sa rupom o potrebnom volumenu ne govori ništa.
@@ -253,6 +260,8 @@ public class SessionService : ISessionService
         // ostaje, i sledeći blok koji je generisan ostaje — oba su se desila zato što u tom
         // trenutku zaista nije bilo šta da se čeka, i oba su upisana u istoriju vežbača.
         // Vraćanje treninga na plan znači da će se odraditi, ne da se prošlost prepisuje.
+        // Preskočen trening nema zamenu samo za jedan trening: poništava se kad se trening zabeleži kao
+        // preskočen (SettleAsSkippedAsync), pa ovde nema šta da se vraća.
         await _db.WorkoutSessions
             .Where(candidate => candidate.Id == sessionId && candidate.Status == SessionStatus.Skipped)
             .ExecuteUpdateAsync(
@@ -260,6 +269,16 @@ public class SessionService : ISessionService
                 cancellationToken);
 
         return await ReadBackAsync(userId, sessionId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Trening koji se vraća na plan ili se beleži kao preskočen vraća i vežbe bloka koje su u njemu bile
+    /// zamenjene samo za njega (<see cref="OneSessionSwaps"/>). Nedelja se ne balansira ponovo: zamena u
+    /// treningu u toku nije ušla u raspodelu serija, a otkazan početak je ionako ne pokreće.
+    /// </summary>
+    private Task UndoOneSessionSwapsAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return OneSessionSwaps.UndoAsync(_db, sessionId, cancellationToken);
     }
 
     /// <summary>
@@ -498,6 +517,8 @@ public class SessionService : ISessionService
                 .ThenInclude(plan => plan.Exercise)
             .Include(workoutSession => workoutSession.ExercisePlans)
                 .ThenInclude(plan => plan.SetLogs)
+            .Include(workoutSession => workoutSession.ExercisePlans)
+                .ThenInclude(plan => plan.ReplacedExercise)
             .FirstOrDefaultAsync(
                 workoutSession => workoutSession.Id == sessionId
                                   && workoutSession.TrainingWeek.Mesocycle.UserId == userId,
@@ -851,6 +872,8 @@ public class SessionService : ISessionService
                 .ThenInclude(plan => plan.Exercise)
             .Include(workoutSession => workoutSession.ExercisePlans)
                 .ThenInclude(plan => plan.SetLogs)
+            .Include(workoutSession => workoutSession.ExercisePlans)
+                .ThenInclude(plan => plan.ReplacedExercise)
             .Where(workoutSession => workoutSession.TrainingWeek.Mesocycle.UserId == userId);
     }
 
@@ -880,6 +903,8 @@ public class SessionService : ISessionService
                     Id = plan.Id,
                     ExerciseId = plan.ExerciseId,
                     ExerciseName = plan.Exercise.Name,
+                    ReplacedExerciseId = plan.ReplacedExerciseId,
+                    ReplacedExerciseName = plan.ReplacedExercise?.Name,
                     Order = plan.Order,
                     TargetSets = plan.TargetSets,
                     PrescribedSets = plan.PrescribedSets,

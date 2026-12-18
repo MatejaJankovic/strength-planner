@@ -224,6 +224,9 @@ export interface ExercisePlanDto {
   id: string;
   exerciseId: string;
   exerciseName: string;
+  /** Vežba bloka koju je ova zamenila samo za ovaj trening („danas umesto …“), ili null. */
+  replacedExerciseId?: string | null;
+  replacedExerciseName?: string | null;
   order: number;
   /** Predlozeni broj radnih serija — propis pomeren ka ciljnoj zoni volumena, uz granicu po treningu. */
   targetSets: number;

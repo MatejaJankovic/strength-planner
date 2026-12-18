@@ -58,10 +58,14 @@ export class SessionService {
     return this.http.get<ExerciseAlternativeDto[]>(`${this.apiUrl}/sessions/plans/${planId}/alternatives`);
   }
 
-  /** Menja vežbu do kraja bloka i vraća trening iz koga je zamena tražena. */
-  substitute(planId: string, exerciseId: string): Observable<WorkoutSessionDto> {
+  /**
+   * Menja vežbu do kraja bloka, ili samo u ovom treningu, i vraća trening iz koga je zamena tražena.
+   * Izbor vežbe bloka posle zamene samo za ovaj trening tu zamenu poništava.
+   */
+  substitute(planId: string, exerciseId: string, thisSessionOnly = false): Observable<WorkoutSessionDto> {
     return this.http.post<WorkoutSessionDto>(`${this.apiUrl}/sessions/plans/${planId}/substitute`, {
       exerciseId,
+      thisSessionOnly,
     });
   }
 

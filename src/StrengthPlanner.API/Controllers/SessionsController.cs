@@ -115,8 +115,8 @@ public class SessionsController : AuthorizedControllerBase
     }
 
     /// <summary>
-    /// Menja vežbu u ovom i u svakom treningu istog dana koji još čeka, do kraja bloka, i vraća
-    /// trening iz koga je zamena tražena.
+    /// Menja vežbu u ovom i u svakom treningu istog dana koji još čeka, do kraja bloka (ili samo u
+    /// ovom treningu, uz <c>thisSessionOnly</c>), i vraća trening iz koga je zamena tražena.
     /// </summary>
     [HttpPost("plans/{planId:guid}/substitute")]
     [ProducesResponseType(typeof(WorkoutSessionDto), StatusCodes.Status200OK)]
@@ -129,7 +129,12 @@ public class SessionsController : AuthorizedControllerBase
         CancellationToken cancellationToken)
     {
         var userId = GetUserId();
-        var sessionId = await _substitutions.SubstituteAsync(userId, planId, request.ExerciseId, cancellationToken);
+        var sessionId = await _substitutions.SubstituteAsync(
+            userId,
+            planId,
+            request.ExerciseId,
+            request.ThisSessionOnly,
+            cancellationToken);
         return Ok(await _sessionService.GetByIdAsync(userId, sessionId, cancellationToken));
     }
 

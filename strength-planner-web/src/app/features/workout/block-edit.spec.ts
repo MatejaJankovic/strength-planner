@@ -25,6 +25,8 @@ function plan(id: string, exerciseName = 'Vežba', targetWeightKg: number | null
     isBodyweight: false,
     bodyweightLoadKg: 0,
     setLogs: [],
+    replacedExerciseId: null as string | null,
+    replacedExerciseName: null as string | null,
   };
 }
 
@@ -461,9 +463,11 @@ describe('WorkoutSession: izmena bloka', () => {
       ]);
       fixture.detectChanges();
       button('Zameni do kraja bloka').click();
-      http
-        .expectOne((request) => request.method === 'POST' && request.url.endsWith('/sessions/plans/p1/substitute'))
-        .flush(session('Planned', [plan('p1', 'Druga'), plan('p2')]));
+      const sent = http.expectOne(
+        (request) => request.method === 'POST' && request.url.endsWith('/sessions/plans/p1/substitute'),
+      );
+      expect(sent.request.body).toEqual({ exerciseId: 'alt', thisSessionOnly: false });
+      sent.flush(session('Planned', [plan('p1', 'Druga'), plan('p2')]));
       fixture.detectChanges();
       expect((fixture.nativeElement as HTMLElement).textContent).toContain('Vežba je zamenjena do kraja bloka.');
 
@@ -547,6 +551,125 @@ describe('WorkoutSession: izmena bloka', () => {
     http.expectNone((request) => request.url.endsWith('/plans/p2/substitute'));
 
     pending.flush(session('Planned', [plan('p1', 'Druga 1'), plan('p2', 'Vežba 2')]));
+  });
+
+  /** Izveštaj o testiranju: sprava je danas zauzeta, a blok treba da ostane kakav je. */
+  it('zamena samo za ovaj trening šalje to serveru i tako je i najavljuje', () => {
+    open('InProgress');
+    const root = fixture.nativeElement as HTMLElement;
+    const button = (text: string): HTMLButtonElement | undefined =>
+      [...root.querySelectorAll('button')].find((candidate) => candidate.textContent?.includes(text));
+
+    chooseFromMenu(fixture, 0, 'Zameni vežbu');
+    http
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'))
+      .flush([{ exerciseId: 'alt', name: 'Druga', equipment: 'Barbell', isCustom: false }]);
+    fixture.detectChanges();
+    button('Samo za ovaj trening')!.click();
+
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/plans/p1/substitute'));
+    expect(sent.request.body).toEqual({ exerciseId: 'alt', thisSessionOnly: true });
+    sent.flush(session('InProgress', [{ ...plan('p1', 'Druga'), replacedExerciseId: 'e-p1', replacedExerciseName: 'Vežba 1' }, plan('p2')]));
+    fixture.detectChanges();
+
+    expect(root.textContent).toContain('Vežba je zamenjena samo za ovaj trening.');
+    expect(root.textContent).toContain('Danas umesto: Vežba 1');
+  });
+
+  it('dok je vežba danas zamenjena, izbor vežbe bloka nudi samo povratak', () => {
+    fixture = TestBed.createComponent(WorkoutSession);
+    fixture.detectChanges();
+    http
+      .expectOne((request) => request.method === 'GET' && request.url.includes('/sessions/'))
+      .flush(session('InProgress', [{ ...plan('p1', 'Front Squat'), replacedExerciseId: 'e-back', replacedExerciseName: 'Back Squat' }, plan('p2')]));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const button = (text: string): HTMLButtonElement | undefined =>
+      [...root.querySelectorAll('button')].find((candidate) => candidate.textContent?.includes(text));
+
+    chooseFromMenu(fixture, 0, 'Zameni vežbu');
+    http.expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives')).flush([
+      { exerciseId: 'e-back', name: 'Back Squat', equipment: 'Barbell', isCustom: false },
+      { exerciseId: 'e-pause', name: 'Pause Squat', equipment: 'Barbell', isCustom: false },
+    ]);
+    fixture.detectChanges();
+
+    // Vežba bloka je izabrana: jedno dugme, povratak.
+    expect(button('Vrati Back Squat')).toBeTruthy();
+    expect(button('Do kraja bloka')).toBeUndefined();
+
+    // Druga vežba: oba obima.
+    const select = root.querySelector('select')!;
+    select.value = 'e-pause';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(button('Vrati')).toBeUndefined();
+    expect(button('Samo za ovaj trening')).toBeTruthy();
+    expect(button('Do kraja bloka')).toBeTruthy();
+
+    select.value = 'e-back';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    button('Vrati Back Squat')!.click();
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/plans/p1/substitute'));
+    expect(sent.request.body).toEqual({ exerciseId: 'e-back', thisSessionOnly: true });
+    sent.flush(session('InProgress', [plan('p1', 'Back Squat'), plan('p2')]));
+    fixture.detectChanges();
+
+    expect(root.textContent).toContain('Vežba bloka je vraćena.');
+    expect(root.textContent).not.toContain('Danas umesto');
+  });
+
+  /** Pregled #185: server odbija zamenu samo za jedan trening dok trening nije počeo, pa se ni ne nudi. */
+  it('pre početka treninga nudi samo zamenu do kraja bloka', () => {
+    open('Planned');
+    const root = fixture.nativeElement as HTMLElement;
+    const labels = () => [...root.querySelectorAll('.swap button')].map((candidate) => candidate.textContent?.trim());
+
+    chooseFromMenu(fixture, 0, 'Zameni vežbu');
+    http
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'))
+      .flush([{ exerciseId: 'alt', name: 'Druga', equipment: 'Barbell', isCustom: false }]);
+    fixture.detectChanges();
+
+    expect(labels()).toEqual(['Zameni do kraja bloka', 'Odustani']);
+  });
+
+  it('„Menjam…“ piše na dugmetu koje je pritisnuto', () => {
+    open('InProgress');
+    const root = fixture.nativeElement as HTMLElement;
+    const labels = () => {
+      fixture.detectChanges();
+      return [...root.querySelectorAll('.swap button')].map((candidate) => candidate.textContent?.trim());
+    };
+
+    chooseFromMenu(fixture, 0, 'Zameni vežbu');
+    http
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'))
+      .flush([{ exerciseId: 'alt', name: 'Druga', equipment: 'Barbell', isCustom: false }]);
+    fixture.detectChanges();
+    ([...root.querySelectorAll('.swap button')].find((candidate) => candidate.textContent?.includes('Do kraja bloka')) as HTMLButtonElement).click();
+
+    expect(labels()).toEqual(['Samo za ovaj trening', 'Menjam…', 'Odustani']);
+    http
+      .expectOne((request) => request.method === 'POST' && request.url.endsWith('/plans/p1/substitute'))
+      .flush(session('InProgress', [plan('p1', 'Druga'), plan('p2')]));
+  });
+
+  it('na završenom treningu oznaka zamene ne upućuje na zamenu, koje tu više nema', () => {
+    fixture = TestBed.createComponent(WorkoutSession);
+    fixture.detectChanges();
+    http
+      .expectOne((request) => request.method === 'GET' && request.url.includes('/sessions/'))
+      .flush(session('Completed', [{ ...plan('p1', 'Front Squat'), replacedExerciseId: 'e-back', replacedExerciseName: 'Back Squat' }, plan('p2')]));
+    fixture.detectChanges();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('app-exercise-card')!;
+    (card.querySelector('.card__toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const hint = card.querySelector('.card__hint--swap')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(hint).toContain('Danas umesto: Back Squat');
+    expect(hint).not.toContain('Zameni vežbu');
   });
 
   it('neuspelo učitavanje ponude zatvara izbor i kaže zašto iznad kartica', () => {
