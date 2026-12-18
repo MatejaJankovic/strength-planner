@@ -262,6 +262,7 @@ počela.
 | [Izlaz iz započetog treninga](cancel-workout-start.md) | „Otkaži početak“ dok nema serija, trening završen bez serija se beleži kao preskočen, tabla ističe trening u toku kao „Nastavi trening“, a pre drugog početka aplikacija pita (G3, G7) | #177 |
 | [Datum plana i granice unosa](plan-date-and-input-bounds.md) | Plan mora da ima datum u roku od godinu dana od danas, podrazumevani početak je lokalni dan a ne UTC, a opterećenje je ograničeno na 1.000 kg pa procena više ne prelazi kolonu (G5, G10, G11) | #178 |
 | [Poruke za naziv nove vežbe](exercise-name-errors.md) | Zauzet, prazan i predug naziv dobijaju svaki svoju poruku pre slanja; posle 409 se spisak učita ponovo, a polje dobija fokus da poruka bude na ekranu telefona (G9) | #179 |
+| [Kartica vežbe kao zasebna komponenta](exercise-card-component.md) | Ekran treninga je podeljen: jedna vežba je komponenta, a ekran drži ono što zna za ceo trening; izgled izmeren element po element (isti), dodati testovi zamene | #180 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

@@ -385,12 +385,13 @@ describe('WorkoutSession: izmena bloka', () => {
   it('posle dodavanja nesačuvan unos na drugoj kartici ostaje, a nova kartica dobija svoj', () => {
     open('InProgress');
     const component = fixture.componentInstance as unknown as {
-      setWeight(planId: string, value: number): void;
+      patchDraft(planId: string, patch: { weightKg: number }): void;
       draftOf(planId: string): { weightKg: number };
       onBlockEdited(result: WorkoutSessionDto, message: string): void;
     };
 
-    component.setWeight('p1', 77.5);
+    // Isto što kartica javlja kad se težina promeni.
+    component.patchDraft('p1', { weightKg: 77.5 });
     component.onBlockEdited(
       session('InProgress', [plan('p1'), plan('p2'), plan('p3', 'Nova vežba', 25)]),
       'Vežba je dodata do kraja bloka.',
@@ -430,18 +431,19 @@ describe('WorkoutSession: izmena bloka', () => {
     vi.useFakeTimers();
     try {
       open('Planned');
-      const component = fixture.componentInstance as unknown as {
-        openSwap(target: ReturnType<typeof plan>): void;
-        swapChoice: { set(value: string): void };
-        confirmSwap(target: ReturnType<typeof plan>): void;
-      };
+      const button = (text: string): HTMLButtonElement =>
+        [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((candidate) =>
+          candidate.textContent?.includes(text),
+        )!;
 
-      component.openSwap(plan('p1', 'Vežba 1'));
+      // Kroz dugmad kartice, da test vidi i vezu kartice sa ekranom.
+      button('Zameni vežbu').click();
+      fixture.detectChanges();
       http.expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives')).flush([
         { exerciseId: 'alt', name: 'Druga', equipment: 'Barbell', isCustom: false },
       ]);
-      component.swapChoice.set('alt');
-      component.confirmSwap(plan('p1', 'Vežba 1'));
+      fixture.detectChanges();
+      button('Zameni do kraja bloka').click();
       http
         .expectOne((request) => request.method === 'POST' && request.url.endsWith('/sessions/plans/p1/substitute'))
         .flush(session('Planned', [plan('p1', 'Druga'), plan('p2')]));
@@ -454,6 +456,109 @@ describe('WorkoutSession: izmena bloka', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  /**
+   * Izbor zamene je otvoren na najviše jednoj kartici, a ponuda koja stigne za karticu čiji je izbor u
+   * međuvremenu zatvoren se odbacuje, inače bi ponuda jedne vežbe stigla pod drugu (pregled #111). Kartica
+   * je to ranije znala iz `swapPlanId` ekrana, a sada iz svog ulaza `swapOpen`.
+   */
+  it('kasna ponuda za karticu čiji je izbor zatvoren ne stiže ni pod jednu karticu', () => {
+    open('Planned');
+    const swapButtons = (): HTMLButtonElement[] =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].filter((candidate) =>
+        candidate.textContent?.includes('Zameni vežbu'),
+      );
+
+    swapButtons()[0].click();
+    fixture.detectChanges();
+    const late = http.expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'));
+    // Druga kartica otvara svoj izbor pre nego što stigne ponuda za prvu.
+    swapButtons()[0].click();
+    fixture.detectChanges();
+    const current = http.expectOne((request) => request.url.endsWith('/sessions/plans/p2/alternatives'));
+
+    late.flush([{ exerciseId: 'za-prvu', name: 'Ponuda za prvu', equipment: 'Barbell', isCustom: false }]);
+    current.flush([{ exerciseId: 'za-drugu', name: 'Ponuda za drugu', equipment: 'Barbell', isCustom: false }]);
+    fixture.detectChanges();
+
+    const selects = (fixture.nativeElement as HTMLElement).querySelectorAll('select');
+    expect(selects.length).toBe(1);
+    expect(selects[0].id).toBe('swap-p2');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Ponuda za prvu');
+  });
+
+  it('kasna greška za karticu čiji je izbor zatvoren ne zatvara tuđi izbor i ne javlja se', () => {
+    open('Planned');
+    const swapButtons = (): HTMLButtonElement[] =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].filter((candidate) =>
+        candidate.textContent?.includes('Zameni vežbu'),
+      );
+
+    swapButtons()[0].click();
+    fixture.detectChanges();
+    const late = http.expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'));
+    swapButtons()[0].click();
+    fixture.detectChanges();
+    http
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p2/alternatives'))
+      .flush([{ exerciseId: 'za-drugu', name: 'Ponuda za drugu', equipment: 'Barbell', isCustom: false }]);
+
+    late.flush('', { status: 0, statusText: 'Unknown Error' });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('#swap-p2')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Ne mogu da učitam vežbe za zamenu.');
+  });
+
+  /** Pregled #180: `swapping` je bio jedan za ceo ekran, pa ga kartica ne sme da drži sama. */
+  it('dok jedna zamena čeka server, druga kartica ne može da pošalje svoju', () => {
+    open('Planned');
+    const root = fixture.nativeElement as HTMLElement;
+    const button = (text: string): HTMLButtonElement | undefined =>
+      [...root.querySelectorAll('button')].find((candidate) => candidate.textContent?.includes(text));
+
+    button('Zameni vežbu')!.click();
+    fixture.detectChanges();
+    http
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'))
+      .flush([{ exerciseId: 'alt-1', name: 'Druga 1', equipment: 'Barbell', isCustom: false }]);
+    fixture.detectChanges();
+    button('Zameni do kraja bloka')!.click();
+    const pending = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/plans/p1/substitute'));
+
+    // Prva kartica zatvara izbor dok zamena još čeka, druga otvara svoj.
+    button('Odustani')!.click();
+    fixture.detectChanges();
+    [...root.querySelectorAll('button')].filter((candidate) => candidate.textContent?.includes('Zameni vežbu'))[1].click();
+    fixture.detectChanges();
+    http
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p2/alternatives'))
+      .flush([{ exerciseId: 'alt-2', name: 'Druga 2', equipment: 'Barbell', isCustom: false }]);
+    fixture.detectChanges();
+
+    const confirm = root.querySelector('#swap-p2')!.parentElement!.querySelector('button.cta:not(.cta--quiet)') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(confirm.textContent?.trim()).toBe('Menjam…');
+    confirm.click();
+    http.expectNone((request) => request.url.endsWith('/plans/p2/substitute'));
+
+    pending.flush(session('Planned', [plan('p1', 'Druga 1'), plan('p2', 'Vežba 2')]));
+  });
+
+  it('neuspelo učitavanje ponude zatvara izbor i kaže zašto iznad kartica', () => {
+    open('Planned');
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find((candidate) => candidate.textContent?.includes('Zameni vežbu'))!
+      .click();
+    fixture.detectChanges();
+    http
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'))
+      .flush('', { status: 0, statusText: 'Unknown Error' });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.swap')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Ne mogu da učitam vežbe za zamenu.');
   });
 
   it('poruka posle preskakanja treninga nestaje sama', () => {

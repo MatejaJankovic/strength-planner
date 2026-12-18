@@ -79,7 +79,6 @@
 // rade isto, i oni su ovaj fajl doveli preko tvrde granice `anyComponentStyle` od 8 kB.
 .panel__error mat-icon,
 .retry mat-icon,
-.iconbtn mat-icon,
 .toast mat-icon {
   flex: none;
   font-size: 1.2rem;
@@ -105,44 +104,19 @@
   margin: 0;
 }
 
-// Kvadratna dugmad sa ikonom: nazad u zaglavlju i izmena/brisanje serije.
-.back,
-.iconbtn {
-  align-items: center;
-  cursor: pointer;
-  display: inline-flex;
-  flex: none;
-  justify-content: center;
-}
-
+// Kvadratno dugme sa ikonom u zaglavlju.
 .back {
+  align-items: center;
   background: var(--color-elevated);
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
   color: var(--color-ink);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
   height: 44px;
+  justify-content: center;
   width: 44px;
-}
-
-// Liste bez oznaka i beleške uz unos serije.
-.sets {
-  display: grid;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.card__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.entry__hint {
-  color: var(--color-muted);
-  font-size: 0.82rem;
-  line-height: 1.35;
-  margin: 0;
 }
 
 .done-note {
@@ -159,20 +133,6 @@
   justify-content: center;
   min-height: 54px;
   width: 100%;
-}
-
-.swap {
-  display: grid;
-  gap: 0.5rem;
-  // A select is as wide as its longest option unless the column may be narrower than that.
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.swap__select {
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  font: inherit;
-  padding: 0.6rem;
 }
 
 // Preskakanje nosi oblik glavne akcije, ali tiši ton: to je izlaz, a ne ravnopravan izbor.
@@ -214,276 +174,10 @@
   gap: 1rem;
 }
 
-.card {
-  background: var(--color-elevated);
-  border: 1px solid var(--color-border);
-  border-left: 0.35rem solid var(--color-accent);
-  border-radius: 0.6rem;
-  display: grid;
-  gap: 0.9rem;
-  padding: 1rem;
-}
-
-.card__head {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.card__name {
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  margin: 0;
-}
-
 .card__hint {
   color: var(--color-muted);
   font-size: 0.82rem;
   margin: 0;
-}
-
-// Zašto predlog serija odstupa od propisa — bez ikone se razlika čita kao greška u planu.
-.card__hint--warn {
-  color: var(--color-above);
-}
-
-.card__hint--volume,
-.card__hint--bodyweight,
-.card__hint--estimate,
-.card__hint--warn {
-  align-items: flex-start;
-  display: flex;
-  gap: 0.35rem;
-  line-height: 1.35;
-}
-
-// Set entry
-.entry {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.entry__field {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.entry__label {
-  color: var(--color-muted);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.reps {
-  align-items: center;
-  display: grid;
-  grid-template-columns: 48px 1fr 48px;
-  max-width: 12rem;
-}
-
-.reps__btn {
-  align-items: center;
-  background: var(--color-ink);
-  border: 0;
-  color: var(--color-on-ink);
-  cursor: pointer;
-  display: inline-flex;
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  height: 48px;
-  justify-content: center;
-}
-
-.reps__btn:first-child {
-  border-radius: 0.5rem 0 0 0.5rem;
-}
-
-.reps__btn:last-child {
-  border-radius: 0 0.5rem 0.5rem 0;
-}
-
-.reps__btn:disabled {
-  background: var(--color-disabled-bg);
-  color: var(--color-disabled-ink);
-  cursor: not-allowed;
-}
-
-.reps__input {
-  appearance: none;
-  border: 1px solid var(--color-border);
-  border-left: 0;
-  border-right: 0;
-  color: var(--color-ink);
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 700;
-  height: 48px;
-  text-align: center;
-  width: 100%;
-}
-
-.reps__input::-webkit-outer-spin-button,
-.reps__input::-webkit-inner-spin-button {
-  appearance: none;
-  margin: 0;
-}
-
-.rir {
-  display: grid;
-  gap: 0.35rem;
-  grid-template-columns: repeat(6, 1fr);
-}
-
-.rir__btn {
-  background: var(--color-elevated);
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  color: var(--color-ink);
-  cursor: pointer;
-  font-weight: 700;
-  min-height: 44px;
-}
-
-.rir__btn.is-active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-// Uz uključen otkaz RIR nema smisla; eksplicitna boja bi inače pregazila
-// podrazumevano sivilo onemogućenog dugmeta i delovalo bi kao da radi.
-.rir__btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.entry__field--wide {
-  gap: 0.4rem;
-}
-
-// Prekidač "serija do otkaza" — vizuelno bliži čekboksu nego dugmetu.
-.failure {
-  align-items: center;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 0.55rem;
-  color: var(--color-ink);
-  cursor: pointer;
-  display: flex;
-  font-weight: 700;
-  gap: 0.5rem;
-  min-height: 48px;
-  padding: 0 0.75rem;
-  text-align: left;
-  width: 100%;
-}
-
-.failure.is-active {
-  background: color-mix(in srgb, var(--color-above) 12%, transparent);
-  border-color: color-mix(in srgb, var(--color-above) 45%, transparent);
-  color: var(--color-above);
-}
-
-.entry__actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.entry__add,
-.entry__cancel {
-  border-radius: 0.55rem;
-  cursor: pointer;
-  min-height: 48px;
-}
-
-.entry__add {
-  background: var(--color-primary);
-  border: 0;
-  color: var(--color-on-primary);
-  flex: 1;
-  font-weight: 800;
-}
-
-.entry__add:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.entry__cancel {
-  background: none;
-  border: 1px solid var(--color-border);
-  color: var(--color-muted);
-  font-weight: 700;
-  padding: 0 1rem;
-}
-
-// Logged sets
-.sets {
-  border-top: 1px solid var(--color-border);
-  gap: 0.1rem;
-  padding-top: 0.5rem;
-}
-
-.set {
-  align-items: center;
-  border-radius: 0.45rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  min-height: 44px;
-  padding: 0.35rem 0.4rem;
-}
-
-.set.is-editing {
-  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-elevated));
-}
-
-.set__index {
-  align-items: center;
-  background: var(--color-chip);
-  border-radius: 0.4rem;
-  color: var(--color-muted);
-  display: inline-flex;
-  font-weight: 700;
-  height: 26px;
-  justify-content: center;
-  width: 26px;
-}
-
-.set__value {
-  flex: 1;
-  font-weight: 700;
-}
-
-.set__rir {
-  color: var(--color-muted);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.set__rir--failure {
-  color: var(--color-above);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.set__actions {
-  display: flex;
-  gap: 0.15rem;
-}
-
-.iconbtn {
-  background: none;
-  border: 0;
-  color: var(--color-muted);
-  height: 40px;
-  width: 40px;
-}
-
-.iconbtn--danger {
-  color: var(--volume-above);
 }
 
 // Toast
@@ -507,14 +201,4 @@
   to {
     transform: rotate(360deg);
   }
-}
-
-.card__hint--volume mat-icon,
-.card__hint--bodyweight mat-icon,
-.card__hint--estimate mat-icon,
-.card__hint--warn mat-icon {
-  flex: none;
-  font-size: 1rem;
-  height: 1rem;
-  width: 1rem;
 }
