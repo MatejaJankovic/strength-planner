@@ -142,22 +142,21 @@ public class SessionCompletionTests
         await AssertSquatIsBackAsync(database, seed.WeekOneSession, seed.Squat, legPress);
     }
 
-    /// <summary>Isto važi kad se na plan vrati trening završen bez serije, pa zabeležen kao preskočen.</summary>
+    /// <summary>
+    /// Trening završen bez ijedne serije beleži se kao preskočen, a preskočen trening prepisuje osvežavanje
+    /// posle novog maksimuma, po vežbi plana. Zato se zamena poništava već tada (druga provera #185).
+    /// </summary>
     [Fact]
-    public async Task PuttingASkippedWorkoutBackOnThePlan_UndoesAOneSessionSwap()
+    public async Task FinishingWithoutASet_UndoesAOneSessionSwap()
     {
         using var database = new SqliteDatabase();
         var seed = await SeedAsync(database, SetAllocation.FollowTemplate);
         await RemoveSetsAsync(database, seed.WeekOneSession);
         var legPress = await SwapSquatForTodayAsync(database, seed.WeekOneSession, seed.Squat);
-        await CompleteAsync(database, seed.WeekOneSession);
 
-        await using (var context = database.NewContext())
-        {
-            var session = await NewService(context).UnskipAsync(database.UserId, seed.WeekOneSession);
-            Assert.Equal(SessionStatus.Planned.ToString(), session.Status);
-        }
+        var result = await CompleteAsync(database, seed.WeekOneSession);
 
+        Assert.Equal(SessionStatus.Skipped.ToString(), result.Status);
         await AssertSquatIsBackAsync(database, seed.WeekOneSession, seed.Squat, legPress);
     }
 

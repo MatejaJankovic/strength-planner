@@ -625,7 +625,7 @@ telefonu i šalju se kad je sledeći put otvoriš sa vezom.
 > - **„Samo za ovaj trening"**, dok trening traje: menja se samo ovaj trening. Ostali treninzi bloka i
 >   deload zadržavaju vežbu bloka, a kartica piše „Danas umesto: Bench Press". Ponuda zamena tada nudi i
 >   vežbu bloka: njen izbor, „Vrati Bench Press", poništava zamenu i vraća joj težinu koju je imala. Kad
->   trening vratiš na plan („Otkaži početak", ili vraćen preskočen trening), zamena se sama poništava.
+>   trening vratiš na plan („Otkaži početak") ili ga završiš bez ijedne serije, zamena se sama poništava.
 >   Težina zamenske vežbe se ne prenosi na vežbu bloka. Sledeće nedelje vežba bloka ima težinu koju bi
 >   imala posle preskočenog treninga, jer ovaj trening za nju ništa nije rekao. Uklanjanje vežbe sa takve
 >   kartice uklanja mesto do kraja bloka, kao i inače. Vežba koja je danas zamenjena na jednom mestu ne

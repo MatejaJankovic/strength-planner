@@ -91,7 +91,8 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
         }
 
         // Vraćanje vežbe bloka je uvek samo ovaj trening: ostali je i onako imaju.
-        if (thisSessionOnly || exerciseId == plan.SlotExerciseId)
+        var onlyThisSession = thisSessionOnly || exerciseId == plan.SlotExerciseId;
+        if (onlyThisSession)
         {
             var only = await _db.ExercisePlans.SingleAsync(other => other.Id == plan.PlanId, cancellationToken);
             if (exerciseId == plan.SlotExerciseId)
@@ -154,8 +155,10 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
 
         // Drugi mišić sekundarno (na primer veslanje sa šipkom i na sajli rade biceps isto, ali
         // ne svaka zamena) menja nedelju, pa se ona ponovo balansira - osim kad je vežbač
-        // izabrao da serije prate njegov šablon.
-        if (plan.SetAllocation == SetAllocation.TargetVolume)
+        // izabrao da serije prate njegov šablon. Zamena samo za ovaj trening nedelju ne menja: trening
+        // u toku ne ulazi u raspodelu (WeeklySetPlanner gleda planirane treninge i odrađene serije), a
+        // propis nedelje se čita po vežbi bloka.
+        if (!onlyThisSession && plan.SetAllocation == SetAllocation.TargetVolume)
         {
             await _setPlanner.RebalanceAsync(userId, plan.MesocycleId, cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);

@@ -8,8 +8,11 @@ zauzeta, to je pogrešan alat. Lifter bi morao da zameni vežbu, pa sledeće ned
 - Dok trening traje, izbor zamene ima dva dugmeta: **„Samo za ovaj trening“** i **„Do kraja bloka“**.
   Pre početka treninga nudi se samo zamena do kraja bloka, a server zamenu samo za jedan trening na
   treningu koji nije počeo odbija (razlog je u delu o pregledu).
-- **Povratak treninga na plan poništava zamenu** („Otkaži početak“, vraćen preskočen trening;
-  `OneSessionSwaps`). Zamena samo za jedan trening tako nikad ne stoji u planiranom treningu.
+- **Zamena se poništava kad se trening vrati na plan** („Otkaži početak“) **ili zabeleži kao preskočen**
+  (završen bez ijedne serije; `OneSessionSwaps`). Zamena samo za jedan trening tako postoji samo u
+  treningu u toku i u odrađenom.
+- Zamena samo za jedan trening ne balansira nedelju ponovo. Trening u toku ne ulazi u raspodelu serija
+  (`WeeklySetPlanner` gleda planirane treninge i odrađene serije), a propis nedelje se čita po vežbi bloka.
 - **Samo za ovaj trening** menja samo taj trening. Plan pamti vežbu bloka koju je zamenio
   (`ExercisePlan.ReplacedExerciseId`) i njenu ciljnu težinu (`ReplacedTargetWeightKg`). Ostali treninzi
   bloka i deload je zadržavaju.
@@ -51,8 +54,8 @@ Primenjena na dev bazu. Izvoz podataka čita sve kolone plana, pa ih nosi bez iz
     povratak kao „do kraja bloka“, druga zamena, zamena do kraja bloka iz današnje, naziv na ekranu
     treninga, odbijanje pre početka treninga, vežba zamenjena na drugom mestu, osnovna nedelja;
   - `BlockEditServiceTests`, 3: uklanjanje mesta, dodavanje vežbe bloka, granica dana;
-  - `SessionCompletionTests`, 3: završetak ne dira vežbu bloka sledeće nedelje, otkazan početak i vraćen
-    preskočen trening poništavaju zamenu;
+  - `SessionCompletionTests`, 3: završetak ne dira vežbu bloka sledeće nedelje; otkazan početak i
+    završetak bez ijedne serije poništavaju zamenu;
   - `AccountDeletionTests`: nova veza ka vežbi je `Restrict`, kao ostale na kojima počiva red brisanja
     naloga.
 - Klijent 836 → 841: zamena samo za ovaj trening, povratak, samo „do kraja bloka“ pre početka,
@@ -73,7 +76,7 @@ Vraćeno pravilo i koliko testova obori:
 | osnovna nedelja po današnjoj vežbi | 1 |
 | vežba zamenjena na drugom mestu se nudi | 1 |
 | zamena samo za jedan trening pre početka | 1 |
-| povratak na plan ne poništava zamenu | 2 |
+| ni otkazan početak ni završetak bez serije ne poništavaju zamenu | 2 |
 | klijent: nema dugmeta „Vrati“ | 1 |
 | klijent: obim se ne šalje | 3 |
 | klijent: nema oznake „Danas umesto“ | 1 |
@@ -103,7 +106,8 @@ Tri ugla, pa provera svakog nalaza. Sve potvrđeno je ispravljeno:
   po vežbi plana i prolaze pored zamenjenog plana. Zamena na budućem treningu je slala progresiju u
   pogrešnu nedelju, a „Vrati“ je mogao da vrati težinu koja više ne važi. Umesto da svako od tih pravila
   nauči za zamenu, zamena samo za jedan trening sada ide samo dok trening traje, a poništava se kad se
-  trening vrati na plan. Osvežavanje posle novog maksimuma dira samo planirane i preskočene treninge.
+  trening vrati na plan ili zabeleži kao preskočen. Osvežavanje posle novog maksimuma dira samo planirane
+  i preskočene treninge.
   Ispravka važi samo dok je sledeći trening tog dana još planiran, pa je zatvorena čim taj trening počne.
   Progresija upisuje u sledeći trening istog dana koji nije završen, pa trening u toku dobija upis samo
   kad su treninzi rađeni van redosleda (vidi dole).
@@ -120,3 +124,18 @@ njega, pre nego što je ovonedeljni završen), završetak ovonedeljnog traži pl
 Zato upiše težinu vežbe bloka u nedelju posle one sa zamenom, a „Vrati“ u treningu sa zamenom vraća
 težinu zapamćenu pri zameni. U uputstvu to nije, jer zahteva da se treninzi istog dana rade obrnutim
 redom.
+
+## Druga provera
+
+Provera samo ispravki našla je dve stvari, obe potvrđene:
+
+- **Zamena je mogla da ostane u preskočenom treningu.** Trening u toku koji se završi bez ijedne serije
+  beleži se kao preskočen, a preskočen trening prepisuje osvežavanje posle novog maksimuma, po vežbi
+  plana. Zapamćena težina bi tako opet zastarela, pa bi je vraćanje preskočenog treninga na plan
+  vratilo. Zamena se sada poništava već kad se trening zabeleži kao preskočen. Poništavanje pri vraćanju
+  preskočenog treninga na plan je time postalo suvišno i uklonjeno je, a `UnskipAsync` je opet kakav je bio.
+- **Ponovno balansiranje posle poništavanja nije imalo test.** Merenjem se pokazalo da ga nijedan test ne
+  može videti, jer ništa nije menjalo: planer serija ne gleda trening u toku. Isto važi za balansiranje
+  posle zamene samo za jedan trening. Oba su uklonjena. Test koji je trebalo da čuva nedelju takođe je
+  uklonjen, jer nije padao ni kad se vrate i čitanje nedelje po današnjoj vežbi i balansiranje:
+  pregib u Day B je već stajao na granici pomeranja.
