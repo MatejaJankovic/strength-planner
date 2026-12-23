@@ -17,7 +17,8 @@ završio nestajao iz vida. Nije postojalo mesto koje nabraja šta je stvarno odr
 ## Datum
 
 Poređa se po tome kad je trening urađen, a to nije uvek zapisano (`HistoryDate`, domen):
-vreme završetka, pa poslednja serija (trening završen pre nego što se vreme beležilo), pa datum
+kad je odrađen (poslednja serija ili vreme završetka, šta je ranije; do #188 je vreme završetka imalo prednost, pa je
+trening završen tek sutradan dobijao pogrešan dan), pa datum
 koji mu je plan dao, pa nedelja bloka u kojoj je bio. Poslednje dve su pretpostavke i
 `dateKnown` je tada `false`; ekran piše „nedelja N", ne datum.
 

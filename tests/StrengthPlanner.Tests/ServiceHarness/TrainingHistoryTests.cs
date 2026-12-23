@@ -215,7 +215,7 @@ public class TrainingHistoryTests
         var oldFirst = AddSession(oldBlock, 1, "Day A", SessionStatus.Completed, completedAt: null, setAt: Day1, squat);
         var oldSecond = AddSession(oldBlock, 2, "Day A", SessionStatus.Completed, completedAt: null, setAt: Day1.AddDays(7), squat);
 
-        var newFirst = AddSession(newBlock, 1, "Day A", SessionStatus.Completed, Day1.AddDays(20), setAt: Day1.AddDays(20), squat, pullUp);
+        var newFirst = AddSession(newBlock, 1, "Day A", SessionStatus.Completed, Day1.AddDays(21), setAt: Day1.AddDays(20), squat, pullUp);
         var newSecond = AddSession(newBlock, 2, "Day A", SessionStatus.Completed, Day1.AddDays(27), setAt: Day1.AddDays(27), squat);
         var skipped = AddSession(newBlock, 3, "Day A", SessionStatus.Skipped, completedAt: null, setAt: null);
         AddSession(newBlock, 4, "Day A", SessionStatus.Planned, completedAt: null, setAt: null);

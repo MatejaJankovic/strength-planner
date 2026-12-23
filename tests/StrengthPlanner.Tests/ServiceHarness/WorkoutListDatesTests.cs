@@ -33,6 +33,7 @@ public class WorkoutListDatesTests
                         WeekNumber = 1,
                         Sessions =
                         [
+                            // „Završi“ je stisnuto dan posle poslednje serije: važi dan serije.
                             Workout("A", SessionStatus.Completed, bench, completedAt: Planned.AddDays(3)),
                             // Završen pre nego što se vreme završetka beležilo: govori poslednja serija.
                             Workout("B", SessionStatus.Completed, bench, completedAt: null),
@@ -50,7 +51,7 @@ public class WorkoutListDatesTests
 
         var sessions = plan.Weeks.Single().Sessions;
         Assert.Equal(["A", "B", "C", "D"], sessions.Select(session => session.DayLabel));
-        Assert.Equal([Planned.AddDays(3), Planned.AddDays(2), null, null], sessions.Select(session => session.DoneAt));
+        Assert.Equal([Planned.AddDays(2), Planned.AddDays(2), null, null], sessions.Select(session => session.DoneAt));
         Assert.All(sessions, session => Assert.Equal(Planned, session.Date));
     }
 

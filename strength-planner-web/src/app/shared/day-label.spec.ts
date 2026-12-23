@@ -9,7 +9,8 @@ describe('dayLabel', () => {
 
 describe('calendarDay', () => {
   it('ne pomera dan bez sata u drugu vremensku zonu', () => {
-    const day = calendarDay('2026-12-16T00:00:00Z');
+    // Sat je namerno tu: pročitan kao trenutak pada na drugi sat ili dan u svakoj zoni, pa test važi i na CI-ju (UTC).
+    const day = calendarDay('2026-12-16T18:45:00Z');
 
     expect([day.getFullYear(), day.getMonth(), day.getDate(), day.getHours()]).toEqual([2026, 11, 16, 0]);
   });

@@ -57,10 +57,8 @@ public class TrainingHistoryService : ITrainingHistoryService
 
         var lastSetBySession = (await _db.SetLogs
                 .AsNoTracking()
-                // Samo treninzi bez vremena završetka se datiraju po poslednjoj seriji; ostalima
-                // serije ne trebaju, pa se i ne čitaju.
                 .Where(set => set.ExercisePlan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
-                              && set.ExercisePlan.WorkoutSession.CompletedAt == null)
+                              && SessionLifecycle.Settled.Contains(set.ExercisePlan.WorkoutSession.Status))
                 .GroupBy(set => set.ExercisePlan.WorkoutSessionId)
                 .Select(group => new { SessionId = group.Key, Last = group.Max(set => set.PerformedAt) })
                 .ToListAsync(cancellationToken))

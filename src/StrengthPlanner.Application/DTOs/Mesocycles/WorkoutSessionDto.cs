@@ -16,8 +16,7 @@ public class WorkoutSessionDto
     public DateTime? Date { get; set; }
 
     /// <summary>
-    /// When a completed workout was done: its completion time, or its last set for workouts completed before that
-    /// time was stored. Null for every other status. Filled on the plan endpoints, whose list shows it, and
+    /// When a completed workout was done (<c>HistoryDate.DoneAt</c>, the rule the history uses too). Null for every other status. Filled on the plan endpoints, whose list shows it, and
     /// not on the session endpoint.
     /// </summary>
     public DateTime? DoneAt { get; set; }

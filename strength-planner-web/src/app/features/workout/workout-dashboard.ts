@@ -4,6 +4,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -50,6 +51,7 @@ export class WorkoutDashboard {
   private readonly router = inject(Router);
   private readonly listState = inject(WorkoutListState);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly loading = signal(true);
@@ -59,7 +61,7 @@ export class WorkoutDashboard {
 
   /** Tek kad maksimumi stignu zna se koja ih vežba nema. */
   private readonly maximaKnown = signal(false);
-  /** Čitanje maksimuma je gotovo, uspelo ili ne: iznad liste više ništa ne može da iskoči. */
+  /** Čitanje maksimuma je gotovo, uspelo ili ne, pa napomena iznad liste više ne može da iskoči. */
   private readonly maximaSettled = signal(false);
 
   /**
@@ -187,30 +189,57 @@ export class WorkoutDashboard {
     });
   }
 
-  /** Sve što stoji iznad liste je na svom mestu, pa se položaj može vratiti. */
+  private readonly listShown = computed(() => !this.loading() && this.error() === null && this.mesocycle() !== null);
+
+  /** Iznad liste više ništa ne može da iskoči ni da nestane, pa je njen položaj konačan. */
   private readonly settled = computed(
-    () => !this.loading() && this.maximaSettled() && (!this.blockFinished() || this.after() !== null),
+    () => this.maximaSettled() && (!this.blockFinished() || this.after() !== null),
   );
 
   constructor() {
+    // Mesto važi samo za povratak sa baš tog treninga. Ko dođe sa druge strane, ili sa treninga koji je otvorio iz
+    // istorije, počinje od vrha.
     const opened = this.listState.take();
-    // Položaj se vraća samo pri povratku sa treninga. Ko dođe sa druge strane, počinje od vrha.
-    const cameFrom = this.router.currentNavigation()?.previousNavigation?.finalUrl?.toString() ?? '';
-    let pending = cameFrom.startsWith('/session/') ? opened : null;
+    const cameFrom = this.router.currentNavigation()?.previousNavigation?.finalUrl?.toString();
+    if (opened !== null && cameFrom === `/session/${opened.sessionId}`) {
+      this.restorePlace(opened);
+    }
 
-    effect(() => {
-      if (!this.settled() || pending === null) {
+    this.load();
+  }
+
+  /**
+   * Vraća listu na mesto čim se pojavi, i još jednom kad stigne ono što stoji iznad nje (napomene, rezime bloka). Čim
+   * vežbač sam dodirne ekran, drugog puta nema: na sporoj vezi bi mu inače strana pobegla pod prstom.
+   */
+  private restorePlace(place: OpenedWorkout): void {
+    const userMoved = new AbortController();
+    this.destroyRef.onDestroy(() => userMoved.abort());
+
+    const restoring = effect(() => {
+      if (!this.listShown()) {
         return;
       }
 
-      const place = pending;
-      pending = null;
-      if (place.blockFinished === this.blockFinished()) {
-        afterNextRender(() => this.returnTo(place), { injector: this.injector });
+      const last = this.settled();
+      if (userMoved.signal.aborted || place.blockFinished !== this.blockFinished()) {
+        restoring.destroy();
+        return;
+      }
+
+      afterNextRender(
+        () => {
+          this.returnTo(place);
+          for (const event of ['pointerdown', 'touchmove', 'wheel', 'keydown']) {
+            window.addEventListener(event, () => userMoved.abort(), { signal: userMoved.signal, passive: true });
+          }
+        },
+        { injector: this.injector },
+      );
+      if (last) {
+        restoring.destroy();
       }
     });
-
-    this.load();
   }
 
   /**

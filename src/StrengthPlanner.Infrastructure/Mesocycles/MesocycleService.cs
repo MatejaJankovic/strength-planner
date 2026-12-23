@@ -168,8 +168,9 @@ public class MesocycleService : IMesocycleService
     private static DateTime? DoneAt(WorkoutSession session)
     {
         return session.Status == SessionStatus.Completed
-            ? session.CompletedAt
-              ?? session.ExercisePlans.SelectMany(plan => plan.SetLogs).Max(set => (DateTime?)set.PerformedAt)
+            ? HistoryDate.DoneAt(
+                session.CompletedAt,
+                session.ExercisePlans.SelectMany(plan => plan.SetLogs).Max(set => (DateTime?)set.PerformedAt))
             : null;
     }
 }

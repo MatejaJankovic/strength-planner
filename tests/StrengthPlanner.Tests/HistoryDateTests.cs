@@ -15,13 +15,32 @@ public class HistoryDateTests
     private static readonly DateTime Planned = new(2026, 11, 12, 0, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime Now = new(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);
 
+    /// <summary>
+    /// Finished the next morning, or only when the phone got its connection back: the workout belongs to the day of
+    /// its last set (review of #188).
+    /// </summary>
     [Fact]
-    public void TheCompletionTime_WinsWhenItIsThere()
+    public void AWorkoutFinishedLater_IsPlacedAtItsLastSet()
     {
-        var date = HistoryDate.Of(Completed, LastSet, Planned, Start, weekNumber: 2, Now);
+        var date = HistoryDate.Of(LastSet.AddHours(14), LastSet, Planned, Start, weekNumber: 2, Now);
 
-        Assert.Equal(Completed, date.Value);
+        Assert.Equal(LastSet, date.Value);
         Assert.True(date.Known);
+    }
+
+    /// <summary>A set typed while correcting an old workout does not move it to today.</summary>
+    [Fact]
+    public void ASetAddedAfterCompletion_DoesNotMoveTheWorkout()
+    {
+        Assert.Equal(Completed, HistoryDate.Of(Completed, Completed.AddDays(5), Planned, Start, weekNumber: 2, Now).Value);
+    }
+
+    [Fact]
+    public void DoneAt_WithOneOfTheTimes_IsThatOne_AndWithNeitherIsUnknown()
+    {
+        Assert.Equal(Completed, HistoryDate.DoneAt(Completed, null));
+        Assert.Equal(LastSet, HistoryDate.DoneAt(null, LastSet));
+        Assert.Null(HistoryDate.DoneAt(null, null));
     }
 
     [Fact]

@@ -234,6 +234,62 @@ describe('WorkoutDashboard', () => {
       expect(scrollBy).toHaveBeenCalledWith({ top: 500, behavior: 'instant' });
     });
 
+    const flush = async (path: string, body: object | null, status = 200) => {
+      http.expectOne((request) => request.url.endsWith(path)).flush(body, { status, statusText: 'x' });
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+    };
+
+    it('vraća se čim se lista pojavi, i još jednom kad stignu napomene iznad nje', async () => {
+      await start(two('Planned'));
+      await tap('c', 300);
+      tops = { c: 1500 };
+      await visit('/workout');
+      await flush('/mesocycles/active', two('Planned'));
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+
+      tops = { c: 340 };
+      await flush('/onerepmax', []);
+      expect(scrollBy).toHaveBeenCalledTimes(2);
+      expect(scrollBy).toHaveBeenLastCalledWith({ top: 40, behavior: 'instant' });
+    });
+
+    it('ne pomera stranu kad je vežbač već dodirne', async () => {
+      await start(two('Planned'));
+      await tap('c', 300);
+      await visit('/workout');
+      await flush('/mesocycles/active', two('Planned'));
+      window.dispatchEvent(new Event('touchmove'));
+      await flush('/onerepmax', []);
+
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+    });
+
+    it('mesto preživi neuspelo učitavanje i „Pokušaj ponovo“', async () => {
+      await start(two('Planned'));
+      await tap('c', 300);
+      tops = { c: 1500 };
+      await visit('/workout');
+      await flush('/onerepmax', []);
+      await flush('/mesocycles/active', null, 500);
+      expect(scrollBy).not.toHaveBeenCalled();
+
+      harness.routeNativeElement!.querySelector<HTMLElement>('.retry')!.click();
+      await flush('/onerepmax', []);
+      await flush('/mesocycles/active', two('Planned'));
+      expect(scrollBy).toHaveBeenLastCalledWith({ top: 1200, behavior: 'instant' });
+    });
+
+    it('trening otvoren iz istorije ne vraća mesto nekog drugog', async () => {
+      await start(two('Planned'));
+      await tap('c', 300);
+      await visit('/profile');
+      await visit('/session/star');
+      await visit('/workout', two('Planned'));
+
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
     it('otvorena završena nedelja ostaje otvorena', async () => {
       await start(two('Planned'));
       harness.routeNativeElement!.querySelector<HTMLElement>('.week__toggle')!.click();
