@@ -554,6 +554,16 @@ describe('ExerciseCard: vežba na vreme', () => {
     expect(text()).not.toContain('Napreduj kroz trajanje');
   });
 
+  it('prenetoj težini piše odakle je, a nuli ne', () => {
+    const carried = { ...plank, targetWeightIsEstimate: true, targetWeightIsCarried: true };
+
+    const loaded = render({ ...carried, targetWeightKg: 24 }).text();
+    expect(loaded).toContain('Težina je preneta iz ranije nedelje ovog bloka.');
+    expect(loaded).not.toContain('Predlog je');
+
+    expect(render({ ...carried, targetWeightKg: 0 }).text()).not.toContain('Težina je preneta');
+  });
+
   it('zamena kaže da ostaju trajanje i serije, a ne opseg i maksimum', () => {
     const { fixture, text } = render(plank);
     fixture.componentInstance.swapOpenChange.subscribe((open) => fixture.componentRef.setInput('swapOpen', open));

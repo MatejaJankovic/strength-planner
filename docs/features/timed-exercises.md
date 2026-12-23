@@ -75,11 +75,15 @@ Pokrenuta je prvo na kopiji razvojne baze, u oba smera, uz poređenje svih ostal
 - Vraćeno je po jedno staro pravilo na serveru, 25 puta. U 24 slučaja pada bar jedan test. Jedino uklanjanje uslova da se
   cilj po seriji ne računa za sekunde ne obara ništa: za opseg nula ta računica ionako ne vraća cilj, pa uslov stoji
   samo kao jasna namera.
-- Na klijentu je isto urađeno za 29 pravila; ishod je dopunjen posle pregleda.
+- Na klijentu je isto urađeno za 29 pravila. U prvom krugu četiri nisu obarala nijedan test (napomena o koraku, „Na vreme“ u
+  izboru tipa, tekst zamene i natpis „Dodatno opterećenje“), a jedna izmena se nije ni prevela. Dopisani su testovi, pa
+  sada svako od njih obara bar jedan.
+- Posle pregleda isto je mereno za sedam novih pravila na serveru i jedno na klijentu: svako obara bar jedan test. Uslov
+  „samo isti dan“ prvo nije obarao ništa, jer je drugi dan u testu bio u istoj nedelji; test je zato izmenjen.
 - Uživo na 390 px: sopstvena vežba „na vreme“, šablon sa njom i plankom, plan od tog šablona, upis, ispravka i završetak.
   Linearni blok nosi 4, 5, 5, 6, 6 i 2 serije planka, svake nedelje 30–60 s; nošenje sa 24 kg je sledeće nedelje opet 24
   kg, i vežbe na vreme nema u „Unesi maksimume“ ni u meniju e1RM trenda. Istorija broji 8 serija i samo tonažu čučnja (480
-  kg).
+  kg). Kad je druga nedelja preskočena, treća i dalje ima 24 kg, a u bloku održavanja saveta za napredak nema.
 
 ## Ograničenja
 

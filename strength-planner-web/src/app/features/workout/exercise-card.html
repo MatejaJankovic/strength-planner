@@ -231,10 +231,12 @@
           </p>
         }
 
-        @if (plan().targetWeightIsEstimate) {
+        @if (plan().targetWeightIsEstimate && !(isTimed() && plan().targetWeightKg === 0)) {
           <p class="card__hint card__hint--estimate">
             <mat-icon aria-hidden="true">calculate</mat-icon>
-            @if (plan().targetWeightIsCarried) {
+            @if (isTimed()) {
+              <span>Težina je preneta iz ranije nedelje ovog bloka.</span>
+            } @else if (plan().targetWeightIsCarried) {
               <span>
                 Predlog je prenet sa poslednje težine ove vežbe u bloku, jer prethodni trening ovog
                 dana nije odrađen. Kad bude, cilj dolazi iz onoga što si stvarno digao.
