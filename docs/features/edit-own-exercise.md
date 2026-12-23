@@ -37,4 +37,4 @@ Mišići se menjaju uvek. Volumen se čita iz trenutnih udela, pa se i stare ned
 ## Testovi
 
 Server: `OwnExerciseTests` (8), i po jedan u testovima za dodavanje i zamenu vežbe. Klijent: katalog (7), naziv (1), editor
-šablona (1). Migracija `AddExerciseArchiving` samo dodaje kolonu sa `false`.
+šablona (1), maksimumi (1). Migracija `AddExerciseArchiving` samo dodaje kolonu sa `false`.

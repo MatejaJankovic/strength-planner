@@ -16,7 +16,6 @@ import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { ExerciseService } from '../../core/api/exercise.service';
-import { OneRepMaxService } from '../../core/api/one-rep-max.service';
 import { CreateExerciseRequest, ExerciseDto } from '../../core/models/training.models';
 import { Loading } from '../../shared/components/loading/loading';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
@@ -45,7 +44,6 @@ export class ExerciseCatalog {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly oneRepMaxService = inject(OneRepMaxService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
@@ -393,8 +391,6 @@ export class ExerciseCatalog {
         // Forma se zatvara da se spisak vidi.
         this.addOpen.set(false);
         if (editing) {
-          // Zapisi maksimuma nose naziv vežbe.
-          this.oneRepMaxService.reset();
           this.focusRow(exercise.id);
         }
         setTimeout(() => this.exerciseSaved.set(null), 4000);

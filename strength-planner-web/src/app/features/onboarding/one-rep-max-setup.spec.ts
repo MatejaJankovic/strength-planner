@@ -21,6 +21,8 @@ describe('OneRepMaxSetup', () => {
   const catalog = [
     { id: 'squat', name: 'Back Squat', isBodyweight: false },
     { id: 'bench', name: 'Bench Press', isBodyweight: false },
+    { id: 'own', name: 'Hack Squat', isBodyweight: false },
+    { id: 'old', name: 'Pendulum Squat', isBodyweight: false, isArchived: true },
   ];
 
   beforeEach(async () => {
@@ -72,6 +74,13 @@ describe('OneRepMaxSetup', () => {
     button('Izračunaj iz test-serije').click();
     return [...page().querySelectorAll<HTMLInputElement>('.testset__input')];
   }
+
+  it('does not offer an archived exercise for a new maximum', () => {
+    const offered = [...page().querySelectorAll('option')].map((option) => option.textContent!.trim());
+
+    expect(offered).toContain('Hack Squat');
+    expect(offered).not.toContain('Pendulum Squat');
+  });
 
   describe('fields', () => {
     it('writes the 12-rep cap back into the test-set field, also on a second entry over it', () => {
