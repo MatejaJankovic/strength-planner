@@ -78,6 +78,16 @@ export class OneRepMaxSetup {
   private readonly router = inject(Router);
 
   /**
+   * Kuda vodi dugme na dnu. Sa napomene na ekranu Trening i sa tek napravljenog plana se dolazi pred trening, pa
+   * povratak na plan tu ne vodi ničemu.
+   */
+  private readonly beforeWorkout = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(map((params) => params.get('posle') === 'trening')),
+  );
+  private readonly nextUrl = computed(() => (this.beforeWorkout() ? '/workout' : '/plan'));
+  protected readonly nextLabel = computed(() => (this.beforeWorkout() ? 'Nastavi na trening' : 'Nastavi na plan'));
+
+  /**
    * Da li je ekran poslednji korak registracije ili samostalna izmena maksimuma.
    *
    * Isti ekran služi za oba: čarobnjak ga otvara sa `?wizard=1` i tada nosi traku
@@ -464,7 +474,7 @@ export class OneRepMaxSetup {
     }
 
     if (this.unsavedMaxima().length === 0 && this.unsavedTestSets().length === 0) {
-      void this.router.navigateByUrl('/plan');
+      void this.router.navigateByUrl(this.nextUrl());
       return;
     }
 
@@ -474,7 +484,7 @@ export class OneRepMaxSetup {
 
   protected continueWithoutSaving(): void {
     this.confirmingContinue.set(false);
-    void this.router.navigateByUrl('/plan');
+    void this.router.navigateByUrl(this.nextUrl());
   }
 
   protected cancelContinue(): void {
@@ -510,7 +520,7 @@ export class OneRepMaxSetup {
         this.continuing.set(false);
         this.confirmingContinue.set(false);
         maxima.forEach(({ row }) => this.clearDraft(row.exerciseId));
-        void this.router.navigateByUrl('/plan');
+        void this.router.navigateByUrl(this.nextUrl());
       },
       error: (err: unknown) => {
         this.continuing.set(false);

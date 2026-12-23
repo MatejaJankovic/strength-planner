@@ -277,7 +277,7 @@
       @if (!inWizard()) {
         <div class="footer">
           <button class="footer__continue" type="button" [disabled]="!canContinue()" (click)="continueToPlan()">
-            Nastavi na plan
+            {{ nextLabel() }}
             <mat-icon aria-hidden="true">arrow_forward</mat-icon>
           </button>
           <p class="footer__hint">{{ optionalNote }}</p>

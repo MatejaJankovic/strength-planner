@@ -66,7 +66,10 @@ export class PlanHome {
   private focusWizard = false;
   /** Čarobnjak je zatražen iz adrese i čeka da se učita plan; `template` je šablon od kog se polazi. */
   private wizardRequest: { template: string | null } | null = null;
+  private loadingTemplates?: Subscription;
   private seeding?: Subscription;
+  /** Šablon od kog je čarobnjak krenuo. Za svoj broj dana ima prednost, da se povratkom na taj broj ne izgubi. */
+  private startTemplate: string | null = null;
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -226,6 +229,30 @@ export class PlanHome {
     return days.size === 1 ? [...days][0] : null;
   });
 
+  /** Izabran broj dana čiji predlog još nije stigao; bez ovoga dodir na sporoj vezi izgleda kao da ne radi ništa. */
+  private readonly pendingDays = signal<number | null>(null);
+  protected readonly selectedDays = computed(() =>
+    this.blocks().length > 0 ? this.daysPerWeek() : this.pendingDays(),
+  );
+
+  /** Šta je do sada odlučeno; čitač ekrana ovo izgovara kad se promeni. */
+  protected readonly templateHint = computed(() => {
+    const blocks = this.blocks();
+    if (blocks.length > 0) {
+      const key = blocks[0].templateKey;
+      const name = this.templates().find((template) => template.key === key)?.name;
+      return name && blocks.every((block) => block.templateKey === key)
+        ? `Šablon treninga: ${name}. Drugi možeš da izabereš u svakom bloku.`
+        : 'Blokovi imaju različite šablone treninga.';
+    }
+
+    if (this.pendingDays() !== null) {
+      return 'Učitavam predlog…';
+    }
+
+    return this.dayOptions().length > 0 ? 'Prema tome se predlaže šablon treninga.' : 'Učitavam šablone…';
+  });
+
   // --- plan je upravo napravljen ----------------------------------------------------
 
   protected readonly created = signal(false);
@@ -329,9 +356,11 @@ export class PlanHome {
    * došao sa svog šablona, ili već ima plan, pa se nudi šablon iz njegovog poslednjeg bloka.
    */
   protected openWizard(templateKey: string | null = null): void {
-    this.seeding?.unsubscribe();
-    this.seeding = undefined;
+    this.cancelWizardRequests();
+    this.startTemplate = null;
     this.created.set(false);
+    // Potvrda je pitala za stari plan; posle pravljenja bi stajala uz nov i obrisala njega.
+    this.confirmingDelete.set(false);
     this.focusWizard = true;
     this.showWizard.set(true);
     this.createError.set(null);
@@ -339,14 +368,14 @@ export class PlanHome {
     this.startDate.set(localIsoDate());
     this.blocks.set([]);
 
-    this.mesocycleService.templates().subscribe({
+    this.loadingTemplates = this.mesocycleService.templates().subscribe({
       next: (templates) => {
         this.templates.set(templates);
         this.seedFromKnown(templateKey);
       },
       error: () => {
-        if (this.templates().length > 0) {
-          // Spisak iz ranijeg otvaranja je dovoljan.
+        // Spisak iz ranijeg otvaranja je dovoljan. Rezervni nema dane, pa se pitanje bez njega ne može postaviti.
+        if (this.dayOptions().length > 0) {
           this.seedFromKnown(templateKey);
           return;
         }
@@ -365,6 +394,7 @@ export class PlanHome {
     const known = [templateKey, this.plan()?.blocks.at(-1)?.templateKey].find((key) =>
       this.templates().some((template) => template.key === key),
     );
+    this.startTemplate = known ?? null;
     // Spisak iz ranijeg otvaranja je možda već bio na ekranu, pa je vežbač stigao da odgovori: njegov odgovor važi.
     if (known && !this.seeding) {
       this.seedBlocks(known);
@@ -378,6 +408,7 @@ export class PlanHome {
   private seedBlocks(key: string): void {
     // Drugi odgovor pre nego što stigne predlog za prvi: važi samo poslednji.
     this.seeding?.unsubscribe();
+    this.pendingDays.set(this.daysOf(key));
     this.seeding = this.macrocycleService.suggestedBlocks(2, Goal.Hypertrophy, key).subscribe({
       next: (blocks) => this.blocks.set(blocks),
       error: () =>
@@ -404,10 +435,12 @@ export class PlanHome {
 
   /**
    * Predlaže prvi ugrađen šablon sa toliko dana. Redosled u katalogu zato nije slučajan i drži ga test
-   * (`TheFirstTemplateOfEachFrequency_IsTheOneTheWizardSuggests`). Lični šablon se predlaže samo kad ugrađenog nema.
+   * (`TheFirstTemplateOfEachFrequency_IsTheOneTheWizardSuggests`). Prednost ima samo šablon od kog se krenulo, a
+   * ostali lični se predlažu tek kad ugrađenog nema.
    */
   protected chooseDays(days: number): void {
-    const template = [...this.builtInTemplates(), ...this.customTemplates()].find(
+    const start = this.templates().filter((candidate) => candidate.key === this.startTemplate);
+    const template = [...start, ...this.builtInTemplates(), ...this.customTemplates()].find(
       (candidate) => candidate.days.length === days,
     );
     if (!template) {
@@ -422,8 +455,16 @@ export class PlanHome {
     this.blocks().forEach((_, index) => this.setBlockTemplate(index, template.key));
   }
 
-  protected closeWizard(): void {
+  /** Odgovor na zahtev iz ranijeg otvaranja ne sme da popuni novo. */
+  private cancelWizardRequests(): void {
+    this.loadingTemplates?.unsubscribe();
     this.seeding?.unsubscribe();
+    this.seeding = undefined;
+    this.pendingDays.set(null);
+  }
+
+  protected closeWizard(): void {
+    this.cancelWizardRequests();
     this.showWizard.set(false);
     this.confirmingTakeover.set(false);
   }
@@ -619,7 +660,7 @@ export class PlanHome {
   }
 
   protected enterMaxima(): void {
-    void this.router.navigateByUrl('/onboarding');
+    void this.router.navigate(['/onboarding'], { queryParams: { posle: 'trening' } });
   }
 
   // --- display helpers ----------------------------------------------------------
@@ -758,10 +799,6 @@ export class PlanHome {
         );
       },
     });
-  }
-
-  protected openWorkout(): void {
-    void this.router.navigateByUrl('/workout');
   }
 
   // --- brisanje plana -------------------------------------------------------------

@@ -217,16 +217,16 @@
   @if (showWizard()) {
     <section class="card">
       <h2 class="card__title" tabindex="-1" #wizardTitle>Novi plan</h2>
-      @if (dayOptions().length > 0) {
+      @if (dayOptions().length > 0 || blocks().length === 0) {
         <fieldset class="days">
           <legend class="field__label">Koliko dana nedeljno treniraš?</legend>
           @for (days of dayOptions(); track days) {
-            <label class="days__option" [class.is-on]="daysPerWeek() === days">
+            <label class="days__option" [class.is-on]="selectedDays() === days">
               <input
                 type="radio"
                 name="days-per-week"
                 [value]="days"
-                [checked]="daysPerWeek() === days"
+                [checked]="selectedDays() === days"
                 [attr.aria-label]="days + ' ' + dayCountLabel(days)"
                 (change)="chooseDays(days)"
               />
@@ -234,9 +234,7 @@
             </label>
           }
         </fieldset>
-        <p class="card__hint">
-          Prema tome se predlaže šablon treninga. Drugi možeš da izabereš u svakom bloku.
-        </p>
+        <p class="card__hint user-text" role="status">{{ templateHint() }}</p>
       }
 
       @if (createError(); as message) {

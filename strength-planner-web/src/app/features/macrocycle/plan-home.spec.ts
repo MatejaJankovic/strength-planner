@@ -765,6 +765,54 @@ describe('PlanHome - tok čarobnjaka', () => {
     expect(templateField().value).toBe('upper-lower');
   });
 
+  it('dodir na dan se vidi odmah, i pre nego što stigne predlog', async () => {
+    await open(null);
+    await press('Napravi plan');
+    const status = () => page().querySelector('.card [role="status"]')!.textContent;
+    expect(status()).toBe('Učitavam šablone…');
+    await sendTemplates();
+    expect(status()).toContain('Prema tome se predlaže');
+    option(4).click();
+    await settle();
+    expect(option(4).parentElement!.classList).toContain('is-on');
+    expect(status()).toBe('Učitavam predlog…');
+
+    suggestions()[0].flush(blocksOf('upper-lower'));
+    await settle();
+    expect(status()).toContain('Šablon treninga: Upper/Lower.');
+    (fixture.componentInstance as any).setBlockTemplate(0, 'full-body');
+    await settle();
+    expect(status()).toBe('Blokovi imaju različite šablone treninga.');
+  });
+
+  it('svoj šablon se vraća kad se vrati i broj dana', async () => {
+    await open(null, { novi: '1', sablon: 'custom:abc' });
+    await sendTemplates();
+    suggestions()[0].flush(blocksOf('custom:abc'));
+    await settle();
+    option(3).click();
+    await settle();
+    expect(templateField().value).toBe('full-body');
+    option(4).click();
+    await settle();
+    expect(templateField().value).toBe('custom:abc');
+  });
+
+  it('potvrda brisanja starog plana ne ostaje uz nov', async () => {
+    await open(oldPlan('upper-lower'));
+    await press('delete_outline Obriši plan');
+    await press('add Novi plan');
+    await sendTemplates();
+    suggestions()[0].flush(blocksOf('upper-lower'));
+    await settle();
+    await press('Napravi plan');
+    http.expectOne((item) => item.method === 'POST').flush({ ...oldPlan('upper-lower'), id: 'nov' });
+    http.expectOne((item) => item.url.endsWith('/mesocycles/active')).flush(null, { status: 500, statusText: 'x' });
+    await settle();
+
+    expect(button('Da, obriši plan')).toBeUndefined();
+  });
+
   it('prazan naziv gasi dugme i kaže zašto', async () => {
     await open(null);
     await press('Napravi plan');
@@ -819,6 +867,28 @@ describe('PlanHome - tok čarobnjaka', () => {
       await sendTemplates();
       expect(suggestions()).toHaveLength(0);
       expect(templateField().value).toBe('upper-lower');
+    });
+
+    it('spisak iz zatvorenog čarobnjaka ne popunjava novi', async () => {
+      await open(oldPlan('push-pull-legs'), { novi: '1', sablon: 'custom:abc' });
+      await press('Odustani');
+      await press('add Novi plan');
+      const [closed, current] = http.match((item) => item.url.endsWith('/templates'));
+      expect(closed.cancelled).toBe(true);
+      current.flush(templates);
+      expect(suggestions().map((request) => request.request.params.get('templateKey'))).toEqual(['push-pull-legs']);
+    });
+
+    it('i kad spisak ne stigne dvaput zaredom, čarobnjak radi', async () => {
+      await open(null);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await press('Napravi plan');
+        http.expectOne((item) => item.url.endsWith('/templates')).flush(null, { status: 500, statusText: 'x' });
+        suggestions()[0].flush(blocksOf('upper-lower'));
+        await settle();
+        expect(button('Napravi plan')!.disabled).toBe(false);
+        await press('Odustani');
+      }
     });
 
     it('kad spisak ne stigne ponovo, važi onaj koji već ima', async () => {
@@ -883,7 +953,7 @@ describe('PlanHome - tok čarobnjaka', () => {
       await press('Počni prvi trening');
       expect(router.navigateByUrl).toHaveBeenLastCalledWith('/session/prvi');
       await press('Unesi maksimume');
-      expect(router.navigateByUrl).toHaveBeenLastCalledWith('/onboarding');
+      expect(router.navigate).toHaveBeenLastCalledWith(['/onboarding'], { queryParams: { posle: 'trening' } });
     });
 
     it('kad trening ne može da se pročita, dugme vodi na ekran Trening', async () => {

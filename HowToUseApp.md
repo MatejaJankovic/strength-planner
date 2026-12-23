@@ -148,8 +148,8 @@ nedelje obrnutog. Isto važi za **Upper/Lower (4 dana)**, koji je uz to u bloku 
 ispod MEV-a u istim nedeljama (kojima je jedna serija manje). Oba ostaju najbolji izbor za
 naprednog, ali manjak je sada vidljiv, i to je ono što podela leđa i treba da pokaže.
 
-Koliko puta nedeljno treniraš ne unosiš nigde. To bira šablon treninga na kasnijem ekranu:
-šablon od tri dana *jeste* „tri treninga nedeljno".
+Koliko puta nedeljno treniraš se ovde ne unosi. To je prvo pitanje kad praviš plan, jer od njega
+zavisi šablon: šablon od tri dana *jeste* „tri treninga nedeljno".
 
 > **Zaboravljena lozinka** se postavlja ponovo samo na serveru koji šalje poštu (vidi „Česta
 > pitanja"). Bez pošte izgubljena lozinka znači izgubljen nalog. U oba slučaja je čuvaj u menadžeru
@@ -175,7 +175,7 @@ Barbell Row.
 2. Klikni **Sačuvaj** za tu vežbu. Brojač na vrhu prati koliko je sačuvano („Sačuvano 2 / 5").
 3. Ako vežbaš još nešto što ti je bitno, izaberi je u **„Dodaj vežbu iz kataloga"** i
    dodaj joj 1RM na isti način.
-4. **Nastavi na plan**.
+4. **Nastavi na plan**. Kad si došao sa ekrana „Trening" ili sa tek napravljenog plana, dugme je **Nastavi na trening**.
 
 **Vežbe koje diže sopstvena masa** (zgib, sklek, iskorak) se ovde ne unose. Njihov maksimum
 je *ukupno* opterećenje — telo plus ono što je dodato — pa uneto „100" ne bi značilo ništa
@@ -233,13 +233,13 @@ sami sastave šablon pre toga.
 
 Kartica **„Plan"** → **„Napravi plan"**.
 
-> Čarobnjak se otvara sa **dva** predložena bloka (hipertrofija pa snaga), jer se ciljevi
-> smenjuju. Za plan od jednog bloka obriši drugi kantom pored njegovog naslova.
-
 Prvo pitanje je **koliko dana nedeljno treniraš**. Prema odgovoru se predlaže šablon: 2 dana Full Body (2 dana),
 3 dana Full Body, 4 dana Upper/Lower, 5 dana Upper/Lower + Push/Pull/Legs, 6 dana Push/Pull/Legs x2. Ako već imaš plan,
 pitanje je unapred odgovoreno šablonom iz njegovog poslednjeg bloka. Predlog važi za sve blokove, a u svakom možeš da
 izabereš drugi.
+
+> Posle odgovora stoje **dva** predložena bloka (hipertrofija pa snaga), jer se ciljevi
+> smenjuju. Za plan od jednog bloka obriši drugi kantom pored njegovog naslova.
 
 Zatim biraš:
 

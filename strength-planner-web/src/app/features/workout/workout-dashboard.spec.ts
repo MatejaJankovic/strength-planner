@@ -39,7 +39,7 @@ describe('WorkoutDashboard', () => {
     };
   }
 
-  function open(dto: object): void {
+  function open(dto: object, status = 200): void {
     TestBed.configureTestingModule({
       imports: [WorkoutDashboard],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -47,7 +47,7 @@ describe('WorkoutDashboard', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(WorkoutDashboard);
     http.expectOne((request) => request.url.endsWith('/onerepmax')).flush([]);
-    http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(dto);
+    http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(dto, { status, statusText: 'x' });
     fixture.detectChanges();
   }
 
@@ -343,6 +343,23 @@ describe('WorkoutDashboard', () => {
   });
 
   /** Izveštaj o testiranju: posle 16/16 treninga ostaje spisak završenih nedelja, bez sledećeg koraka. */
+  it('bez plana „Napravi plan" vodi pravo u čarobnjak', () => {
+    open(plan([]), 404);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    [...page().querySelectorAll('button')].find((button) => words(button).includes('Napravi plan'))!.click();
+
+    expect(navigate).toHaveBeenCalledWith(['/plan'], { queryParams: { novi: 1 } });
+  });
+
+  it('„Unesi maksimume" se posle vraća na trening', () => {
+    const lift = { id: 'e', exerciseId: 'row', exerciseName: 'Barbell Row', isBodyweight: false };
+    open(plan([[{ ...session('a', 'Planned'), exercisePlans: [lift] as never[] }]]));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    [...page().querySelectorAll('button')].find((button) => words(button).includes('Unesi maksimume'))!.click();
+
+    expect(navigate).toHaveBeenCalledWith(['/onboarding'], { queryParams: { posle: 'trening' } });
+  });
+
   describe('završen blok', () => {
     const finished = () => plan([[session('a', 'Completed')], [session('b', 'Skipped')]]);
     const summary = (hasNextBlock: boolean) => ({
