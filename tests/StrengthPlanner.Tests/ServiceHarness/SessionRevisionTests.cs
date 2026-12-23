@@ -38,6 +38,9 @@ public class SessionRevisionTests
         Assert.True(squat.E1Rm < firstSquat.E1Rm);
         Assert.Equal(100m, squat.NextWeightKg);
         Assert.Equal(100m, await NextTargetAsync(database, seed));
+        // Zbir treninga se čita iz ispravljenih serija.
+        Assert.Equal(3600m, first.Totals?.TonnageKg);
+        Assert.Equal(2400m, result.Result.Totals?.TonnageKg);
 
         await using var read = database.NewContext();
         var estimates = await read.OneRepMaxRecords
@@ -46,6 +49,25 @@ public class SessionRevisionTests
         Assert.Equal(squat.E1Rm, Assert.Single(estimates).ValueKg);
         Assert.Equal(seed.SessionOne, estimates[0].WorkoutSessionId);
         Assert.False((await read.WorkoutSessions.SingleAsync(session => session.Id == seed.SessionOne)).RevisionPending);
+    }
+
+    /// <summary>A correction may delete every set; the summary then has nothing to add up or compare.</summary>
+    [Fact]
+    public async Task ACorrectionThatDeletesEverySet_HasNoTotals()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, sets: 3, reps: 12, rir: 1);
+        await CompleteAsync(database, seed.SessionOne);
+        await using (var db = database.NewContext())
+        {
+            db.SetLogs.RemoveRange(db.SetLogs.Where(set => set.ExercisePlan.WorkoutSessionId == seed.SessionOne));
+            await db.SaveChangesAsync();
+        }
+
+        var result = await ReviseAsync(database, seed.SessionOne);
+
+        Assert.Null(result.Result.Totals);
+        Assert.Null(result.Result.PreviousTotals);
     }
 
     /// <summary>

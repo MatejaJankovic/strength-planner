@@ -101,7 +101,7 @@ describe('TrainingHistory', () => {
     const rendered = text();
 
     expect(rendered).toContain('12 serija');
-    expect(rendered).toContain('4 380 kg');
+    expect(rendered).toContain('4.380 kg');
     expect(rendered).toContain('Back Squat, Pull-up');
     expect(rendered).toContain('čet, 12. nov');
   });

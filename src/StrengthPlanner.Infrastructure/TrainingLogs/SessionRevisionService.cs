@@ -146,6 +146,8 @@ public class SessionRevisionService : ISessionRevisionService
         var deloadKept = autoDeload is null
                          && await DeloadStaysAsync(userId, mesocycleId, week.WeekNumber, previousScore, score, cancellationToken);
 
+        var totals = await WorkoutComparison.LoadAsync(_db, userId, session, cancellationToken);
+
         if (ownsTransaction)
         {
             await transaction!.CommitAsync(cancellationToken);
@@ -153,7 +155,7 @@ public class SessionRevisionService : ISessionRevisionService
 
         return new SessionRevisionResultDto
         {
-            Result = CompletionResults.Build(session, outcome, autoDeload, volumeAdjustments, nextBlock: null),
+            Result = CompletionResults.Build(session, outcome, totals, autoDeload, volumeAdjustments, nextBlock: null),
             PreviousFatigueScore = previousScore,
             FatigueScore = score,
             DeloadKept = deloadKept

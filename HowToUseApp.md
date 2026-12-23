@@ -735,6 +735,9 @@ ponavljanja svoju težinu za taj propis.
 
 ### Ispravka završenog treninga
 
+Na završenom treningu kartica vežbe pokazuje samo upisane serije: polja za težinu, saveta za unos i cilja po
+seriji nema, jer nema šta da se unosi.
+
 Na završenom treningu stoji dugme **„Ispravi trening"**. Ono otključava unos: serija se
 menja olovkom, briše kantom, a nova se dodaje kao i dok je trening trajao. Svaka izmena se
 upisuje odmah, ali ono što je završetak treninga izračunao — procena maksimuma, težina sledećeg
@@ -769,7 +772,16 @@ Ispravka je moguća dok ništa nije izgrađeno na tim serijama:
 ## Korak 6 — Rezime posle treninga
 
 Odmah po završetku dobijaš karticu **„Trening završen"** i to je najkorisniji ekran u
-aplikaciji. Za svaku vežbu piše:
+aplikaciji. Na vrhu je zbir: broj serija, tonaža (težina puta ponavljanja, sa telesnom masom kod
+vežbi koje je nose) i vreme **od prve do poslednje serije**. Zagrevanje pre prve serije nije u tom vremenu, a
+vreme ne piše kad je serija samo jedna, kad su sve upisane za manje od pola minuta, ili kad između prve i poslednje ima
+više od pet sati. Ispod stoji **„Prošli put (nedelja 2): 15 serija, 5.100 kg"**: poslednji odrađen trening istog
+dana u istom bloku, sa razlikom u tonaži. U deload nedelji poređenja nema, a ni posle nje se ne poredi sa njom,
+jer je deload namerno lakši.
+
+Za svaku vežbu piše:
+
+- **nije odrađeno** — vežba nema nijednu seriju.
 
 - **e1RM** — procenjeni maksimum iz najbolje serije tog dana. Vežba čije su sve serije bile
   daleko od otkaza (RIR 4 ili 5) ili duže od 12 ponavljanja nema ovu oznaku.
@@ -779,7 +791,14 @@ aplikaciji. Za svaku vežbu piše:
   `102.5 kg ↑ +2.5` kad raste, `90 kg ↓ −10` pred deload, bez strelice kad se zadržava. Ako u bloku nema naredne nedelje, oznake nema — sledeći blok
   svoje težine izvodi iz procene maksimuma.
 
+Rekord i strelica nadole mogu da stoje na istoj vežbi. Rekord je jedna, najbolja serija, a predlog je ceo
+trening i ono što traži sledeća nedelja. Kad je razlog poznat, piše ispod: serije su imale manje ponavljanja ili
+rezerve od propisa, sledeća nedelja traži više ponavljanja ili veću rezervu, ili je današnja procena mnogo iznad
+ranijih pa predlog još polazi od ranije. Pred deload razlog je u poruci iznad spiska.
+
 Povremeno se pojave i posebne poruke:
+
+**„Nedelja N je deload."** — sledeći trening ovog dana je u rasterećenju, pa strelice nadole nisu korak nazad.
 
 **„Predlog serija je prilagođen za ostatak nedelje."** — ovaj trening je promenio nedeljni
 volumen, pa su treninzi koji tek predstoje dobili nov broj serija. Uz svaku promenu piše mišić

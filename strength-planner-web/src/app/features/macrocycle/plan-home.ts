@@ -21,6 +21,7 @@ import { repRangeLabel } from '../../shared/rep-range-label';
 import { Loading } from '../../shared/components/loading/loading';
 import { templateDaysFor } from './template-days';
 import { localIsoDate, planStartProblem } from '../../shared/local-date';
+import { plural } from '../../shared/plural';
 
 /**
  * Rezerva ako spisak šablona ne stigne: čarobnjak mora da ponudi bar nešto, a
@@ -485,31 +486,12 @@ export class PlanHome {
     );
   }
 
-  /**
-   * Srpski ima tri oblika množine: 1 blok, 2–4 bloka, 5+ blokova. Brojevi 11–14 idu
-   * u poslednji oblik bez obzira na poslednju cifru.
-   */
-  protected plural(count: number, one: string, few: string, many: string): string {
-    const lastTwo = Math.abs(count) % 100;
-    const last = lastTwo % 10;
-
-    if (lastTwo >= 11 && lastTwo <= 14) {
-      return many;
-    }
-
-    if (last === 1) {
-      return one;
-    }
-
-    return last >= 2 && last <= 4 ? few : many;
-  }
-
   protected blockLabel(count: number): string {
-    return this.plural(count, 'blok', 'bloka', 'blokova');
+    return plural(count, 'blok', 'bloka', 'blokova');
   }
 
   protected weekLabel(count: number): string {
-    return this.plural(count, 'nedelja', 'nedelje', 'nedelja');
+    return plural(count, 'nedelja', 'nedelje', 'nedelja');
   }
 
   protected statusLabel(block: MacrocycleBlockDto): string {

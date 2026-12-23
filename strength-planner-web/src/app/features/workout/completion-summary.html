@@ -5,6 +5,25 @@
     <h2>{{ title() }}</h2>
   </div>
 
+  @if (result.totals; as totals) {
+    <div class="summary__totals">
+      <p>
+        <strong class="numeric">{{ totalsLabel(totals) }}</strong>
+        @if (totals.durationMinutes; as minutes) {
+          · <strong class="numeric">{{ durationLabel(minutes) }}</strong> od prve do poslednje serije
+        }
+      </p>
+      @if (result.previousTotals; as previous) {
+        <p class="summary__note">
+          Prošli put (nedelja {{ previous.weekNumber }}): {{ totalsLabel(previous) }}.
+          @if (tonnageChange(totals, previous); as change) {
+            Razlika u tonaži: <strong class="numeric">{{ change }}</strong>.
+          }
+        </p>
+      }
+    </div>
+  }
+
   @if (result.autoDeload; as deload) {
     <div class="deload-note" role="status">
       <mat-icon aria-hidden="true">battery_alert</mat-icon>
@@ -21,6 +40,18 @@
             jedno rasterećenje, a ono je sada ranije.
           </p>
         }
+      </div>
+    </div>
+  }
+  @if (announcedDeloadWeek(result); as week) {
+    <div class="deload-note" role="status">
+      <mat-icon aria-hidden="true">battery_charging_full</mat-icon>
+      <div>
+        <strong>Nedelja {{ week }} je deload.</strong>
+        <p>
+          Sledeći put je manje serija, a opterećenje je oko 90%. Strelice nadole su zato odmor, a ne
+          korak nazad.
+        </p>
       </div>
     </div>
   }
@@ -72,6 +103,9 @@
       <li class="summary__item">
         <span class="summary__name user-text">{{ ex.exerciseName }}</span>
         <div class="summary__chips">
+          @if (ex.setCount === 0) {
+            <app-stat-chip label="nije odrađeno" />
+          }
           @if (ex.e1Rm != null) {
             <app-stat-chip
               [label]="ex.isBodyweight ? 'e1RM (ukupno)' : 'e1RM'"
@@ -89,6 +123,9 @@
             />
           }
         </div>
+        @if (recordDropReason(ex); as reason) {
+          <p class="summary__note">{{ reason }}</p>
+        }
         @switch (floorNote(ex)) {
           @case ('at-bodyweight') {
             <p class="summary__note">

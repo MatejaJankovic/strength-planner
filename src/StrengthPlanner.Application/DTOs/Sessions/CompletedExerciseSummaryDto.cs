@@ -8,6 +8,9 @@ public class CompletedExerciseSummaryDto
     public decimal? E1Rm { get; set; }
     public bool IsPr { get; set; }
 
+    /// <summary>Sets logged; zero means the exercise was not done.</summary>
+    public int SetCount { get; set; }
+
     /// <summary>Heaviest load actually lifted, or the planned one when the exercise was skipped.</summary>
     public decimal? UsedWeightKg { get; set; }
 
@@ -19,6 +22,12 @@ public class CompletedExerciseSummaryDto
 
     /// <summary>True only when the proposal is heavier than what was lifted.</summary>
     public bool WeightIncreased { get; set; }
+
+    /// <summary>
+    /// Why the proposal is lighter than what was lifted (<c>LoadDropCause</c>), or null when it is not or when
+    /// nothing was lifted.
+    /// </summary>
+    public string? LoadDropCause { get; set; }
 
     /// <summary>
     /// True when this exercise carries a share of the lifter's body, so every load above is

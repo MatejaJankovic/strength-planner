@@ -50,13 +50,6 @@ export function countLabel(count: number): string {
   return `${count} ${singular ? 'trening' : 'treninga'}`;
 }
 
-/** „4 380 kg", sa nerazdvojivim razmakom u hiljadama da broj ne pukne na dva reda. */
-export function tonnageLabel(kg: number): string {
-  return `${Math.round(kg)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} kg`;
-}
-
 /** „Bench Press, Overhead Press +2": prvih nekoliko vežbi, ostalo se broji. */
 export function exercisesLabel(names: readonly string[], shown = 3): string {
   if (names.length <= shown) {

@@ -7,7 +7,8 @@ import { HistoryEntryDto } from '../../core/models/training.models';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Loading } from '../../shared/components/loading/loading';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
-import { countLabel, exercisesLabel, groupByMonth, tonnageLabel, whenLabel } from './history-format';
+import { countLabel, exercisesLabel, groupByMonth, whenLabel } from './history-format';
+import { tonnageLabel } from '../../shared/tonnage';
 
 const PAGE_SIZE = 20;
 

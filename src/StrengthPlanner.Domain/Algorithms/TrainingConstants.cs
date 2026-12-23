@@ -181,6 +181,12 @@ public static class TrainingConstants
     public const int MaxDayNameLength = 64;
 
     /// <summary>
+    /// The longest a workout may take, from its first set to its last, and still be reported as its duration. Five
+    /// hours is past any real workout: a longer span is one left open and finished another day.
+    /// </summary>
+    public const int MaxWorkoutMinutes = 300;
+
+    /// <summary>
     /// The oldest a set sent late may claim to be. A set waits on the phone while there is no connection; a month
     /// covers a phone left alone for weeks, and bounds how far back a request can place a set.
     /// </summary>

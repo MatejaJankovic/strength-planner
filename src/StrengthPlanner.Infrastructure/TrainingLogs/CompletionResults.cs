@@ -1,5 +1,6 @@
 using StrengthPlanner.Application.DTOs.Sessions;
 using StrengthPlanner.Application.Interfaces;
+using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Infrastructure.Mesocycles;
 
@@ -14,6 +15,7 @@ public static class CompletionResults
     public static CompleteSessionResultDto Build(
         WorkoutSession session,
         SessionOutcome outcome,
+        WorkoutComparison totals,
         DeloadOutcome? autoDeload,
         IReadOnlyList<SetAdjustment> volumeAdjustments,
         MacrocycleAdvance? nextBlock)
@@ -23,6 +25,12 @@ public static class CompletionResults
             SessionId = session.Id,
             Status = session.Status.ToString(),
             Exercises = outcome.Summaries,
+            // Ispravka sme da obriše i poslednju seriju: tada nema šta da se sabere ni poredi.
+            Totals = totals.Current.SetCount > 0 ? ToDto(totals.Current, session.TrainingWeek.WeekNumber) : null,
+            PreviousTotals = totals is { Current.SetCount: > 0, Previous: { } previous, PreviousWeek: { } previousWeek }
+                ? ToDto(previous, previousWeek)
+                : null,
+            NextDeloadWeek = outcome.NextDeloadWeek,
             // Prijavljuje se samo tekuća nedelja. Balansiranje dodiruje i one koje tek
             // dolaze (granice volumena su se možda pomerile ovim treningom), ali posledica
             // OVOG treninga koju korisnik može da vidi na svom planu je ono što mu preostaje
@@ -58,6 +66,17 @@ public static class CompletionResults
             Status = Domain.Enums.SessionStatus.Skipped.ToString(),
             AutoDeload = ToDto(autoDeload),
             NextBlock = ToDto(nextBlock)
+        };
+    }
+
+    private static WorkoutTotalsDto ToDto(WorkoutTotals totals, int weekNumber)
+    {
+        return new WorkoutTotalsDto
+        {
+            WeekNumber = weekNumber,
+            SetCount = totals.SetCount,
+            TonnageKg = totals.TonnageKg,
+            DurationMinutes = totals.DurationMinutes
         };
     }
 
