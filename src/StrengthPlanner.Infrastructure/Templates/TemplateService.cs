@@ -22,21 +22,19 @@ namespace StrengthPlanner.Infrastructure.Templates;
 public class TemplateService : ITemplateService
 {
     private readonly AppDbContext _db;
+    private readonly IWorkoutTemplateResolver _templateResolver;
 
-    public TemplateService(AppDbContext db)
+    public TemplateService(AppDbContext db, IWorkoutTemplateResolver templateResolver)
     {
         _db = db;
+        _templateResolver = templateResolver;
     }
 
     public async Task<IReadOnlyList<WorkoutTemplateDto>> GetForUserAsync(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        var experienceLevel = await _db.Profiles
-            .AsNoTracking()
-            .Where(profile => profile.UserId == userId)
-            .Select(profile => (ExperienceLevel?)profile.ExperienceLevel)
-            .FirstOrDefaultAsync(cancellationToken) ?? ExperienceLevel.Intermediate;
+        var experienceLevel = await LevelOfAsync(userId, cancellationToken);
 
         var builtIn = WorkoutTemplateCatalog
             .GetAll()
@@ -88,6 +86,66 @@ public class TemplateService : ITemplateService
             })
             .Concat(builtIn)
             .ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<SaveCustomTemplateRequest?> CopyBuiltInAsync(
+        Guid userId,
+        string templateKey,
+        Goal goal,
+        CancellationToken cancellationToken = default)
+    {
+        if (WorkoutTemplateCatalog.GetByKey(templateKey) is null)
+        {
+            return null;
+        }
+
+        // Isti put kojim šablon čita generator, i isti račun propisa: kopija koja bi brojeve izvodila sama
+        // bi se od njega vremenom razišla.
+        var template = await _templateResolver.ResolveAsync(userId, templateKey, goal, cancellationToken);
+        if (template is null)
+        {
+            return null;
+        }
+
+        var sets = ExperienceProgramming.StartingSetsPerExercise(await LevelOfAsync(userId, cancellationToken));
+
+        return new SaveCustomTemplateRequest
+        {
+            Name = template.Name,
+            Days = template.Days
+                .Select(day => new SaveCustomTemplateDayDto
+                {
+                    Name = day.Name,
+                    Exercises = day.Exercises
+                        .Select(planned =>
+                        {
+                            var range = GoalPrescriptions.ForExercise(
+                                goal,
+                                planned.Exercise.Type,
+                                planned.Exercise.SuitsLowReps);
+
+                            return new SaveCustomTemplateExerciseDto
+                            {
+                                ExerciseId = planned.Exercise.Id,
+                                Sets = sets,
+                                RepRangeMin = range.RepRangeMin,
+                                RepRangeMax = range.RepRangeMax
+                            };
+                        })
+                        .ToList()
+                })
+                .ToList()
+        };
+    }
+
+    private async Task<ExperienceLevel> LevelOfAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        return await _db.Profiles
+            .AsNoTracking()
+            .Where(profile => profile.UserId == userId)
+            .Select(profile => (ExperienceLevel?)profile.ExperienceLevel)
+            .FirstOrDefaultAsync(cancellationToken) ?? ExperienceLevel.Intermediate;
     }
 
     // Tip vežbe se čita iz kataloga, a ne iz baze: katalog je izvor iz kojeg se baza i puni,

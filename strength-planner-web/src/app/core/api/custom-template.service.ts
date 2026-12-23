@@ -1,8 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from './api-base';
-import { CustomTemplateDto, SaveCustomTemplateRequest } from '../models/training.models';
+import { CustomTemplateDto, Goal, SaveCustomTemplateRequest } from '../models/training.models';
 
 /**
  * Lični šabloni treninga.
@@ -17,6 +17,13 @@ export class CustomTemplateService {
 
   list(): Observable<CustomTemplateDto[]> {
     return this.http.get<CustomTemplateDto[]>(`${this.apiUrl}/templates/custom`);
+  }
+
+  /** Ugrađeni šablon spreman za izmenu, sa brojevima koje bi blok sa tim ciljem propisao. Ništa ne upisuje. */
+  copyBuiltIn(key: string, goal: Goal): Observable<SaveCustomTemplateRequest> {
+    return this.http.get<SaveCustomTemplateRequest>(`${this.apiUrl}/templates/${encodeURIComponent(key)}/copy`, {
+      params: new HttpParams().set('goal', goal),
+    });
   }
 
   create(request: SaveCustomTemplateRequest): Observable<CustomTemplateDto> {

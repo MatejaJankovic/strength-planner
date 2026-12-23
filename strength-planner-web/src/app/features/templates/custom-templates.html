@@ -106,9 +106,57 @@
         </button>
       </div>
     }
+
+    <section class="card">
+      <h2 class="card__title">Kreni od ugrađenog šablona</h2>
+      <p class="card__hint">
+        U kopiju ulazi ono što bi ti blok sa tim ciljem propisao na tvom nivou. Pre čuvanja menjaš šta hoćeš.
+      </p>
+      <div class="field">
+        <label class="field__label" for="copy-template">Šablon</label>
+        <!-- Izbor ide preko [selected]: [value] na meniju se postavi pre nego što stavke postoje. -->
+        <select
+          id="copy-template"
+          class="control"
+          [attr.aria-describedby]="copyNote() ? 'copy-note' : null"
+          (change)="copyKey.set($any($event.target).value)"
+        >
+          <option value="">Izaberi šablon…</option>
+          @for (template of builtIn(); track template.key) {
+            <option [value]="template.key" [selected]="copyKey() === template.key">{{ template.name }}</option>
+          }
+        </select>
+      </div>
+      @if (copyNote(); as note) {
+        <p class="card__hint" id="copy-note">{{ note }}</p>
+      }
+      <div class="field">
+        <label class="field__label" for="copy-goal">Za koji cilj</label>
+        <select id="copy-goal" class="control" (change)="setCopyGoal($any($event.target).value)">
+          @for (goal of goals; track goal.value) {
+            <option [value]="goal.value" [selected]="copyGoal() === goal.value">{{ goal.label }}</option>
+          }
+        </select>
+      </div>
+      @if (copyError(); as message) {
+        <p class="alert alert--error" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <span>{{ message }}</span>
+        </p>
+      }
+      <button class="btn btn--ghost" type="button" [disabled]="!copyKey() || copying()" (click)="copyBuiltIn()">
+        <mat-icon aria-hidden="true">content_copy</mat-icon>
+        {{ copying() ? 'Kopiram…' : 'Kopiraj i izmeni' }}
+      </button>
+    </section>
   } @else {
     <section class="card">
-      <h2 class="card__title">{{ editingId() ? 'Izmena šablona' : 'Novi šablon' }}</h2>
+      <h2 class="card__title" id="editor-title" tabindex="-1">
+        {{ editingId() ? 'Izmena šablona' : 'Novi šablon' }}
+      </h2>
+      @if (copiedFrom(); as source) {
+        <p class="card__hint">Kopija šablona {{ source }}. Nije sačuvana dok ne klikneš „Sačuvaj šablon“.</p>
+      }
       <p class="card__hint">
         Serije i ponavljanja koja ovde upišeš važe za prvu nedelju. Periodizacija ih dalje
         pomera kroz blok, a predlog serija ih vuče ka nedeljnom cilju volumena - tvoja
@@ -129,7 +177,7 @@
       </div>
     </section>
 
-    @for (day of days(); track $index; let dayIndex = $index) {
+    @for (day of days(); track day.key; let dayIndex = $index) {
       <section class="card day">
         <div class="day__head">
           <div class="field field--grow">
@@ -160,10 +208,36 @@
         }
 
         <ul class="exlist">
-          @for (exercise of day.exercises; track $index; let exerciseIndex = $index) {
+          <!--
+            Po vežbi, ne po mestu: red se seli sa svojim poljima. Broj otkucan neposredno pre dodira strelice bi
+            inače ostao na starom mestu, uz vežbu koja je tamo došla.
+          -->
+          @for (exercise of day.exercises; track exercise.exerciseId; let exerciseIndex = $index) {
             <li class="exrow">
               <div class="exrow__head">
                 <span class="exrow__name user-text">{{ exerciseName(exercise.exerciseId) }}</span>
+                @if (day.exercises.length > 1) {
+                  <button
+                    class="iconbtn"
+                    type="button"
+                    [attr.id]="'move-up-' + dayIndex + '-' + exerciseIndex"
+                    [attr.aria-label]="'Pomeri gore: ' + exerciseName(exercise.exerciseId)"
+                    [disabled]="exerciseIndex === 0"
+                    (click)="moveExercise(dayIndex, exerciseIndex, -1)"
+                  >
+                    <mat-icon aria-hidden="true">arrow_upward</mat-icon>
+                  </button>
+                  <button
+                    class="iconbtn"
+                    type="button"
+                    [attr.id]="'move-down-' + dayIndex + '-' + exerciseIndex"
+                    [attr.aria-label]="'Pomeri dole: ' + exerciseName(exercise.exerciseId)"
+                    [disabled]="exerciseIndex === day.exercises.length - 1"
+                    (click)="moveExercise(dayIndex, exerciseIndex, 1)"
+                  >
+                    <mat-icon aria-hidden="true">arrow_downward</mat-icon>
+                  </button>
+                }
                 <button
                   class="iconbtn"
                   type="button"
@@ -261,6 +335,8 @@
         }
       </section>
     }
+
+    <p class="sr-only" role="status">{{ moved() }}</p>
 
     <div class="pagebar">
       <button class="btn btn--ghost" type="button" [disabled]="!canAddDay()" (click)="addDay()">
