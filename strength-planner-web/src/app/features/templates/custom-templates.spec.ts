@@ -27,7 +27,7 @@ describe('CustomTemplates - editor ličnog šablona', () => {
   /** Spisak iz čarobnjaka: lični idu prvi, pa ugrađeni. */
   const offered = [
     { key: 'custom:x', name: 'Moj', isCustom: true, note: null, days: [] },
-    { key: 'upper-lower', name: 'Upper/Lower', isCustom: false, note: null, days: [] },
+    { key: 'upper-lower', name: 'Upper/Lower', isCustom: false, note: 'Ispod minimuma.', days: [] },
   ];
 
   beforeEach(async () => {
@@ -146,6 +146,23 @@ describe('CustomTemplates - editor ličnog šablona', () => {
       expect(component().copying()).toBe(false);
     });
 
+    it('odlazak sa ekrana prekida kopiranje', async () => {
+      const request = await ask('1');
+      fixture.destroy();
+
+      expect(request.cancelled).toBe(true);
+    });
+
+    it('upozorenje šablona se vidi čim je izabran, jer ga kopija ne nosi', async () => {
+      await settle();
+      expect(page().querySelector('#copy-note')).toBeNull();
+      component().copyKey.set('upper-lower');
+      await settle();
+
+      expect(page().querySelector('#copy-note')!.textContent).toBe('Ispod minimuma.');
+      expect(page().querySelector('#copy-template')!.getAttribute('aria-describedby')).toBe('copy-note');
+    });
+
     it('neuspeh se vidi i može da se ponovi, a nov šablon ne nosi oznaku kopije', async () => {
       (await ask('1')).flush(null, { status: 500, statusText: 'x' });
       await settle();
@@ -196,6 +213,19 @@ describe('CustomTemplates - editor ličnog šablona', () => {
       expect(page().querySelector<HTMLInputElement>('#sets-0-0')!.value).toBe('7');
       // Na vrhu je „gore" ugašeno, pa bi fokus nestao.
       expect(document.activeElement!.getAttribute('aria-label')).toBe('Pomeri dole: Barbell Row');
+    });
+
+    /** Dodir strelice prvo potvrdi polje, pa ih razmeni, a između ne mora da bude iscrtavanja. */
+    it('broj otkucan neposredno pre strelice ostaje uz svoju vežbu', async () => {
+      const sets = page().querySelector<HTMLInputElement>('#sets-0-0')!;
+      sets.value = '5';
+      sets.dispatchEvent(new Event('change'));
+      await move('Pomeri dole: Back Squat');
+
+      expect(names()).toEqual(['Bench Press', 'Back Squat', 'Barbell Row']);
+      const shown = [0, 1, 2].map((row) => page().querySelector<HTMLInputElement>(`#sets-0-${row}`)!.value);
+      expect(shown).toEqual(component().days()[0].exercises.map((exercise: any) => String(exercise.sets)));
+      expect(shown[1]).toBe('5');
     });
 
     it('na dnu fokus prelazi na „gore", a krajnja dugmad su ugašena', async () => {

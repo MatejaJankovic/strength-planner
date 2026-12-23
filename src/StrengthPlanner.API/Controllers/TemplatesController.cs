@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using StrengthPlanner.Application.DTOs.Templates;
 using StrengthPlanner.Application.Interfaces;
 using StrengthPlanner.Domain.Enums;
@@ -35,8 +36,13 @@ public class TemplatesController : AuthorizedControllerBase
     [Authorize]
     [HttpGet("{key}/copy")]
     [ProducesResponseType(typeof(SaveCustomTemplateRequest), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Copy(string key, [FromQuery] Goal goal, CancellationToken cancellationToken)
+    public async Task<IActionResult> Copy(
+        string key,
+        // Bez BindRequired bi izostavljen cilj bio nula, a nula je snaga.
+        [FromQuery, BindRequired] Goal goal,
+        CancellationToken cancellationToken)
     {
         // Vrednost van nabrajanja prolazi vezivanje modela kao broj.
         if (!Enum.IsDefined(goal))

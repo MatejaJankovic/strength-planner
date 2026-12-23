@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { forkJoin, of, Subscription } from 'rxjs';
@@ -86,12 +87,17 @@ export class CustomTemplates {
     label: goalLabel(value),
   }));
   protected readonly copyKey = signal('');
+  /** Upozorenje ugrađenog šablona se vidi pre kopiranja: sačuvana kopija ga ne nosi. */
+  protected readonly copyNote = computed(
+    () => this.builtIn().find((template) => template.key === this.copyKey())?.note ?? null,
+  );
   protected readonly copyGoal = signal<Goal>(Goal.Hypertrophy);
   protected readonly copying = signal(false);
   protected readonly copyError = signal<string | null>(null);
   /** Od čega je otvoren editor krenuo, da se kaže šta u njemu već stoji. */
   protected readonly copiedFrom = signal<string | null>(null);
   private copyRequest?: Subscription;
+  private readonly destroyRef = inject(DestroyRef);
 
   // --- editor -----------------------------------------------------------------
 
@@ -217,7 +223,9 @@ export class CustomTemplates {
     const goal = this.copyGoal();
     this.copying.set(true);
     this.copyError.set(null);
-    this.copyRequest = this.customTemplateService.copyBuiltIn(source.key, goal).subscribe({
+    // Odgovor posle odlaska sa ekrana nema gde da otvori editor, a fokus bi tada bacio grešku.
+    const request = this.customTemplateService.copyBuiltIn(source.key, goal).pipe(takeUntilDestroyed(this.destroyRef));
+    this.copyRequest = request.subscribe({
       next: (copy) => {
         this.startNew();
         this.name.set(`${copy.name} (moj)`);

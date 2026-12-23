@@ -115,13 +115,21 @@
       <div class="field">
         <label class="field__label" for="copy-template">Šablon</label>
         <!-- Izbor ide preko [selected]: [value] na meniju se postavi pre nego što stavke postoje. -->
-        <select id="copy-template" class="control" (change)="copyKey.set($any($event.target).value)">
+        <select
+          id="copy-template"
+          class="control"
+          [attr.aria-describedby]="copyNote() ? 'copy-note' : null"
+          (change)="copyKey.set($any($event.target).value)"
+        >
           <option value="">Izaberi šablon…</option>
           @for (template of builtIn(); track template.key) {
             <option [value]="template.key" [selected]="copyKey() === template.key">{{ template.name }}</option>
           }
         </select>
       </div>
+      @if (copyNote(); as note) {
+        <p class="card__hint" id="copy-note">{{ note }}</p>
+      }
       <div class="field">
         <label class="field__label" for="copy-goal">Za koji cilj</label>
         <select id="copy-goal" class="control" (change)="setCopyGoal($any($event.target).value)">
@@ -200,7 +208,11 @@
         }
 
         <ul class="exlist">
-          @for (exercise of day.exercises; track $index; let exerciseIndex = $index) {
+          <!--
+            Po vežbi, ne po mestu: red se seli sa svojim poljima. Broj otkucan neposredno pre dodira strelice bi
+            inače ostao na starom mestu, uz vežbu koja je tamo došla.
+          -->
+          @for (exercise of day.exercises; track exercise.exerciseId; let exerciseIndex = $index) {
             <li class="exrow">
               <div class="exrow__head">
                 <span class="exrow__name user-text">{{ exerciseName(exercise.exerciseId) }}</span>
