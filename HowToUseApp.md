@@ -826,7 +826,8 @@ Za svaku vežbu piše:
 - **Sledeće** — opterećenje predloženo za istu vežbu u narednoj nedelji, sa razlikom prema
   težini koju si podigao (a za vežbu bez ijedne serije — prema onoj koja je bila planirana):
   `102.5 kg ↑ +2.5` kad raste, `90 kg ↓ −10` pred deload, bez strelice kad se zadržava. Ako u bloku nema naredne nedelje, oznake nema — sledeći blok
-  svoje težine izvodi iz procene maksimuma.
+  svoje težine izvodi iz procene maksimuma. Vežba na vreme je nema ni posle deload-a u kome težina nije bila planirana;
+  tada je vidiš kad otvoriš sledeći trening.
 
 Rekord i strelica nadole mogu da stoje na istoj vežbi. Rekord je jedna, najbolja serija, a predlog je ceo
 trening i ono što traži sledeća nedelja. Kad je razlog poznat, piše ispod: serije su imale manje ponavljanja ili
