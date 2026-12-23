@@ -810,7 +810,8 @@ public class SessionService : ISessionService
     /// <summary>
     /// The load an exercise done for time keeps when finishing a workout could not write it: the next week of the day
     /// was skipped, or had the exercise swapped for one workout. It is the load of the latest earlier week of the same
-    /// day that has one, by the rule of <see cref="SessionOutcomes.HeldLoad"/> and without a step.
+    /// day that has one, by the rule of <see cref="SessionOutcomes.HeldLoad"/> and without a step. What was held in a deload
+    /// with no planned load is used only when no other week has a load.
     /// </summary>
     private async Task<Dictionary<Guid, EstimatedTarget>> ResolveHeldLoadsAsync(
         Guid userId,
@@ -846,15 +847,18 @@ public class SessionService : ISessionService
             .ToListAsync(cancellationToken);
 
         var loads = earlier
-            .OrderByDescending(plan => plan.WeekNumber)
             .Select(plan => new
             {
                 plan.ExerciseId,
-                LoadKg = SessionOutcomes.HeldLoad(plan.TargetWeightKg, plan.HeaviestKg.Max(), plan.IsDeload)
+                plan.WeekNumber,
+                TrainingLoadKg = SessionOutcomes.HeldLoad(plan.TargetWeightKg, plan.HeaviestKg.Max(), plan.IsDeload),
+                HeaviestKg = plan.HeaviestKg.Max()
             })
-            .Where(plan => plan.LoadKg is not null)
+            .Where(plan => plan.TrainingLoadKg is not null || plan.HeaviestKg is not null)
+            .OrderBy(plan => plan.TrainingLoadKg is null)
+            .ThenByDescending(plan => plan.WeekNumber)
             .GroupBy(plan => plan.ExerciseId)
-            .ToDictionary(group => group.Key, group => group.First().LoadKg!.Value);
+            .ToDictionary(group => group.Key, group => (group.First().TrainingLoadKg ?? group.First().HeaviestKg)!.Value);
 
         return missing
             .Where(plan => loads.ContainsKey(plan.ExerciseId))

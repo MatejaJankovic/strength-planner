@@ -13,9 +13,12 @@ prvi takav, a tip može da se izabere i za sopstvenu vežbu (nošenje, vis na vr
 - **Serije vode isto pravilo kao i sve ostalo:** osnova po nivou, talas periodizacije, polovina u deload-u i
   prilagođavanje nedeljnom volumenu. Trajanje se kroz blok ne pomera.
 - **Težinu ne predlaže niko.** Sledeći trening istog dana dobija najveću težinu koja je danas držana, bez koraka i bez
-  popusta u deload-u. Ako je sledeća nedelja preskočena, ili je vežba u njoj bila zamenjena samo za taj trening, težina
-  se pri otvaranju kasnijeg treninga čita iz poslednje ranije nedelje koja je ima. Ekran kaže kako se napreduje: kad sve serije stignu do gornje granice, dodaj opterećenje ili
-  izaberi težu varijantu. U deload-u i u bloku održavanja tog saveta nema, jer tada ne treba tražiti više.
+  popusta u deload-u. Posle deload-a se vraća težina koja je u njemu bila u planu, jer je lakši izdržaj tada odmor.
+- **Težina se ne gubi.** Ako je sledeća nedelja preskočena, ili je vežba u njoj bila zamenjena samo za taj trening,
+  težina se pri otvaranju kasnijeg treninga čita iz poslednje ranije nedelje istog dana koja je ima. Ono što je držano u
+  deload-u bez planirane težine koristi se samo kad druge nema.
+- **Ekran kaže kako se napreduje:** kad sve serije stignu do gornje granice, dodaj opterećenje ili izaberi težu
+  varijantu. U deload-u i u bloku održavanja tog saveta nema, jer tada ne treba tražiti više.
 
 ## Gde sekunde ne ulaze
 
@@ -78,8 +81,9 @@ Pokrenuta je prvo na kopiji razvojne baze, u oba smera, uz poređenje svih ostal
 - Na klijentu je isto urađeno za 29 pravila. U prvom krugu četiri nisu obarala nijedan test (napomena o koraku, „Na vreme“ u
   izboru tipa, tekst zamene i natpis „Dodatno opterećenje“), a jedna izmena se nije ni prevela. Dopisani su testovi, pa
   sada svako od njih obara bar jedan.
-- Posle pregleda isto je mereno za sedam novih pravila na serveru i jedno na klijentu: svako obara bar jedan test. Uslov
-  „samo isti dan“ prvo nije obarao ništa, jer je drugi dan u testu bio u istoj nedelji; test je zato izmenjen.
+- Posle dva pregleda isto je mereno za dvanaest pravila na serveru i jedno na klijentu: svako obara bar jedan
+  test. Četiri prvo nisu obarala ništa (samo isti dan, samo isti blok, deload pri čitanju i serije upisane u
+  ponavljanjima), pa su testovi za njih dopisani ili pooštreni.
 - Uživo na 390 px: sopstvena vežba „na vreme“, šablon sa njom i plankom, plan od tog šablona, upis, ispravka i završetak.
   Linearni blok nosi 4, 5, 5, 6, 6 i 2 serije planka, svake nedelje 30–60 s; nošenje sa 24 kg je sledeće nedelje opet 24
   kg, i vežbe na vreme nema u „Unesi maksimume“ ni u meniju e1RM trenda. Istorija broji 8 serija i samo tonažu čučnja (480

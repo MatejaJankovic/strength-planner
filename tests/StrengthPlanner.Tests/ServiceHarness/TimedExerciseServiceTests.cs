@@ -218,7 +218,9 @@ public class TimedExerciseServiceTests
         await CompleteAsync(database, seed.Session);
 
         await using var db = database.NewContext();
-        Assert.Null((await HoldPlanAsync(db, seed, CurrentWeek + 1)).TargetWeightKg);
+        var next = await HoldPlanAsync(db, seed, CurrentWeek + 1);
+        Assert.Null(next.TargetWeightKg);
+        Assert.Null((await ReadPlanAsync(database, next.WorkoutSessionId, seed.HoldExercise)).TargetWeightKg);
     }
 
     /// <summary>A deload keeps the training load, and a lifter who went lighter in it was resting.</summary>
@@ -236,7 +238,107 @@ public class TimedExerciseServiceTests
         await CompleteAsync(database, seed.Session);
 
         await using var read = database.NewContext();
-        Assert.Equal(20m, (await HoldPlanAsync(read, seed, CurrentWeek + 1)).TargetWeightKg);
+        var next = await HoldPlanAsync(read, seed, CurrentWeek + 1);
+        Assert.Equal(20m, next.TargetWeightKg);
+
+        // The same rule when the next week could not keep the load and the one after it reads it.
+        next.TargetWeightKg = null;
+        next.WorkoutSession.Status = SessionStatus.Skipped;
+        await read.SaveChangesAsync();
+        var later = (await HoldPlanAsync(read, seed, CurrentWeek + 2)).WorkoutSessionId;
+        Assert.Equal(20m, (await ReadPlanAsync(database, later, seed.HoldExercise)).TargetWeightKg);
+    }
+
+    /// <summary>
+    /// A deload whose load was only read from an earlier week has nothing stored. A lighter hold in it is still rest, so
+    /// the week after gets the load of the last training week, whether the deload is finished or only started. With no
+    /// training week behind it, the load of the deload is the only one there is.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true, 22.5)]
+    [InlineData(false, true, 22.5)]
+    [InlineData(true, false, 5.0)]
+    public async Task ALighterHold_InADeloadWithoutAStoredLoad_DoesNotBecomeTheTrainingLoad(
+        bool finished, bool trainedBefore, double expectedKg)
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, Squat.OnPlan, Hold.Seconds);
+        await using (var db = database.NewContext())
+        {
+            var deload = await db.ExercisePlans.Include(plan => plan.SetLogs).Include(plan => plan.WorkoutSession.TrainingWeek)
+                .SingleAsync(plan => plan.ExerciseId == seed.HoldExercise && plan.WorkoutSessionId == seed.Session);
+            deload.TargetWeightKg = null;
+            deload.WorkoutSession.TrainingWeek.IsDeload = true;
+            foreach (var set in deload.SetLogs)
+            {
+                set.WeightKg = 5m;
+            }
+
+            if (!trainedBefore)
+            {
+                db.ExercisePlans.RemoveRange(db.ExercisePlans.Where(plan =>
+                    plan.ExerciseId == seed.HoldExercise && plan.WorkoutSession.TrainingWeek.WeekNumber < CurrentWeek));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        if (finished)
+        {
+            await CompleteAsync(database, seed.Session);
+        }
+
+        await using var read = database.NewContext();
+        var next = await HoldPlanAsync(read, seed, CurrentWeek + 1);
+        Assert.Null(next.TargetWeightKg);
+        Assert.Equal((decimal)expectedKg, (await ReadPlanAsync(database, next.WorkoutSessionId, seed.HoldExercise)).TargetWeightKg);
+    }
+
+    /// <summary>The load is read inside one block: a day of an older block with the same name says nothing about this one.</summary>
+    [Fact]
+    public async Task ALoadOfAnOlderBlock_IsNotCarried()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, Squat.OnPlan, Hold.Seconds);
+        await using var db = database.NewContext();
+        db.ExercisePlans.RemoveRange(db.ExercisePlans.Where(plan =>
+            plan.ExerciseId == seed.HoldExercise && plan.WorkoutSession.TrainingWeek.WeekNumber <= CurrentWeek));
+        db.Mesocycles.Add(new Mesocycle
+        {
+            Id = Guid.NewGuid(), UserId = database.UserId, Name = "Older", DurationWeeks = 4,
+            StartDate = new DateTime(2026, 9, 7, 0, 0, 0, DateTimeKind.Utc),
+            Weeks =
+            [
+                new TrainingWeek
+                {
+                    Id = Guid.NewGuid(), WeekNumber = 1,
+                    Sessions =
+                    [
+                        new WorkoutSession
+                        {
+                            Id = Guid.NewGuid(), DayLabel = "A", Status = SessionStatus.Completed,
+                            ExercisePlans =
+                            [
+                                new ExercisePlan
+                                {
+                                    Id = Guid.NewGuid(), ExerciseId = seed.HoldExercise, Order = 1, TargetSets = 3,
+                                    PrescribedSets = 3, SecondsMin = 30, SecondsMax = 60, TargetWeightKg = 99m
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        });
+        await db.SaveChangesAsync();
+
+        var session = await db.ExercisePlans
+            .Where(plan => plan.ExerciseId == seed.HoldExercise
+                           && plan.WorkoutSession.TrainingWeek.WeekNumber == CurrentWeek + 1)
+            .Select(plan => plan.WorkoutSessionId)
+            .SingleAsync();
+
+        Assert.Null((await ReadPlanAsync(database, session, seed.HoldExercise)).TargetWeightKg);
     }
 
     /// <summary>

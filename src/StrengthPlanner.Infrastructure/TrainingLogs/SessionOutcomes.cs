@@ -300,8 +300,9 @@ public sealed class SessionOutcomes
     /// <summary>
     /// An exercise done for time writes no estimate and earns no step: seconds say nothing about a maximum, and there is
     /// no rule that turns a longer hold into a heavier one. The next week of the day gets the load the lifter used,
-    /// so a load they added is not lost. After a deload the planned load comes first: that week keeps the training
-    /// load, and a lifter who went lighter in it was resting.
+    /// so a load they added is not lost. After a deload the planned load comes back: that week keeps the training
+    /// load, and a lifter who went lighter in it was resting. A deload with no planned load writes nothing, and the next
+    /// week finds the load of the last training week on read.
     ///
     /// Sets of a plan written in repetitions, from before the exercise was done for time, carry nothing over: their
     /// load belonged to another prescription.
@@ -326,11 +327,11 @@ public sealed class SessionOutcomes
     }
 
     /// <summary>
-    /// The load one workout leaves for an exercise done for time: what was held, else what was planned; after a deload
-    /// the other way round. Null when the workout has neither.
+    /// The training load one workout leaves for an exercise done for time: what was held, else what was planned; from a
+    /// deload only what was planned. Null when the workout says nothing about the training load.
     /// </summary>
     internal static decimal? HeldLoad(decimal? plannedKg, decimal? heaviestKg, bool isDeload) =>
-        isDeload ? plannedKg ?? heaviestKg : heaviestKg ?? plannedKg;
+        isDeload ? plannedKg : heaviestKg ?? plannedKg;
 
     /// <summary>
     /// Where progression resumes from after a deload week, per exercise: the most recent

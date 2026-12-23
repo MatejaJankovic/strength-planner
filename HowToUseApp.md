@@ -603,7 +603,8 @@ Za svaku odrađenu seriju:
 **Vežbe na vreme** (plank, ili tvoja vežba tog tipa) umesto ponavljanja traže **trajanje u sekundama** (1–600, dugmad
 idu po 5). RIR-a, otkaza ni predloga težine nema: iz izdržaja se ne računa maksimum. Napreduješ kroz trajanje, a kad
 sve serije stignu do gornje granice, dodaš opterećenje ili izabereš težu varijantu (u bloku održavanja i u deload-u taj
-savet se ne prikazuje). Težina koju si koristio čeka te i sledeći put, i kad između preskočiš nedelju. U spisku piše `45 s`, a sa tegom `24 kg × 45 s`.
+savet se ne prikazuje). Težina koju si koristio čeka te i sledeći put, i kad između preskočiš nedelju. Posle deload-a
+te čeka težina koja je bila u planu, i kad si u njemu držao manje. U spisku piše `45 s`, a sa tegom `24 kg × 45 s`.
 
 Serija se odmah pojavljuje u spisku ispod (`80 kg × 10 · RIR 1`). Sledeća serija nasleđuje
 težinu, ponavljanja i RIR prethodne — otkaz se **ne** nasleđuje, jer je izuzetak, ne
@@ -674,18 +675,19 @@ telefonu i šalju se kad je sledeći put otvoriš sa vezom.
 > koji novu vežbu već ima zadržava staru, da je ne bi imao dvaput.
 >
 > **Dodavanje i uklanjanje vežbe.** Dugme **„Dodaj vežbu"** na dnu ekrana treninga nudi vežbe koje se
-> rade sa opterećenjem, a još nisu u tom danu, sa mišićem koji direktno rade; **„Ukloni vežbu"** je u
+> rade sa opterećenjem ili na vreme, a još nisu u tom danu, sa mišićem koji direktno rade; **„Ukloni vežbu"** je u
 > meniju sa tri tačke na kartici. Oba važe za taj dan **do kraja bloka**: u ovom treningu i u svakom sledećem treningu
 > istog dana koji još čeka. Odrađeni i preskočeni treninzi, kao i ostali započeti, ostaju kakvi su bili (trening iz koga menjaš menja
 > se i kad je u toku), a vežba na kojoj
 > već postoji upisana serija ne uklanja se. Dodata vežba ide na kraj dana i dobija ono što bi joj blok
 > propisao da je od početka bila u šablonu: opseg i rezervu prema tipu (složena ili izolaciona) i prema
 > nedelji, broj serija prema tvom nivou, a težina se računa iz maksimuma, kao kod zamene. Vežba na vreme
-> (plank) dobija 30–60 s i broj serija, bez predložene težine. Kad blok cilja
+> (plank) dobija 30–60 s i broj serija, bez predložene težine, osim ako si je u ovom bloku već radio istog
+> dana: tada te čeka težina koju si poslednji put koristio. Kad blok cilja
 > zonu volumena, serije ostalih vežbi se ponovo raspoređuju, pa dodata vežba i susedne mogu da dobiju
 > više ili manje serija nego što propis kaže, kao i svaka druga. Dan sme da ima najviše 12 vežbi i mora da
 > zadrži bar jednu. Uklonjena vežba se ne pamti: ako je kasnije dodaš, kreće od propisa bloka, a ne od
-> onoga što si u njoj već radio.
+> onoga što si u njoj već radio (izuzetak je težina vežbe na vreme, kao što piše iznad).
 >
 > **Blok koji je već imao rasterećenje zbog umora ne prima nove vežbe.** Posle takvog rasterećenja
 > nedelje više ne prate raspored bloka (planirana nedelja rasterećenja se oslobađa i preuzima fazu
