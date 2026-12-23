@@ -280,6 +280,20 @@ describe('WorkoutDashboard', () => {
       expect(scrollBy).toHaveBeenLastCalledWith({ top: 1200, behavior: 'instant' });
     });
 
+    it('i posle ponovljenog učitavanja čeka napomene koje stižu posle liste', async () => {
+      await start(two('Planned'));
+      await tap('c', 300);
+      await visit('/workout');
+      await flush('/onerepmax', null, 500);
+      await flush('/mesocycles/active', null, 500);
+      harness.routeNativeElement!.querySelector<HTMLElement>('.retry')!.click();
+      await flush('/mesocycles/active', two('Planned'));
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+
+      await flush('/onerepmax', []);
+      expect(scrollBy).toHaveBeenCalledTimes(2);
+    });
+
     it('trening otvoren iz istorije ne vraća mesto nekog drugog', async () => {
       await start(two('Planned'));
       await tap('c', 300);

@@ -263,6 +263,7 @@ export class WorkoutDashboard {
   protected load(): void {
     this.loading.set(true);
     this.error.set(null);
+    this.maximaSettled.set(false);
 
     // Maksimumi se učitavaju uz plan: bez njih se ne zna za koju vežbu odgovor postoji, a
     // neuspeh tog čitanja ne sme da obori ekran — tada spisak ostaje prazan, što je tiše

@@ -48,7 +48,7 @@ svakog treninga lista kreće od vrha. „Unesi maksimume“ nabroji vežbe bez m
 
 ## Testovi
 
-Server 2447 → 2450: `WorkoutListDatesTests` (1), `HistoryDateTests` (2). Klijent 875 → 894: ekran Trening (15), maksimumi (2), `day-label.spec.ts` (2).
+Server 2447 → 2450: `WorkoutListDatesTests` (1), `HistoryDateTests` (2). Klijent 875 → 895: ekran Trening (16), maksimumi (2), `day-label.spec.ts` (2).
 
 Uživo, 390 px, na lokalnom test nalogu: trening planiran za 18. 12. i odrađen 23. 12. piše „danas, sre, 23. 12.“; trening
 otvoren na 502. pikselu je posle povratka na 502, i dugmetom u aplikaciji i dugmetom telefona; trening i ekran sa

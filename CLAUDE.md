@@ -1143,9 +1143,10 @@ Decisions worth keeping:
 - **The history is by calendar week, not week of the block.** Blocks are 4 or 6 weeks and do not start
   on the same day, so "week 3" of two blocks cannot be put side by side. A set belongs to the week it
   was lifted in.
-- **A date that is not known is not shown as one.** `HistoryDate` falls back from completion time to the
-  last set, to the date the plan gave the workout, to the week of the block, and the last two are marked
-  `dateKnown: false`.
+- **A date that is not known is not shown as one.** `HistoryDate` takes the last set or the
+  completion time, whichever came first (until #188 completion won, and a workout finished the next day was
+  dated a day late), then the date the plan gave the workout, then the week of the block, and the last two
+  are marked `dateKnown: false`.
 
 Measurements: a skipped workout showed up *in the future* in the live history, because the date derived
 from the plan was later than today; a test written for the page-size overflow passed for the old logic
