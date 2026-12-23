@@ -120,6 +120,12 @@ export class ExerciseCatalog {
   });
 
   protected readonly archivingId = signal<string | null>(null);
+
+  /**
+   * Čuvanje ili arhiviranje u toku. Dok traje, ne otvara se druga vežba: odgovor bi zatvorio njenu formu, ili bi
+   * na nju ispisao grešku prethodne.
+   */
+  protected readonly busy = computed(() => this.savingExercise() || this.archivingId() !== null);
   protected readonly archiveError = signal<string | null>(null);
 
   protected readonly exerciseForm = this.fb.nonNullable.group({
@@ -169,12 +175,20 @@ export class ExerciseCatalog {
   }
 
   protected toggleAdd(): void {
+    if (this.busy()) {
+      return;
+    }
+
     const open = !this.addOpen();
     this.resetForm();
     this.addOpen.set(open);
   }
 
   protected startEdit(exercise: ExerciseDto): void {
+    if (this.busy()) {
+      return;
+    }
+
     this.resetForm();
     this.editing.set(exercise);
     const primary = exercise.muscles.find((muscle) => muscle.contribution === 1)?.muscleGroup ?? '';
@@ -213,7 +227,7 @@ export class ExerciseCatalog {
   }
 
   protected setArchived(exercise: ExerciseDto, archived: boolean): void {
-    if (this.archivingId()) {
+    if (this.busy()) {
       return;
     }
 
@@ -227,8 +241,11 @@ export class ExerciseCatalog {
           this.resetForm();
           this.addOpen.set(false);
         }
-        // Red prelazi u drugi spisak, pa dugme koje je pritisnuto više ne postoji.
-        this.focusRow(exercise.id);
+        // Red prelazi u drugi spisak, pa dugme koje je pritisnuto više ne postoji. Ko je u međuvremenu nastavio
+        // da kuca u otvorenoj formi, ostaje u njoj.
+        if (!this.host.nativeElement.querySelector('form')?.contains(document.activeElement)) {
+          this.focusRow(exercise.id);
+        }
       },
       error: (err: unknown) => {
         this.archivingId.set(null);
@@ -396,15 +413,19 @@ export class ExerciseCatalog {
         setTimeout(() => this.exerciseSaved.set(null), 4000);
       },
       error: (err: unknown) => {
-        this.savingExercise.set(false);
         if (err instanceof HttpErrorResponse && err.status === 409) {
           this.showNameTakenOnServer();
           return;
         }
 
-        this.exerciseError.set(
-          extractErrorMessage(err, 'Vežba nije sačuvana. Proveri podatke i pokušaj ponovo.'),
-        );
+        const message = extractErrorMessage(err, 'Vežba nije sačuvana. Proveri podatke i pokušaj ponovo.');
+        if (editing && !editing.isInUse && err instanceof HttpErrorResponse && err.status === 400) {
+          this.showTypeLockedOnServer(editing.id, message);
+          return;
+        }
+
+        this.savingExercise.set(false);
+        this.exerciseError.set(message);
       },
     });
   }
@@ -418,6 +439,7 @@ export class ExerciseCatalog {
   private showNameTakenOnServer(): void {
     this.exerciseService.refresh().subscribe({
       next: () => {
+        this.savingExercise.set(false);
         if (this.nameProblem() === null) {
           this.exerciseError.set(NAME_TAKEN_ON_SERVER);
         }
@@ -426,8 +448,38 @@ export class ExerciseCatalog {
         this.focusName();
       },
       error: () => {
+        this.savingExercise.set(false);
         this.exerciseError.set(NAME_TAKEN_ON_SERVER);
         this.focusName();
+      },
+    });
+  }
+
+  /**
+   * Izmena je odbijena, a spisak na ekranu kaže da vežba nije ni u jednom planu ili šablonu: možda je u međuvremenu
+   * ušla, u drugom tabu ili uređaju. Odgovor u produkciji ne nosi razlog, pa se pita novi spisak. Ako jeste, tip i
+   * oprema se vraćaju na ono što vežba nosi, polje se zaključa, a ostalo otkucano ostaje.
+   */
+  private showTypeLockedOnServer(exerciseId: string, message: string): void {
+    this.exerciseService.refresh().subscribe({
+      next: (exercises) => {
+        this.savingExercise.set(false);
+        const now = exercises.find((exercise) => exercise.id === exerciseId);
+        if (!now?.isInUse) {
+          this.exerciseError.set(message);
+          return;
+        }
+
+        this.editing.set(now);
+        this.exerciseForm.patchValue({ type: now.type, equipment: now.equipment });
+        this.exerciseForm.controls.type.disable();
+        this.exerciseError.set(
+          'Vežba je u međuvremenu ušla u plan ili šablon, pa su tip i oprema vraćeni. Ostalo što je otkucano je tu.',
+        );
+      },
+      error: () => {
+        this.savingExercise.set(false);
+        this.exerciseError.set(message);
       },
     });
   }

@@ -4,7 +4,9 @@ using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Domain.Enums;
+using StrengthPlanner.Infrastructure.Analytics;
 using StrengthPlanner.Infrastructure.Exercises;
+using StrengthPlanner.Infrastructure.Mesocycles;
 using StrengthPlanner.Infrastructure.Persistence;
 
 namespace StrengthPlanner.Tests.ServiceHarness;
@@ -89,7 +91,7 @@ public class OwnExerciseTests
         var created = await CreateAsync(database, Request("Moja", "Barbell", ("Quads", 1m)));
         await using (var db = database.NewContext())
         {
-            await new ExerciseService(db).SetWeightStepAsync(database.UserId, created.Id, 5m);
+            await Service(db).SetWeightStepAsync(database.UserId, created.Id, 5m);
         }
 
         var cable = await UpdateAsync(database, created.Id, Request("Moja", "Dumbbell", ("Quads", 1m)));
@@ -137,6 +139,51 @@ public class OwnExerciseTests
                 TrainingLogErrorType.NotFound,
                 () => UpdateAsync(database, id, Request("Nov", "Cable", ("Quads", 1m))));
             await RefusedAsync(TrainingLogErrorType.NotFound, () => ArchiveAsync(database, id, true));
+        }
+    }
+
+    /// <summary>
+    /// Vežba iz bloka dobija drugi mišić: nedelja se ponovo balansira odmah, kao posle zamene vežbe, a ne tek uz
+    /// sledeći završen trening. Blok koji prati šablon ostaje kakav jeste.
+    /// </summary>
+    [Theory]
+    [InlineData(SetAllocation.TargetVolume, true)]
+    [InlineData(SetAllocation.FollowTemplate, false)]
+    public async Task ChangingTheMuscles_RebalancesTheWaitingWorkouts(SetAllocation allocation, bool rebalances)
+    {
+        using var database = new SqliteDatabase();
+        await SeedMusclesAsync(database);
+        var own = await CreateAsync(database, Request("Moja", "Cable", ("Quads", 1m)));
+        await UseAsync(database, own.Id, "plan");
+        await using (var db = database.NewContext())
+        {
+            foreach (var muscle in db.MuscleGroups.ToList())
+            {
+                db.VolumeLandmarks.Add(new VolumeLandmark
+                {
+                    Id = Guid.NewGuid(), MuscleGroupId = muscle.Id, Mev = 2, Mav = muscle.Name == "Quads" ? 3 : 6, Mrv = 12
+                });
+            }
+
+            var block = db.Mesocycles.Single();
+            block.IsActive = true;
+            block.Goal = Goal.Hypertrophy;
+            block.SetAllocation = allocation;
+            var plan = db.ExercisePlans.Single();
+            (plan.TargetSets, plan.PrescribedSets, plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir) = (3, 3, 8, 12, 2);
+            await db.SaveChangesAsync();
+        }
+
+        await UpdateAsync(database, own.Id, Request("Moja", "Machine", ("Quads", 1m)));
+        Assert.Equal(3, await SetsAsync());
+
+        await UpdateAsync(database, own.Id, Request("Moja", "Machine", ("Hamstrings", 1m)));
+        Assert.Equal(rebalances, await SetsAsync() > 3);
+
+        async Task<int> SetsAsync()
+        {
+            await using var db = database.NewContext();
+            return (await db.ExercisePlans.SingleAsync()).TargetSets;
         }
     }
 
@@ -249,10 +296,14 @@ public class OwnExerciseTests
         Assert.Equal(expected, (await Assert.ThrowsAsync<TrainingLogException>(act)).ErrorType);
     }
 
+    private static ExerciseService Service(AppDbContext db) => new(
+        db,
+        new WeeklySetPlanner(db, new VolumeLandmarkService(db), new WeeklyVolumeTargetResolver(db)));
+
     private static async Task<ExerciseDto> CreateAsync(SqliteDatabase database, CreateExerciseRequest request)
     {
         await using var db = database.NewContext();
-        return await new ExerciseService(db).CreateCustomAsync(database.UserId, request);
+        return await Service(db).CreateCustomAsync(database.UserId, request);
     }
 
     private static async Task<ExerciseDto> UpdateAsync(
@@ -261,19 +312,19 @@ public class OwnExerciseTests
         CreateExerciseRequest request)
     {
         await using var db = database.NewContext();
-        return await new ExerciseService(db).UpdateCustomAsync(database.UserId, exerciseId, request);
+        return await Service(db).UpdateCustomAsync(database.UserId, exerciseId, request);
     }
 
     private static async Task<ExerciseDto> ArchiveAsync(SqliteDatabase database, Guid exerciseId, bool archived)
     {
         await using var db = database.NewContext();
-        return await new ExerciseService(db).SetArchivedAsync(database.UserId, exerciseId, archived);
+        return await Service(db).SetArchivedAsync(database.UserId, exerciseId, archived);
     }
 
     private static async Task<IReadOnlyList<ExerciseDto>> ReadAsync(SqliteDatabase database)
     {
         await using var db = database.NewContext();
-        return (await new ExerciseService(db).GetAllAsync(database.UserId))
+        return (await Service(db).GetAllAsync(database.UserId))
             .Where(exercise => exercise.IsCustom)
             .ToList();
     }

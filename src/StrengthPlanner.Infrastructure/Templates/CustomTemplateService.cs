@@ -100,9 +100,12 @@ public class CustomTemplateService : ICustomTemplateService
                 cancellationToken)
             ?? throw new MesocycleGenerationException("Šablon ne postoji.");
 
-        var name = await ValidateAsync(userId, request, cancellationToken);
-
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Nalog pa šablon, istim redom kao pri brisanju. Provera opsega čita tip vežbe, a tip sopstvene vežbe se
+        // menja samo dok ona nije ni u jednom šablonu: bez brave bi izmena vežbe i ova izmena jedna drugu
+        // propustile, i u šablonu bi ostala složena vežba sa opsegom izolacije.
+        await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
         // Red šablona se zaključava pre bilo kog upisa, izmenom koja ništa ne menja. Bez toga
         // brisanje istog šablona i ova izmena drže po red koji onom drugom treba (brisanje
@@ -118,7 +121,7 @@ public class CustomTemplateService : ICustomTemplateService
             throw Clash();
         }
 
-        template.Name = name;
+        template.Name = await ValidateAsync(userId, request, cancellationToken);
 
         // Dani se zamenjuju u celosti. Spajanje po rednom broju bi štedelo par redova, a
         // koštalo bi tačnosti: izmena reda vežbi bi ostavila stare veze i menjala značenje

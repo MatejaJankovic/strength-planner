@@ -27,14 +27,27 @@ složenu. Zato se tip menja samo dok vežba nije ni u jednom planu ili šablonu;
 polje zaključa i kaže zašto. Vežba koju je zamena za jedan trening sklonila se računa kao da je u planu.
 
 Mišići se menjaju uvek. Volumen se čita iz trenutnih udela, pa se i stare nedelje broje po novim; forma to kaže pre
-čuvanja. Naučene granice volumena se ne vraćaju unazad.
+čuvanja. Naučene granice volumena se ne vraćaju unazad. Ako je vežba u tekućem bloku, serije u treninzima koji čekaju se
+odmah ponovo raspoređuju, kao posle zamene vežbe (ne i kad blok prati lični šablon).
 
 ## Sitno
 
 - Sopstveni korak opterećenja preživljava promenu opreme, osim ako je sada jednak podrazumevanom.
 - Spisak se na ovom ekranu uvek čita sa servera, jer to da li je vežba u planu menjaju drugi ekrani.
 
+## Šta je našao pregled
+
+- Spor odgovor na čuvanje jedne vežbe je zatvarao formu druge, otvorene u međuvremenu, i brisao otkucano. Dok jedno
+  čuvanje ili arhiviranje traje, druga vežba ne može da se otvori.
+- Provera „nije ni u jednom šablonu“ nije važila za izmenu postojećeg šablona, jer ona nije uzimala bravu naloga. Sada je
+  uzima, i opseg proverava tek pod njom.
+- Promena mišića nije dirala serije u treninzima koji čekaju, pa bi promena stigla tek uz sledeći završen trening i u
+  njegovom rezimeu izgledala kao njegova posledica.
+- Ako vežba uđe u plan dok je forma otvorena na drugom uređaju, odbijanje je glasilo samo „Uneti podaci nisu ispravni“.
+  Sada se spisak pročita ponovo, tip se vrati i zaključa, i piše zašto.
+- Pretraga koju zadovoljava samo arhivirana vežba je tvrdila da vežbe nema.
+
 ## Testovi
 
-Server: `OwnExerciseTests` (8), i po jedan u testovima za dodavanje i zamenu vežbe. Klijent: katalog (7), naziv (1), editor
-šablona (1), maksimumi (1). Migracija `AddExerciseArchiving` samo dodaje kolonu sa `false`.
+Server: `OwnExerciseTests` (10), i po jedan u testovima za dodavanje vežbe, zamenu vežbe i lične šablone. Klijent: katalog
+(11), naziv (1), editor šablona (1), maksimumi (1). Migracija `AddExerciseArchiving` samo dodaje kolonu sa `false`.

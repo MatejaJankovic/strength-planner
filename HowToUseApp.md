@@ -1115,8 +1115,9 @@ dodeliti 1RM.
 Na svojoj vežbi imaš i dva dugmeta:
 
 - **„Izmeni"** menja naziv, opremu i mišiće. Izmena važi svuda gde vežba već stoji, i u odrađenim treninzima: nov naziv, a
-  stare serije se u volumenu broje mišićima koje sada izabereš. Granice volumena koje je sistem do tada naučio se ne
-  računaju ponovo. **Tip** možeš da ispraviš samo dok vežba nije ni u jednom planu ili šablonu, jer su po njemu propisana
+  stare serije se u volumenu broje mišićima koje sada izabereš. Ako promeniš mišiće, serije u treninzima koji čekaju se
+  ponovo raspoređuju, osim kad blok prati tvoj šablon. Granice volumena koje je sistem do tada naučio se ne računaju
+  ponovo. **Tip** možeš da ispraviš samo dok vežba nije ni u jednom planu ili šablonu, jer su po njemu propisana
   ponavljanja; isto važi za prelazak na vežbu bez tereta („Bodyweight") i sa nje. Za drugi tip napravi novu vežbu.
 - **„Arhiviraj"** sklanja vežbu iz ponude: više se ne nudi za dodavanje u trening, zamenu, šablon ni nov maksimum. Ništa se
   ne briše. Odrađeni treninzi i analitika je i dalje pokazuju, a plan i šablon u kojima već jeste je zadržavaju dok je sam

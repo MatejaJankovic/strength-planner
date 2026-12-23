@@ -5,6 +5,7 @@ using StrengthPlanner.Application.Interfaces;
 using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Domain.Enums;
+using StrengthPlanner.Infrastructure.Mesocycles;
 using StrengthPlanner.Infrastructure.Persistence;
 
 namespace StrengthPlanner.Infrastructure.Exercises;
@@ -15,10 +16,12 @@ public class ExerciseService : IExerciseService
     private const decimal SecondaryContribution = 0.5m;
 
     private readonly AppDbContext _db;
+    private readonly WeeklySetPlanner _setPlanner;
 
-    public ExerciseService(AppDbContext db)
+    public ExerciseService(AppDbContext db, WeeklySetPlanner setPlanner)
     {
         _db = db;
+        _setPlanner = setPlanner;
     }
 
     public async Task<IReadOnlyList<ExerciseDto>> GetAllAsync(
@@ -190,7 +193,7 @@ public class ExerciseService : IExerciseService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        // Provera da vežba nije u planu važi samo ako plan ne može da nastane između nje i upisa.
+        // Provera da vežba nije ni u planu ni u šablonu važi samo ako nijedan ne može da nastane između nje i upisa.
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         await AccountTrainingLock.AcquireAsync(_db, userId, cancellationToken);
 
@@ -205,21 +208,51 @@ public class ExerciseService : IExerciseService
         {
             throw new TrainingLogException(
                 TrainingLogErrorType.Validation,
-                "The type of an exercise that is already in a plan or a template cannot be changed.");
+                "The type of an exercise that is already in a plan or a template cannot be changed, nor whether it is loaded.");
         }
 
         exercise.Name = content.Name;
         exercise.Type = content.Type;
         exercise.Equipment = content.Equipment;
         exercise.WeightStepKg = EquipmentWeightStep.ForEquipment(content.Equipment);
-        ReplaceMuscles(exercise, content.Muscles);
+        var musclesChanged = ReplaceMuscles(exercise, content.Muscles);
 
         var stepOverrideKg = await DropRedundantStepAsync(userId, exercise, cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
+        if (musclesChanged)
+        {
+            await RebalanceActiveBlockAsync(userId, exerciseId, cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
 
         return ToDto(exercise, stepOverrideKg, isInUse);
+    }
+
+    /// <summary>
+    /// Drugi mišići menjaju nedelju kao i zamena vežbe, pa se serije u treninzima koji čekaju ponovo raspoređuju, osim
+    /// kad ih vežbač vodi po svom šablonu. Bez toga bi promena stigla tek uz sledeći završen trening, u čijem bi
+    /// rezimeu stajala kao njegova posledica.
+    /// </summary>
+    private async Task RebalanceActiveBlockAsync(Guid userId, Guid exerciseId, CancellationToken cancellationToken)
+    {
+        var blocks = await _db.Mesocycles
+            .Where(block => block.UserId == userId
+                            && block.IsActive
+                            && block.SetAllocation == SetAllocation.TargetVolume
+                            && block.Weeks.Any(week => week.Sessions.Any(session =>
+                                session.Status == SessionStatus.Planned
+                                && session.ExercisePlans.Any(plan => plan.ExerciseId == exerciseId))))
+            .Select(block => block.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var blockId in blocks)
+        {
+            await _setPlanner.RebalanceAsync(userId, blockId, cancellationToken);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<ExerciseDto> SetArchivedAsync(
@@ -288,10 +321,12 @@ public class ExerciseService : IExerciseService
 
     /// <summary>
     /// Udeli se usklađuju red po red: veza ima složen ključ (vežba, mišić), pa brisanje i novi red istog ključa
-    /// ne mogu u isti upis.
+    /// ne mogu u isti upis. Vraća da li se išta promenilo.
     /// </summary>
-    private void ReplaceMuscles(Exercise exercise, IReadOnlyList<MuscleShare> muscles)
+    private bool ReplaceMuscles(Exercise exercise, IReadOnlyList<MuscleShare> muscles)
     {
+        var before = exercise.Muscles.Select(link => (link.MuscleGroupId, link.Contribution)).ToHashSet();
+
         foreach (var link in exercise.Muscles.ToList())
         {
             var kept = muscles.FirstOrDefault(muscle => muscle.Group.Id == link.MuscleGroupId);
@@ -317,6 +352,8 @@ public class ExerciseService : IExerciseService
                 Contribution = added.Contribution
             });
         }
+
+        return !before.SetEquals(muscles.Select(muscle => (muscle.Group.Id, muscle.Contribution)));
     }
 
     /// <summary>Sopstveni korak koji je posle promene opreme jednak podrazumevanom više nema šta da kaže.</summary>
