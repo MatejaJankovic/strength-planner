@@ -69,4 +69,10 @@ public class UserWorkoutTemplateExercise
     public int RepRangeMin { get; set; }
 
     public int RepRangeMax { get; set; }
+
+    /// <summary>Trajanje serije za vežbu na vreme; tada je opseg ponavljanja nula. Inače null.</summary>
+    public int? SecondsMin { get; set; }
+
+    /// <inheritdoc cref="SecondsMin"/>
+    public int? SecondsMax { get; set; }
 }

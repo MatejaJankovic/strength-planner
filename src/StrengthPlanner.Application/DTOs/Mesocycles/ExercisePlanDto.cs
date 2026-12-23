@@ -26,6 +26,16 @@ public class ExercisePlanDto
 
     public int RepRangeMin { get; set; }
     public int RepRangeMax { get; set; }
+
+    /// <summary>
+    /// Trajanje serije u sekundama; null kad je propis u ponavljanjima. Uz njega su opseg ponavljanja i ciljni RIR
+    /// nula. <c>required</c>, jer se ovaj oblik sastavlja na tri mesta.
+    /// </summary>
+    public required int? SecondsMin { get; set; }
+
+    /// <inheritdoc cref="SecondsMin"/>
+    public required int? SecondsMax { get; set; }
+
     public int TargetRir { get; set; }
     public decimal? TargetWeightKg { get; set; }
 
@@ -71,12 +81,12 @@ public class ExercisePlanDto
     public string Equipment { get; set; } = string.Empty;
 
     /// <summary>
-    /// "Compound" ili "Isolation". Ekran ga čita da bi zagrevanje i spisak ploča predlagao samo
-    /// uz složenu vežbu sa šipkom: pregib ili skull crusher se rade lakom ili EZ šipkom, pa
-    /// šipka od 20 kg i rampa zagrevanja tu ne bi pomogli nego zavarali. Popunjava se samo na
-    /// putanji koju koristi ekran treninga (kao <see cref="Equipment"/>).
+    /// "Compound", "Isolation" ili "Timed". Ekran ga čita da bi zagrevanje i spisak ploča predlagao
+    /// samo uz složenu vežbu sa šipkom: pregib ili skull crusher se rade lakom ili EZ šipkom, pa
+    /// šipka od 20 kg i rampa zagrevanja tu ne bi pomogli nego zavarali. Vežba na vreme nema ni
+    /// maksimum, pa je ekrani ne broje među onima kojima on nedostaje.
     /// </summary>
-    public string ExerciseType { get; set; } = string.Empty;
+    public required string ExerciseType { get; set; }
 
     /// <summary>
     /// The lifter's own note about this exercise (machine settings, a cue), shown every time

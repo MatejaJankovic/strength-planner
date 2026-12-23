@@ -468,6 +468,23 @@ public static class Periodization
             with { WeekNumber = weekNumber };
     }
 
+    /// <summary>
+    /// One week of an exercise done for time: the block's sets, with the halved deload, and nothing else.
+    ///
+    /// The seconds do not move. A rep shift trades repetitions against load, which a hold does not do, and there
+    /// is no evidence for a wave of durations to put in its place. So the week carries no rep range and no target
+    /// RIR (both zero), and no <see cref="CappedShiftSetBonus"/> either: no shift was swallowed.
+    /// </summary>
+    public static WeekPrescription ForTimedWeek(
+        PeriodizationModel model,
+        ExperienceLevel level,
+        int weekNumber,
+        int baseSets)
+    {
+        return ForWeek(model, level, weekNumber, baseRepRangeMin: 0, baseRepRangeMax: 0, baseTargetRir: 0, baseSets)
+            with { RepRangeMin = 0, RepRangeMax = 0, TargetRir = 0 };
+    }
+
     /// <summary>The whole block, week by week, for a lifter of this level.</summary>
     public static IReadOnlyList<WeekPrescription> ForBlock(
         PeriodizationModel model,

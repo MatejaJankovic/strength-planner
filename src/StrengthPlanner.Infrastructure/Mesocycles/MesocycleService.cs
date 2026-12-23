@@ -142,6 +142,9 @@ public class MesocycleService : IMesocycleService
                                     PrescribedSets = plan.PrescribedSets,
                                     RepRangeMin = plan.RepRangeMin,
                                     RepRangeMax = plan.RepRangeMax,
+                                    SecondsMin = plan.SecondsMin,
+                                    SecondsMax = plan.SecondsMax,
+                                    ExerciseType = plan.Exercise.Type.ToString(),
                                     TargetRir = plan.TargetRir,
                                     TargetWeightKg = plan.TargetWeightKg,
                                     WeightStepKg = WeightStepResolver.Effective(

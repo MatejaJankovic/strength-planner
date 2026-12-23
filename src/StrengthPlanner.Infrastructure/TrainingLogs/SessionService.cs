@@ -626,6 +626,11 @@ public class SessionService : ISessionService
                 session.TrainingWeek.MesocycleId,
                 session.DayLabel,
                 session.ExercisePlans.Select(plan => plan.ExerciseId).Distinct().ToList(),
+                session.ExercisePlans
+                    .Where(plan => plan.SecondsMin is not null)
+                    .Select(plan => plan.ExerciseId)
+                    .Distinct()
+                    .ToList(),
                 cancellationToken);
             // Cilj po seriji traži ponavljanje više. U deload nedelji se odmara, a u bloku održavanja
             // se zadržava ono što je izgrađeno, pa tamo stoji samo „prošli put" (pregled #182).
@@ -691,7 +696,8 @@ public class SessionService : ISessionService
         }
 
         var missing = session.ExercisePlans
-            .Where(plan => plan.TargetWeightKg is null)
+            // Vežba na vreme nema iz čega da dobije predlog: ni maksimum ni progresiju.
+            .Where(plan => plan.TargetWeightKg is null && plan.Exercise.Type != ExerciseType.Timed)
             .ToList();
 
         if (missing.Count == 0)
@@ -813,7 +819,7 @@ public class SessionService : ISessionService
     {
         var commonLoad = SetRepTargets.CommonLoad(lastSets.Select(set => set.WeightKg).ToList());
         List<int>? targets = null;
-        if (commonLoad is not null && asksForMore)
+        if (commonLoad is not null && asksForMore && plan.SecondsMin is null)
         {
             var ceiling = StepAbsorption.RepsToEarnStep(
                 commonLoad.Value,
@@ -838,6 +844,7 @@ public class SessionService : ISessionService
                 {
                     WeightKg = set.WeightKg,
                     Reps = set.Reps,
+                    Seconds = set.Seconds,
                     Rir = set.Rir,
                     IsFailure = set.IsFailure,
                     BodyweightLoadKg = set.BodyweightLoadKg,
@@ -912,6 +919,8 @@ public class SessionService : ISessionService
                     PrescribedSets = plan.PrescribedSets,
                     RepRangeMin = plan.RepRangeMin,
                     RepRangeMax = plan.RepRangeMax,
+                    SecondsMin = plan.SecondsMin,
+                    SecondsMax = plan.SecondsMax,
                     TargetRir = plan.TargetRir,
                     TargetWeightKg = plan.TargetWeightKg
                                      ?? (estimatedTargets.TryGetValue(plan.Id, out var estimate)

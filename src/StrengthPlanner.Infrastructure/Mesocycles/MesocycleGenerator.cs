@@ -179,7 +179,8 @@ public class MesocycleGenerator : IMesocycleGenerator
         }
 
         var exerciseNameById = exercises.ToDictionary(exercise => exercise.Id, exercise => exercise.Name);
-        return ToDto(mesocycle, exerciseNameById, weightStepByExerciseId, bodyweightByExerciseId);
+        var exerciseTypeById = exercises.ToDictionary(exercise => exercise.Id, exercise => exercise.Type);
+        return ToDto(mesocycle, exerciseNameById, exerciseTypeById, weightStepByExerciseId, bodyweightByExerciseId);
     }
 
     private Mesocycle BuildMesocycle(
@@ -266,18 +267,23 @@ public class MesocycleGenerator : IMesocycleGenerator
                         weekNumber,
                         planned.RepRangeMin,
                         planned.RepRangeMax,
-                        planned.Sets);
+                        planned.Sets,
+                        planned.Hold);
                     var baseRepRangeMin = prescribed.BaseRepRangeMin;
                     var baseRepRangeMax = prescribed.BaseRepRangeMax;
                     var exercisePrescription = prescribed.Week;
 
-                    var targetWeightKg = GetInitialTargetWeight(
-                        weekNumber,
-                        exercise.Id,
-                        exercisePrescription,
-                        oneRepMaxByExerciseId,
-                        WeightStepResolver.StepFor(weightStepByExerciseId, exercise.Id),
-                        BodyweightPortionResolver.PortionFor(bodyweightByExerciseId, exercise.Id));
+                    // Vežba na vreme nema maksimum iz koga bi se težina izvela (stari zapisi planka u
+                    // ponavljanjima to nisu): prvu bira vežbač, a prenosi se ono što je radio.
+                    var targetWeightKg = exercise.Type == ExerciseType.Timed
+                        ? null
+                        : GetInitialTargetWeight(
+                            weekNumber,
+                            exercise.Id,
+                            exercisePrescription,
+                            oneRepMaxByExerciseId,
+                            WeightStepResolver.StepFor(weightStepByExerciseId, exercise.Id),
+                            BodyweightPortionResolver.PortionFor(bodyweightByExerciseId, exercise.Id));
 
                     session.ExercisePlans.Add(new ExercisePlan
                     {
@@ -292,6 +298,8 @@ public class MesocycleGenerator : IMesocycleGenerator
                         RepRangeMax = exercisePrescription.RepRangeMax,
                         BaseRepRangeMin = baseRepRangeMin,
                         BaseRepRangeMax = baseRepRangeMax,
+                        SecondsMin = prescribed.Hold?.SecondsMin,
+                        SecondsMax = prescribed.Hold?.SecondsMax,
                         TargetRir = exercisePrescription.TargetRir,
                         TargetWeightKg = targetWeightKg
                     });
@@ -352,6 +360,7 @@ public class MesocycleGenerator : IMesocycleGenerator
     private static MesocycleDto ToDto(
         Mesocycle mesocycle,
         IReadOnlyDictionary<Guid, string> exerciseNameById,
+        IReadOnlyDictionary<Guid, ExerciseType> exerciseTypeById,
         IReadOnlyDictionary<Guid, decimal> weightStepByExerciseId,
         IReadOnlyDictionary<Guid, decimal> bodyweightByExerciseId)
     {
@@ -396,6 +405,9 @@ public class MesocycleGenerator : IMesocycleGenerator
                                     PrescribedSets = plan.PrescribedSets,
                                     RepRangeMin = plan.RepRangeMin,
                                     RepRangeMax = plan.RepRangeMax,
+                                    SecondsMin = plan.SecondsMin,
+                                    SecondsMax = plan.SecondsMax,
+                                    ExerciseType = exerciseTypeById[plan.ExerciseId].ToString(),
                                     TargetRir = plan.TargetRir,
                                     TargetWeightKg = plan.TargetWeightKg,
                                     WeightStepKg = WeightStepResolver.StepFor(

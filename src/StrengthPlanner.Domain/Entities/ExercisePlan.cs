@@ -41,6 +41,17 @@ public class ExercisePlan
 
     /// <inheritdoc cref="BaseRepRangeMin"/>
     public int BaseRepRangeMax { get; set; }
+
+    /// <summary>
+    /// Trajanje serije, za vežbu na vreme; null kad je propis u ponavljanjima. Uz njega su opsezi ponavljanja i
+    /// ciljni RIR nula. Jedinicu plana kaže ovo polje, a ne tip vežbe: trening koji je počet pre nego što je plank
+    /// postao vežba na vreme završava se u ponavljanjima. Osnovu ne pamti, jer periodizacija trajanje ne pomera.
+    /// </summary>
+    public int? SecondsMin { get; set; }
+
+    /// <inheritdoc cref="SecondsMin"/>
+    public int? SecondsMax { get; set; }
+
     public int TargetRir { get; set; } // ciljni RIR; RPE = 10 - RIR
     public decimal? TargetWeightKg { get; set; } // preporučeno opterećenje; puni ga algoritam
 

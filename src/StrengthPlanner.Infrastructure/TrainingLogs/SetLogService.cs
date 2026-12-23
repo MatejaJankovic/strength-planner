@@ -26,7 +26,7 @@ public class SetLogService : ISetLogService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ValidateSetInput(request.WeightKg, request.Reps, request.Rir, request.IsFailure);
+        ValidateSetInput(request.WeightKg, request.Rir, request.IsFailure);
         if (request.Id == Guid.Empty)
         {
             throw new TrainingLogException(TrainingLogErrorType.Validation, "The set id must not be empty.");
@@ -43,6 +43,7 @@ public class SetLogService : ISetLogService
                 plan.WorkoutSession.Status,
                 plan.ExerciseId,
                 plan.RepRangeMin,
+                InSeconds = plan.SecondsMin != null,
                 plan.Exercise.BodyweightShare
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -81,6 +82,8 @@ public class SetLogService : ISetLogService
                 "The exercise in this slot has been changed since the set was done.");
         }
 
+        ValidateUnit(planInfo.InSeconds, request.Reps, request.Seconds, request.Rir, request.IsFailure);
+
         var correction = await EnsureSessionIsEditableAsync(
             userId,
             planInfo.SessionId,
@@ -92,7 +95,8 @@ public class SetLogService : ISetLogService
             .Select(set => (int?)set.SetNumber)
             .MaxAsync(cancellationToken) ?? 0;
 
-        var isFailure = WorkingSet.ImpliesFailure(
+        // Izdržaj nema donju granicu ponavljanja od koje bi se otkaz izveo.
+        var isFailure = !planInfo.InSeconds && WorkingSet.ImpliesFailure(
             request.Reps, request.Rir, planInfo.RepRangeMin, request.IsFailure);
 
         // Deo telesne mase se SNIMA pri upisu, a ne računa kasnije: kilogram promenjen u
@@ -114,6 +118,7 @@ public class SetLogService : ISetLogService
             SetNumber = lastSetNumber + 1,
             WeightKg = request.WeightKg,
             Reps = request.Reps,
+            Seconds = request.Seconds,
             // Rir stays exactly as sent: ValidateSetInput already rejects an explicit
             // otkaz with Rir > 0, and the implied case in ImpliesFailure only fires when
             // Rir is already 0, so there is never a request.Rir to normalize away here.
@@ -150,7 +155,7 @@ public class SetLogService : ISetLogService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ValidateSetInput(request.WeightKg, request.Reps, request.Rir, request.IsFailure);
+        ValidateSetInput(request.WeightKg, request.Rir, request.IsFailure);
 
         await using var transaction = await LockTrainingAsync(userId, cancellationToken);
 
@@ -166,19 +171,23 @@ public class SetLogService : ISetLogService
             throw new TrainingLogException(TrainingLogErrorType.NotFound, "Set log was not found.");
         }
 
+        var inSeconds = setLog.ExercisePlan.SecondsMin is not null;
+        ValidateUnit(inSeconds, request.Reps, request.Seconds, request.Rir, request.IsFailure);
+
         var correction = await EnsureSessionIsEditableAsync(
             userId,
             setLog.ExercisePlan.WorkoutSessionId,
             setLog.ExercisePlan.WorkoutSession.Status,
             cancellationToken);
 
-        var isFailure = WorkingSet.ImpliesFailure(
+        var isFailure = !inSeconds && WorkingSet.ImpliesFailure(
             request.Reps, request.Rir, setLog.ExercisePlan.RepRangeMin, request.IsFailure);
 
         // BodyweightLoadKg se namerno ne dira: izmena ispravlja ponavljanja, RIR ili dodatu
         // težinu, a telesna masa tog dana je ostala ista.
         setLog.WeightKg = request.WeightKg;
         setLog.Reps = request.Reps;
+        setLog.Seconds = request.Seconds;
         setLog.Rir = request.Rir;
         setLog.IsFailure = isFailure;
 
@@ -332,16 +341,48 @@ public class SetLogService : ISetLogService
                 : "Completed workout sessions cannot be modified.");
     }
 
-    private static void ValidateSetInput(decimal weightKg, int reps, int rir, bool isFailure)
+    /// <summary>
+    /// The plan decides the unit of its sets, not the exercise: a workout started before its exercise became one done
+    /// for time is finished in repetitions. A set in the other unit is refused, because every rule that reads it
+    /// would read zero.
+    /// </summary>
+    private static void ValidateUnit(bool inSeconds, int reps, int? seconds, int rir, bool isFailure)
+    {
+        if (!inSeconds)
+        {
+            if (seconds is not null)
+            {
+                throw new TrainingLogException(TrainingLogErrorType.Validation, "This exercise is logged in repetitions.");
+            }
+
+            if (reps <= 0)
+            {
+                throw new TrainingLogException(TrainingLogErrorType.Validation, "Reps must be greater than zero.");
+            }
+
+            return;
+        }
+
+        if (seconds is not (>= 1 and <= TrainingConstants.MaxHoldSeconds))
+        {
+            throw new TrainingLogException(
+                TrainingLogErrorType.Validation,
+                $"This exercise is logged in seconds, from 1 to {TrainingConstants.MaxHoldSeconds}.");
+        }
+
+        if (reps != 0 || rir != 0 || isFailure)
+        {
+            throw new TrainingLogException(
+                TrainingLogErrorType.Validation,
+                "A set done for time has no repetitions, no reps in reserve and no failure.");
+        }
+    }
+
+    private static void ValidateSetInput(decimal weightKg, int rir, bool isFailure)
     {
         if (weightKg < 0)
         {
             throw new TrainingLogException(TrainingLogErrorType.Validation, "Weight must be greater than or equal to zero.");
-        }
-
-        if (reps <= 0)
-        {
-            throw new TrainingLogException(TrainingLogErrorType.Validation, "Reps must be greater than zero.");
         }
 
         if (rir is < 0 or > 5)

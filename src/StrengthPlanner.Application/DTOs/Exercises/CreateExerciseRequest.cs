@@ -11,7 +11,7 @@ public class CreateExerciseRequest
     [MaxLength(128)]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>"Compound" ili "Isolation" (string zbog čitljivosti API ugovora).</summary>
+    /// <summary>"Compound", "Isolation" ili "Timed" (string zbog čitljivosti API ugovora).</summary>
     [Required]
     public string Type { get; set; } = string.Empty;
 

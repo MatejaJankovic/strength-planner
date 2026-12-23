@@ -56,5 +56,13 @@ public class UserWorkoutTemplateExerciseConfiguration
             .WithMany()
             .HasForeignKey(exercise => exercise.ExerciseId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Propis je ili u ponavljanjima ili u sekundama (vidi SetLogConfiguration).
+        builder.ToTable(table => table.HasCheckConstraint(
+            "CK_UserWorkoutTemplateExercises_RepsOrSeconds",
+            "(\"SecondsMin\" IS NULL AND \"SecondsMax\" IS NULL AND \"RepRangeMin\" > 0) OR "
+            + "(\"SecondsMin\" IS NOT NULL AND \"SecondsMax\" IS NOT NULL "
+            + "AND \"SecondsMin\" > 0 AND \"SecondsMax\" >= \"SecondsMin\" "
+            + "AND \"RepRangeMin\" = 0 AND \"RepRangeMax\" = 0)"));
     }
 }

@@ -47,10 +47,15 @@ namespace StrengthPlanner.Domain.Algorithms;
 /// (<see cref="VolumeAdaptation.TwoWeekChangeThreshold"/>), because a single week's reading is
 /// mostly noise.
 /// </param>
+/// <param name="HoldSets">
+/// The part of <paramref name="RawSets"/> done for time. Those sets are volume like any other, but the
+/// fatigue score leaves them out: a hold has neither reserve nor failure to say how hard it was.
+/// </param>
 public sealed record VolumeResponse(
     decimal PerformedSets,
     decimal RawSets,
     decimal AverageRirDeviation,
     decimal FailureShare,
     decimal? StrengthChangeShare = null,
-    decimal? PreviousStrengthChangeShare = null);
+    decimal? PreviousStrengthChangeShare = null,
+    decimal HoldSets = 0m);

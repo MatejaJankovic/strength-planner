@@ -297,6 +297,14 @@ public sealed class DeloadService
                 baseSets = ExperienceProgramming.StartingSetsPerExercise(level);
             }
 
+            // Vežbi na vreme periodizacija pomera samo serije; trajanje je u rasterećenju ostalo isto.
+            if (plan.SecondsMin is not null)
+            {
+                plan.TargetSets = Periodization.ForTimedWeek(model, level, autoDeloadWeekNumber, baseSets).Sets;
+                plan.PrescribedSets = plan.TargetSets;
+                continue;
+            }
+
             // Nedelja preuzima propis one koja je postala deload — dakle faze koja bi
             // inače ispala iz bloka.
             //
@@ -447,6 +455,13 @@ public sealed class DeloadService
                     plan.BaseRepRangeMax);
             plan.TargetSets = Periodization.DeloadSets(baseSets);
             plan.PrescribedSets = plan.TargetSets;
+
+            // Vežba na vreme se rasterećuje samo serijama. Nema opseg ni rezervu, a 90% težine uz isto trajanje
+            // bi u sledećoj nedelji tražilo povratak koji niko ne računa.
+            if (plan.SecondsMin is not null)
+            {
+                continue;
+            }
 
             // Rasterećenje vraća osnovni rep-opseg, a RIR diže iznad cilja. Kod
             // periodizovanog bloka je opseg jedina stvar koja sprečava deload propisan do
@@ -601,7 +616,10 @@ public sealed class DeloadService
 
         var sets = await _db.SetLogs
             .AsNoTracking()
+            // Izdržaj nema ni rezervu ni otkaz, pa o umoru ne kaže ništa. Izlazi pre provere da li ima serija:
+            // nedelja samo sa plankom nema od čega da se oceni.
             .Where(set => set.ExercisePlan.WorkoutSession.TrainingWeekId == weekId
+                          && set.ExercisePlan.Exercise.Type != ExerciseType.Timed
                           && set.ExercisePlan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId)
             .Select(set => new SetSignal(
                 set.ExercisePlan.ExerciseId,
@@ -779,6 +797,7 @@ public sealed class DeloadService
             .AsNoTracking()
             .Where(set => set.ExercisePlan.WorkoutSession.TrainingWeek.MesocycleId == mesocycleId
                           && set.ExercisePlan.WorkoutSession.TrainingWeek.WeekNumber == weekNumber
+                          && set.ExercisePlan.Exercise.Type != ExerciseType.Timed
                           && set.ExercisePlan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId)
             .Select(set => new SetSignal(
                 set.ExercisePlan.ExerciseId,
@@ -828,7 +847,10 @@ public sealed class DeloadService
                 // svaka odrađena serija — i ona daleko od otkaza, koja stimulus ne pravi.
                 // Sa stimulativnim zbirom bi nedelja puna lakših serija delovala kao
                 // odmor i tiho ugasila deload koji treba da se desi.
-                highest = Math.Max(highest, response.RawSets / landmark.Mrv);
+                //
+                // Izdržaji se izuzimaju, kao i iz ostalih signala umora: plank dodat uz isti trening ne sme
+                // sam da pogura ocenu ka rasterećenju.
+                highest = Math.Max(highest, (response.RawSets - response.HoldSets) / landmark.Mrv);
             }
         }
 

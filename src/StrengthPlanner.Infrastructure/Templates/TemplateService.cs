@@ -120,6 +120,17 @@ public class TemplateService : ITemplateService
                     Exercises = day.Exercises
                         .Select(planned =>
                         {
+                            if (planned.Exercise.Type == ExerciseType.Timed)
+                            {
+                                return new SaveCustomTemplateExerciseDto
+                                {
+                                    ExerciseId = planned.Exercise.Id,
+                                    Sets = sets,
+                                    SecondsMin = HoldRange.Default.SecondsMin,
+                                    SecondsMax = HoldRange.Default.SecondsMax
+                                };
+                            }
+
                             var range = GoalPrescriptions.ForExercise(
                                 goal,
                                 planned.Exercise.Type,

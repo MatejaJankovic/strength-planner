@@ -413,6 +413,7 @@ public sealed class VolumeLandmarkService
             .AsNoTracking()
             .Where(set => set.ExercisePlan.WorkoutSession.TrainingWeek.MesocycleId == week.MesocycleId
                           && set.ExercisePlan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
+                          && set.ExercisePlan.Exercise.Type != ExerciseType.Timed
                           && (set.ExercisePlan.WorkoutSession.TrainingWeek.WeekNumber == week.WeekNumber
                               || set.ExercisePlan.WorkoutSession.TrainingWeek.WeekNumber == previousWeekNumber))
             .Join(
@@ -478,7 +479,8 @@ public sealed class VolumeLandmarkService
                     set.IsFailure,
                     set.ExercisePlan.TargetRir,
                     set.ExercisePlan.RepRangeMin,
-                    set.Id))
+                    set.Id,
+                    set.ExercisePlan.Exercise.Type == ExerciseType.Timed))
             .ToListAsync(cancellationToken);
 
         var calibration = await CalibrationSetsOfWeekAsync(userId, trainingWeekId, cancellationToken);
@@ -497,6 +499,7 @@ public sealed class VolumeLandmarkService
                             Set = new WorkingSet(item.Reps, item.Rir, item.IsFailure),
                             item.TargetRir,
                             item.RepRangeMin,
+                            item.IsTimed,
                             IsCalibration = calibration.Contains(item.SetId)
                         })
                         .Select(item => new
@@ -507,12 +510,19 @@ public sealed class VolumeLandmarkService
                             Credit = StimulativeVolume.CreditFor(item.Set),
                             item.TargetRir,
                             item.RepRangeMin,
+                            item.IsTimed,
                             item.IsCalibration
                         })
                         .ToList();
 
                     // Zamor pravi svaka odrađena serija, pa se on meri sirovim zbirom.
                     var rawWeight = measured.Sum(item => item.Contribution);
+
+                    // Izdržaj je serija kao i svaka druga (nosi RIR 0, pa mu je i stimulativni udeo pun), ali
+                    // o težini ne kaže ništa: nema ni rezervu ni otkaz. Zato ulazi u oba zbira, a ne i u
+                    // odstupanje RIR-a ni u udeo otkaza - ni kao imenilac, jer bi ga razblažio.
+                    var holdWeight = measured.Where(item => item.IsTimed).Sum(item => item.Contribution);
+                    var weightInReps = rawWeight - holdWeight;
 
                     // Stimulus pravi samo serija blizu otkaza — to je mera koju granice uče.
                     var stimulativeWeight = measured.Sum(item => item.Contribution * item.Credit);
@@ -525,9 +535,9 @@ public sealed class VolumeLandmarkService
                     // Kalibraciona serija je otkaz koji je plan propisao, a ne znak da je nedelja
                     // bila preteška, pa ulazi u zbir, ali ne i u otkaze.
                     var failed = measured
-                        .Where(item => item.IsFailure && !item.IsCalibration)
+                        .Where(item => item.IsFailure && !item.IsCalibration && !item.IsTimed)
                         .Sum(item => item.Contribution);
-                    var failureShare = rawWeight == 0 ? 0m : failed / rawWeight;
+                    var failureShare = weightInReps == 0 ? 0m : failed / weightInReps;
 
                     if (stimulativeWeight == 0)
                     {
@@ -536,7 +546,7 @@ public sealed class VolumeLandmarkService
                         // ne prijavljuje: sve te serije nose veliko pozitivno odstupanje
                         // ("prelako"), ali to je posao progresije da ispravi opterećenjem,
                         // a ne granica volumena da protumači kao toleranciju.
-                        return new VolumeResponse(0, rawWeight, 0, failureShare);
+                        return new VolumeResponse(0, rawWeight, 0, failureShare, HoldSets: holdWeight);
                     }
 
                     // Odstupanje RIR-a se računa istom domenskom funkcijom koju koristi
@@ -545,7 +555,7 @@ public sealed class VolumeLandmarkService
                     // SVIM serijama — pa je jedan otkaz obarao i prosek i udeo otkaza, a
                     // uslov "imao je rezerve" je I-uslov nad ta dva. Jedan događaj je
                     // zatvarao obe polovine.
-                    var deviation = FatigueEvaluator.AverageRirDeviation(measured.Select(item =>
+                    var deviation = FatigueEvaluator.AverageRirDeviation(measured.Where(item => !item.IsTimed).Select(item =>
                         new RirSample(
                             item.Set,
                             item.RepRangeMin,
@@ -556,7 +566,8 @@ public sealed class VolumeLandmarkService
                         stimulativeWeight,
                         rawWeight,
                         deviation,
-                        failureShare);
+                        failureShare,
+                        HoldSets: holdWeight);
                 });
     }
 
@@ -585,7 +596,8 @@ public sealed class VolumeLandmarkService
         bool IsFailure,
         int TargetRir,
         int RepRangeMin,
-        Guid SetId);
+        Guid SetId,
+        bool IsTimed);
 }
 
 /// <summary>Granice koje važe za korisnika, uz seed vrednosti radi poređenja u UI-ju.</summary>

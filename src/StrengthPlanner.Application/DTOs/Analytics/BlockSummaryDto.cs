@@ -39,9 +39,9 @@ public class BlockExerciseProgressDto
     public Guid ExerciseId { get; set; }
     public string Exercise { get; set; } = string.Empty;
     public int FirstWeek { get; set; }
-    public LastSetDto First { get; set; } = new();
+    public required LastSetDto First { get; set; }
     public int LastWeek { get; set; }
-    public LastSetDto Last { get; set; } = new();
+    public required LastSetDto Last { get; set; }
     public decimal ChangePercent { get; set; }
 }
 

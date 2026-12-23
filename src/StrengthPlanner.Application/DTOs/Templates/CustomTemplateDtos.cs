@@ -47,11 +47,21 @@ public class SaveCustomTemplateExerciseDto
     [Range(Periodization.MinSets, TrainingConstants.MaxTemplateSets)]
     public int Sets { get; set; }
 
-    [Range(Periodization.MinReps, Periodization.IsolationMaxReps)]
+    /// <summary>Opseg ponavljanja; nula samo uz trajanje, što proverava servis jer tip vežbe zna baza.</summary>
+    [Range(0, Periodization.IsolationMaxReps)]
     public int RepRangeMin { get; set; }
 
-    [Range(Periodization.MinReps, Periodization.IsolationMaxReps)]
+    /// <inheritdoc cref="RepRangeMin"/>
+    [Range(0, Periodization.IsolationMaxReps)]
     public int RepRangeMax { get; set; }
+
+    /// <summary>Trajanje serije u sekundama, samo za vežbu na vreme.</summary>
+    [Range(TrainingConstants.MinHoldSeconds, TrainingConstants.MaxHoldSeconds)]
+    public int? SecondsMin { get; set; }
+
+    /// <inheritdoc cref="SecondsMin"/>
+    [Range(TrainingConstants.MinHoldSeconds, TrainingConstants.MaxHoldSeconds)]
+    public int? SecondsMax { get; set; }
 }
 
 /// <summary>Lični šablon kakav se vraća klijentu, sa nazivima vežbi za prikaz.</summary>
@@ -84,4 +94,10 @@ public sealed class CustomTemplateExerciseDto
     public int RepRangeMin { get; set; }
 
     public int RepRangeMax { get; set; }
+
+    /// <summary>Trajanje serije u sekundama; null za vežbu u ponavljanjima.</summary>
+    public required int? SecondsMin { get; set; }
+
+    /// <inheritdoc cref="SecondsMin"/>
+    public required int? SecondsMax { get; set; }
 }

@@ -27,6 +27,7 @@ public static class StartingLoad
         decimal weightStepKg)
     {
         ArgumentNullException.ThrowIfNull(calculator);
+        LoadPrescription.RequireRepetitions(repRangeMin);
 
         if (oneRepMaxKg is null)
         {

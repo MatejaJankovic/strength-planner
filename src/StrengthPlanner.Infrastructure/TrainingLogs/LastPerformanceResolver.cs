@@ -20,9 +20,13 @@ namespace StrengthPlanner.Infrastructure.TrainingLogs;
 /// from a block months ago is not the session today's load came from (check of #182). Otherwise the
 /// most recent lift wins.</item>
 /// </list>
+///
+/// A plan in seconds is shown only sets in seconds, and one in repetitions only sets in repetitions: an
+/// exercise that became one done for time has both, and "12 reps" is no answer to how long it was held.
 /// </summary>
 public static class LastPerformanceResolver
 {
+    /// <param name="heldExerciseIds">Those of <paramref name="exerciseIds"/> the workout plans in seconds.</param>
     /// <summary>Exercise id to the sets of its last performance, in set order; an exercise never done is absent.</summary>
     public static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<SetLog>>> ResolveAsync(
         AppDbContext db,
@@ -31,6 +35,7 @@ public static class LastPerformanceResolver
         Guid mesocycleId,
         string dayLabel,
         IReadOnlyCollection<Guid> exerciseIds,
+        IReadOnlyCollection<Guid> heldExerciseIds,
         CancellationToken cancellationToken)
     {
         if (exerciseIds.Count == 0)
@@ -41,6 +46,7 @@ public static class LastPerformanceResolver
         var performances = await db.SetLogs
             .AsNoTracking()
             .Where(set => exerciseIds.Contains(set.ExercisePlan.ExerciseId)
+                          && heldExerciseIds.Contains(set.ExercisePlan.ExerciseId) == (set.Seconds != null)
                           && set.ExercisePlan.WorkoutSessionId != sessionId
                           && set.ExercisePlan.WorkoutSession.Status == SessionStatus.Completed
                           && !set.ExercisePlan.WorkoutSession.TrainingWeek.IsDeload

@@ -8,6 +8,9 @@ public class CompletedExerciseSummaryDto
     public decimal? E1Rm { get; set; }
     public bool IsPr { get; set; }
 
+    /// <summary>Done for time: no estimate, no record, and a load that changes only when the lifter changes it.</summary>
+    public bool IsTimed { get; set; }
+
     /// <summary>Sets logged; zero means the exercise was not done.</summary>
     public int SetCount { get; set; }
 

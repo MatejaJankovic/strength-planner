@@ -1,3 +1,4 @@
+using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Entities;
 
 namespace StrengthPlanner.Application.Templates;
@@ -29,9 +30,12 @@ public sealed record ResolvedTemplateDay(
 /// kod ugrađenih šablona - tamo propis dolazi iz cilja i nivoa iskustva. Kod ličnog šablona
 /// nose ono što je korisnik uneo, i to je propis <b>prve</b> nedelje: periodizacija ih dalje
 /// pomera kroz blok isto kao što pomera propis izveden iz cilja.
+///
+/// Vežba na vreme umesto opsega ponavljanja nosi <see cref="Hold"/>.
 /// </summary>
 public sealed record ResolvedTemplateExercise(
     Exercise Exercise,
     int? Sets,
     int? RepRangeMin,
-    int? RepRangeMax);
+    int? RepRangeMax,
+    HoldRange? Hold = null);

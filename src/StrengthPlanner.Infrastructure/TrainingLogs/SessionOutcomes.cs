@@ -144,6 +144,13 @@ public sealed class SessionOutcomes
                 SetCount = logs.Count
             };
 
+            if (plan.Exercise.Type == ExerciseType.Timed)
+            {
+                CarryHoldLoad(plan, logs, nextPlan, session.TrainingWeek.IsDeload, summary);
+                summaries.Add(summary);
+                continue;
+            }
+
             var weightStepKg = WeightStepResolver.StepFor(weightStepByExerciseId, plan.ExerciseId);
 
             // Referentna težina je najteža koju je vežbač podigao, a ne prosek svih serija:
@@ -291,6 +298,34 @@ public sealed class SessionOutcomes
     }
 
     /// <summary>
+    /// An exercise done for time writes no estimate and earns no step: seconds say nothing about a maximum, and there is
+    /// no rule that turns a longer hold into a heavier one. The next week of the day gets the load the lifter used,
+    /// so a load they added is not lost. After a deload the planned load comes first: that week keeps the training
+    /// load, and a lifter who went lighter in it was resting.
+    ///
+    /// Sets of a plan written in repetitions, from before the exercise was done for time, carry nothing over: their
+    /// load belonged to another prescription.
+    /// </summary>
+    private static void CarryHoldLoad(
+        ExercisePlan plan,
+        IReadOnlyCollection<SetLog> logs,
+        ExercisePlan? nextPlan,
+        bool isDeload,
+        CompletedExerciseSummaryDto summary)
+    {
+        var heaviestKg = logs.Count == 0 ? (decimal?)null : logs.Max(set => set.WeightKg);
+
+        summary.IsTimed = true;
+        summary.UsedWeightKg = heaviestKg ?? plan.TargetWeightKg;
+
+        var carriedKg = isDeload ? plan.TargetWeightKg ?? heaviestKg : heaviestKg ?? plan.TargetWeightKg;
+        if (nextPlan is not null && plan.SecondsMin is not null && carriedKg is not null)
+        {
+            nextPlan.TargetWeightKg = carriedKg;
+        }
+    }
+
+    /// <summary>
     /// Where progression resumes from after a deload week, per exercise: the most recent
     /// completed training session of the same day, with its own prescription, reference load
     /// and progression result.
@@ -309,6 +344,7 @@ public sealed class SessionOutcomes
                            && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
                            && plan.WorkoutSession.DayLabel == deloadSession.DayLabel
                            && plan.WorkoutSession.Status == SessionStatus.Completed
+                           && plan.Exercise.Type != ExerciseType.Timed
                            && !plan.WorkoutSession.TrainingWeek.IsDeload
                            && plan.WorkoutSession.TrainingWeek.WeekNumber < deloadSession.TrainingWeek.WeekNumber)
             .OrderByDescending(plan => plan.WorkoutSession.TrainingWeek.WeekNumber)

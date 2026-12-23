@@ -5,6 +5,7 @@ using StrengthPlanner.Application.Interfaces;
 using StrengthPlanner.Application.Templates;
 using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Entities;
+using StrengthPlanner.Domain.Enums;
 using StrengthPlanner.Infrastructure.Persistence;
 
 namespace StrengthPlanner.Infrastructure.Templates;
@@ -249,6 +250,12 @@ public class CustomTemplateService : ICustomTemplateService
                     throw new MesocycleGenerationException(
                         "Donja granica ponavljanja ne sme da bude veća od gornje.");
                 }
+
+                if (exercise.SecondsMin > exercise.SecondsMax)
+                {
+                    throw new MesocycleGenerationException(
+                        "Donja granica trajanja ne sme da bude veća od gornje.");
+                }
             }
 
             // Ista vežba dvaput u istom danu nije samo neuredna. Automatski deload izvodi
@@ -296,10 +303,16 @@ public class CustomTemplateService : ICustomTemplateService
         }
 
         var typeById = found.ToDictionary(exercise => exercise.Id);
+        foreach (var exercise in request.Days.SelectMany(day => day.Exercises))
+        {
+            RequireUnitOfType(exercise, typeById[exercise.ExerciseId].Name, typeById[exercise.ExerciseId].Type);
+        }
+
         var overTheCap = request.Days
             .SelectMany(day => day.Exercises)
             .FirstOrDefault(exercise =>
-                exercise.RepRangeMax > GoalPrescriptions.MaxTemplateReps(typeById[exercise.ExerciseId].Type));
+                typeById[exercise.ExerciseId].Type != ExerciseType.Timed
+                && exercise.RepRangeMax > GoalPrescriptions.MaxTemplateReps(typeById[exercise.ExerciseId].Type));
 
         if (overTheCap is not null)
         {
@@ -311,6 +324,31 @@ public class CustomTemplateService : ICustomTemplateService
         }
 
         return name;
+    }
+
+    /// <summary>
+    /// Vežba na vreme nosi trajanje, a svaka druga ponavljanja. Pogrešna jedinica se odbija, a ne zamenjuje
+    /// podrazumevanom: korisnik bi dobio plan sa brojem koji nije uneo.
+    /// </summary>
+    private static void RequireUnitOfType(SaveCustomTemplateExerciseDto exercise, string name, ExerciseType type)
+    {
+        if (type == ExerciseType.Timed)
+        {
+            if (exercise.SecondsMin is null || exercise.SecondsMax is null
+                || exercise.RepRangeMin != 0 || exercise.RepRangeMax != 0)
+            {
+                throw new MesocycleGenerationException($"{name} se radi na vreme: unesi trajanje serije u sekundama.");
+            }
+
+            return;
+        }
+
+        if (exercise.SecondsMin is not null || exercise.SecondsMax is not null
+            || exercise.RepRangeMin < Periodization.MinReps)
+        {
+            throw new MesocycleGenerationException(
+                $"{name} se radi u ponavljanjima: unesi opseg od najmanje {Periodization.MinReps}.");
+        }
     }
 
     private static void FillDays(UserWorkoutTemplate template, SaveCustomTemplateRequest request)
@@ -335,7 +373,9 @@ public class CustomTemplateService : ICustomTemplateService
                     Order = exerciseIndex + 1,
                     Sets = requestExercise.Sets,
                     RepRangeMin = requestExercise.RepRangeMin,
-                    RepRangeMax = requestExercise.RepRangeMax
+                    RepRangeMax = requestExercise.RepRangeMax,
+                    SecondsMin = requestExercise.SecondsMin,
+                    SecondsMax = requestExercise.SecondsMax
                 });
             }
 
@@ -363,7 +403,9 @@ public class CustomTemplateService : ICustomTemplateService
                             ExerciseName = exercise.Exercise.Name,
                             Sets = exercise.Sets,
                             RepRangeMin = exercise.RepRangeMin,
-                            RepRangeMax = exercise.RepRangeMax
+                            RepRangeMax = exercise.RepRangeMax,
+                            SecondsMin = exercise.SecondsMin,
+                            SecondsMax = exercise.SecondsMax
                         })
                         .ToList()
                 })
