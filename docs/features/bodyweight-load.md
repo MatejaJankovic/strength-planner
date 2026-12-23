@@ -244,4 +244,4 @@ Ukupno: 459 → 500 testova na serveru, 128 → 136 na klijentu.
   procene napravljene jednom, za sve, i niko nije procenio njegovu.
 - Plank i dalje prima ručni maksimum, jer mu je udeo 0 — za sistem je to obična vežba sa
   spoljnim opterećenjem (može se raditi sa tanjirom na leđima). Ponašanje je isto kao pre
-  ove grane.
+  ove grane. **Od [vežbi na vreme](timed-exercises.md) više ne važi:** Plank se radi u sekundama i maksimum ne prima.

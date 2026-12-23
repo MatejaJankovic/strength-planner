@@ -632,14 +632,11 @@ public class SessionService : ISessionService
                     .Distinct()
                     .ToList(),
                 cancellationToken);
-            // Cilj po seriji traži ponavljanje više. U deload nedelji se odmara, a u bloku održavanja
-            // se zadržava ono što je izgrađeno, pa tamo stoji samo „prošli put" (pregled #182).
-            var asksForMore = !dto.IsDeload && session.TrainingWeek.Mesocycle.Goal != Goal.Maintenance;
             foreach (var planDto in dto.ExercisePlans)
             {
                 if (lastPerformances.TryGetValue(planDto.ExerciseId, out var lastSets))
                 {
-                    planDto.LastPerformance = ToLastPerformance(planDto, lastSets, asksForMore);
+                    planDto.LastPerformance = ToLastPerformance(planDto, lastSets, dto.AsksForMore);
                 }
             }
         }
@@ -696,13 +693,15 @@ public class SessionService : ISessionService
         }
 
         var missing = session.ExercisePlans
-            // Vežba na vreme nema iz čega da dobije predlog: ni maksimum ni progresiju.
             .Where(plan => plan.TargetWeightKg is null && plan.Exercise.Type != ExerciseType.Timed)
             .ToList();
 
+        // Vežba na vreme nema ni maksimum ni progresiju, ali ima težinu sa kojom je poslednji put držana.
+        var estimates = await ResolveHeldLoadsAsync(userId, session, cancellationToken);
+
         if (missing.Count == 0)
         {
-            return [];
+            return estimates;
         }
 
         var exerciseIds = missing.Select(plan => plan.ExerciseId).Distinct().ToList();
@@ -759,8 +758,6 @@ public class SessionService : ISessionService
                 })
                 .ToListAsync(cancellationToken);
 
-        var estimates = new Dictionary<Guid, EstimatedTarget>();
-
         foreach (var plan in missing)
         {
             var oneRepMax = oneRepMaxByExerciseId.TryGetValue(plan.ExerciseId, out var value) ? value : (decimal?)null;
@@ -808,6 +805,60 @@ public class SessionService : ISessionService
         }
 
         return estimates;
+    }
+
+    /// <summary>
+    /// The load an exercise done for time keeps when finishing a workout could not write it: the next week of the day
+    /// was skipped, or had the exercise swapped for one workout. It is the load of the latest earlier week of the same
+    /// day that has one, by the rule of <see cref="SessionOutcomes.HeldLoad"/> and without a step.
+    /// </summary>
+    private async Task<Dictionary<Guid, EstimatedTarget>> ResolveHeldLoadsAsync(
+        Guid userId,
+        WorkoutSession session,
+        CancellationToken cancellationToken)
+    {
+        var missing = session.ExercisePlans
+            .Where(plan => plan.TargetWeightKg is null && plan.SecondsMin is not null)
+            .ToList();
+        if (missing.Count == 0)
+        {
+            return [];
+        }
+
+        var exerciseIds = missing.Select(plan => plan.ExerciseId).ToList();
+        var week = session.TrainingWeek;
+        var earlier = await _db.ExercisePlans
+            .AsNoTracking()
+            .Where(plan => exerciseIds.Contains(plan.ExerciseId)
+                           && plan.SecondsMin != null
+                           && plan.WorkoutSession.DayLabel == session.DayLabel
+                           && plan.WorkoutSession.TrainingWeek.MesocycleId == week.MesocycleId
+                           && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
+                           && plan.WorkoutSession.TrainingWeek.WeekNumber < week.WeekNumber)
+            .Select(plan => new
+            {
+                plan.ExerciseId,
+                plan.WorkoutSession.TrainingWeek.WeekNumber,
+                plan.WorkoutSession.TrainingWeek.IsDeload,
+                plan.TargetWeightKg,
+                HeaviestKg = plan.SetLogs.Select(set => (decimal?)set.WeightKg).ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        var loads = earlier
+            .OrderByDescending(plan => plan.WeekNumber)
+            .Select(plan => new
+            {
+                plan.ExerciseId,
+                LoadKg = SessionOutcomes.HeldLoad(plan.TargetWeightKg, plan.HeaviestKg.Max(), plan.IsDeload)
+            })
+            .Where(plan => plan.LoadKg is not null)
+            .GroupBy(plan => plan.ExerciseId)
+            .ToDictionary(group => group.Key, group => group.First().LoadKg!.Value);
+
+        return missing
+            .Where(plan => loads.ContainsKey(plan.ExerciseId))
+            .ToDictionary(plan => plan.Id, plan => new EstimatedTarget(loads[plan.ExerciseId], FromMaximum: false));
     }
 
     /// <summary>
@@ -901,6 +952,8 @@ public class SessionService : ISessionService
             WeekNumber = session.TrainingWeek.WeekNumber,
             IsDeload = session.TrainingWeek.IsDeload,
             IsAutoDeload = session.TrainingWeek.IsAutoDeload,
+            // U deload nedelji se odmara, a u bloku održavanja se zadržava ono što je izgrađeno (pregled #182).
+            AsksForMore = !session.TrainingWeek.IsDeload && mesocycle.Goal != Goal.Maintenance,
             DayLabel = session.DayLabel,
             Date = session.Date,
             Status = session.Status.ToString(),

@@ -502,6 +502,7 @@ describe('ExerciseCard: vežba na vreme', () => {
     const { root, text } = render(plank);
 
     expect(text()).toContain('30–60 s');
+    expect(text()).toContain('Dodatno opterećenje');
     expect(text()).toContain('Trajanje (s) · cilj 60');
     expect(text()).toContain('Kad sve serije stignu do 60 s');
     expect(text()).not.toMatch(/RIR|otkaz|1RM|Ponavljanja|ponavljanja/);
@@ -547,16 +548,33 @@ describe('ExerciseCard: vežba na vreme', () => {
   });
 
   it('nula na spravi nije upozorenje, a u deloadu nema saveta za napredak', () => {
-    const { text } = render({ ...plank, equipment: 'Machine' }, { isDeload: true });
+    const { text } = render({ ...plank, equipment: 'Machine' }, { isDeload: true, asksForMore: false });
 
     expect(text()).not.toContain('ne daje ni procenu');
     expect(text()).not.toContain('Napreduj kroz trajanje');
   });
 
+  it('zamena kaže da ostaju trajanje i serije, a ne opseg i maksimum', () => {
+    const { fixture, text } = render(plank);
+    fixture.componentInstance.swapOpenChange.subscribe((open) => fixture.componentRef.setInput('swapOpen', open));
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.card__more')!.click();
+    fixture.detectChanges();
+    Array.from(document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-item'))
+      .find((item) => (item.textContent ?? '').includes('Zameni vežbu'))!.click();
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'))
+      .flush([{ exerciseId: 'e2', name: 'Bočni plank', equipment: 'Bodyweight', isCustom: true }]);
+    fixture.detectChanges();
+
+    expect(text()).toContain('Trajanje i serije ostaju, a opterećenje biraš ponovo.');
+    expect(text()).not.toContain('maksimuma nove vežbe');
+  });
+
   /** Trening započet pre nego što je vežba postala na vreme: jedinicu određuje propis, a obećanja nema ni tada. */
   it('propis u ponavljanjima na vežbi na vreme i dalje traži ponavljanja, bez saveta o sledećoj težini', () => {
     const inReps = { ...plank, repRangeMin: 10, repRangeMax: 20, secondsMin: null, secondsMax: null, targetRir: 1 };
-    const { text } = render(inReps, { draft: { weightKg: 5, reps: 20, seconds: null, rir: 0, isFailure: true } });
+    const { text } = render(inReps, { draft: { weightKg: 2, reps: 20, seconds: null, rir: 0, isFailure: true } });
 
     expect(text()).toContain('Ponavljanja · cilj');
     expect(text()).toContain('RIR');

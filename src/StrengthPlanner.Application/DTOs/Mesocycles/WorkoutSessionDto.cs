@@ -10,6 +10,12 @@ public class WorkoutSessionDto
 
     /// <summary>Deload koji je uveden procenom umora, a ne planom.</summary>
     public bool IsAutoDeload { get; set; }
+
+    /// <summary>
+    /// The week asks for more than the last one: not a deload, and not a block that only maintains. Filled only when
+    /// one session is read, because only the workout screen gives advice from it.
+    /// </summary>
+    public bool AsksForMore { get; set; }
     public string DayLabel { get; set; } = string.Empty;
 
     /// <summary>The day the plan gave this workout, which is not necessarily the day it was done.</summary>

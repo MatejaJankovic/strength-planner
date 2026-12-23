@@ -318,12 +318,19 @@ public sealed class SessionOutcomes
         summary.IsTimed = true;
         summary.UsedWeightKg = heaviestKg ?? plan.TargetWeightKg;
 
-        var carriedKg = isDeload ? plan.TargetWeightKg ?? heaviestKg : heaviestKg ?? plan.TargetWeightKg;
+        var carriedKg = HeldLoad(plan.TargetWeightKg, heaviestKg, isDeload);
         if (nextPlan is not null && plan.SecondsMin is not null && carriedKg is not null)
         {
             nextPlan.TargetWeightKg = carriedKg;
         }
     }
+
+    /// <summary>
+    /// The load one workout leaves for an exercise done for time: what was held, else what was planned; after a deload
+    /// the other way round. Null when the workout has neither.
+    /// </summary>
+    internal static decimal? HeldLoad(decimal? plannedKg, decimal? heaviestKg, bool isDeload) =>
+        isDeload ? plannedKg ?? heaviestKg : heaviestKg ?? plannedKg;
 
     /// <summary>
     /// Where progression resumes from after a deload week, per exercise: the most recent

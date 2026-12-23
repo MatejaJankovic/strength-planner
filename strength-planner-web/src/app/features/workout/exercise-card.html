@@ -204,7 +204,7 @@
           }
         }
 
-        @if (inSeconds() && !isDeload()) {
+        @if (inSeconds() && asksForMore()) {
           <p class="card__hint">
             Napreduj kroz trajanje. Kad sve serije stignu do {{ plan().secondsMax }}&nbsp;s, dodaj opterećenje ili izaberi
             težu varijantu.

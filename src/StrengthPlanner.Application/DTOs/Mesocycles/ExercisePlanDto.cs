@@ -56,7 +56,7 @@ public class ExercisePlanDto
     /// Predlog računat pri čitanju nije izveden iz maksimuma, nego prenet sa poslednje
     /// upisane težine iste vežbe u ovom bloku. Tako se računa za izolaciju u opsegu preko 12
     /// ponavljanja: njene serije većinom ne upisuju procenu, pa bi maksimum na zapisu bio
-    /// stariji od onoga što je vežbač već digao. Važi samo uz <see cref="TargetWeightIsEstimate"/>.
+    /// stariji od onoga što je vežbač već digao. Isto važi za vežbu na vreme, koja maksimum i nema. Važi samo uz <see cref="TargetWeightIsEstimate"/>.
     /// </summary>
     public bool TargetWeightIsCarried { get; set; }
 

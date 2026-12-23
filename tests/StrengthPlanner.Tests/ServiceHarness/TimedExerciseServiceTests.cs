@@ -53,7 +53,8 @@ public class TimedExerciseServiceTests
 
     /// <summary>
     /// The same block with and without a hold for the same muscle, logged as badly as it can be: to failure, with less
-    /// weight every week, and enough sets to reach MRV. Everything the squat gets has to come out the same.
+    /// weight every week, and enough sets to reach MRV. Everything the squat gets has to come out the same. The volume limits
+    /// are not in this list: see <see cref="HoldsCountTowardTheVolumeAWeekIsJudgedAt"/>.
     /// </summary>
     [Theory]
     [CombinatorialBlocks]
@@ -65,7 +66,26 @@ public class TimedExerciseServiceTests
         Assert.Equal(without, with);
     }
 
-    /// <summary>The control for the test above: the squat patterns do give different answers.</summary>
+    /// <summary>
+    /// The control for the test above: the same sets of an exercise that is done in repetitions change what the week
+    /// decides beside every squat pattern, so the block is one where a rule that forgot the holds would show.
+    /// </summary>
+    [Theory]
+    [InlineData(Squat.OnPlan)]
+    [InlineData(Squat.Easy)]
+    [InlineData(Squat.Heavy)]
+    [InlineData(Squat.Weaker)]
+    public async Task TheSameSetsOfAnIsolation_DoChangeWhatIsDecided(Squat squat)
+    {
+        var without = (await FinishWeekAsync(squat, Hold.None)).Split(Environment.NewLine);
+        var with = (await FinishWeekAsync(squat, Hold.Repetitions, ExerciseType.Isolation)).Split(Environment.NewLine);
+
+        // The reserve and failure share the limits read, and the weeks with their fatigue score and deload.
+        Assert.NotEqual(without[1], with[1]);
+        Assert.NotEqual(without[2], with[2]);
+    }
+
+    /// <summary>A second control: the squat patterns give different answers.</summary>
     [Fact]
     public async Task TheSquatPatterns_DoChangeTheOutcome()
     {
@@ -96,6 +116,26 @@ public class TimedExerciseServiceTests
         Assert.Equal(8m, response.PerformedSets);
         Assert.Equal(4m, response.HoldSets);
         Assert.Equal(0.5m, response.FailureShare);
+    }
+
+    /// <summary>
+    /// The holds say nothing about effort or strength, but they are volume, so they decide which volume the squat's
+    /// evidence is about: four squats a week are below the target of five, and with four holds beside them the same flat
+    /// squat says that the target was not enough.
+    /// </summary>
+    [Theory]
+    [InlineData(Hold.None, 5)]
+    [InlineData(Hold.Seconds, 6)]
+    public async Task HoldsCountTowardTheVolumeAWeekIsJudgedAt(Hold hold, int expectedMav)
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, Squat.OnPlan, hold);
+
+        await CompleteAsync(database, seed.Session);
+
+        await using var db = database.NewContext();
+        Assert.Equal(expectedMav, (await new VolumeLandmarkService(db)
+            .GetEffectiveAsync(database.UserId, seed.Mesocycle, CancellationToken.None))[seed.Quads].Mav);
     }
 
     /// <summary>A muscle trained only by holds has no strength to compare and no failure to read, so its limits stay.</summary>
@@ -197,6 +237,81 @@ public class TimedExerciseServiceTests
 
         await using var read = database.NewContext();
         Assert.Equal(20m, (await HoldPlanAsync(read, seed, CurrentWeek + 1)).TargetWeightKg);
+    }
+
+    /// <summary>
+    /// The load is written into the next week of the day only. When that week is skipped, the one after it still shows
+    /// the load the lifter used, computed on read and marked as carried.
+    /// </summary>
+    [Fact]
+    public async Task AfterASkippedWeek_TheLoadIsStillThere()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, Squat.OnPlan, Hold.Seconds);
+        await CompleteAsync(database, seed.Session);
+        await using var db = database.NewContext();
+        await db.WorkoutSessions.Where(session => session.TrainingWeek.WeekNumber == CurrentWeek + 1)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(session => session.Status, SessionStatus.Skipped));
+
+        var stored = await HoldPlanAsync(db, seed, CurrentWeek + 2);
+        var shown = await ReadPlanAsync(database, stored.WorkoutSessionId, seed.HoldExercise);
+
+        Assert.Null(stored.TargetWeightKg);
+        Assert.Equal((12.5m, true, true), (shown.TargetWeightKg, shown.TargetWeightIsEstimate, shown.TargetWeightIsCarried));
+    }
+
+    /// <summary>
+    /// A swap keeps the seconds and the sets and leaves the load to the lifter. For one workout only, the exercise of
+    /// the block comes back with the load it had, and the week after gets the load last held, not the substitute's.
+    /// </summary>
+    [Fact]
+    public async Task ASwapForAnotherHold_KeepsTheSeconds_AndTheBlockExerciseKeepsItsLoad()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, Squat.OnPlan, Hold.Seconds);
+        var other = database.AddExercise("Other hold", ExerciseType.Timed, "Machine");
+        await CompleteAsync(database, seed.Session);
+        await using var db = database.NewContext();
+        db.ExerciseMuscles.Add(new ExerciseMuscle { ExerciseId = other, MuscleGroupId = seed.Quads, Contribution = 1m });
+        await db.SaveChangesAsync();
+        var plan = await HoldPlanAsync(db, seed, CurrentWeek + 1);
+        plan.WorkoutSession.Status = SessionStatus.InProgress;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var swaps = new ExerciseSubstitutionService(
+            db, new WeeklySetPlanner(db, new VolumeLandmarkService(db), new WeeklyVolumeTargetResolver(db)));
+
+        await swaps.SubstituteAsync(database.UserId, plan.Id, other, thisSessionOnly: true);
+
+        var swapped = await db.ExercisePlans.AsNoTracking().SingleAsync(row => row.Id == plan.Id);
+        Assert.Equal((other, 30, 60, plan.TargetSets), (swapped.ExerciseId, swapped.SecondsMin, swapped.SecondsMax, swapped.TargetSets));
+        Assert.Null((await ReadPlanAsync(database, plan.WorkoutSessionId, other)).TargetWeightKg);
+        var after = (await HoldPlanAsync(db, seed, CurrentWeek + 2)).WorkoutSessionId;
+        Assert.Equal(12.5m, (await ReadPlanAsync(database, after, seed.HoldExercise)).TargetWeightKg);
+
+        db.ChangeTracker.Clear();
+        await swaps.SubstituteAsync(database.UserId, plan.Id, seed.HoldExercise);
+
+        var back = await db.ExercisePlans.AsNoTracking().SingleAsync(row => row.Id == plan.Id);
+        Assert.Equal((seed.HoldExercise, 12.5m, 30), (back.ExerciseId, back.TargetWeightKg, back.SecondsMin));
+    }
+
+    /// <summary>The card gives advice on progress only in a week that asks for more than the last one.</summary>
+    [Theory]
+    [InlineData(Goal.Hypertrophy, CurrentWeek, true)]
+    [InlineData(Goal.Hypertrophy, 6, false)]
+    [InlineData(Goal.Maintenance, CurrentWeek, false)]
+    public async Task ASessionSaysWhetherItAsksForMore(Goal goal, int weekNumber, bool expected)
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, Squat.OnPlan, Hold.Seconds);
+        await using var db = database.NewContext();
+        await db.Mesocycles.ExecuteUpdateAsync(setters => setters.SetProperty(block => block.Goal, goal));
+
+        var session = (await HoldPlanAsync(db, seed, weekNumber)).WorkoutSessionId;
+
+        Assert.Equal(expected, (await SessionCompletionTests.NewService(db)
+            .GetByIdAsync(database.UserId, session, CancellationToken.None)).AsksForMore);
     }
 
     // ---- deload ----------------------------------------------------------------------------
@@ -319,6 +434,22 @@ public class TimedExerciseServiceTests
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
+    [Theory]
+    [InlineData(30, null, 0)]
+    [InlineData(60, 30, 0)]
+    [InlineData(30, 60, 8)]
+    [InlineData(null, null, 0)]
+    public async Task TheDatabase_RefusesATemplateRowInBothUnitsOrInNeither(int? secondsMin, int? secondsMax, int reps)
+    {
+        using var database = new SqliteDatabase();
+        await SaveTemplateAsync(database, Item(database.AddExercise("Plank", ExerciseType.Timed, "Bodyweight"), 0, 0, 30, 60));
+        await using var db = database.NewContext();
+        var row = await db.UserWorkoutTemplateExercises.SingleAsync();
+        (row.SecondsMin, row.SecondsMax, row.RepRangeMin) = (secondsMin, secondsMax, reps);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
     // ---- what the screens read -------------------------------------------------------------
 
     /// <summary>
@@ -368,7 +499,8 @@ public class TimedExerciseServiceTests
         var waiting = (await HoldPlanAsync(db, seed, CurrentWeek + 1)).WorkoutSessionId;
         var shown = (await SessionCompletionTests.NewService(db).GetByIdAsync(database.UserId, waiting, CancellationToken.None))
             .ExercisePlans.Single(plan => plan.ExerciseId == seed.HoldExercise);
-        Assert.Null(shown.TargetWeightKg);
+        // The load shown is the one last held, not one derived from the 50 kg on file.
+        Assert.Equal((12.5m, true), (shown.TargetWeightKg, shown.TargetWeightIsCarried));
 
         // Deleting one recomputes the week-one loads of its exercise, and a hold has none to recompute.
         await db.WorkoutSessions.Where(session => session.TrainingWeek.WeekNumber == 1)
@@ -441,10 +573,7 @@ public class TimedExerciseServiceTests
         MesocycleDto block;
         await using (var db = database.NewContext())
         {
-            block = await new MesocycleGenerator(
-                db,
-                new WeeklySetPlanner(db, new VolumeLandmarkService(db), new WeeklyVolumeTargetResolver(db)),
-                new WorkoutTemplateResolver(db)).GenerateAsync(
+            block = await NewGenerator(db).GenerateAsync(
                 database.UserId,
                 new GenerateMesocycleRequest
                 {
@@ -469,6 +598,39 @@ public class TimedExerciseServiceTests
                 Assert.Equal(Periodization.ForTimedWeek(Model, Level, week.WeekNumber, 3).Sets, plan.PrescribedSets);
             });
         }
+    }
+
+    /// <summary>The sets of a hold are balanced to the week's volume like any other: seven sets of abs for a target of seven.</summary>
+    [Theory]
+    [InlineData(SetAllocation.FollowTemplate, 3)]
+    [InlineData(SetAllocation.TargetVolume, 5)]
+    public async Task TheSetsOfAHold_AreBalancedToTheWeeklyVolume(SetAllocation allocation, int expectedSets)
+    {
+        using var database = new SqliteDatabase();
+        var abs = Guid.NewGuid();
+        var plank = database.AddExercise("Plank", ExerciseType.Timed, "Bodyweight");
+        await using (var db = database.NewContext())
+        {
+            db.MuscleGroups.Add(new MuscleGroup { Id = abs, Name = "Abs" });
+            db.VolumeLandmarks.Add(new VolumeLandmark { Id = Guid.NewGuid(), MuscleGroupId = abs, Mev = 2, Mav = 7, Mrv = 12 });
+            db.ExerciseMuscles.Add(new ExerciseMuscle { ExerciseId = plank, MuscleGroupId = abs, Contribution = 1m });
+            await db.SaveChangesAsync();
+        }
+
+        var template = await SaveTemplateAsync(database, Item(plank, 0, 0, 30, 60));
+        await using var generating = database.NewContext();
+        var block = await NewGenerator(generating).GenerateAsync(database.UserId, new GenerateMesocycleRequest
+        {
+            Name = "Blok",
+            TemplateKey = template.Key,
+            Goal = Goal.Hypertrophy,
+            PeriodizationModel = PeriodizationModel.Flat,
+            SetAllocation = allocation,
+            StartDate = new DateTime(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc)
+        });
+
+        var plan = block.Weeks.Single(week => week.WeekNumber == 1).Sessions.Single().ExercisePlans.Single();
+        Assert.Equal((3, expectedSets), (plan.PrescribedSets, plan.TargetSets));
     }
 
     [Theory]
@@ -525,6 +687,18 @@ public class TimedExerciseServiceTests
         ExerciseId = exerciseId, Sets = 3, RepRangeMin = min, RepRangeMax = max, SecondsMin = from, SecondsMax = to
     };
 
+    private static MesocycleGenerator NewGenerator(Infrastructure.Persistence.AppDbContext db) => new(
+        db,
+        new WeeklySetPlanner(db, new VolumeLandmarkService(db), new WeeklyVolumeTargetResolver(db)),
+        new WorkoutTemplateResolver(db));
+
+    private static async Task<ExercisePlanDto> ReadPlanAsync(SqliteDatabase database, Guid sessionId, Guid exerciseId)
+    {
+        await using var db = database.NewContext();
+        return (await SessionCompletionTests.NewService(db).GetByIdAsync(database.UserId, sessionId, CancellationToken.None))
+            .ExercisePlans.Single(plan => plan.ExerciseId == exerciseId);
+    }
+
     private static async Task<CustomTemplateDto> SaveTemplateAsync(SqliteDatabase database, SaveCustomTemplateExerciseDto exercise)
     {
         await using var db = database.NewContext();
@@ -562,10 +736,10 @@ public class TimedExerciseServiceTests
     }
 
     /// <summary>Everything finishing the week decided from the squat, as text so a difference is readable.</summary>
-    private static async Task<string> FinishWeekAsync(Squat squat, Hold hold)
+    private static async Task<string> FinishWeekAsync(Squat squat, Hold hold, ExerciseType holdType = ExerciseType.Timed)
     {
         using var database = new SqliteDatabase();
-        var seed = await SeedAsync(database, squat, hold);
+        var seed = await SeedAsync(database, squat, hold, holdType: holdType);
         var summary = (await CompleteAsync(database, seed.Session)).Exercises.Single(exercise => exercise.ExerciseId == seed.SquatExercise);
 
         await using var db = database.NewContext();
@@ -596,7 +770,7 @@ public class TimedExerciseServiceTests
     /// A six-week block with one day a week: two weeks done, the third under way, the last a planned deload. The squat has
     /// four sets a week; the hold has four, each week lighter, and those in repetitions all went to failure.
     /// </summary>
-    private static async Task<Seed> SeedAsync(SqliteDatabase database, Squat? squat, Hold hold, bool holdTrainsAbs = false)
+    private static async Task<Seed> SeedAsync(SqliteDatabase database, Squat? squat, Hold hold, bool holdTrainsAbs = false, ExerciseType holdType = ExerciseType.Timed)
     {
         var quads = Guid.NewGuid();
         var abs = Guid.NewGuid();
@@ -620,7 +794,7 @@ public class TimedExerciseServiceTests
             },
             new Exercise
             {
-                Id = holdId, Name = "Hold", Type = ExerciseType.Timed, Equipment = "Machine", WeightStepKg = 2.5m,
+                Id = holdId, Name = "Hold", Type = holdType, Equipment = "Machine", WeightStepKg = 2.5m,
                 Muscles = [new ExerciseMuscle { MuscleGroupId = holdTrainsAbs ? abs : quads, Contribution = 1m }]
             });
 
@@ -676,7 +850,7 @@ public class TimedExerciseServiceTests
 
             if (hold != Hold.None)
             {
-                var inSeconds = hold == Hold.Seconds || waiting;
+                var inSeconds = hold == Hold.Seconds || waiting && holdType == ExerciseType.Timed;
                 var sets = Periodization.ForTimedWeek(Model, Level, weekNumber, BaseSets).Sets;
                 var plan = new ExercisePlan
                 {

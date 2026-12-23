@@ -208,6 +208,8 @@ export interface WorkoutSessionDto {
   weekNumber: number;
   isDeload: boolean;
   isAutoDeload: boolean;
+  /** Nedelja traži više od prošle: nije deload ni blok održavanja. Stiže samo uz jedan otvoren trening. */
+  asksForMore?: boolean;
   dayLabel: string;
   /** Dan koji je plan dao treningu. */
   date?: string | null;

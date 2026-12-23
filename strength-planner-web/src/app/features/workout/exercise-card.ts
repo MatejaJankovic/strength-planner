@@ -76,6 +76,8 @@ export class ExerciseCard {
   readonly status = input.required<string>();
   readonly canEnterSets = input(false);
   readonly isDeload = input(false);
+  /** Nedelja traži više od prošle; u deload-u i u bloku održavanja nema saveta za napredak. */
+  readonly asksForMore = input(true);
   /** Serija koja se menja, ili null kad se dodaje nova. */
   readonly editingId = input<string | null>(null);
   /** Izmena serije ove vežbe čeka server. */

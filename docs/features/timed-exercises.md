@@ -13,8 +13,9 @@ prvi takav, a tip može da se izabere i za sopstvenu vežbu (nošenje, vis na vr
 - **Serije vode isto pravilo kao i sve ostalo:** osnova po nivou, talas periodizacije, polovina u deload-u i
   prilagođavanje nedeljnom volumenu. Trajanje se kroz blok ne pomera.
 - **Težinu ne predlaže niko.** Sledeći trening istog dana dobija najveću težinu koja je danas držana, bez koraka i bez
-  popusta u deload-u. Ekran kaže kako se napreduje: kad sve serije stignu do gornje granice, dodaj opterećenje ili
-  izaberi težu varijantu.
+  popusta u deload-u. Ako je sledeća nedelja preskočena, ili je vežba u njoj bila zamenjena samo za taj trening, težina
+  se pri otvaranju kasnijeg treninga čita iz poslednje ranije nedelje koja je ima. Ekran kaže kako se napreduje: kad sve serije stignu do gornje granice, dodaj opterećenje ili
+  izaberi težu varijantu. U deload-u i u bloku održavanja tog saveta nema, jer tada ne treba tražiti više.
 
 ## Gde sekunde ne ulaze
 
@@ -22,13 +23,24 @@ prvi takav, a tip može da se izabere i za sopstvenu vežbu (nošenje, vis na vr
 |---|---|
 | Procena maksimuma, rekordi, e1RM trend, „Poznati maksimumi“ | vežbe na vreme tu nema; ni maksimum joj se ne unosi |
 | Ocena umora | serije na vreme se ne broje ni u rezervu, ni u otkaz, ni u pad snage, ni u volumen naspram MRV-a |
-| Granice volumena | nedelja broji seriju kao celu, ali iz nje se ne čita ni snaga ni napor, pa mišić koji treniraju samo takve vežbe ne pomera granice |
+| Granice volumena | **delimično**: iz serije se ne čita ni snaga ni napor, ali se broji u volumen na kome se nedelja ocenjuje (vidi ispod) |
 | Tonaža | 0, jer nema ponavljanja kojima bi se težina pomnožila |
 | Nedeljni volumen | **ulazi**, cela serija po udelu mišića |
 
 Najvažniji test je zato „blizanac“: isti blok jednom bez vežbe na vreme i jednom sa njom, i zahtev da se
-**ništa** što ponavljanja odlučuju ne promeni. Uz njega stoji kontrola: ista vežba upisana u ponavljanjima mora to da
-promeni, inače bi test prolazio i kad ništa ne meri.
+**ništa** što ponavljanja odlučuju ne promeni: ni predlozi, ni ocena umora, ni deload, ni ono što granice čitaju o naporu
+i snazi. Uz njega stoji kontrola: iste te serije na izolaciji **moraju** da promene ocenu umora i udeo otkaza, inače bi test prolazio i
+kad ništa ne meri. Prva verzija ove beleške je tvrdila da kontrola postoji, a nije je bilo; našao ju je pregled.
+
+### Granice volumena broje izdržaje
+
+Ako isti mišić rade i plank i vežba sa ponavljanjima, izdržaji ulaze u broj serija na kome se ta nedelja ocenjuje. Primer
+iz testa: četiri serije čučnja nedeljno su ispod cilja od pet i cilj se ne pomera. Uz četiri izdržaja za isti mišić
+nedelja je iznad cilja, pa isti čučanj bez napretka kaže da cilj nije bio dovoljan, i cilj ide na šest.
+
+Tako je ostavljeno namerno. Prilagođavanje serija takođe broji izdržaje, pa bi oduzimanje na jednom mestu značilo da se
+nedelja planira po jednom broju, a ocenjuje po drugom. Mišić koji treniraju samo izdržaji ne pomera granice, jer o njemu
+nema nijednog čitanja snage ni napora.
 
 ## Zašto jedinicu određuje plan, a ne tip vežbe
 

@@ -830,15 +830,15 @@ export class WorkoutSession {
     this.clearFailureDraft(plan.id);
   }
 
-  protected editSet(planId: string, set: SetLogDto): void {
-    this.patchDraft(planId, {
-      weightKg: set.weightKg,
-      reps: set.reps,
-      seconds: set.seconds ?? null,
-      rir: set.rir,
-      isFailure: set.isFailure,
-    });
-    this.setEditing(planId, set.id);
+  protected editSet(plan: ExercisePlanDto, set: SetLogDto): void {
+    // Odbijena serija može da čeka u jedinici koju plan više ne traži (upisana starom verzijom aplikacije).
+    // Unos kreće u jedinici plana, inače bi server odbio i ispravku i svaku sledeću seriju.
+    const values =
+      plan.secondsMin != null
+        ? { reps: 0, seconds: set.seconds ?? plan.secondsMin, rir: 0, isFailure: false }
+        : { reps: set.reps, seconds: null, rir: set.rir, isFailure: set.isFailure };
+    this.patchDraft(plan.id, { weightKg: set.weightKg, ...values });
+    this.setEditing(plan.id, set.id);
   }
 
   protected cancelEdit(planId: string): void {
