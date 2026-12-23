@@ -70,7 +70,7 @@ public class DeleteAccountScriptTests : IDisposable
                 {
                     Id = Guid.NewGuid(),
                     Name = "A",
-                    Exercises = { new UserWorkoutTemplateExercise { Id = Guid.NewGuid(), ExerciseId = exercise.Id, Sets = 3 } }
+                    Exercises = { new UserWorkoutTemplateExercise { Id = Guid.NewGuid(), ExerciseId = exercise.Id, Sets = 3, RepRangeMin = 8, RepRangeMax = 12 } }
                 }
             }
         });

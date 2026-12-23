@@ -14,7 +14,8 @@ public class ExercisePrescriptionsTests
         var data = new TheoryData<Goal, ExerciseType, bool, PeriodizationModel, ExperienceLevel>();
 
         foreach (var goal in Enum.GetValues<Goal>())
-        foreach (var type in Enum.GetValues<ExerciseType>())
+        // Vežba na vreme nema opseg; njen propis drži TimedExerciseTests.
+        foreach (var type in Enum.GetValues<ExerciseType>().Where(type => type != ExerciseType.Timed))
         foreach (var suitsLowReps in new[] { true, false })
         foreach (var model in Enum.GetValues<PeriodizationModel>())
         foreach (var level in Enum.GetValues<ExperienceLevel>())
