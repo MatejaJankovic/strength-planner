@@ -40,7 +40,7 @@ describe('zbir treninga u rečima', () => {
 
     expect(reason(true, 'HarderThanPlanned')).toContain('teži od plana');
     expect(reason(true, 'LighterPrescription')).toContain('sledeća nedelja traži');
-    expect(reason(true, 'RecentEstimates')).toContain('skorašnjih procena');
+    expect(reason(true, 'UnconfirmedRecord')).toContain('polazi od ranije');
     expect(reason(true, 'Deload')).toBeNull();
     expect(reason(true, null)).toBeNull();
     expect(reason(false, 'HarderThanPlanned')).toBeNull();
@@ -84,7 +84,7 @@ describe('CompletionSummary', () => {
     const root = render({ totals: totals(16, 5420, 3, 65), previousTotals: totals(15, 5100, 2, 50) });
 
     expect(text(root)).toContain('16 serija, 5.420 kg · 1 h 5 min od prve do poslednje serije');
-    expect(text(root)).toContain('Prošli put (nedelja 2): 15 serija, 5.100 kg. Tonaža danas: +320 kg.');
+    expect(text(root)).toContain('Prošli put (nedelja 2): 15 serija, 5.100 kg. Razlika u tonaži: +320 kg.');
   });
 
   it('bez prošlog treninga i bez trajanja o njima ne piše ništa', () => {

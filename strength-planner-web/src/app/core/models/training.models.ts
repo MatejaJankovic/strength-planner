@@ -317,17 +317,17 @@ export interface WorkoutTotalsDto {
 }
 
 /** Zasto je predlog manji od podignute tezine. */
-export type LoadDropCause = 'Deload' | 'LighterPrescription' | 'HarderThanPlanned' | 'RecentEstimates';
+export type LoadDropCause = 'Deload' | 'LighterPrescription' | 'HarderThanPlanned' | 'UnconfirmedRecord';
 
 export interface CompleteSessionResultDto {
   sessionId: string;
   status: string;
   exercises: CompletedExerciseSummaryDto[];
-  /** Zbir ovog treninga; null kad je zavrsen bez ijedne serije. */
+  /** Zbir ovog treninga; null kad u njemu nema nijedne serije. */
   totals?: WorkoutTotalsDto | null;
   /** Poslednji odradjen trening istog dana u bloku; null kad ga nema i u deload nedelji. */
   previousTotals?: WorkoutTotalsDto | null;
-  /** Nedelja sledeceg treninga ovog dana kad je deload. */
+  /** Nedelja sledeceg treninga ovog dana kad je deload; preskocen nije sledeci. */
   nextDeloadWeek?: number | null;
   /**
    * Predlozi serija koje je ovaj trening pomerio u treninzima koji u istoj nedelji tek

@@ -201,11 +201,6 @@ public sealed class SessionOutcomes
             var referenceWeightKg = summary.UsedWeightKg;
             var progressionWeightKg = progression?.NextWeightKg;
             var currentPrescription = SessionLoadInputs.PrescriptionOf(plan);
-            if (progression is not null)
-            {
-                liftedByPlanId[plan.Id] = new LiftedLoad(currentPrescription, progression.NextWeightKg);
-            }
-
             var nextBodyweightLoadKg = BodyweightPortionResolver.PortionFor(
                 bodyweightByExerciseId,
                 plan.ExerciseId);
@@ -256,6 +251,17 @@ public sealed class SessionOutcomes
                     now,
                     TrainingConstants.OneRepMaxLookbackDays,
                     allowStaleFallback: false);
+
+                if (progression is not null)
+                {
+                    // Iznad Epley granice maksimum ne ulazi u predlog (NextWeekLoad.For), pa ni izostavljena
+                    // procena tamo nije razlog.
+                    liftedByPlanId[plan.Id] = new LiftedLoad(
+                        SessionLoadInputs.PrescriptionOf(plan),
+                        progression.NextWeightKg,
+                        weightStepKg,
+                        plan.RepRangeMax <= TrainingConstants.EpleyRepCap && baselineOneRepMax < bestEstimate);
+                }
 
                 var nextWeight = NextWeekLoad.For(
                     referenceWeightKg,
@@ -375,9 +381,13 @@ public sealed class SessionOutcomes
 
 /// <summary>
 /// What an exercise that was lifted was done against, and what progression made of it. Read only to
-/// explain a proposal that goes down.
+/// explain a proposal that goes down (<see cref="LoadDrop"/>).
 /// </summary>
-public sealed record LiftedLoad(LoadPrescription Prescription, decimal ProgressionWeightKg);
+public sealed record LiftedLoad(
+    LoadPrescription Prescription,
+    decimal ProgressionWeightKg,
+    decimal WeightStepKg,
+    bool RecordHeldBack);
 
 /// <summary>
 /// The per-exercise result of <see cref="SessionOutcomes.ApplyAsync"/>, together with the
@@ -397,8 +407,11 @@ public sealed record SessionOutcome(
     {
         get
         {
-            // LoadNextPlansAsync vraća planove po nedelji, pa je prvi iz najbližeg treninga.
-            var week = NextPlans.FirstOrDefault()?.WorkoutSession.TrainingWeek;
+            // LoadNextPlansAsync vraća planove po nedelji, pa je prvi iz najbližeg treninga. Preskočen trening
+            // se neće raditi, a u spisku je jer može da se vrati na plan.
+            var week = NextPlans
+                .FirstOrDefault(plan => plan.WorkoutSession.Status != SessionStatus.Skipped)?
+                .WorkoutSession.TrainingWeek;
             return week is { IsDeload: true } ? week.WeekNumber : null;
         }
     }
@@ -434,6 +447,8 @@ public sealed record SessionOutcome(
                     summary.WeightChangeKg,
                     summary.UsedWeightKg,
                     lifted.ProgressionWeightKg,
+                    lifted.WeightStepKg,
+                    lifted.RecordHeldBack,
                     lifted.Prescription,
                     SessionLoadInputs.PrescriptionOf(nextPlan),
                     nextPlan.WorkoutSession.TrainingWeek.IsDeload)?.ToString()

@@ -6,16 +6,18 @@ public class CompleteSessionResultDto
     public string Status { get; set; } = string.Empty;
     public List<CompletedExerciseSummaryDto> Exercises { get; set; } = new();
 
-    /// <summary>Zbir ovog treninga; prazno kad je završen bez ijedne serije.</summary>
+    /// <summary>Zbir ovog treninga; prazno kad u njemu nema nijedne serije.</summary>
     public WorkoutTotalsDto? Totals { get; set; }
 
     /// <summary>
     /// Zbir poslednjeg odrađenog treninga istog dana iz ranije nedelje istog bloka. Prazno kad ga nema, i u
-    /// deload nedelji, koja je namerno lakša.
+    /// deload nedelji, koja je namerno lakša, i kad ovaj trening nema serija.
     /// </summary>
     public WorkoutTotalsDto? PreviousTotals { get; set; }
 
-    /// <summary>Broj nedelje kad je sledeći trening ovog dana u deload-u; inače prazno.</summary>
+    /// <summary>
+    /// Broj nedelje kad je sledeći trening ovog dana u deload-u; inače prazno. Preskočen trening nije sledeći.
+    /// </summary>
     public int? NextDeloadWeek { get; set; }
 
     /// <summary>

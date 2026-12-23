@@ -141,6 +141,11 @@ export class ExerciseCard {
    */
   protected readonly isHistory = computed(() => this.isCompleted() && !this.canEnterSets());
 
+  /** Oznaka TM se objašnjava po snimku u seriji, kao što se i piše (`setLoad`), a ne po današnjem profilu. */
+  protected readonly hasBodyweightSet = computed(() =>
+    this.plan().setLogs.some((set) => set.bodyweightLoadKg > 0),
+  );
+
   /** Sve propisane serije su upisane. */
   protected readonly isDone = computed(() => this.plan().setLogs.length >= this.plan().targetSets);
 
@@ -233,7 +238,9 @@ export class ExerciseCard {
    */
   protected readonly lastTime = computed(() => {
     const last = this.plan().lastPerformance;
-    if (!last || last.sets.length === 0) {
+    // Na završenom treningu ga ni server ne šalje: prošli put služi da se nadmaši. Bez uslova bi red stajao
+    // do osvežavanja strane, pa nestao.
+    if (!last || last.sets.length === 0 || this.isHistory()) {
       return null;
     }
 
@@ -251,7 +258,7 @@ export class ExerciseCard {
    */
   protected readonly setTargets = computed(() => {
     const last = this.plan().lastPerformance;
-    if (!last?.targetReps || last.commonLoadKg === null || this.plan().isCalibration || this.isHistory()) {
+    if (!last?.targetReps || last.commonLoadKg === null || this.plan().isCalibration) {
       return null;
     }
 

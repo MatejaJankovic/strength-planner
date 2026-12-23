@@ -17,7 +17,7 @@ public sealed record WorkoutTotals(int SetCount, decimal TonnageKg, int? Duratio
     ///
     /// The moment a workout was started is not stored, so the duration runs from the first set to the last and
     /// is named that way on the screen: warming up before the first set is not in it. A single set, or sets typed in
-    /// within the same minute, have no duration. Neither does a span longer than
+    /// within half a minute, have no duration. Neither does a span longer than
     /// <see cref="TrainingConstants.MaxWorkoutMinutes"/>: that is a workout left open and finished later.
     /// </summary>
     public static WorkoutTotals Of(IReadOnlyCollection<TimedSet> sets)

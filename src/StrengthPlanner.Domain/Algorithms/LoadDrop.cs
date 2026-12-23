@@ -6,14 +6,17 @@ public enum LoadDropCause
     /// <summary>The next workout is in a deload week.</summary>
     Deload,
 
+    /// <summary>
+    /// Today's best estimate stands too far above the others to be planned from yet
+    /// (<see cref="OneRepMaxBaseline"/>), so the proposal comes from an earlier one.
+    /// </summary>
+    UnconfirmedRecord,
+
     /// <summary>The next week asks for more reps or more reserve, which the same load would not leave.</summary>
     LighterPrescription,
 
-    /// <summary>The workout as a whole was harder than prescribed, whatever its best set was.</summary>
-    HarderThanPlanned,
-
-    /// <summary>The next load follows the lifter's recent estimates, and today's best one stands above them.</summary>
-    RecentEstimates
+    /// <summary>The sets left fewer reps or less reserve than prescribed.</summary>
+    HarderThanPlanned
 }
 
 /// <summary>
@@ -26,24 +29,33 @@ public enum LoadDropCause
 public static class LoadDrop
 {
     /// <summary>
-    /// The cause, or null when the load does not drop. The order follows <see cref="NextWeekLoad.For"/>: a deload
-    /// overrides everything, then a changed prescription derives its own load, and only a week that asks for
-    /// the same carries the progression result.
+    /// The cause, or null when the load does not drop or when no cause can be stated for certain: a missing
+    /// sentence is better than a wrong one.
     ///
-    /// The workout is blamed only for the drop progression asked for. A proposal below that comes from the
-    /// maximum on file: measured live, a first heavy bench of 60 kg next to older estimates of about 3 kg was
-    /// followed by 2.5 kg, while the hardest workout lowers a load by 10% at most.
+    /// The order follows <see cref="NextWeekLoad.For"/>. A deload overrides everything. A week with another
+    /// prescription derives its load from the maximum on file, so what matters is whether that maximum is
+    /// today's, and then what the week asks for. If neither explains it, the maximum is today's own and the week
+    /// asks for no more than this one did: the load can only fall because the sets were short of the
+    /// prescription. In a week that asks for the same, progression alone decides, and it lowers a load for the
+    /// same reason.
+    ///
+    /// A drop smaller than one step is rounding: a load typed between two steps (81 kg on a 2.5 kg step) goes
+    /// back to the grid after a workout done exactly to plan.
     /// </summary>
     /// <param name="changeKg">Next load minus the one lifted (<see cref="NextWeekLoad.ChangeKg"/>).</param>
     /// <param name="liftedKg">The reference load of the workout.</param>
-    /// <param name="progressionKg">What progression proposed for it, or null without sets.</param>
+    /// <param name="progressionKg">What progression proposed for it.</param>
+    /// <param name="weightStepKg">Smallest load increment of the exercise.</param>
+    /// <param name="recordHeldBack">Whether the maximum on file was used and is below today's best estimate.</param>
     /// <param name="current">Prescription the workout was done against.</param>
     /// <param name="next">Prescription of the next workout.</param>
     /// <param name="nextIsDeload">Whether the next workout is in a deload week.</param>
     public static LoadDropCause? Explain(
         decimal? changeKg,
         decimal? liftedKg,
-        decimal? progressionKg,
+        decimal progressionKg,
+        decimal weightStepKg,
+        bool recordHeldBack,
         LoadPrescription current,
         LoadPrescription next,
         bool nextIsDeload)
@@ -61,13 +73,19 @@ public static class LoadDrop
             return LoadDropCause.Deload;
         }
 
-        if (next.RepRangeMin + next.TargetRir > current.RepRangeMin + current.TargetRir)
+        if (!next.Matches(current))
         {
-            return LoadDropCause.LighterPrescription;
+            if (recordHeldBack)
+            {
+                return LoadDropCause.UnconfirmedRecord;
+            }
+
+            if (next.RepRangeMin + next.TargetRir > current.RepRangeMin + current.TargetRir)
+            {
+                return LoadDropCause.LighterPrescription;
+            }
         }
 
-        return progressionKg < liftedKg && liftedKg + changeKg >= progressionKg
-            ? LoadDropCause.HarderThanPlanned
-            : LoadDropCause.RecentEstimates;
+        return progressionKg < liftedKg && -changeKg >= weightStepKg ? LoadDropCause.HarderThanPlanned : null;
     }
 }

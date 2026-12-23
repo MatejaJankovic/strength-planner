@@ -147,7 +147,7 @@
       }
 
       @if (isHistory()) {
-        @if (plan().isBodyweight && plan().setLogs.length > 0) {
+        @if (hasBodyweightSet()) {
           <p class="card__hint">TM je telesna masa koju vežba nosi; uz nju piše dodata težina.</p>
         }
       } @else {

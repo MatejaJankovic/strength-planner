@@ -48,6 +48,22 @@ public class SessionSummaryTests
         await LogAsync(database, block.DayBBench, 0m, (50m, 10, 1));
         await FinishAsync(database, block.DayB);
         await LogAsync(database, block.Bench[4], 0m, (102.5m, 10, 1));
+        // Ni isti dan drugog bloka, sa drugim propisom.
+        await using (var db = database.NewContext())
+        {
+            var other = NewBlock(database.UserId);
+            other.IsActive = false;
+            var week = new TrainingWeek { Id = Guid.NewGuid(), WeekNumber = 3 };
+            other.Weeks.Add(week);
+            var session = NewSession("Day A");
+            session.Status = SessionStatus.Completed;
+            var plan = Plan(await db.ExercisePlans.Where(item => item.Id == block.Bench[4]).Select(item => item.ExerciseId).SingleAsync(), 1);
+            plan.SetLogs.Add(new SetLog { Id = Guid.NewGuid(), SetNumber = 1, WeightKg = 40m, Reps = 10, Rir = 1, PerformedAt = Start });
+            session.ExercisePlans.Add(plan);
+            week.Sessions.Add(session);
+            db.Mesocycles.Add(other);
+            await db.SaveChangesAsync();
+        }
 
         var result = await CompleteAsync(database, block.DayA[4]);
 
@@ -96,6 +112,24 @@ public class SessionSummaryTests
         Assert.Null(untouched.LoadDropCause);
     }
 
+    /// <summary>Preskočen trening je u spisku sledećih, ali se neće raditi (pregled #186).</summary>
+    [Fact]
+    public async Task ASkippedWorkout_IsNotTheNextOne_WhenADeloadIsAnnounced()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await SetDeloadAsync(database, block, week: 3);
+        await using (var db = database.NewContext())
+        {
+            (await db.WorkoutSessions.SingleAsync(session => session.Id == block.DayA[2])).Status = SessionStatus.Skipped;
+            await db.SaveChangesAsync();
+        }
+
+        await LogAsync(database, block.Bench[1], 0m, (100m, 10, 1));
+
+        Assert.Equal(3, (await CompleteAsync(database, block.DayA[1])).NextDeloadWeek);
+    }
+
     /// <summary>
     /// Slučaj iz izveštaja: rekord i „75 kg ↓ −2.5“ na istoj vežbi. Prva serija je rekord, a poslednje dve su
     /// išle do otkaza daleko ispod opsega, pa je trening u celini bio teži od plana.
@@ -114,6 +148,40 @@ public class SessionSummaryTests
         Assert.True(bench.WeightChangeKg < 0);
         Assert.Equal(nameof(LoadDropCause.HarderThanPlanned), bench.LoadDropCause);
         Assert.Null(result.NextDeloadWeek);
+    }
+
+    /// <summary>
+    /// Sledeća nedelja ima drugi propis, pa predlog polazi od maksimuma. Današnjih 140 kg je mnogo iznad 125 i 120, pa
+    /// se još ne uzima (<c>OneRepMaxBaseline</c>), i to je razlog pada.
+    /// </summary>
+    [Fact]
+    public async Task ARecordFarAboveEarlierEstimates_SaysThatItIsNotPlannedFromYet()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await using (var db = database.NewContext())
+        {
+            var next = await db.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[2]);
+            next.RepRangeMin = 6;
+            next.RepRangeMax = 10;
+            db.OneRepMaxRecords.Add(new OneRepMaxRecord
+            {
+                Id = Guid.NewGuid(),
+                UserId = database.UserId,
+                ExerciseId = next.ExerciseId,
+                ValueKg = 120m,
+                Source = OneRepMaxSource.Estimated,
+                RecordedAt = DateTime.UtcNow.AddDays(-5)
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await LogAsync(database, block.Bench[1], 0m, (120m, 5, 0));
+
+        var bench = (await CompleteAsync(database, block.DayA[1])).Exercises.Single(exercise => exercise.SetCount > 0);
+        Assert.True(bench.IsPr);
+        Assert.Equal(102.5m, bench.NextWeightKg);
+        Assert.Equal(nameof(LoadDropCause.UnconfirmedRecord), bench.LoadDropCause);
     }
 
     private sealed record Block(
@@ -189,18 +257,7 @@ public class SessionSummaryTests
             RecordedAt = DateTime.UtcNow.AddDays(-10)
         });
 
-        var mesocycle = new Mesocycle
-        {
-            Id = Guid.NewGuid(),
-            UserId = database.UserId,
-            Name = "Blok",
-            Goal = Goal.Hypertrophy,
-            PeriodizationModel = PeriodizationModel.Flat,
-            SetAllocation = SetAllocation.FollowTemplate,
-            ExperienceLevel = ExperienceLevel.Intermediate,
-            StartDate = Start,
-            IsActive = true
-        };
+        var mesocycle = NewBlock(database.UserId);
         var dayA = new Dictionary<int, Guid>();
         var benchPlans = new Dictionary<int, Guid>();
         Guid dayB = default, dayBBench = default;
@@ -231,6 +288,22 @@ public class SessionSummaryTests
         db.Mesocycles.Add(mesocycle);
         await db.SaveChangesAsync();
         return new Block(dayA, benchPlans, dayB, dayBBench);
+    }
+
+    private static Mesocycle NewBlock(Guid userId)
+    {
+        return new Mesocycle
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Name = "Blok",
+            Goal = Goal.Hypertrophy,
+            PeriodizationModel = PeriodizationModel.Flat,
+            SetAllocation = SetAllocation.FollowTemplate,
+            ExperienceLevel = ExperienceLevel.Intermediate,
+            StartDate = Start,
+            IsActive = true
+        };
     }
 
     private static WorkoutSession NewSession(string dayLabel)

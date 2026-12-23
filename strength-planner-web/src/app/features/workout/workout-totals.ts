@@ -1,5 +1,6 @@
 import { CompletedExerciseSummaryDto, CompleteSessionResultDto, WorkoutTotalsDto } from '../../core/models/training.models';
 import { plural } from '../../shared/plural';
+import { tonnageLabel } from '../../shared/tonnage';
 
 /** Trajanje kako se izgovara: „52 min“, „1 h 5 min“, „2 h“. */
 export function durationLabel(minutes: number): string {
@@ -10,11 +11,6 @@ export function durationLabel(minutes: number): string {
   }
 
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
-}
-
-/** Tonaža na ceo kilogram, sa tačkom za hiljade: „5.420 kg“ (format koji je vlasnik izabrao, #G8). */
-export function tonnageLabel(kg: number): string {
-  return `${Math.round(kg).toLocaleString('sr-Latn-RS')} kg`;
 }
 
 /** Serije i tonaža u jednom izrazu. Trening bez spoljnog opterećenja nema tonažu, pa se nula ne piše. */
@@ -56,11 +52,11 @@ export function recordDropReason(
 
   switch (summary.loadDropCause) {
     case 'HarderThanPlanned':
-      return 'Rekord je iz najbolje serije. Težina ide naniže jer je trening u celini bio teži od plana: ostalo je manje rezerve ili ponavljanja nego što je propisano.';
+      return 'Rekord je iz najbolje serije. Težina ide naniže jer je trening u celini bio teži od plana: serije su imale manje ponavljanja ili rezerve nego što je propisano.';
     case 'LighterPrescription':
       return 'Rekord je iz najbolje serije. Težina ide naniže jer sledeća nedelja traži više ponavljanja ili veću rezervu.';
-    case 'RecentEstimates':
-      return 'Rekord je iz najbolje serije. Težina ide naniže jer predlog polazi od više skorašnjih procena, a ova je iznad njih.';
+    case 'UnconfirmedRecord':
+      return 'Današnja procena je mnogo iznad ranijih, pa predlog još polazi od ranije. Kad je sledeći trening potvrdi, težina prati novu.';
     default:
       return null;
   }

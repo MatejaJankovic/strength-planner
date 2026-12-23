@@ -57,13 +57,13 @@ describe('ExerciseCard: prošli put', () => {
     expect(text()).toContain('Ponavljanja · cilj 10');
   });
 
-  it('na završenom treningu cilja po seriji više nema, a prošli put ostaje', () => {
+  it('na završenom treningu nema ni prošlog puta ni cilja po seriji', () => {
     const { fixture, text } = render(plan());
     fixture.componentRef.setInput('status', 'Completed');
     fixture.componentRef.setInput('canEnterSets', false);
     fixture.detectChanges();
 
-    expect(text()).toContain('Prošli put: 80 kg × 10, 9, 8, 8');
+    expect(text()).not.toContain('Prošli put');
     expect(text()).not.toContain('Danas po seriji');
   });
 
@@ -159,10 +159,13 @@ describe('ExerciseCard: sažeta kartica i meni', () => {
     };
   }
 
-  function render(planDto: ReturnType<typeof plan>, options: { expanded?: boolean; status?: string } = {}) {
+  function render(
+    planDto: ReturnType<typeof plan>,
+    options: { expanded?: boolean; status?: string; weightKg?: number } = {},
+  ) {
     const fixture = TestBed.createComponent(ExerciseCard);
     fixture.componentRef.setInput('plan', planDto);
-    fixture.componentRef.setInput('draft', { weightKg: 80, reps: 8, rir: 2, isFailure: false });
+    fixture.componentRef.setInput('draft', { weightKg: options.weightKg ?? 80, reps: 8, rir: 2, isFailure: false });
     fixture.componentRef.setInput('status', options.status ?? 'InProgress');
     fixture.componentRef.setInput('canEnterSets', (options.status ?? 'InProgress') === 'InProgress');
     fixture.componentRef.setInput('exerciseCount', 2);
@@ -230,7 +233,11 @@ describe('ExerciseCard: sažeta kartica i meni', () => {
   });
 
   it('na završenom treningu nema polja za težinu ni saveta za unos, a serije i belega o neodrađenoj stoje', () => {
-    const done = render(plan({ targetWeightKg: null, setLogs: [logged(10, 0)] }), { status: 'Completed' });
+    const entering = render(plan({ targetWeightKg: null }), { weightKg: 0 });
+    expect(entering.text()).toContain('po osećaju');
+    expect(entering.text()).toContain('Serija upisana na nuli');
+
+    const done = render(plan({ targetWeightKg: null, setLogs: [logged(10, 0)] }), { status: 'Completed', weightKg: 0 });
     expect(done.root.querySelector('app-weight-stepper')).toBeNull();
     expect(done.text()).not.toContain('po osećaju');
     expect(done.text()).not.toContain('Serija upisana na nuli');
@@ -239,6 +246,13 @@ describe('ExerciseCard: sažeta kartica i meni', () => {
     const untouched = render(plan({ targetWeightKg: null }), { status: 'Completed' });
     expect(untouched.text()).toContain('Vežba nije odrađena.');
     expect(untouched.text()).not.toContain('po osećaju');
+  });
+
+  it('na završenom treningu TM se objašnjava samo kad je neka serija nosi', () => {
+    const own = { ...logged(8, 0), weightKg: 5, bodyweightLoadKg: 80 };
+    expect(render(plan({ isBodyweight: true, setLogs: [own] }), { status: 'Completed' }).text()).toContain('TM je telesna masa');
+    // Stara serija, upisana pre nego što je telesna masa ušla u račun.
+    expect(render(plan({ isBodyweight: true, setLogs: [logged(8, 0)] }), { status: 'Completed' }).text()).not.toContain('TM');
   });
 
   it('ispravka završenog treninga vraća polje za težinu', () => {

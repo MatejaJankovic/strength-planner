@@ -735,6 +735,9 @@ ponavljanja svoju težinu za taj propis.
 
 ### Ispravka završenog treninga
 
+Na završenom treningu kartica vežbe pokazuje samo upisane serije: polja za težinu, saveta za unos i cilja po
+seriji nema, jer nema šta da se unosi.
+
 Na završenom treningu stoji dugme **„Ispravi trening"**. Ono otključava unos: serija se
 menja olovkom, briše kantom, a nova se dodaje kao i dok je trening trajao. Svaka izmena se
 upisuje odmah, ali ono što je završetak treninga izračunao — procena maksimuma, težina sledećeg
@@ -771,7 +774,7 @@ Ispravka je moguća dok ništa nije izgrađeno na tim serijama:
 Odmah po završetku dobijaš karticu **„Trening završen"** i to je najkorisniji ekran u
 aplikaciji. Na vrhu je zbir: broj serija, tonaža (težina puta ponavljanja, sa telesnom masom kod
 vežbi koje je nose) i vreme **od prve do poslednje serije**. Zagrevanje pre prve serije nije u tom vremenu, a
-vreme ne piše kad je serija samo jedna, kad su sve upisane u istom minutu, ili kad između prve i poslednje ima
+vreme ne piše kad je serija samo jedna, kad su sve upisane za manje od pola minuta, ili kad između prve i poslednje ima
 više od pet sati. Ispod stoji **„Prošli put (nedelja 2): 15 serija, 5.100 kg"**: poslednji odrađen trening istog
 dana u istom bloku, sa razlikom u tonaži. U deload nedelji poređenja nema, a ni posle nje se ne poredi sa njom,
 jer je deload namerno lakši.
@@ -789,9 +792,9 @@ Za svaku vežbu piše:
   svoje težine izvodi iz procene maksimuma.
 
 Rekord i strelica nadole mogu da stoje na istoj vežbi. Rekord je jedna, najbolja serija, a predlog je ceo
-trening i ono što traži sledeća nedelja. Tada ispod piše razlog: trening je u celini bio teži od plana, sledeća
-nedelja traži više ponavljanja ili veću rezervu, ili predlog polazi od više skorašnjih procena a današnja je
-iznad njih.
+trening i ono što traži sledeća nedelja. Kad je razlog poznat, piše ispod: serije su imale manje ponavljanja ili
+rezerve od propisa, sledeća nedelja traži više ponavljanja ili veću rezervu, ili je današnja procena mnogo iznad
+ranijih pa predlog još polazi od ranije. Pred deload razlog je u poruci iznad spiska.
 
 Povremeno se pojave i posebne poruke:
 

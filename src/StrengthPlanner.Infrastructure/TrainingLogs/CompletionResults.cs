@@ -25,8 +25,9 @@ public static class CompletionResults
             SessionId = session.Id,
             Status = session.Status.ToString(),
             Exercises = outcome.Summaries,
-            Totals = ToDto(totals.Current, session.TrainingWeek.WeekNumber),
-            PreviousTotals = totals is { Previous: { } previous, PreviousWeek: { } previousWeek }
+            // Ispravka sme da obriše i poslednju seriju: tada nema šta da se sabere ni poredi.
+            Totals = totals.Current.SetCount > 0 ? ToDto(totals.Current, session.TrainingWeek.WeekNumber) : null,
+            PreviousTotals = totals is { Current.SetCount: > 0, Previous: { } previous, PreviousWeek: { } previousWeek }
                 ? ToDto(previous, previousWeek)
                 : null,
             NextDeloadWeek = outcome.NextDeloadWeek,

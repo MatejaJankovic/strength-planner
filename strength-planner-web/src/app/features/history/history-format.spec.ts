@@ -5,7 +5,6 @@ import {
   exercisesLabel,
   groupByMonth,
   monthHeading,
-  tonnageLabel,
   whenLabel,
 } from './history-format';
 
@@ -50,12 +49,6 @@ describe('history formatting', () => {
     expect(countLabel(21)).toBe('21 trening');
     expect(countLabel(22)).toBe('22 treninga');
     expect(countLabel(111)).toBe('111 treninga');
-  });
-
-  it('tonaža ima razmak u hiljadama koji ne puca na dva reda', () => {
-    expect(tonnageLabel(950)).toBe('950 kg');
-    expect(tonnageLabel(4380.4)).toBe('4 380 kg');
-    expect(tonnageLabel(1234567)).toBe('1 234 567 kg');
   });
 
   it('vežbe se skraćuju na prve tri, a ostale se broje', () => {
