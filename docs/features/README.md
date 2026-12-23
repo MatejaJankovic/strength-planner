@@ -274,6 +274,7 @@ počela.
 | [Čarobnjak za plan](plan-wizard-flow.md) | Prvo pitanje je broj dana nedeljno, pa predlog šablona i naziva; „Počni prvi trening“ posle pravljenja; „Napravi plan“ na svakom ličnom šablonu | #189 |
 | [Kopiraj i izmeni šablon](template-copy-and-order.md) | Ugrađeni šablon kao polazište za lični, sa brojevima za izabran cilj; strelice za redosled vežbi u editoru | #190 |
 | [Izmena i arhiviranje sopstvene vežbe](edit-own-exercise.md) | Sopstvena vežba se menja (tip samo dok nije u planu ili šablonu) i arhivira: ne nudi se, a istorija ostaje | #191 |
+| [Vežbe na vreme](timed-exercises.md) | Plank i sopstvene vežbe u sekundama: broje se u volumen, a ne ulaze u maksimum, rekorde, umor ni učenje granica | #192 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno
