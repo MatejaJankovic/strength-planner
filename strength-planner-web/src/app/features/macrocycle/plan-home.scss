@@ -77,7 +77,8 @@
   border-left-width: 0.3rem;
 }
 
-.tblock--completed {
+// Otvoren blok nosi rezime koji se čita, pa se tada ne prigušuje.
+.tblock--completed:not(:has([aria-expanded='true'])) {
   opacity: 0.75;
 }
 

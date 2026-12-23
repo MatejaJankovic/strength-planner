@@ -1,3 +1,5 @@
+import { LastSetDto } from './training.models';
+
 export interface VolumeItemDto {
   muscle: string;
   /** Stimulativne serije: doprinos svake serije skaliran blizinom otkaza. */
@@ -93,4 +95,41 @@ export interface TrendWeekDto {
   isDeload: boolean;
   /** Prva nedelja bloka u prikazanom opsegu. */
   blockStarts: boolean;
+}
+
+/** Sta je jedan blok doneo. */
+export interface BlockSummaryDto {
+  mesocycleId: string;
+  name: string;
+  isFinished: boolean;
+  /** Plan ima jos blokova posle ovog. */
+  hasNextBlock: boolean;
+  completedSessions: number;
+  skippedSessions: number;
+  totalSessions: number;
+  setCount: number;
+  tonnageKg: number;
+  exercises: BlockExerciseProgressDto[];
+  /** Koliko vezbi nema dve uporedive serije. */
+  notComparable: number;
+  records: BlockRecordDto[];
+}
+
+/** Dve uporedive serije iz dve najudaljenije nedelje bloka koje ih imaju. */
+export interface BlockExerciseProgressDto {
+  exerciseId: string;
+  exercise: string;
+  firstWeek: number;
+  first: LastSetDto;
+  lastWeek: number;
+  last: LastSetDto;
+  changePercent: number;
+}
+
+export interface BlockRecordDto {
+  exerciseId: string;
+  exercise: string;
+  valueKg: number;
+  /** Najveci maksimum do te serije. */
+  previousKg: number;
 }

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { PlanHome } from './plan-home';
 import { MesocycleService } from '../../core/api/mesocycle.service';
 
@@ -490,5 +490,96 @@ describe('PlanHome - pregled bloka', () => {
 
     component().toggleBlock(generated);
     expect(component().expandedBlockId()).toBeNull();
+  });
+});
+
+/** Izveštaj o testiranju: posle poslednjeg treninga nema sledećeg koraka. */
+describe('PlanHome - završen plan', () => {
+  let http: HttpTestingController;
+
+  const block = (order: number, status: string) => ({
+    id: `block-${order}`, order, goal: 1, templateKey: 'upper-lower', templateName: 'Upper/Lower',
+    periodizationModel: 0, durationWeeks: 4, status, mesocycleId: `meso-${order}`, completedSessions: 16, totalSessions: 16,
+  });
+
+  async function open(blocks: object[], novi: boolean): Promise<ComponentFixture<PlanHome>> {
+    TestBed.configureTestingModule({
+      imports: [PlanHome],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(novi ? { novi: '1' } : {}) } },
+        },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(PlanHome);
+    http.expectOne((request) => request.url.endsWith('/macrocycles/active')).flush({
+      id: 'plan-1', name: 'Zima', startDate: '2026-01-05', isActive: true, blocks,
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  function answerWizard(): void {
+    http.expectOne((request) => request.url.endsWith('/templates')).flush([
+      { key: 'upper-lower', name: 'Upper/Lower', isCustom: false, note: null, days: [] },
+    ]);
+    http.expectOne((request) => request.url.includes('/macrocycles/suggested')).flush([
+      { goal: 1, templateKey: 'upper-lower', periodizationModel: 1, setAllocation: 0 },
+    ]);
+  }
+
+  afterEach(() => http.verify());
+
+  it('„Napravi sledeći plan" otvara čarobnjak i briše parametar iz adrese', async () => {
+    const fixture = await open([block(1, 'completed')], true);
+    answerWizard();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Naziv plana');
+    await fixture.whenStable();
+    expect(document.activeElement?.textContent).toBe('Novi plan');
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: {}, replaceUrl: true }));
+  });
+
+  it('bez parametra čarobnjak ostaje zatvoren', async () => {
+    const fixture = await open([block(1, 'completed')], false);
+
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Naziv plana');
+  });
+
+  for (const [status, asks] of [['completed', false], ['active', true]] as const) {
+    it(`${asks ? 'pita' : 'ne pita'} za gašenje starog plana kad je poslednji blok ${status}`, async () => {
+      const fixture = await open([block(1, 'completed'), block(2, status)], true);
+      answerWizard();
+      const screen = fixture.componentInstance as any;
+      screen.setPlanName('Proleće');
+      screen.submit();
+
+      expect(screen.confirmingTakeover()).toBe(asks);
+      const sent = http.match((request) => request.method === 'POST');
+      expect(sent.length).toBe(asks ? 0 : 1);
+    });
+  }
+
+  it('pregled završenog bloka nosi njegov rezime, a aktivnog ne', async () => {
+    const fixture = await open([block(1, 'completed'), block(2, 'active')], false);
+    const isSummary = (request: { url: string }) => request.url.endsWith('/block-summary');
+    const toggle = (index: number) => {
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.tblock__toggle')[index].click();
+      fixture.detectChanges();
+      http.expectOne((request) => request.url.includes('/mesocycles/')).flush({ id: 'm', weeks: [] });
+    };
+
+    toggle(0);
+    expect(http.expectOne(isSummary).request.params.get('mesocycleId')).toBe('meso-1');
+    toggle(1);
+    http.expectNone(isSummary);
   });
 });

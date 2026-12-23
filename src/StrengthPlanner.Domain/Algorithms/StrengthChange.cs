@@ -7,6 +7,12 @@ namespace StrengthPlanner.Domain.Algorithms;
 /// <param name="TotalLoadKg">Load moved, body included — the same total every rule works on.</param>
 public sealed record StrengthSample(Guid ExerciseId, int Reps, int Rir, decimal TotalLoadKg);
 
+/// <summary>Two sets of one exercise that may be compared, and what the comparison reads.</summary>
+/// <param name="Previous">The set of the earlier week.</param>
+/// <param name="Current">The set of the later week.</param>
+/// <param name="ChangeShare">Relative change in strength from the first to the second.</param>
+public sealed record StrengthPair(StrengthSample Previous, StrengthSample Current, decimal ChangeShare);
+
 /// <summary>
 /// How much stronger — or weaker — a week was than a comparable earlier one.
 ///
@@ -72,6 +78,19 @@ public static class StrengthChange
         IEnumerable<StrengthSample> current,
         IEnumerable<StrengthSample> previous)
     {
+        var changes = Pairs(current, previous).Select(pair => pair.ChangeShare).ToList();
+
+        return changes.Count == 0 ? null : changes.Average();
+    }
+
+    /// <summary>
+    /// The pair behind the change of each exercise that offers one, for a screen that shows what was compared. An
+    /// exercise without a comparable pair is not in the result.
+    /// </summary>
+    public static IReadOnlyList<StrengthPair> Pairs(
+        IEnumerable<StrengthSample> current,
+        IEnumerable<StrengthSample> previous)
+    {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(previous);
 
@@ -84,24 +103,24 @@ public static class StrengthChange
         var currentAtLoad = NearFailure(currentSamples);
         var previousAtLoad = NearFailure(previousSamples);
 
-        var changes = new List<decimal>();
+        var pairs = new List<StrengthPair>();
 
         foreach (var exerciseId in currentAtLoad.Keys.Where(previousAtLoad.ContainsKey))
         {
             // Kad obe nedelje imaju procenu, odlučuje procena - i kad kaže "nije uporedivo".
             // Poređenje na istoj težini popunjava samo nedelju koja procenu uopšte nema.
-            var change = currentByExercise.TryGetValue(exerciseId, out var currentSets)
+            var pair = currentByExercise.TryGetValue(exerciseId, out var currentSets)
                          && previousByExercise.TryGetValue(exerciseId, out var previousSets)
                 ? BestComparableChange(currentSets, previousSets)
                 : SameLoadChange(currentAtLoad[exerciseId], previousAtLoad[exerciseId]);
 
-            if (change is not null)
+            if (pair is not null)
             {
-                changes.Add(change.Value);
+                pairs.Add(pair);
             }
         }
 
-        return changes.Count == 0 ? null : changes.Average();
+        return pairs;
     }
 
     /// <summary>
@@ -120,7 +139,7 @@ public static class StrengthChange
     /// a step: the reps fall because the load rose. That is the rule for silence, not a
     /// decline.
     /// </summary>
-    private static decimal? SameLoadChange(
+    private static StrengthPair? SameLoadChange(
         IReadOnlyList<StrengthSample> current,
         IReadOnlyList<StrengthSample> previous)
     {
@@ -142,9 +161,12 @@ public static class StrengthChange
                 continue;
             }
 
-            return (TrainingConstants.EpleyRepDivisor + bestNow.Reps + bestNow.Rir)
-                   / (TrainingConstants.EpleyRepDivisor + bestThen.Reps + bestThen.Rir)
-                   - 1m;
+            return new StrengthPair(
+                bestThen,
+                bestNow,
+                (TrainingConstants.EpleyRepDivisor + bestNow.Reps + bestNow.Rir)
+                / (TrainingConstants.EpleyRepDivisor + bestThen.Reps + bestThen.Rir)
+                - 1m);
         }
 
         return null;
@@ -171,11 +193,11 @@ public static class StrengthChange
     /// rep count. Measuring against the best the lifter managed then is what the previous
     /// rule did, and it is the conservative direction for detecting a decline.
     /// </summary>
-    private static decimal? BestComparableChange(
+    private static StrengthPair? BestComparableChange(
         IReadOnlyList<Estimate> current,
         IReadOnlyList<Estimate> previous)
     {
-        decimal? change = null;
+        StrengthPair? best = null;
         var bestReference = 0m;
 
         foreach (var then in previous)
@@ -189,20 +211,21 @@ public static class StrengthChange
             // se meri prema onome sto je vezbac mogao, a ne prema zagrevanju.
             var comparable = current
                 .Where(now => Math.Abs(now.EffectiveReps - then.EffectiveReps) <= ComparableRepSpread)
-                .Select(now => now.OneRepMax)
-                .DefaultIfEmpty(-1m)
-                .Max();
+                .MaxBy(now => now.OneRepMax);
 
-            if (comparable < 0m)
+            if (comparable is null)
             {
                 continue;
             }
 
             bestReference = then.OneRepMax;
-            change = (comparable - then.OneRepMax) / then.OneRepMax;
+            best = new StrengthPair(
+                then.Sample,
+                comparable.Sample,
+                (comparable.OneRepMax - then.OneRepMax) / then.OneRepMax);
         }
 
-        return change;
+        return best;
     }
 
     private static Dictionary<Guid, List<Estimate>> Usable(
@@ -227,6 +250,7 @@ public static class StrengthChange
             // par 100 x 2 pa 100 x 1 bi procitao pad od 6.25% umesto oko 3.1%. Granicu
             // ponavljanja vec cuva CanEstimateFrom iznad.
             list.Add(new Estimate(
+                sample,
                 sample.Reps + sample.Rir,
                 calculator.ImpliedOneRepMax(sample.TotalLoadKg, sample.Reps, sample.Rir)));
         }
@@ -234,5 +258,5 @@ public static class StrengthChange
         return usable;
     }
 
-    private sealed record Estimate(int EffectiveReps, decimal OneRepMax);
+    private sealed record Estimate(StrengthSample Sample, int EffectiveReps, decimal OneRepMax);
 }

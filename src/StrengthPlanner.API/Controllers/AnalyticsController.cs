@@ -63,6 +63,17 @@ public class AnalyticsController : AuthorizedControllerBase
         return Ok(tonnage);
     }
 
+    /// <summary>Šta je blok doneo: treninzi, tonaža, promena procene maksimuma i rekordi.</summary>
+    [HttpGet("block-summary")]
+    [ProducesResponseType(typeof(BlockSummaryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetBlockSummary(
+        [FromQuery] Guid mesocycleId,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _analyticsService.GetBlockSummaryAsync(GetUserId(), mesocycleId, cancellationToken));
+    }
+
     /// <summary>
     /// Tonaža i serije po kalendarskim nedeljama kroz sve planove i blokove. <c>weeks</c> je koliko
     /// nedelja unazad od tekuće (do 520); 0 ili izostavljeno je cela istorija.

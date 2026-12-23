@@ -353,7 +353,7 @@ bez njih, samo prvi put težinu uneseš po osećaju — ali više nije ni preću
 
 > Pravljenje novog plana **gasi prethodni aktivni** (ne briše ga — samo prestaje da bude
 > aktivan). Zato „Napravi plan" prvo **pita**, i imenuje plan koji se gasi; potvrda je
-> drugi klik. Odrađeni treninzi i procene maksimuma ostaju, ali se na taj plan više ne
+> drugi klik. Kad je tekući plan ceo odrađen, ne pita, jer se ništa ne prekida. Odrađeni treninzi i procene maksimuma ostaju, ali se na taj plan više ne
 > vraćaš kroz ekran „Trening". Brisanje je zasebno dugme, opisano niže.
 
 ### B) Više blokova u lancu
@@ -375,6 +375,7 @@ Na ekranu „Plan" se posle toga vidi vremenska linija blokova sa statusom (**U 
 | Stanje bloka | Šta se vidi |
 |---|---|
 | generisan | dani prve nedelje sa vežbama i `serije×ponavljanja` |
+| završen | rezime bloka (vidi „Kad je blok gotov"), pa dani prve nedelje |
 | na čekanju | dani i vežbe šablona, **bez brojeva** |
 
 Blok na čekanju nema brojeve zato što još nisu izračunati — nastaju kad mu dođe red.
@@ -815,6 +816,25 @@ od novog propisa.
 
 **„Blok X od Y je otvoren."** — završio si ceo blok dugoročnog plana, pa je sledeći
 generisan odmah, od tvojih sadašnjih 1RM vrednosti, i već je aktivan.
+
+### Kad je blok gotov
+
+Posle poslednjeg treninga poslednjeg bloka ekran **„Trening"** pokazuje rezime bloka: koliko je treninga
+odrađeno i preskočeno, broj serija i tonažu, i za svaku vežbu koliko je snaga porasla ili pala. Uz broj pišu i dve
+serije iz kojih je izračunat, npr. „Nedelja 1: 100 kg × 8, RIR 1 → nedelja 5: 105 kg × 8, RIR 1". Porede se
+**najbolje serije dve nedelje**, i to samo ako imaju **sličan broj ponavljanja** (ili istu težinu, kod izolacija preko
+12 ponavljanja), iz što udaljenijih nedelja. 107,5 kg × 12 i 110 kg × 8 se zato ne porede: obe su po planu, a računica
+bi pokazala pad. Vežbe bez takvog para se samo broje. Deload se ne poredi. Jedno poređenje ume da odstupi nekoliko
+procenata, pa malu razliku ne čitaj ni kao napredak ni kao pad. Kod vežbi sa telesnom masom i ona ulazi u broj; ako
+se tokom bloka promenila, piše uz obe serije.
+
+**Rekordi** su vežbe na kojima je najbolja serija bloka oborila maksimum koji je do nje važio: onaj od pre bloka, ili
+veći koji si u međuvremenu upisao rukom ili iz test-serije. Vežba koja pre te serije nije imala nikakav maksimum nije na
+spisku, jer je to polazna tačka.
+
+Ispod stoji **„Napravi sledeći plan"**, koji otvara čarobnjak. Pošto je stari plan odrađen, za njegovo gašenje se tada
+ne pita. Isti rezime stoji i u pregledu svakog završenog bloka **tekućeg plana** na strani „Plan". Kad napraviš nov
+plan, rezime starog se više ne otvara; njegovi treninzi ostaju u Istoriji.
 
 ---
 

@@ -1,0 +1,87 @@
+<section class="bsum" [attr.aria-busy]="!summary() && !failed()">
+  <div class="bsum__head">
+    <mat-icon aria-hidden="true">emoji_events</mat-icon>
+    <h2>{{ title() }}</h2>
+  </div>
+
+  @if (summary(); as block) {
+    <p class="bsum__line">
+      <strong>{{ workouts() }}</strong>
+      @if (block.setCount > 0) {
+        · <strong>{{ sets() }}</strong>
+        @if (block.tonnageKg > 0) {
+          · <strong>{{ tonnageLabel(block.tonnageKg) }}</strong>
+        }
+      }
+    </p>
+
+    @if (block.exercises.length > 0) {
+      <h3>Snaga po vežbi</h3>
+      <p class="bsum__note">
+        Veća kod {{ improved() }} od {{ block.exercises.length }}. Porede se najbolje serije dve nedelje, ako imaju sličan broj
+        ponavljanja, i to iz što udaljenijih nedelja. Jedno poređenje ume da odstupi nekoliko procenata.
+        @if (block.notComparable > 0) {
+          Vežbe bez takvog para: {{ block.notComparable }}.
+        }
+        @if (hasBodyweight()) {
+          TM je telesna masa koju vežba nosi, i ulazi u procenat.
+        }
+      </p>
+      <ul class="bsum__list">
+        @for (exercise of exercises(); track exercise.exerciseId) {
+          <li class="bsum__row">
+            <span class="bsum__name user-text">{{ exercise.exercise }}</span>
+            <strong
+              class="numeric"
+              [class.is-up]="exercise.changePercent > 0"
+              [class.is-down]="exercise.changePercent < 0"
+              >{{ change(exercise.changePercent) }}</strong
+            >
+            <span class="bsum__detail numeric">
+              <span class="bsum__set">Nedelja {{ exercise.firstWeek }}: {{ setLabel(exercise.first, exercise.last) }} →</span>
+              <span class="bsum__set">nedelja {{ exercise.lastWeek }}: {{ setLabel(exercise.last, exercise.first) }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+      @if (block.exercises.length > rowsShown) {
+        <button class="bsum__more" type="button" [attr.aria-expanded]="showAll()" (click)="showAll.set(!showAll())">
+          {{ showAll() ? 'Prikaži manje' : 'Prikaži sve vežbe (' + block.exercises.length + ')' }}
+        </button>
+      }
+    } @else if (block.setCount > 0) {
+      <p class="bsum__note">
+        Nijedna vežba nema uporedive serije iz dve nedelje, pa promena ne može da se izmeri.
+      </p>
+    }
+
+    @if (block.records.length > 0) {
+      <h3>Rekordi (procena maksimuma)</h3>
+      <ul class="bsum__list">
+        @for (record of records(); track record.exerciseId) {
+          @let labels = recordLabels(record);
+          <li class="bsum__row">
+            <span class="bsum__name user-text">{{ record.exercise }}</span>
+            <strong class="numeric">{{ labels.value }} kg</strong>
+            <span class="bsum__detail numeric">do tada {{ labels.previous }} kg</span>
+          </li>
+        }
+      </ul>
+      @if (block.records.length > rowsShown) {
+        <button
+          class="bsum__more"
+          type="button"
+          [attr.aria-expanded]="showAllRecords()"
+          (click)="showAllRecords.set(!showAllRecords())"
+        >
+          {{ showAllRecords() ? 'Prikaži manje' : 'Prikaži sve rekorde (' + block.records.length + ')' }}
+        </button>
+      }
+    }
+  } @else if (failed()) {
+    <p class="bsum__note" role="alert">Rezime bloka nije učitan.</p>
+    <button class="bsum__more" type="button" (click)="load()">Pokušaj ponovo</button>
+  } @else {
+    <p class="bsum__note" role="status">Učitavam rezime bloka…</p>
+  }
+</section>

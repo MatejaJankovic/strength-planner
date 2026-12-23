@@ -19,6 +19,12 @@ public interface IAnalyticsService
         Guid mesocycleId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Šta je blok doneo: treninzi, tonaža, promena procene po vežbi i rekordi.</summary>
+    Task<BlockSummaryDto> GetBlockSummaryAsync(
+        Guid userId,
+        Guid mesocycleId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Tonnage and stimulative sets by calendar week across all plans and blocks.
     /// <paramref name="weeks"/> is how many weeks back from the current one (at least 1); null is all
