@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from './api-base';
 import {
+  BlockSummaryDto,
   E1rmPointDto,
   PersonalRecordDto,
   TrendDto,
@@ -37,6 +38,13 @@ export class AnalyticsService {
   trend(weeks: number): Observable<TrendDto> {
     return this.http.get<TrendDto>(`${this.apiUrl}/analytics/trend`, {
       params: new HttpParams().set('weeks', weeks),
+    });
+  }
+
+  /** Treninzi, tonaža, promena procene i rekordi jednog bloka. */
+  blockSummary(mesocycleId: string): Observable<BlockSummaryDto> {
+    return this.http.get<BlockSummaryDto>(`${this.apiUrl}/analytics/block-summary`, {
+      params: new HttpParams().set('mesocycleId', mesocycleId),
     });
   }
 

@@ -816,6 +816,20 @@ od novog propisa.
 **„Blok X od Y je otvoren."** — završio si ceo blok dugoročnog plana, pa je sledeći
 generisan odmah, od tvojih sadašnjih 1RM vrednosti, i već je aktivan.
 
+### Kad je blok gotov
+
+Posle poslednjeg treninga poslednjeg bloka ekran **„Trening"** pokazuje rezime bloka: koliko je treninga
+odrađeno i preskočeno, broj serija i tonažu, i za svaku vežbu promenu procene maksimuma. Poredi se najbolja serija
+iz **prve i poslednje trenažne nedelje** u kojoj procena postoji, a ne najbolja iz celog bloka: najbolja od više procena je
+skoro uvek iznad prve, i kad napretka nema. Deload se ne poredi. Vežba koja ima procenu samo iz jedne nedelje nije na
+spisku. Jedna procena ume da odstupi nekoliko procenata, pa razliku od procenta ili dva ne čitaj kao napredak ni
+kao pad.
+
+**Rekordi** su vežbe na kojima je u bloku oboren maksimum koji je važio pre njega.
+
+Ispod stoji **„Napravi sledeći plan"**, koji otvara čarobnjak. Pošto je stari plan odrađen, za njegovo gašenje se tada
+ne pita. Isti rezime stoji i u pregledu svakog završenog bloka na strani **„Plan"**.
+
 ---
 
 ## Korak 7 — Analitika

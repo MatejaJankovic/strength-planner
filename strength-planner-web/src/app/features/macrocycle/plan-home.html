@@ -85,6 +85,9 @@
 
               @if (expandedBlockId() === block.id) {
                 <div class="preview" [attr.id]="'block-panel-' + block.id">
+                  @if (block.status === 'completed' && block.mesocycleId) {
+                    <app-block-summary [mesocycleId]="block.mesocycleId" title="Rezime bloka" />
+                  }
                   @if (previewLoading()) {
                     <p class="preview__note">Učitavam…</p>
                   } @else if (previewError(); as message) {
@@ -192,7 +195,7 @@
 
   @if (showWizard()) {
     <section class="card">
-      <h2 class="card__title">Novi plan</h2>
+      <h2 class="card__title" tabindex="-1" #wizardTitle>Novi plan</h2>
       <p class="card__hint">
         Blok traje 4 nedelje ako je ravan, 6 ako je periodizovan. Prvi kreće odmah; ostali se generišu
         kad im dođe red, od 1RM vrednosti koje tada važe.

@@ -6,9 +6,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { MesocycleService } from '../../core/api/mesocycle.service';
 import { OneRepMaxService } from '../../core/api/one-rep-max.service';
+import { BlockSummaryDto } from '../../core/models/analytics.models';
 import { goalLabel } from '../../core/models/goal';
 import { WorkoutSessionDto } from '../../core/models/training.models';
 import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
+import { BlockSummary } from '../../shared/components/block-summary/block-summary';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Loading } from '../../shared/components/loading/loading';
 import { weeksLabel } from '../../shared/stale-max-age';
@@ -24,7 +26,7 @@ const MISSING_NAMES_SHOWN = 3;
 
 @Component({
   selector: 'app-workout-dashboard',
-  imports: [RouterLink, DatePipe, DecimalPipe, MatIconModule, StatChip, EmptyState, Loading],
+  imports: [RouterLink, DatePipe, DecimalPipe, MatIconModule, StatChip, BlockSummary, EmptyState, Loading],
   templateUrl: './workout-dashboard.html',
   styleUrl: './workout-dashboard.scss',
 })
@@ -134,6 +136,26 @@ export class WorkoutDashboard {
 
     return underway ? 'Nastavi trening' : 'Sledeći trening';
   });
+
+  /** Nijedan trening bloka više ne čeka: ekran pokazuje šta je blok doneo i kuda dalje. */
+  protected readonly blockFinished = computed(() => {
+    const sessions = this.mesocycle()?.weeks.flatMap((week) => week.sessions) ?? [];
+    return sessions.length > 0 && this.nextSessionId() === null;
+  });
+
+  /**
+   * Šta sledi posle bloka: nov plan, ili sledeći blok istog plana koji još nije napravljen (server ga pravi čim se
+   * otvori strana Plan). Zna se tek kad rezime stigne; bez njega se nudi nov plan.
+   */
+  protected readonly after = signal<'new-plan' | 'next-block' | null>(null);
+
+  protected onSummary(summary: BlockSummaryDto | null): void {
+    this.after.set(summary?.hasNextBlock ? 'next-block' : 'new-plan');
+  }
+
+  protected createNextPlan(): void {
+    void this.router.navigate(['/plan'], { queryParams: { novi: 1 } });
+  }
 
   constructor() {
     this.load();

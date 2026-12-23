@@ -13,7 +13,7 @@
   </section>
 } @else if (mesocycle(); as plan) {
   <header class="feature-header feature-header--dynamic">
-    <p class="eyebrow">Aktivni plan</p>
+    <p class="eyebrow">{{ blockFinished() ? 'Završen blok' : 'Aktivni plan' }}</p>
     <h1>{{ plan.name }}</h1>
   </header>
 
@@ -25,8 +25,27 @@
     </div>
   </div>
 
+  @if (blockFinished()) {
+    <app-block-summary [mesocycleId]="plan.id" (settled)="onSummary($event)" />
+    @switch (after()) {
+      @case ('new-plan') {
+        <button class="next-plan" type="button" (click)="createNextPlan()">
+          <mat-icon aria-hidden="true">add</mat-icon>
+          Napravi sledeći plan
+        </button>
+      }
+      @case ('next-block') {
+        <p class="next-plan__note">Plan ide dalje: sledeći blok se pravi od tvojih sadašnjih maksimuma.</p>
+        <button class="next-plan" type="button" (click)="openPlan()">
+          <mat-icon aria-hidden="true">arrow_forward</mat-icon>
+          Otvori sledeći blok
+        </button>
+      }
+    }
+  }
+
   @if (exercisesWithoutMax(); as missing) {
-    @if (missing.length > 0) {
+    @if (missing.length > 0 && !blockFinished()) {
       <section class="missing" role="note">
         <p class="missing__text">
           <mat-icon aria-hidden="true">help_outline</mat-icon>

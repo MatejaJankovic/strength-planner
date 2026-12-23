@@ -1,0 +1,90 @@
+:host {
+  display: block;
+}
+
+.bsum {
+  background: var(--color-elevated);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+  border-radius: 0.65rem;
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+}
+
+.bsum__head {
+  align-items: center;
+  color: var(--color-primary);
+  display: flex;
+  gap: 0.5rem;
+}
+
+h2,
+h3 {
+  font-family: var(--font-display);
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 0.98rem;
+  margin-top: 0.35rem;
+}
+
+.bsum__line,
+.bsum__note {
+  margin: 0;
+}
+
+.bsum__note,
+.bsum__detail {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.bsum__list {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bsum__row {
+  border-top: 1px solid var(--color-border);
+  column-gap: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-top: 0.5rem;
+}
+
+.bsum__name {
+  font-weight: 700;
+}
+
+.bsum__detail {
+  grid-column: 1 / -1;
+}
+
+.is-up {
+  color: var(--color-optimal-ink);
+}
+
+.is-down {
+  color: var(--color-above-ink);
+}
+
+.bsum__more {
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 1rem;
+}

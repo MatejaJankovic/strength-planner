@@ -94,3 +94,38 @@ export interface TrendWeekDto {
   /** Prva nedelja bloka u prikazanom opsegu. */
   blockStarts: boolean;
 }
+
+/** Sta je jedan blok doneo. */
+export interface BlockSummaryDto {
+  mesocycleId: string;
+  name: string;
+  isFinished: boolean;
+  /** Plan ima jos blokova posle ovog. */
+  hasNextBlock: boolean;
+  completedSessions: number;
+  skippedSessions: number;
+  totalSessions: number;
+  setCount: number;
+  tonnageKg: number;
+  exercises: BlockExerciseProgressDto[];
+  records: BlockRecordDto[];
+}
+
+/** Procena maksimuma u prvoj i poslednjoj trenaznoj nedelji bloka koja je ima. */
+export interface BlockExerciseProgressDto {
+  exerciseId: string;
+  exercise: string;
+  isBodyweight: boolean;
+  firstWeek: number;
+  firstKg: number;
+  lastWeek: number;
+  lastKg: number;
+  changePercent: number;
+}
+
+export interface BlockRecordDto {
+  exerciseId: string;
+  exercise: string;
+  valueKg: number;
+  previousKg: number;
+}

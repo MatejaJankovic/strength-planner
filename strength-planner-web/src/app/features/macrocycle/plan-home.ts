@@ -1,7 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MacrocycleService } from '../../core/api/macrocycle.service';
 import { MesocycleService } from '../../core/api/mesocycle.service';
@@ -16,6 +16,7 @@ import {
   TrainingWeekDto,
   WorkoutTemplateDto,
 } from '../../core/models/training.models';
+import { BlockSummary } from '../../shared/components/block-summary/block-summary';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { repRangeLabel } from '../../shared/rep-range-label';
 import { Loading } from '../../shared/components/loading/loading';
@@ -40,7 +41,7 @@ const MAX_BLOCKS = 6;
 
 @Component({
   selector: 'app-plan-home',
-  imports: [DatePipe, MatIconModule, EmptyState, Loading],
+  imports: [DatePipe, MatIconModule, BlockSummary, EmptyState, Loading],
   templateUrl: './plan-home.html',
   styleUrl: './plan-home.scss',
 })
@@ -53,6 +54,10 @@ export class PlanHome {
   private readonly macrocycleService = inject(MacrocycleService);
   private readonly mesocycleService = inject(MesocycleService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly wizardTitle = viewChild<ElementRef<HTMLElement>>('wizardTitle');
+  /** Čarobnjak je otvoren sa drugog ekrana i čeka da se nacrta, pa da fokus ode na njega. */
+  private focusWizard = false;
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -205,8 +210,38 @@ export class PlanHome {
     this.blocks().reduce((weeks, block) => weeks + this.modelWeeks(block.periodizationModel), 0),
   );
 
+  /** Svi blokovi su odrađeni: nov plan ne prekida ništa, pa se za gašenje starog ne pita. */
+  protected readonly planFinished = computed(() => {
+    const blocks = this.plan()?.blocks ?? [];
+    return blocks.length > 0 && blocks.every((block) => block.status === 'completed');
+  });
+
   constructor() {
     this.load();
+    this.openWizardWhenAsked();
+
+    // Forma stoji ispod završenog plana: bez fokusa bi dodir na „Napravi sledeći plan" pokazao stari plan.
+    effect(() => {
+      const title = this.wizardTitle();
+      if (title && this.focusWizard) {
+        this.focusWizard = false;
+        title.nativeElement.focus();
+      }
+    });
+  }
+
+  /**
+   * „Napravi sledeći plan" sa završenog bloka dolazi pravo u čarobnjak. Parametar se odmah briše iz adrese, da
+   * osvežavanje strane ili povratak na nju ne otvore čarobnjak ponovo.
+   */
+  private openWizardWhenAsked(): void {
+    if (!this.route.snapshot.queryParamMap.has('novi')) {
+      return;
+    }
+
+    this.focusWizard = true;
+    this.openWizard();
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
   protected load(): void {
@@ -403,7 +438,7 @@ export class PlanHome {
       return;
     }
 
-    if (this.plan() && !this.confirmingTakeover()) {
+    if (this.plan() && !this.planFinished() && !this.confirmingTakeover()) {
       this.confirmingTakeover.set(true);
       return;
     }

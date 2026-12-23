@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { WorkoutDashboard } from './workout-dashboard';
 
 /**
@@ -64,5 +64,55 @@ describe('WorkoutDashboard', () => {
 
     expect(highlighted().href).toBe('/session/b');
     expect(highlighted().text).toContain('Sledeći trening');
+  });
+
+  /** Izveštaj o testiranju: posle 16/16 treninga ostaje spisak završenih nedelja, bez sledećeg koraka. */
+  describe('završen blok', () => {
+    const finished = () => plan([[session('a', 'Completed')], [session('b', 'Skipped')]]);
+    const summary = (hasNextBlock: boolean) => ({
+      mesocycleId: 'm1', name: 'Blok', isFinished: true, hasNextBlock, completedSessions: 1, skippedSessions: 1,
+      totalSessions: 2, setCount: 0, tonnageKg: 0, exercises: [], records: [],
+    });
+    const text = () => {
+      fixture.detectChanges();
+      return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+    };
+    const isSummary = (request: { url: string }) => request.url.endsWith('/block-summary');
+    const next = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.next-plan');
+
+    it('pokazuje rezime i vodi u čarobnjak za sledeći plan', () => {
+      open(finished());
+      expect(text()).toContain('Završen blok');
+      // Dok se ne zna ide li plan dalje, ne nudi se ništa.
+      expect(next()).toBeNull();
+      http.expectOne(isSummary).flush(summary(false));
+      expect(text()).toContain('Napravi sledeći plan');
+
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      next()!.click();
+      expect(navigate).toHaveBeenCalledWith(['/plan'], { queryParams: { novi: 1 } });
+    });
+
+    it('kad plan ima još blokova, vodi na sledeći blok, a ne na nov plan', () => {
+      open(finished());
+      http.expectOne(isSummary).flush(summary(true));
+
+      expect(text()).toContain('Otvori sledeći blok');
+      expect(text()).not.toContain('Napravi sledeći plan');
+    });
+
+    it('i bez rezimea nudi sledeći korak', () => {
+      open(finished());
+      http.expectOne(isSummary).flush('', { status: 500, statusText: 'Server Error' });
+
+      expect(text()).toContain('Napravi sledeći plan');
+    });
+
+    it('blok sa treningom koji čeka nema rezime', () => {
+      open(plan([[session('a', 'Completed'), session('b', 'Planned')]]));
+
+      http.expectNone(isSummary);
+      expect(text()).toContain('Aktivni plan');
+    });
   });
 });

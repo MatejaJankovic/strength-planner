@@ -51,6 +51,28 @@
   width: 1.15rem;
 }
 
+// Sledeći korak posle završenog bloka
+.next-plan {
+  align-items: center;
+  background: var(--color-primary);
+  border: 0;
+  border-radius: 0.65rem;
+  color: var(--color-on-primary);
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  gap: 0.45rem;
+  justify-content: center;
+  min-height: 54px;
+}
+
+.next-plan__note {
+  color: var(--color-muted);
+  margin: 0;
+}
+
 // Plan summary bar
 .plan-bar {
   align-items: center;

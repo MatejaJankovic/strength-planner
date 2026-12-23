@@ -158,6 +158,14 @@ public class AnalyticsService : IAnalyticsService
             .ToList();
     }
 
+    public Task<BlockSummaryDto> GetBlockSummaryAsync(
+        Guid userId,
+        Guid mesocycleId,
+        CancellationToken cancellationToken = default)
+    {
+        return BlockSummaryReader.ReadAsync(_db, userId, mesocycleId, cancellationToken);
+    }
+
     public async Task<TrendDto> GetTrendAsync(
         Guid userId,
         int? weeks,
