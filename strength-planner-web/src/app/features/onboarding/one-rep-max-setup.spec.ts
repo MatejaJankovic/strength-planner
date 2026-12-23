@@ -254,6 +254,22 @@ describe('OneRepMaxSetup uz tekući blok', () => {
     expect(names()).toEqual(['Cable Fly', 'Leg Curl', 'Back Squat', 'Bench Press']);
   });
 
+  for (const [params, label, url] of [
+    [{ posle: 'trening' }, 'Nastavi na trening', '/workout'],
+    [{}, 'Nastavi na plan', '/plan'],
+  ] as const) {
+    it(`dugme na dnu je „${label}"`, () => {
+      open(params);
+      http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(plan);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      fixture.detectChanges();
+      const next = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.footer__continue')!;
+      expect(next.textContent).toContain(label);
+      next.click();
+      expect(navigate).toHaveBeenCalledWith(url);
+    });
+  }
+
   it('u registraciji se plan ne traži', () => {
     open({ wizard: '1' });
 

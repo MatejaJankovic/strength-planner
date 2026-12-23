@@ -17,6 +17,27 @@
     </button>
   </section>
 } @else {
+  @if (created()) {
+    <section class="card">
+      <h2 class="card__title" tabindex="-1" #createdTitle>Plan je napravljen</h2>
+      @if (firstSession(); as first) {
+        <p class="card__hint">Prvi trening: <strong class="user-text">{{ first.label }}</strong></p>
+      }
+      <div class="wizard__actions">
+        <button class="btn btn--primary" type="button" (click)="startFirst()">Počni prvi trening</button>
+      </div>
+      @if (withoutMax(); as count) {
+        <p class="card__hint">
+          Za {{ count }} {{ exerciseLabel(count) }} nema maksimuma, pa nema ni predloga težine. Maksimume možeš da uneseš
+          pre treninga, ili na treningu da upišeš težinu po osećaju.
+        </p>
+        <div class="wizard__actions">
+          <button class="btn btn--ghost" type="button" (click)="enterMaxima()">Unesi maksimume</button>
+        </div>
+      }
+    </section>
+  }
+
   @if (plan(); as current) {
     <section class="plan">
       <div class="plan__head">
@@ -136,7 +157,7 @@
         }
       </ol>
     </section>
-  } @else if (notFound()) {
+  } @else if (notFound() && !showWizard()) {
     <app-empty-state
       icon="calendar_month"
       title="Još nemaš dugoročni plan"
@@ -196,10 +217,25 @@
   @if (showWizard()) {
     <section class="card">
       <h2 class="card__title" tabindex="-1" #wizardTitle>Novi plan</h2>
-      <p class="card__hint">
-        Blok traje 4 nedelje ako je ravan, 6 ako je periodizovan. Prvi kreće odmah; ostali se generišu
-        kad im dođe red, od 1RM vrednosti koje tada važe.
-      </p>
+      @if (dayOptions().length > 0 || blocks().length === 0) {
+        <fieldset class="days">
+          <legend class="field__label">Koliko dana nedeljno treniraš?</legend>
+          @for (days of dayOptions(); track days) {
+            <label class="days__option" [class.is-on]="selectedDays() === days">
+              <input
+                type="radio"
+                name="days-per-week"
+                [value]="days"
+                [checked]="selectedDays() === days"
+                [attr.aria-label]="days + ' ' + dayCountLabel(days)"
+                (change)="chooseDays(days)"
+              />
+              <span class="numeric" aria-hidden="true">{{ days }}</span>
+            </label>
+          }
+        </fieldset>
+        <p class="card__hint user-text" role="status">{{ templateHint() }}</p>
+      }
 
       @if (createError(); as message) {
         <p class="alert alert--error" role="alert">
@@ -207,6 +243,12 @@
           <span>{{ message }}</span>
         </p>
       }
+
+      @if (blocks().length > 0) {
+      <p class="card__hint">
+        Blok traje 4 nedelje ako je ravan, 6 ako je periodizovan. Prvi kreće odmah; ostali se generišu
+        kad im dođe red, od 1RM vrednosti koje tada važe.
+      </p>
 
       <div class="field">
         <label class="field__label" for="plan-name">Naziv plana</label>
@@ -217,8 +259,13 @@
           maxlength="128"
           placeholder="npr. Zima 2026"
           [value]="planName()"
+          [attr.aria-invalid]="planName().trim().length === 0"
+          [attr.aria-describedby]="planName().trim() ? null : 'plan-name-problem'"
           (input)="setPlanName($any($event.target).value)"
         />
+        @if (planName().trim().length === 0) {
+          <p class="preview__note preview__note--error" id="plan-name-problem">Upiši naziv plana.</p>
+        }
       </div>
 
       <div class="field">
@@ -396,6 +443,8 @@
         <p class="card__hint numeric">Ukupno {{ totalWeeks() }} {{ weekLabel(totalWeeks()) }}</p>
       </div>
 
+      }
+
       @if (confirmingTakeover() && plan(); as current) {
         <p class="wizard__warning" role="alert">
           <mat-icon aria-hidden="true">warning_amber</mat-icon>
@@ -408,15 +457,17 @@
       }
 
       <div class="wizard__actions">
-        <button class="btn btn--primary" type="button" [disabled]="!canSubmit()" (click)="submit()">
-          @if (creating()) {
-            Pravim…
-          } @else if (confirmingTakeover()) {
-            Da, napravi novi plan
-          } @else {
-            Napravi plan
-          }
-        </button>
+        @if (blocks().length > 0) {
+          <button class="btn btn--primary" type="button" [disabled]="!canSubmit()" (click)="submit()">
+            @if (creating()) {
+              Pravim…
+            } @else if (confirmingTakeover()) {
+              Da, napravi novi plan
+            } @else {
+              Napravi plan
+            }
+          </button>
+        }
         @if (confirmingTakeover()) {
           <!-- Ne piše „Odustani": pored njega već stoji dugme koje zatvara ceo čarobnjak,
                a ovo samo povlači potvrdu i ostavlja unos kakav jeste. -->

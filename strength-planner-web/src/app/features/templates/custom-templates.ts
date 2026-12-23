@@ -481,7 +481,8 @@ export class CustomTemplates {
     return extractErrorMessage(err, fallback);
   }
 
-  protected goToPlan(): void {
-    void this.router.navigateByUrl('/plan');
+  /** Pravo u čarobnjak, sa ovim šablonom u svakom bloku. */
+  protected planFrom(templateId: string): void {
+    void this.router.navigate(['/plan'], { queryParams: { novi: 1, sablon: `custom:${templateId}` } });
   }
 }

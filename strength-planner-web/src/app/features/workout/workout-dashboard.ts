@@ -106,7 +106,7 @@ export class WorkoutDashboard {
   });
 
   protected openOneRepMaxSetup(): void {
-    void this.router.navigateByUrl('/onboarding');
+    void this.router.navigate(['/onboarding'], { queryParams: { posle: 'trening' } });
   }
 
   /**
@@ -150,7 +150,7 @@ export class WorkoutDashboard {
     this.after.set(summary?.hasNextBlock ? 'next-block' : 'new-plan');
   }
 
-  protected createNextPlan(): void {
+  protected createPlan(): void {
     void this.router.navigate(['/plan'], { queryParams: { novi: 1 } });
   }
 

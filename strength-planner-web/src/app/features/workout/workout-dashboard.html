@@ -29,7 +29,7 @@
     <app-block-summary [mesocycleId]="plan.id" (settled)="onSummary($event)" />
     @switch (after()) {
       @case ('new-plan') {
-        <button class="next-plan" type="button" (click)="createNextPlan()">
+        <button class="next-plan" type="button" (click)="createPlan()">
           <mat-icon aria-hidden="true">add</mat-icon>
           Napravi sledeći plan
         </button>
@@ -177,6 +177,6 @@
     title="Još nemaš aktivan plan"
     message="Trening dolazi iz dugoročnog plana. Napravi plan od jednog ili više blokova, pa počni da loguješ treninge."
     action="Napravi plan"
-    (actionClick)="openPlan()"
+    (actionClick)="createPlan()"
   />
 }

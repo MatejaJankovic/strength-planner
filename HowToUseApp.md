@@ -148,8 +148,8 @@ nedelje obrnutog. Isto važi za **Upper/Lower (4 dana)**, koji je uz to u bloku 
 ispod MEV-a u istim nedeljama (kojima je jedna serija manje). Oba ostaju najbolji izbor za
 naprednog, ali manjak je sada vidljiv, i to je ono što podela leđa i treba da pokaže.
 
-Koliko puta nedeljno treniraš ne unosiš nigde. To bira šablon treninga na kasnijem ekranu:
-šablon od tri dana *jeste* „tri treninga nedeljno".
+Koliko puta nedeljno treniraš se ovde ne unosi. To je prvo pitanje kad praviš plan, jer od njega
+zavisi šablon: šablon od tri dana *jeste* „tri treninga nedeljno".
 
 > **Zaboravljena lozinka** se postavlja ponovo samo na serveru koji šalje poštu (vidi „Česta
 > pitanja"). Bez pošte izgubljena lozinka znači izgubljen nalog. U oba slučaja je čuvaj u menadžeru
@@ -175,7 +175,7 @@ Barbell Row.
 2. Klikni **Sačuvaj** za tu vežbu. Brojač na vrhu prati koliko je sačuvano („Sačuvano 2 / 5").
 3. Ako vežbaš još nešto što ti je bitno, izaberi je u **„Dodaj vežbu iz kataloga"** i
    dodaj joj 1RM na isti način.
-4. **Nastavi na plan**.
+4. **Nastavi na plan**. Kad si došao sa ekrana „Trening" ili sa tek napravljenog plana, dugme je **Nastavi na trening**.
 
 **Vežbe koje diže sopstvena masa** (zgib, sklek, iskorak) se ovde ne unose. Njihov maksimum
 je *ukupno* opterećenje — telo plus ono što je dodato — pa uneto „100" ne bi značilo ništa
@@ -212,7 +212,8 @@ bude ta vrednost. Ako iza njega stoji stariji zapis, on dolazi na njegovo mesto.
 
 > **Kasnija izmena:** ovaj ekran nema stavku u navigaciji. Ako hoćeš da ga ponovo otvoriš
 > (npr. posle pauze, da resetuješ startna opterećenja), idi na adresu `/onboarding`, ili klikni
-> dugme u napomeni na ekranu „Trening" kad nekoj vežbi bloka maksimum fali ili je star.
+> dugme u napomeni na ekranu „Trening" kad nekoj vežbi bloka maksimum fali ili je star, ili
+> **„Unesi maksimume"** na tek napravljenom planu, kad nekoj vežbi fali.
 > Novi unos ne briše stari, ali **ono što ručno upišeš poništava starije procene** — tako se
 > naduvana procena može ispraviti naniže. Test-serija to **ne** radi: ona je i sama procena,
 > iste vrste kao one iz odrađenih treninga, pa se sa njima nadmeće po istom pravilu (najbolja
@@ -233,10 +234,16 @@ sami sastave šablon pre toga.
 
 Kartica **„Plan"** → **„Napravi plan"**.
 
-> Čarobnjak se otvara sa **dva** predložena bloka (hipertrofija pa snaga), jer se ciljevi
+Prvo pitanje je **koliko dana nedeljno treniraš**. Prema odgovoru se predlaže šablon: 2 dana Full Body (2 dana),
+3 dana Full Body, 4 dana Upper/Lower, 5 dana Upper/Lower + Push/Pull/Legs, 6 dana Push/Pull/Legs x2. Ako već imaš plan,
+pitanje je unapred odgovoreno šablonom iz njegovog poslednjeg bloka, i taj šablon ima prednost za svoj broj dana. Isto važi
+kad kreneš od svog šablona. Predlog važi za sve blokove, a u svakom možeš da
+izabereš drugi.
+
+> Posle odgovora stoje **dva** predložena bloka (hipertrofija pa snaga), jer se ciljevi
 > smenjuju. Za plan od jednog bloka obriši drugi kantom pored njegovog naslova.
 
-Za svaki blok biraš četiri stvari:
+Zatim biraš:
 
 **1. Šablon.** Devet ugrađenih, plus tvoji lični ako si ih napravio (vidi **C**). Svaki
 šablon pokazuje dane i vežbe koje nosi.
@@ -333,7 +340,7 @@ zaista dobija, a koliko ih uđe i koje odlučuje tvoj nivo iskustva (složene ve
 U svakom modelu je **poslednja nedelja deload** (rasterećenje), osim u ravnom bloku
 početnika: tamo je i četvrta nedelja trenažna.
 
-**4. Naziv i datum početka.** Naziv se predlaže iz šablona; datum je danas, ali ga možeš
+**4. Naziv i datum početka.** Naziv se predlaže iz šablona i prati ga dok ga ne otkucaš sam; datum je danas, ali ga možeš
 pomeriti, najviše godinu dana unazad ili unapred. Datumi treninga se iz njega razmeštaju kroz nedelju, tako da slične složene vežbe
 (čučanj i mrtvo dizanje, benč i potisak za ramena) ne padnu u uzastopne dane: Legs
 Specialization smenjuje dane za noge i gornji deo, a Full Body (4 dana) ide prvog, trećeg,
@@ -344,8 +351,8 @@ završavaju nedelje prethodnog, da raspored važi i na prelazu. Datumi su predlo
 da se pomeri.
 
 Klik na **„Napravi plan"** generiše ceo blok odjednom — sve nedelje, svi treninzi, sve
-vežbe sa serijama, opsegom ponavljanja i ciljnim RIR-om. Aplikacija te vodi na ekran
-„Trening".
+vežbe sa serijama, opsegom ponavljanja i ciljnim RIR-om. Posle toga piše koji je prvi trening, uz dugme
+**„Počni prvi trening"**, a ako nekim vežbama fali maksimum, i dugme za unos.
 
 Ako u bloku ima vežbi za koje nemaš unet maksimum, ekran „Trening" to **kaže** na vrhu:
 koliko ih je, koje su prve po imenu, i dugme koje vodi na unos. Nije prepreka — plan radi i
@@ -402,7 +409,7 @@ Biraš sve sam:
   pa se i propisuje kao 5, ne kao 5–6. Periodizacija taj broj pomera kroz blok
   (5 → 8 u nedelji volumena, 3 u nedelji intenziteta), ali ga ne razvlači u opseg.
 
-Možeš imati do 20 sačuvanih šablona.
+Možeš imati do 20 sačuvanih šablona. Dugme **„Napravi plan"** na šablonu otvara čarobnjak sa njim.
 
 Granice za serije i ponavljanja nisu proizvoljne — iste su one koje periodizacija ionako
 primenjuje. Da su šire, uneo bi broj koji bi ti plan tiho promenio. Gornja granica od 12
@@ -1100,8 +1107,9 @@ postoji pod drugim imenom.
 ### Poznati maksimumi, kasnije
 
 Maksimume ne unosiš samo pri registraciji. Ekran **„Poznati maksimumi"** nema stavku u
-navigaciji ni karticu na profilu: otvara se adresom `/onboarding`, ili dugmetom iz napomene na
-ekranu „Trening" kad nekoj vežbi bloka maksimum fali ili je star. Ažuriraj ih kad napreduješ —
+navigaciji ni karticu na profilu: otvara se adresom `/onboarding`, dugmetom iz napomene na
+ekranu „Trening" kad nekoj vežbi bloka maksimum fali ili je star, ili dugmetom na tek
+napravljenom planu. Ažuriraj ih kad napreduješ —
 sledeći blok kreće od novih brojeva.
 
 ---
