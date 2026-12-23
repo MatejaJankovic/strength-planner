@@ -24,6 +24,12 @@ describe('CustomTemplates - editor ličnog šablona', () => {
     { id: 'ex-raise', name: 'Lateral Raise', type: 'Isolation' },
   ];
 
+  /** Spisak iz čarobnjaka: lični idu prvi, pa ugrađeni. */
+  const offered = [
+    { key: 'custom:x', name: 'Moj', isCustom: true, note: null, days: [] },
+    { key: 'upper-lower', name: 'Upper/Lower', isCustom: false, note: null, days: [] },
+  ];
+
   beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [CustomTemplates],
@@ -36,6 +42,7 @@ describe('CustomTemplates - editor ličnog šablona', () => {
     // Konstruktor odmah učitava šablone i vežbe.
     http.expectOne((request) => request.url.endsWith('/templates/custom')).flush([]);
     http.expectOne((request) => request.url.endsWith('/exercises')).flush(exercises);
+    http.expectOne((request) => request.url.endsWith('/templates')).flush(offered);
 
     await fixture.whenStable();
   });
@@ -70,6 +77,143 @@ describe('CustomTemplates - editor ličnog šablona', () => {
     buttons[1].click();
 
     expect(navigate).toHaveBeenCalledWith(['/plan'], { queryParams: { novi: 1, sablon: 'custom:drugi' } });
+  });
+
+  const page = () => fixture.nativeElement as HTMLElement;
+  const settle = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  const button = (text: string) =>
+    [...page().querySelectorAll('button')].find((item) => item.textContent!.includes(text))!;
+
+  describe('kopija ugrađenog šablona', () => {
+    const copy = {
+      name: 'Upper/Lower',
+      days: [
+        {
+          name: 'Upper A',
+          exercises: [
+            { exerciseId: 'ex-bench', sets: 4, repRangeMin: 3, repRangeMax: 6 },
+            { exerciseId: 'ex-raise', sets: 4, repRangeMin: 10, repRangeMax: 20 },
+          ],
+        },
+      ],
+    };
+
+    async function ask(goal: string) {
+      document.body.appendChild(page());
+      await settle();
+      const choose = (id: string, value: string) => {
+        const field = page().querySelector<HTMLSelectElement>(id)!;
+        field.value = value;
+        field.dispatchEvent(new Event('change'));
+      };
+      expect([...page().querySelectorAll('#copy-template option')].map((item) => item.textContent)).toEqual([
+        'Izaberi šablon…',
+        'Upper/Lower',
+      ]);
+      expect(button('Kopiraj i izmeni').disabled).toBe(true);
+      choose('#copy-template', 'upper-lower');
+      choose('#copy-goal', goal);
+      await settle();
+      button('Kopiraj i izmeni').click();
+      await settle();
+      return http.expectOne((request) => request.url.endsWith('/templates/upper-lower/copy'));
+    }
+
+    it('otvara editor sa brojevima za izabran cilj, a šablon nastaje tek čuvanjem', async () => {
+      const request = await ask('0');
+      expect(request.request.params.get('goal')).toBe('0');
+      request.flush(copy);
+      await settle();
+
+      expect(page().querySelector<HTMLInputElement>('#tpl-name')!.value).toBe('Upper/Lower (moj)');
+      expect(page().textContent).toContain('Kopija šablona Upper/Lower, snaga.');
+      expect(page().querySelector<HTMLInputElement>('#rmax-0-0')!.value).toBe('6');
+      expect(document.activeElement!.id).toBe('editor-title');
+
+      button('Sačuvaj šablon').click();
+      const save = http.expectOne((item) => item.method === 'POST' && item.url.endsWith('/templates/custom'));
+      expect(save.request.body).toEqual({ ...copy, name: 'Upper/Lower (moj)' });
+    });
+
+    it('odgovor koji zakasni ne zamenjuje ono što je u međuvremenu otvoreno', async () => {
+      const request = await ask('1');
+      component().startNew();
+
+      expect(request.cancelled).toBe(true);
+      expect(component().copying()).toBe(false);
+    });
+
+    it('neuspeh se vidi i može da se ponovi, a nov šablon ne nosi oznaku kopije', async () => {
+      (await ask('1')).flush(null, { status: 500, statusText: 'x' });
+      await settle();
+      expect(page().querySelector('[role="alert"]')).not.toBeNull();
+      expect(button('Kopiraj i izmeni').disabled).toBe(false);
+
+      button('Kopiraj i izmeni').click();
+      http.expectOne((item) => item.url.endsWith('/copy')).flush(copy);
+      await settle();
+      button('Odustani').click();
+      await settle();
+      // Meni pokazuje ono što će dugme kopirati.
+      expect(page().querySelector<HTMLSelectElement>('#copy-template')!.value).toBe('upper-lower');
+      component().startNew();
+      await settle();
+      expect(page().textContent).not.toContain('Kopija šablona');
+    });
+  });
+
+  describe('redosled vežbi', () => {
+    const names = () => [...page().querySelectorAll('.exrow__name')].map((item) => item.textContent);
+    const move = async (label: string) => {
+      page().querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
+      await settle();
+    };
+
+    beforeEach(async () => {
+      document.body.appendChild(page());
+      const instance = component();
+      instance.startNew();
+      for (const id of ['ex-squat', 'ex-bench', 'ex-row']) {
+        instance.addExercise(0, id);
+      }
+      instance.setExerciseNumber(0, 2, 'sets', '7');
+      await settle();
+    });
+
+    it('vežba se pomera sa svojim brojevima, a fokus ide za njom', async () => {
+      await move('Pomeri gore: Barbell Row');
+      expect(names()).toEqual(['Back Squat', 'Barbell Row', 'Bench Press']);
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Pomeri gore: Barbell Row');
+      expect([...page().querySelectorAll('[role="status"]')].map((item) => item.textContent)).toContain(
+        'Barbell Row: 2. od 3',
+      );
+
+      await move('Pomeri gore: Barbell Row');
+      expect(names()).toEqual(['Barbell Row', 'Back Squat', 'Bench Press']);
+      expect(page().querySelector<HTMLInputElement>('#sets-0-0')!.value).toBe('7');
+      // Na vrhu je „gore" ugašeno, pa bi fokus nestao.
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Pomeri dole: Barbell Row');
+    });
+
+    it('na dnu fokus prelazi na „gore", a krajnja dugmad su ugašena', async () => {
+      await move('Pomeri dole: Bench Press');
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Pomeri gore: Bench Press');
+      const off = [...page().querySelectorAll<HTMLButtonElement>('.exrow button:disabled')];
+      expect(off.map((item) => item.getAttribute('aria-label'))).toEqual([
+        'Pomeri gore: Back Squat',
+        'Pomeri dole: Bench Press',
+      ]);
+    });
+
+    it('jedna vežba u danu nema dugmad za pomeranje', async () => {
+      component().removeExercise(0, 0);
+      component().removeExercise(0, 0);
+      await settle();
+      expect(page().querySelector('[aria-label^="Pomeri"]')).toBeNull();
+    });
   });
 
   it('menja vežbu u danu koji je zaista izabran', () => {

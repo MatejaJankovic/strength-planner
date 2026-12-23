@@ -400,7 +400,8 @@ Ako ti nijedan ugrađeni šablon ne odgovara, napravi svoj: **„Profil"** → d
 Biraš sve sam:
 
 - **dane** — koliko ih ima i kako se zovu (1–7);
-- **vežbe u svakom danu** (1–12), iz kataloga i iz svojih vežbi, redosledom kojim ih dodaš;
+- **vežbe u svakom danu** (1–12), iz kataloga i iz svojih vežbi. Redosled je onaj kojim ih dodaš, a menjaš ga strelicama
+  pored naziva vežbe;
 - **broj serija** za svaku vežbu (2–10);
 - **opseg ponavljanja** za svaku vežbu (od 3 do 12 za složenu vežbu, do 20 za izolaciju;
   donja granica ne sme biti veća od gornje). Nova vežba dobija opseg koji bi dobila i u
@@ -408,6 +409,14 @@ Biraš sve sam:
   Ako u oba polja upišeš **isti broj**, dobijaćeš tačno toliko ponavljanja — 5×5 je program,
   pa se i propisuje kao 5, ne kao 5–6. Periodizacija taj broj pomera kroz blok
   (5 → 8 u nedelji volumena, 3 u nedelji intenziteta), ali ga ne razvlači u opseg.
+
+**Ne moraš da kreneš od praznog.** Na istom ekranu, pod **„Kreni od ugrađenog šablona"**, izaberi šablon i cilj, pa
+**„Kopiraj i izmeni"**. U editoru se otvara ono što bi ti blok sa tim ciljem propisao na tvom sadašnjem nivou: iste vežbe,
+isti redosled, serije i ponavljanja. Šablon nastaje tek kad klikneš „Sačuvaj šablon". Dve razlike u odnosu na original:
+
+- brojevi ostaju takvi i kad kasnije promeniš nivo ili kopiju za snagu upotrebiš u bloku hipertrofije;
+- kopija šablona Full Body (4 dana) dobija uobičajen raspored za četiri dana (prvi, drugi, četvrti i peti dan nedelje),
+  a original prvi, treći, četvrti i šesti, da čučanj i rumunsko mrtvo dizanje ne padnu u uzastopne dane.
 
 Možeš imati do 20 sačuvanih šablona. Dugme **„Napravi plan"** na šablonu otvara čarobnjak sa njim.
 

@@ -1,16 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of, Subscription } from 'rxjs';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { CustomTemplateService } from '../../core/api/custom-template.service';
 import { ExerciseService } from '../../core/api/exercise.service';
+import { MesocycleService } from '../../core/api/mesocycle.service';
+import { goalLabel } from '../../core/models/goal';
 import {
   CustomTemplateDto,
   ExerciseDto,
+  Goal,
   SaveCustomTemplateRequest,
   TEMPLATE_LIMITS,
+  WorkoutTemplateDto,
 } from '../../core/models/training.models';
 import { Loading } from '../../shared/components/loading/loading';
 import { repRangeLabel } from '../../shared/rep-range-label';
@@ -61,7 +65,10 @@ export class CustomTemplates {
 
   private readonly customTemplateService = inject(CustomTemplateService);
   private readonly exerciseService = inject(ExerciseService);
+  private readonly mesocycleService = inject(MesocycleService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly limits = TEMPLATE_LIMITS;
 
@@ -70,6 +77,21 @@ export class CustomTemplates {
 
   protected readonly templates = signal<CustomTemplateDto[]>([]);
   protected readonly exercises = signal<ExerciseDto[]>([]);
+
+  // --- kopija ugrađenog šablona ---------------------------------------------------
+
+  protected readonly builtIn = signal<WorkoutTemplateDto[]>([]);
+  protected readonly goals = [Goal.Hypertrophy, Goal.Strength, Goal.Maintenance].map((value) => ({
+    value,
+    label: goalLabel(value),
+  }));
+  protected readonly copyKey = signal('');
+  protected readonly copyGoal = signal<Goal>(Goal.Hypertrophy);
+  protected readonly copying = signal(false);
+  protected readonly copyError = signal<string | null>(null);
+  /** Od čega je otvoren editor krenuo, da se kaže šta u njemu već stoji. */
+  protected readonly copiedFrom = signal<string | null>(null);
+  private copyRequest?: Subscription;
 
   // --- editor -----------------------------------------------------------------
 
@@ -147,10 +169,13 @@ export class CustomTemplates {
     forkJoin({
       templates: this.customTemplateService.list(),
       exercises: this.exerciseService.load(),
+      // Ugrađeni se ne menjaju dok je ekran otvoren, pa se posle čuvanja ne traže ponovo.
+      offered: this.builtIn().length > 0 ? of(this.builtIn()) : this.mesocycleService.templates(),
     }).subscribe({
-      next: ({ templates, exercises }) => {
+      next: ({ templates, exercises, offered }) => {
         this.templates.set(templates);
         this.exercises.set(exercises);
+        this.builtIn.set(offered.filter((template) => !template.isCustom));
         this.loading.set(false);
       },
       error: (err: unknown) => {
@@ -179,7 +204,57 @@ export class CustomTemplates {
 
   // --- otvaranje i zatvaranje editora -------------------------------------------
 
+  /**
+   * Otvara editor sa ugrađenim šablonom u njemu. Šablon nastaje tek na „Sačuvaj“, pa „Odustani“ ne ostavlja
+   * kopiju koju niko nije tražio.
+   */
+  protected copyBuiltIn(): void {
+    const source = this.builtIn().find((template) => template.key === this.copyKey());
+    if (!source || this.copying()) {
+      return;
+    }
+
+    const goal = this.copyGoal();
+    this.copying.set(true);
+    this.copyError.set(null);
+    this.copyRequest = this.customTemplateService.copyBuiltIn(source.key, goal).subscribe({
+      next: (copy) => {
+        this.startNew();
+        this.name.set(`${copy.name} (moj)`);
+        this.days.set(copy.days);
+        this.copiedFrom.set(`${source.name}, ${goalLabel(goal).toLocaleLowerCase('sr')}`);
+        // Dugme koje je otvorilo editor više ne postoji.
+        this.focus('#editor-title');
+      },
+      error: (err: unknown) => {
+        this.copying.set(false);
+        this.copyError.set(extractErrorMessage(err, 'Šablon nije kopiran. Proveri vezu i pokušaj ponovo.'));
+      },
+    });
+  }
+
+  /** Vrednost iz menija je tekst, a cilj je broj. */
+  protected setCopyGoal(value: string): void {
+    this.copyGoal.set(Number(value) as Goal);
+  }
+
+  /** Odgovor na kopiranje koji zakasni ne sme da zameni ono što je u međuvremenu otvoreno. */
+  private dropCopy(): void {
+    this.copyRequest?.unsubscribe();
+    this.copying.set(false);
+    this.copyError.set(null);
+    this.copiedFrom.set(null);
+    this.moved.set('');
+  }
+
+  private focus(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
   protected startNew(): void {
+    this.dropCopy();
     this.editingId.set(null);
     this.name.set('');
     this.days.set([this.newDay(1)]);
@@ -187,6 +262,7 @@ export class CustomTemplates {
   }
 
   protected startEdit(template: CustomTemplateDto): void {
+    this.dropCopy();
     this.editingId.set(template.id);
     this.name.set(template.name);
     this.days.set(
@@ -307,6 +383,30 @@ export class CustomTemplates {
           : day,
       ),
     );
+  }
+
+  /** Poslednje pomeranje, za čitač ekrana: red se menja iznad ili ispod dugmeta, pa se inače ne čuje ništa. */
+  protected readonly moved = signal('');
+
+  /** Menja mesta susednim vežbama. Redosled u danu je redosled u treningu. */
+  protected moveExercise(dayIndex: number, from: number, step: -1 | 1): void {
+    const exercises = this.days()[dayIndex]?.exercises ?? [];
+    const to = from + step;
+    if (!exercises[from] || !exercises[to]) {
+      return;
+    }
+
+    const reordered = [...exercises];
+    [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
+    this.days.update((days) =>
+      days.map((day, index) => (index === dayIndex ? { ...day, exercises: reordered } : day)),
+    );
+    this.moved.set(`${this.exerciseName(exercises[from].exerciseId)}: ${to + 1}. od ${exercises.length}`);
+
+    // Fokus ide za vežbom, da se ista vežba pomera više puta zaredom. Na kraju spiska je to dugme ugašeno.
+    const atEnd = to + step < 0 || to + step >= exercises.length;
+    const direction = (step < 0) !== atEnd ? 'up' : 'down';
+    this.focus(`#move-${direction}-${dayIndex}-${to}`);
   }
 
   /** Opseg čija je donja granica iznad gornje: šablon se takav ne čuva (vidi `setExerciseNumber`). */
