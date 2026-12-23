@@ -212,7 +212,8 @@ bude ta vrednost. Ako iza njega stoji stariji zapis, on dolazi na njegovo mesto.
 
 > **Kasnija izmena:** ovaj ekran nema stavku u navigaciji. Ako hoćeš da ga ponovo otvoriš
 > (npr. posle pauze, da resetuješ startna opterećenja), idi na adresu `/onboarding`, ili klikni
-> dugme u napomeni na ekranu „Trening" kad nekoj vežbi bloka maksimum fali ili je star.
+> dugme u napomeni na ekranu „Trening" kad nekoj vežbi bloka maksimum fali ili je star, ili
+> **„Unesi maksimume"** na tek napravljenom planu, kad nekoj vežbi fali.
 > Novi unos ne briše stari, ali **ono što ručno upišeš poništava starije procene** — tako se
 > naduvana procena može ispraviti naniže. Test-serija to **ne** radi: ona je i sama procena,
 > iste vrste kao one iz odrađenih treninga, pa se sa njima nadmeće po istom pravilu (najbolja
@@ -235,7 +236,8 @@ Kartica **„Plan"** → **„Napravi plan"**.
 
 Prvo pitanje je **koliko dana nedeljno treniraš**. Prema odgovoru se predlaže šablon: 2 dana Full Body (2 dana),
 3 dana Full Body, 4 dana Upper/Lower, 5 dana Upper/Lower + Push/Pull/Legs, 6 dana Push/Pull/Legs x2. Ako već imaš plan,
-pitanje je unapred odgovoreno šablonom iz njegovog poslednjeg bloka. Predlog važi za sve blokove, a u svakom možeš da
+pitanje je unapred odgovoreno šablonom iz njegovog poslednjeg bloka, i taj šablon ima prednost za svoj broj dana. Isto važi
+kad kreneš od svog šablona. Predlog važi za sve blokove, a u svakom možeš da
 izabereš drugi.
 
 > Posle odgovora stoje **dva** predložena bloka (hipertrofija pa snaga), jer se ciljevi
@@ -1105,8 +1107,9 @@ postoji pod drugim imenom.
 ### Poznati maksimumi, kasnije
 
 Maksimume ne unosiš samo pri registraciji. Ekran **„Poznati maksimumi"** nema stavku u
-navigaciji ni karticu na profilu: otvara se adresom `/onboarding`, ili dugmetom iz napomene na
-ekranu „Trening" kad nekoj vežbi bloka maksimum fali ili je star. Ažuriraj ih kad napreduješ —
+navigaciji ni karticu na profilu: otvara se adresom `/onboarding`, dugmetom iz napomene na
+ekranu „Trening" kad nekoj vežbi bloka maksimum fali ili je star, ili dugmetom na tek
+napravljenom planu. Ažuriraj ih kad napreduješ —
 sledeći blok kreće od novih brojeva.
 
 ---

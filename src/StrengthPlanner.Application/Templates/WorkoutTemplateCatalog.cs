@@ -25,6 +25,7 @@ namespace StrengthPlanner.Application.Templates;
 /// pogađa više puta nedeljno.
 ///
 /// Redosled u spisku je pravilo: čarobnjak pita koliko dana nedeljno, pa predloži <b>prvi</b> šablon sa toliko dana.
+/// (Prednost ima samo šablon od kog je vežbač krenuo, za njegov broj dana.)
 /// Zašto baš te, sa merenjem: <c>docs/features/plan-wizard-flow.md</c>.
 /// </summary>
 public static class WorkoutTemplateCatalog

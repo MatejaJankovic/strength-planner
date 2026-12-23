@@ -70,6 +70,8 @@ export class PlanHome {
   private seeding?: Subscription;
   /** Šablon od kog je čarobnjak krenuo. Za svoj broj dana ima prednost, da se povratkom na taj broj ne izgubi. */
   private startTemplate: string | null = null;
+  /** Izbor „Prati moj šablon“ po blokovima u trenutku kad je taj šablon napušten; ugrađeni šablon ga briše. */
+  private startAllocations: SetAllocation[] = [];
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -357,10 +359,13 @@ export class PlanHome {
    */
   protected openWizard(templateKey: string | null = null): void {
     this.cancelWizardRequests();
-    this.startTemplate = null;
+    // Spisak iz ranijeg otvaranja je odmah na ekranu, pa na dane može da se odgovori pre novog odgovora servera.
+    this.startTemplate = this.knownTemplate(templateKey);
+    this.startAllocations = [];
     this.created.set(false);
-    // Potvrda je pitala za stari plan; posle pravljenja bi stajala uz nov i obrisala njega.
+    // Potvrda i greška govore o starom planu; posle pravljenja bi stajale uz nov, a potvrda bi obrisala njega.
     this.confirmingDelete.set(false);
+    this.deleteError.set(null);
     this.focusWizard = true;
     this.showWizard.set(true);
     this.createError.set(null);
@@ -390,11 +395,17 @@ export class PlanHome {
     });
   }
 
-  private seedFromKnown(templateKey: string | null): void {
-    const known = [templateKey, this.plan()?.blocks.at(-1)?.templateKey].find((key) =>
-      this.templates().some((template) => template.key === key),
+  private knownTemplate(templateKey: string | null): string | null {
+    return (
+      [templateKey, this.plan()?.blocks.at(-1)?.templateKey].find((key) =>
+        this.templates().some((template) => template.key === key),
+      ) ?? null
     );
-    this.startTemplate = known ?? null;
+  }
+
+  private seedFromKnown(templateKey: string | null): void {
+    const known = this.knownTemplate(templateKey);
+    this.startTemplate = known;
     // Spisak iz ranijeg otvaranja je možda već bio na ekranu, pa je vežbač stigao da odgovori: njegov odgovor važi.
     if (known && !this.seeding) {
       this.seedBlocks(known);
@@ -452,7 +463,20 @@ export class PlanHome {
       return;
     }
 
+    if (this.blocks().every((block) => block.templateKey === this.startTemplate)) {
+      this.startAllocations = this.blocks().map((block) => block.setAllocation);
+    }
+
     this.blocks().forEach((_, index) => this.setBlockTemplate(index, template.key));
+
+    if (template.key === this.startTemplate) {
+      this.blocks.update((blocks) =>
+        blocks.map((block, index) => ({
+          ...block,
+          setAllocation: this.startAllocations[index] ?? block.setAllocation,
+        })),
+      );
+    }
   }
 
   /** Odgovor na zahtev iz ranijeg otvaranja ne sme da popuni novo. */

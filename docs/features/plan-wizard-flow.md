@@ -24,7 +24,8 @@ Upozorenje da nov plan gasi stari pojavljuje se samo dok stari nije završen. To
 
 ## Koji šablon za koliko dana
 
-Predlaže se prvi ugrađen šablon sa toliko dana, pa redosled u katalogu od sada nešto odlučuje i drži ga test. Izmereno je
+Predlaže se prvi ugrađen šablon sa toliko dana, osim kad se krenulo od poznatog šablona (svog, ili iz poslednjeg bloka):
+on ima prednost za svoj broj dana. Redosled u katalogu tako od sada nešto odlučuje, pa ga drži test. Izmereno je
 u koliko parova nedelja-mišić predlog **posle balansiranja** ostaje ispod MEV-a, u pet trenažnih nedelja linearnog bloka
 (13 mišića, dakle 65 parova). Parovi su snaga / hipertrofija:
 
@@ -60,9 +61,12 @@ Predlog je isti za svaki nivo. Drugi šablon se bira u bloku.
 - Kasni spisak iz ranijeg otvaranja je mogao da popuni novo.
 - Potvrda brisanja otvorena za stari plan je posle pravljenja stajala uz nov, i obrisala bi njega (starija greška).
 - „Napravi plan“ na praznom ekranu „Trening“ je i dalje samo otvaralo ekran Plan.
+- Povratak na svoj šablon nije vraćao i izbor „Prati moj šablon“, a pri drugom otvaranju taj šablon nije imao prednost
+  dok nov spisak ne stigne.
+- Greška neuspelog brisanja starog plana je ostajala uz nov (starija greška).
 - Prva verzija ovog poređenja za tri dana je trbuh i listove izuzela samo kod Full Body.
 
 ## Testovi
 
-Server 2450 → 2455: redosled u katalogu (5 slučajeva). Klijent 895 → 921: tok čarobnjaka (21), dugme na šablonu (1), ulazi sa ekrana „Trening“ (2) i povratak
+Server 2450 → 2455: redosled u katalogu (5 slučajeva). Klijent 895 → 923: tok čarobnjaka (23), dugme na šablonu (1), ulazi sa ekrana „Trening“ (2) i povratak
 posle unosa maksimuma (2).

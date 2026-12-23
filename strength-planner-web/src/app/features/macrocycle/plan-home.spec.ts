@@ -798,9 +798,42 @@ describe('PlanHome - tok čarobnjaka', () => {
     expect(templateField().value).toBe('custom:abc');
   });
 
+  it('sa svojim šablonom se vraća i „Prati moj šablon"', async () => {
+    await open(null, { novi: '1', sablon: 'custom:abc' });
+    await sendTemplates();
+    suggestions()[0].flush(blocksOf('custom:abc'));
+    await settle();
+    const component = fixture.componentInstance as any;
+    component.blocks.update((blocks: object[]) => blocks.map((block, index) => ({ ...block, setAllocation: index })));
+    option(3).click();
+    await settle();
+    expect(component.blocks().map((block: any) => block.setAllocation)).toEqual([0, 0]);
+    option(4).click();
+    await settle();
+    expect(component.blocks().map((block: any) => block.setAllocation)).toEqual([0, 1]);
+  });
+
+  it('svoj šablon ima prednost i dok nov spisak još nije stigao', async () => {
+    await open(oldPlan('custom:abc'));
+    await press('add Novi plan');
+    await sendTemplates();
+    suggestions()[0].flush(blocksOf('custom:abc'));
+    await press('Odustani');
+    await press('add Novi plan');
+    option(4).click();
+    expect(suggestions().map((request) => request.request.params.get('templateKey'))).toEqual(['custom:abc']);
+    http.expectOne((item) => item.url.endsWith('/templates')).flush(templates);
+  });
+
   it('potvrda brisanja starog plana ne ostaje uz nov', async () => {
     await open(oldPlan('upper-lower'));
     await press('delete_outline Obriši plan');
+    await press('Da, obriši plan');
+    http.expectOne((item) => item.method === 'DELETE').flush(null, { status: 500, statusText: 'x' });
+    await settle();
+    expect(page().textContent).toContain('Brisanje nije uspelo');
+    await press('delete_outline Obriši plan');
+    (fixture.componentInstance as any).deleteError.set('Brisanje nije uspelo');
     await press('add Novi plan');
     await sendTemplates();
     suggestions()[0].flush(blocksOf('upper-lower'));
@@ -811,6 +844,7 @@ describe('PlanHome - tok čarobnjaka', () => {
     await settle();
 
     expect(button('Da, obriši plan')).toBeUndefined();
+    expect(page().textContent).not.toContain('Brisanje nije uspelo');
   });
 
   it('prazan naziv gasi dugme i kaže zašto', async () => {

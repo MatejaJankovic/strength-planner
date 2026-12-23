@@ -342,7 +342,6 @@ describe('WorkoutDashboard', () => {
     expect(highlighted().text).toContain('Sledeći trening');
   });
 
-  /** Izveštaj o testiranju: posle 16/16 treninga ostaje spisak završenih nedelja, bez sledećeg koraka. */
   it('bez plana „Napravi plan" vodi pravo u čarobnjak', () => {
     open(plan([]), 404);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -360,6 +359,7 @@ describe('WorkoutDashboard', () => {
     expect(navigate).toHaveBeenCalledWith(['/onboarding'], { queryParams: { posle: 'trening' } });
   });
 
+  /** Izveštaj o testiranju: posle 16/16 treninga ostaje spisak završenih nedelja, bez sledećeg koraka. */
   describe('završen blok', () => {
     const finished = () => plan([[session('a', 'Completed')], [session('b', 'Skipped')]]);
     const summary = (hasNextBlock: boolean) => ({
