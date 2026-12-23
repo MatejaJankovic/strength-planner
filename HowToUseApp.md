@@ -462,14 +462,21 @@ za one koji tek treba da se naprave:
 Ovo je početni ekran i tu ćeš provoditi najviše vremena.
 
 Na vrhu su naziv plana i tri oznake: **Cilj**, **Početak**, **Trajanje**. Ispod je spisak
-nedelja, a u svakoj nedelji spisak treninga.
+nedelja sa njihovim treninzima; završene nedelje su skupljene u jedan red.
 
 Šta se čita sa ekrana:
 
 - **„Nastavi trening"** — trening koji si započeo, gde god da je u bloku. Ako nijedan nije u toku,
   **„Sledeći trening"** je prvi planiran. To je ono što treba da uradiš.
-- **Status svakog treninga** — `Planirano`, `U toku`, `Završeno`.
+- **Dan** — npr. „sre, 16. 12.". Uz planiran i preskočen trening stoji dan po planu, a uz završen dan kad si ga
+  stvarno odradio, i kad „Završi" stisneš tek sutradan. Današnji je istaknut i ispred dana piše „danas". Plan se ne pomera ako kasniš: i dalje radiš
+  onaj sa oznakom „Sledeći trening", bez obzira na datum.
+- **Status svakog treninga** — `Planirano`, `U toku`, `Završeno`, `Preskočeno`.
 - **Broj vežbi** u tom treningu.
+- **Završena nedelja** stoji u jednom redu, npr. „Nedelja 1 · 4 od 4 treninga". Dodirni je da vidiš treninge. Kad se
+  sa treninga vratiš na listu, ona stoji tamo gde si je ostavio.
+- **„Unesi maksimume"** — pojavljuje se dok neka vežba bloka nema poznat maksimum. Na ekranu koji otvara te vežbe su
+  prve na spisku.
 - **Deload** oznaka na nedelji rasterećenja. Ako piše **„Deload zbog umora"**, tu nedelju
   je pomerio sistem na osnovu izmerenog zamora, a ne kalendar.
 - **„Umor 0.42"** — ocena umora izračunata iz završene nedelje (0 = odmoran; rasterećenje
@@ -1068,7 +1075,7 @@ sa telesnom masom za vežbe koje je nose) i vežbe koje su imale serije. Dodir o
 drugi, uključujući ispravku ako je još moguća. Spisak se učitava po 20, dugme „Učitaj još" nosi dalje.
 
 Kad tačan dan nije poznat, piše se samo nedelja, ne izmišljen datum: preskočen trening nema ni jednu seriju, a
-trening iz vremena pre nego što je beleženo kad je završen datira se po svojoj poslednjoj seriji. Preskočen
+odrađen trening se datira po svojoj poslednjoj seriji, i kad „Završi" stisneš tek sutradan. Preskočen
 trening se nikad ne piše kao da je u budućnosti.
 
 ### Vežbe (dugme na dashboardu)

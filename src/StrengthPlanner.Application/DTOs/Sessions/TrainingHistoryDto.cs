@@ -20,8 +20,7 @@ public class HistoryEntryDto
     public string Status { get; set; } = string.Empty;
 
     /// <summary>
-    /// When the workout was done: its completion time, or for older ones the time of its last
-    /// set. For a workout with neither (a skipped one) it is the week it was planned for, and
+    /// When the workout was done: its last set or its completion time, whichever came first. For a workout with neither (a skipped one) it is the week it was planned for, and
     /// <see cref="DateKnown"/> is false.
     /// </summary>
     public DateTime Date { get; set; }

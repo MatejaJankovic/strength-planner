@@ -5,7 +5,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, RouteReuseStrategy } from '@angular/router';
+import { provideRouter, RouteReuseStrategy, withInMemoryScrolling } from '@angular/router';
 
 import { routes } from './app.routes';
 import { AuthService } from './core/auth/auth.service';
@@ -16,7 +16,9 @@ import { SessionRouteReuseStrategy } from './core/routing/session-route-reuse';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    // A page opens at its top. Without this it kept the scroll of the page before it: a workout opened from far
+    // down the list started in the middle, with its title and "Započni trening" above the screen.
+    provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
     { provide: RouteReuseStrategy, useClass: SessionRouteReuseStrategy },
     provideHttpClient(withInterceptors([authInterceptor])),
     provideAppInitializer(() => {

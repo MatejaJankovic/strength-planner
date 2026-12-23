@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
 import { OneRepMaxSetup } from './one-rep-max-setup';
 
 /**
@@ -33,6 +34,8 @@ describe('OneRepMaxSetup', () => {
     fixture = TestBed.createComponent(OneRepMaxSetup);
     http.expectOne((request) => request.url.endsWith('/exercises')).flush(catalog);
     http.expectOne((request) => request.method === 'GET' && request.url.endsWith('/onerepmax')).flush([]);
+    // Bez plana (404) ekran radi kao i sa njim, pa sve ovde prolazi tim putem.
+    http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush('', { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
     fixture.detectChanges();
   });
@@ -191,5 +194,70 @@ describe('OneRepMaxSetup', () => {
         .flush({ id: 'r1', exerciseId: 'squat', exercise: 'Back Squat', valueKg: 142.5, source: 'Manual' });
       expect(button('Nastavi na plan').disabled).toBe(false);
     });
+  });
+});
+
+/**
+ * Izveštaj o testiranju: napomena na ekranu Trening nabroji vežbe bez maksimuma, a „Unesi maksimume“ je vodilo na pet
+ * glavnih vežbi, pa su se nabrojane tražile u katalogu.
+ */
+describe('OneRepMaxSetup uz tekući blok', () => {
+  const catalog = ['Back Squat', 'Bench Press', 'Cable Fly', 'Leg Curl'].map((name) => ({ id: name, name, isBodyweight: false }));
+  const item = (name: string, isBodyweight = false) => ({ exerciseId: name, exerciseName: name, isBodyweight });
+  const plan = {
+    weeks: [
+      { sessions: [{ exercisePlans: [item('Leg Curl'), item('Bench Press'), item('Pull-up', true)] }] },
+      { sessions: [{ exercisePlans: [item('Cable Fly'), item('Leg Curl')] }] },
+    ],
+  };
+  let fixture: ComponentFixture<OneRepMaxSetup>;
+  let http: HttpTestingController;
+
+  function open(params: Record<string, string>): void {
+    TestBed.configureTestingModule({
+      imports: [OneRepMaxSetup],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(params)) } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(OneRepMaxSetup);
+    http.expectOne((request) => request.url.endsWith('/exercises')).flush(catalog);
+    http.expectOne((request) => request.url.endsWith('/onerepmax')).flush([{ id: 'r1', exerciseId: 'Bench Press', exercise: 'Bench Press', valueKg: 100, source: 'Manual', recordedAt: new Date().toISOString() }]);
+  }
+
+  const names = () => {
+    fixture.detectChanges();
+    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('.lift__name')].map((name) => name.textContent);
+  };
+
+  afterEach(() => http.verify());
+
+  it('vežbe bloka bez maksimuma stoje prve, a sačuvana ostaje na svom mestu', () => {
+    open({});
+    http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(plan);
+
+    expect(names()).toEqual(['Cable Fly', 'Leg Curl', 'Back Squat', 'Bench Press']);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Prve na spisku su vežbe iz tekućeg bloka');
+
+    const row = (fixture.nativeElement as HTMLElement).querySelectorAll('.lift')[1];
+    const field = row.querySelector<HTMLInputElement>('.stepper__input')!;
+    field.value = '40';
+    field.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    row.querySelector<HTMLButtonElement>('.lift__save')!.click();
+    http.expectOne((request) => request.method === 'POST').flush({ id: 'r2', exerciseId: 'Leg Curl', exercise: 'Leg Curl', valueKg: 40, source: 'Manual', recordedAt: new Date().toISOString() });
+
+    expect(names()).toEqual(['Cable Fly', 'Leg Curl', 'Back Squat', 'Bench Press']);
+  });
+
+  it('u registraciji se plan ne traži', () => {
+    open({ wizard: '1' });
+
+    http.expectNone((request) => request.url.endsWith('/mesocycles/active'));
+    expect(names()).toEqual(['Back Squat', 'Bench Press']);
   });
 });

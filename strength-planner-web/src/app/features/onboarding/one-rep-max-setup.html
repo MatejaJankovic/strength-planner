@@ -309,6 +309,9 @@
       Unesi procenu maksimuma za jedno ponavljanje (1RM) - koristimo je za početna radna
       opterećenja u prvom mezociklusu.
     </p>
+    @if (blockExercises().length > 0) {
+      <p>Prve na spisku su vežbe iz tekućeg bloka koje maksimum nisu imale.</p>
+    }
   </header>
 
   <ng-container [ngTemplateOutlet]="liftsBody" />

@@ -17,7 +17,8 @@ završio nestajao iz vida. Nije postojalo mesto koje nabraja šta je stvarno odr
 ## Datum
 
 Poređa se po tome kad je trening urađen, a to nije uvek zapisano (`HistoryDate`, domen):
-vreme završetka, pa poslednja serija (trening završen pre nego što se vreme beležilo), pa datum
+kad je odrađen (poslednja serija ili vreme završetka, šta je ranije; do #188 je vreme završetka imalo prednost, pa je
+trening završen tek sutradan dobijao pogrešan dan), pa datum
 koji mu je plan dao, pa nedelja bloka u kojoj je bio. Poslednje dve su pretpostavke i
 `dateKnown` je tada `false`; ekran piše „nedelja N", ne datum.
 
@@ -58,15 +59,16 @@ koji mu je plan dao, pa nedelja bloka u kojoj je bio. Poslednje dve su pretposta
   50 po strani vraćao je prvu stranicu umesto prazne. Ofset je sada `long`.
 - Izjednačenje datuma, nedelje i dana je davalo nestabilan poredak između stranica; dodat je
   poslednji ključ (`Id`).
-- Manje: upit poslednje serije čita samo treninge bez vremena završetka (ostalima ne treba);
+- Manje: upit poslednje serije je čitao samo treninge bez vremena završetka; od #188 opet čita sve,
+  jer poslednja serija određuje dan i onima koji to vreme imaju;
   „21 trening" umesto „21 treninga"; preskočen trening više ne piše „nedelja N" dvaput; dugme za
   još ima `aria-busy`; test prekoračenja strane proverava tačne granice (1 i 50), a testovi više ne
   zavise od sata (datumi su iz 2024).
 
 Pregled navodi i da dugme za nazad iz otvorenog treninga uvek vodi na početni ekran, ne na
 istoriju (postojeće ponašanje ekrana treninga, nije menjano), i da datum zavisi od trenutka
-završetka, ne od dana kad je rađeno (ko trenira u ponedeljak a „Završi" klikne u četvrtak vidi
-četvrtak).
+završetka, ne od dana kad je rađeno. To drugo je ispravljeno u #188: ko trenira u ponedeljak, a „Završi" klikne u
+četvrtak, sada vidi ponedeljak.
 
 ## Šta nije pokriveno
 

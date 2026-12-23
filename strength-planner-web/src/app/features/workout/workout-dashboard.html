@@ -51,7 +51,8 @@
           <mat-icon aria-hidden="true">help_outline</mat-icon>
           <span>
             {{ missing.length }}
-            {{ missing.length === 1 ? 'vežba u ovom bloku nema' : 'vežbi u ovom bloku nema' }}
+            {{ plural(missing.length, 'vežba', 'vežbe', 'vežbi') }} u ovom bloku
+            {{ plural(missing.length, 'nema', 'nemaju', 'nema') }}
             poznat maksimum, pa za njih nema ni predloga opterećenja:
             <strong class="user-text">{{ missingMaxSummary() }}</strong>. Možeš ih uneti, ili prvi put upisati
             težinu po osećaju - od tada sistem računa sam.
@@ -90,9 +91,24 @@
 
   <div class="weeks">
     @for (week of plan.weeks; track week.id) {
-      <section class="week" [class.week--deload]="week.isDeload">
+      <section class="week" [class.week--deload]="week.isDeload" [attr.data-week]="week.id">
         <div class="week__head">
-          <h2 class="week__title">Nedelja {{ week.weekNumber }}</h2>
+          <h2 class="week__title">
+            @if (isWeekFinished(week)) {
+              <button
+                class="week__toggle"
+                type="button"
+                [attr.aria-expanded]="isWeekOpen(week)"
+                (click)="toggleWeek(week)"
+              >
+                <mat-icon aria-hidden="true">{{ isWeekOpen(week) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                <span>Nedelja {{ week.weekNumber }}</span>
+                <span class="week__count numeric">{{ weekCount(week) }}</span>
+              </button>
+            } @else {
+              Nedelja {{ week.weekNumber }}
+            }
+          </h2>
           @if (week.isDeload) {
             <span class="badge">
               <mat-icon aria-hidden="true">bedtime</mat-icon>
@@ -109,30 +125,44 @@
           }
         </div>
 
-        <ul class="sessions">
-          @for (session of week.sessions; track session.id) {
-            @let meta = statusMeta(session.status);
-            <li>
-              <a
-                class="session"
-                [class.session--next]="session.id === nextSessionId()"
-                [routerLink]="['/session', session.id]"
-              >
-                <div class="session__info">
-                  <span class="session__day user-text">{{ session.dayLabel }}</span>
-                  <span class="session__count numeric">{{ session.exercisePlans.length }} vežbi</span>
-                </div>
-                <div class="session__right">
-                  @if (session.id === nextSessionId()) {
-                    <app-stat-chip [label]="nextSessionLabel()" tone="accent" />
-                  }
-                  <app-stat-chip [label]="meta.label" [tone]="meta.tone" />
-                  <mat-icon class="session__chevron" aria-hidden="true">chevron_right</mat-icon>
-                </div>
-              </a>
-            </li>
-          }
-        </ul>
+        @if (isWeekOpen(week)) {
+          <ul class="sessions">
+            @for (session of week.sessions; track session.id) {
+              @let meta = statusMeta(session.status);
+              @let day = sessionDay(session);
+              <li>
+                <a
+                  #link
+                  class="session"
+                  [class.session--next]="session.id === nextSessionId()"
+                  [attr.data-session]="session.id"
+                  [routerLink]="['/session', session.id]"
+                  (click)="rememberPlace(session, link)"
+                >
+                  <div class="session__info">
+                    <span class="session__day user-text">{{ session.dayLabel }}</span>
+                    @if (day) {
+                      <span class="session__date numeric" [class.session__date--today]="day.isToday">
+                        {{ day.isToday ? 'danas, ' + day.label : day.label }}
+                      </span>
+                    }
+                    <span class="session__count numeric">
+                      {{ session.exercisePlans.length }}
+                      {{ plural(session.exercisePlans.length, 'vežba', 'vežbe', 'vežbi') }}
+                    </span>
+                  </div>
+                  <div class="session__right">
+                    @if (session.id === nextSessionId()) {
+                      <app-stat-chip [label]="nextSessionLabel()" tone="accent" />
+                    }
+                    <app-stat-chip [label]="meta.label" [tone]="meta.tone" />
+                    <mat-icon class="session__chevron" aria-hidden="true">chevron_right</mat-icon>
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+        }
       </section>
     }
   </div>

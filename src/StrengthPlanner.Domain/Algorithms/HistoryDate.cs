@@ -12,7 +12,23 @@ public static class HistoryDate
     public readonly record struct WorkoutDate(DateTime Value, bool Known);
 
     /// <summary>
-    /// In order of trust: the completion time, the last set, a date the plan gave the workout
+    /// When a completed workout was done: its last set or its completion time, whichever came first. Null when
+    /// neither is known.
+    ///
+    /// Completion alone is not enough. A workout lifted with no connection can be finished only once its sets are
+    /// sent, and one can simply be forgotten and finished the next morning; both would be dated a day late. The
+    /// set alone is not either: with all its sets deleted in a correction, the new ones carry the time they
+    /// were typed.
+    /// </summary>
+    public static DateTime? DoneAt(DateTime? completedAt, DateTime? lastSetAt)
+    {
+        return completedAt is not null && lastSetAt is not null
+            ? Min(completedAt.Value, lastSetAt.Value)
+            : completedAt ?? lastSetAt;
+    }
+
+    /// <summary>
+    /// In order of trust: when it was done (<see cref="DoneAt"/>), a date the plan gave the workout
     /// (a promise, not a fact), and last the week of the block it was planned for.
     ///
     /// A date taken from the plan is never later than <paramref name="now"/>. A workout in the
@@ -27,14 +43,9 @@ public static class HistoryDate
         int weekNumber,
         DateTime now)
     {
-        if (completedAt is not null)
+        if (DoneAt(completedAt, lastSetAt) is { } doneAt)
         {
-            return new WorkoutDate(completedAt.Value, true);
-        }
-
-        if (lastSetAt is not null)
-        {
-            return new WorkoutDate(lastSetAt.Value, true);
+            return new WorkoutDate(doneAt, true);
         }
 
         if (plannedDate is not null)

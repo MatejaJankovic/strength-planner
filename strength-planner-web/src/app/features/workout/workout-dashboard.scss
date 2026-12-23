@@ -131,6 +131,30 @@
   margin: 0;
 }
 
+// Završena nedelja: naslov je dugme koje je otvara. Margina upija deo visine za dodir, da zaglavlje ostane nisko.
+.week__toggle {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  font: inherit;
+  gap: 0.2rem 0.5rem;
+  margin: -0.35rem 0;
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+}
+
+.week__count {
+  color: var(--color-muted);
+  font-family: var(--font-body, inherit);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
 .badge {
   align-items: center;
   background: var(--color-accent);
@@ -188,6 +212,15 @@
 .session__day {
   font-family: var(--font-display);
   font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.session__date {
+  font-size: 0.85rem;
+}
+
+.session__date--today {
+  color: var(--color-primary);
   font-weight: 700;
 }
 

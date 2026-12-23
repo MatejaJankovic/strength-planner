@@ -269,7 +269,8 @@ počela.
 | [Sažete kartice vežbi](compact-exercise-cards.md) | Otvorena je samo tekuća vežba, ostale su red sa serijama; beleška, zamena i uklanjanje u meniju sa tri tačke, obrazloženje serija iza ikonice. Trening u toku 5.572 → 1.619 px | #184 |
 | [Zamena samo za ovaj trening](swap-for-today.md) | „Samo za ovaj trening“ pored „Do kraja bloka“; kartica piše „Danas umesto …“, a izbor vežbe bloka vraća je sa njenom težinom. Mesto u danu ostaje vežbi bloka | #185 |
 | [Rezime posle treninga](session-summary.md) | Zbir sa trajanjem i tonažom, poređenje sa prošlim treningom istog dana, „nije odrađeno“, najava deload-a i razlog kad uz rekord težina pada; završen trening bez polja za unos | #186 |
-| [Rezime bloka](block-summary.md) | Posle poslednjeg treninga: treninzi, tonaža, promena procene po vežbi i rekordi, pa „Napravi sledeći plan“; isti rezime u pregledu završenog bloka na strani Plan | #187 |
+| [Rezime bloka](block-summary.md) | Posle poslednjeg treninga: treninzi, tonaža, promena snage po vežbi i rekordi, pa „Napravi sledeći plan“; isti rezime u pregledu završenog bloka na strani Plan | #187 |
+| [Lista treninga](workout-list-dates.md) | Dan uz svaki trening (odrađen nosi dan kad je odrađen), istaknut današnji, završene nedelje u jednom redu, povratak na isto mesto; „Unesi maksimume“ počinje vežbama bloka koje maksimum nemaju; svaka strana se otvara od vrha | #188 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno
