@@ -177,7 +177,7 @@
       </div>
     </section>
 
-    @for (day of days(); track $index; let dayIndex = $index) {
+    @for (day of days(); track day.key; let dayIndex = $index) {
       <section class="card day">
         <div class="day__head">
           <div class="field field--grow">

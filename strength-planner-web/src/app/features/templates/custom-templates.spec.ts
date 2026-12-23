@@ -228,6 +228,23 @@ describe('CustomTemplates - editor ličnog šablona', () => {
       expect(shown[1]).toBe('5');
     });
 
+    it('broj otkucan neposredno pre uklanjanja dana ne ostaje uz sledeći dan', async () => {
+      const instance = component();
+      for (const dayIndex of [1, 2]) {
+        instance.addDay();
+        instance.addExercise(dayIndex, 'ex-squat');
+      }
+      await settle();
+      const sets = page().querySelector<HTMLInputElement>('#sets-1-0')!;
+      sets.value = '5';
+      sets.dispatchEvent(new Event('change'));
+      instance.removeDay(0);
+      await settle();
+
+      const shown = [0, 1].map((day) => page().querySelector<HTMLInputElement>(`#sets-${day}-0`)!.value);
+      expect(shown).toEqual(['5', '3']);
+    });
+
     it('na dnu fokus prelazi na „gore", a krajnja dugmad su ugašena', async () => {
       await move('Pomeri dole: Bench Press');
       expect(document.activeElement!.getAttribute('aria-label')).toBe('Pomeri gore: Bench Press');
