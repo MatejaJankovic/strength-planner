@@ -16,10 +16,16 @@
     </p>
 
     @if (block.exercises.length > 0) {
-      <h3>Procena maksimuma</h3>
+      <h3>Snaga po vežbi</h3>
       <p class="bsum__note">
-        Veća na kraju bloka: {{ improved() }} od {{ block.exercises.length }}. Poredi se najbolja serija iz prve i
-        poslednje trenažne nedelje u kojoj procena postoji, a jedna procena ume da odstupi nekoliko procenata.
+        Veća kod {{ improved() }} od {{ block.exercises.length }}. Porede se serije iste vežbe sa sličnim brojem
+        ponavljanja, iz dve najudaljenije nedelje koje ih imaju. Jedno poređenje ume da odstupi nekoliko procenata.
+        @if (block.notComparable > 0) {
+          Vežbe bez takvog para: {{ block.notComparable }}.
+        }
+        @if (hasBodyweight()) {
+          TM je telesna masa.
+        }
       </p>
       <ul class="bsum__list">
         @for (exercise of exercises(); track exercise.exerciseId) {
@@ -32,9 +38,8 @@
               >{{ change(exercise.changePercent) }}</strong
             >
             <span class="bsum__detail numeric">
-              {{ decimalLabel(exercise.firstKg) }} → {{ decimalLabel(exercise.lastKg) }} kg{{
-                exercise.isBodyweight ? ' sa telesnom masom' : ''
-              }}, nedelja {{ exercise.firstWeek }} → {{ exercise.lastWeek }}
+              <span class="bsum__set">Nedelja {{ exercise.firstWeek }}: {{ setLabel(exercise.first) }} →</span>
+              <span class="bsum__set">nedelja {{ exercise.lastWeek }}: {{ setLabel(exercise.last) }}</span>
             </span>
           </li>
         }
@@ -46,18 +51,19 @@
       }
     } @else if (block.setCount > 0) {
       <p class="bsum__note">
-        Nijedna vežba nema procenu maksimuma iz dve različite nedelje, pa promena ne može da se izmeri.
+        Nijedna vežba nema uporedive serije iz dve nedelje, pa promena ne može da se izmeri.
       </p>
     }
 
     @if (block.records.length > 0) {
-      <h3>Rekordi</h3>
+      <h3>Rekordi (procena maksimuma)</h3>
       <ul class="bsum__list">
         @for (record of records(); track record.exerciseId) {
+          @let labels = recordLabels(record);
           <li class="bsum__row">
             <span class="bsum__name user-text">{{ record.exercise }}</span>
-            <strong class="numeric">{{ decimalLabel(record.valueKg) }} kg</strong>
-            <span class="bsum__detail numeric">pre bloka {{ decimalLabel(record.previousKg) }} kg</span>
+            <strong class="numeric">{{ labels.value }} kg</strong>
+            <span class="bsum__detail numeric">do tada {{ labels.previous }} kg</span>
           </li>
         }
       </ul>

@@ -10,11 +10,10 @@ describe('BlockSummary', () => {
   const progress = (index: number, changePercent: number) => ({
     exerciseId: `e${index}`,
     exercise: `Vežba ${index}`,
-    isBodyweight: false,
     firstWeek: 1,
-    firstKg: 100,
+    first: { weightKg: 100, reps: 8, rir: 1, isFailure: false, bodyweightLoadKg: 0 },
     lastWeek: 5,
-    lastKg: 100 + changePercent,
+    last: { weightKg: 107.5, reps: 8, rir: 0, isFailure: true, bodyweightLoadKg: 0 },
     changePercent,
   });
   const block = (overrides: Partial<BlockSummaryDto> = {}): BlockSummaryDto => ({
@@ -28,6 +27,7 @@ describe('BlockSummary', () => {
     setCount: 312,
     tonnageKg: 84500,
     exercises: [progress(1, 6.25), progress(2, 0), progress(3, -5)],
+    notComparable: 0,
     records: [{ exerciseId: 'e1', exercise: 'Vežba 1', valueKg: 106.25, previousKg: 98 }],
     ...overrides,
   });
@@ -58,12 +58,12 @@ describe('BlockSummary', () => {
     answer('m1').flush(summary);
 
     expect(text()).toContain('15 od 16 treninga, 1 preskočen · 312 serija · 84.500 kg');
-    expect(text()).toContain('Veća na kraju bloka: 1 od 3.');
+    expect(text()).toContain('Veća kod 1 od 3.');
     const rows = [...root.querySelectorAll('.bsum__row')].map((row) => (row.textContent ?? '').replace(/\s+/g, ' ').trim());
-    expect(rows[0]).toBe('Vežba 1+6,3% 100 → 106,3 kg, nedelja 1 → 5');
+    expect(rows[0]).toBe('Vežba 1+6,3%Nedelja 1: 100 kg × 8, RIR 1 →nedelja 5: 107,5 kg × 8, otkaz');
     expect(rows[1]).toContain('0%');
     expect(rows[2]).toContain('−5%');
-    expect(rows[3]).toBe('Vežba 1106,3 kgpre bloka 98 kg');
+    expect(rows[3]).toBe('Vežba 1106,3 kgdo tada 98 kg');
     expect(settled).toEqual([summary]);
   });
 
@@ -83,6 +83,27 @@ describe('BlockSummary', () => {
     more.click();
     fixture.detectChanges();
     expect(rows()).toBe(5);
+  });
+
+  it('telesna masa se piše i objašnjava, a vežbe bez para se broje', () => {
+    const { text, answer } = render();
+    const pullUp = {
+      ...progress(1, 5),
+      first: { weightKg: 0, reps: 8, rir: 1, isFailure: false, bodyweightLoadKg: 80 },
+      last: { weightKg: 5, reps: 8, rir: 1, isFailure: false, bodyweightLoadKg: 80 },
+    };
+    answer('m1').flush(block({ exercises: [pullUp], notComparable: 4 }));
+
+    expect(text()).toContain('TM × 8, RIR 1 →nedelja 5: TM + 5 kg × 8, RIR 1');
+    expect(text()).toContain('TM je telesna masa.');
+    expect(text()).toContain('Vežbe bez takvog para: 4.');
+  });
+
+  it('rekord koji bi na jednu decimalu bio isti broj piše se na dve', () => {
+    const { text, answer } = render();
+    answer('m1').flush(block({ records: [{ exerciseId: 'e1', exercise: 'Bench', valueKg: 133.33, previousKg: 133.25 }] }));
+
+    expect(text()).toContain('133,33 kgdo tada 133,25 kg');
   });
 
   it('i rekordi se skraćuju na pet', () => {

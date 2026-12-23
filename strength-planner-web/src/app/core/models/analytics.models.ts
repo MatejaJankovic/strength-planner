@@ -1,3 +1,5 @@
+import { LastSetDto } from './training.models';
+
 export interface VolumeItemDto {
   muscle: string;
   /** Stimulativne serije: doprinos svake serije skaliran blizinom otkaza. */
@@ -108,18 +110,19 @@ export interface BlockSummaryDto {
   setCount: number;
   tonnageKg: number;
   exercises: BlockExerciseProgressDto[];
+  /** Koliko vezbi nema dve uporedive serije. */
+  notComparable: number;
   records: BlockRecordDto[];
 }
 
-/** Procena maksimuma u prvoj i poslednjoj trenaznoj nedelji bloka koja je ima. */
+/** Dve uporedive serije iz dve najudaljenije nedelje bloka koje ih imaju. */
 export interface BlockExerciseProgressDto {
   exerciseId: string;
   exercise: string;
-  isBodyweight: boolean;
   firstWeek: number;
-  firstKg: number;
+  first: LastSetDto;
   lastWeek: number;
-  lastKg: number;
+  last: LastSetDto;
   changePercent: number;
 }
 
@@ -127,5 +130,6 @@ export interface BlockRecordDto {
   exerciseId: string;
   exercise: string;
   valueKg: number;
+  /** Najveci maksimum do te serije. */
   previousKg: number;
 }

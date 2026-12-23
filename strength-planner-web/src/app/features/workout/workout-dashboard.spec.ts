@@ -71,7 +71,7 @@ describe('WorkoutDashboard', () => {
     const finished = () => plan([[session('a', 'Completed')], [session('b', 'Skipped')]]);
     const summary = (hasNextBlock: boolean) => ({
       mesocycleId: 'm1', name: 'Blok', isFinished: true, hasNextBlock, completedSessions: 1, skippedSessions: 1,
-      totalSessions: 2, setCount: 0, tonnageKg: 0, exercises: [], records: [],
+      totalSessions: 2, setCount: 0, tonnageKg: 0, exercises: [], notComparable: 0, records: [],
     });
     const text = () => {
       fixture.detectChanges();

@@ -1,7 +1,8 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { AnalyticsService } from '../../../core/api/analytics.service';
-import { BlockSummaryDto } from '../../../core/models/analytics.models';
+import { BlockRecordDto, BlockSummaryDto } from '../../../core/models/analytics.models';
+import { LastSetDto } from '../../../core/models/training.models';
 import { decimalLabel } from '../../decimal';
 import { plural } from '../../plural';
 import { tonnageLabel } from '../../tonnage';
@@ -63,7 +64,11 @@ export class BlockSummary {
     return `${count} ${plural(count, 'serija', 'serije', 'serija')}`;
   });
 
-  protected readonly decimalLabel = decimalLabel;
+  /** Oznaka TM se objašnjava samo kad je neka poređena serija nosi. */
+  protected readonly hasBodyweight = computed(
+    () => this.summary()?.exercises.some((exercise) => exercise.last.bodyweightLoadKg > 0) ?? false,
+  );
+
   protected readonly tonnageLabel = tonnageLabel;
 
   constructor() {
@@ -97,6 +102,21 @@ export class BlockSummary {
         this.settled.emit(null);
       },
     });
+  }
+
+  /** „105 kg × 8, RIR 1", „TM + 5 kg × 8, otkaz": serija kakva je upisana. */
+  protected setLabel(set: LastSetDto): string {
+    const added = `${`${set.weightKg}`.replace('.', ',')} kg`;
+    const load = set.bodyweightLoadKg > 0 ? (set.weightKg > 0 ? `TM + ${added}` : 'TM') : added;
+    return `${load} × ${set.reps}, ${set.isFailure ? 'otkaz' : `RIR ${set.rir}`}`;
+  }
+
+  /** Rekord se sudi na dve decimale, pa se na dve i piše kad bi na jednu dva broja bila ista. */
+  protected recordLabels(record: BlockRecordDto): { value: string; previous: string } {
+    const [value, previous] = [record.valueKg, record.previousKg].map(decimalLabel);
+    return value === previous
+      ? { value: record.valueKg.toFixed(2).replace('.', ','), previous: record.previousKg.toFixed(2).replace('.', ',') }
+      : { value, previous };
   }
 
   /** „+6,3%", „−5%", „0%". */

@@ -431,7 +431,7 @@ export class PlanHome {
   }
 
   /**
-   * „Napravi plan" pita kada plan već postoji, a pravi odmah kada ne postoji.
+   * „Napravi plan" pita kada bi nov plan prekinuo tekući, a pravi odmah kada plana nema ili je ceo odrađen.
    */
   protected submit(): void {
     if (!this.canSubmit()) {

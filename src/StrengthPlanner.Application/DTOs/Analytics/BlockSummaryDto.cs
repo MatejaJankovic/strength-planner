@@ -1,6 +1,8 @@
+using StrengthPlanner.Application.DTOs.Mesocycles;
+
 namespace StrengthPlanner.Application.DTOs.Analytics;
 
-/// <summary>Šta je jedan blok doneo: treninzi, tonaža, promena procene po vežbi i rekordi.</summary>
+/// <summary>Šta je jedan blok doneo: treninzi, tonaža, promena snage po vežbi i rekordi.</summary>
 public class BlockSummaryDto
 {
     public Guid MesocycleId { get; set; }
@@ -21,25 +23,25 @@ public class BlockSummaryDto
     /// <summary>Težina puta ponavljanja kroz ceo blok, sa delom telesne mase i sa deload-om.</summary>
     public decimal TonnageKg { get; set; }
 
-    /// <summary>Vežbe čija se procena vidi u bar dve trenažne nedelje, od najvećeg rasta ka padu.</summary>
+    /// <summary>Vežbe sa uporedivim serijama u bar dve trenažne nedelje, od najvećeg rasta ka padu.</summary>
     public List<BlockExerciseProgressDto> Exercises { get; set; } = new();
 
-    /// <summary>Vežbe na kojima je u bloku oboren maksimum od pre njega.</summary>
+    /// <summary>Koliko vežbi nema dve uporedive serije, pa promena ne može da se izmeri.</summary>
+    public int NotComparable { get; set; }
+
+    /// <summary>Vežbe čija je najbolja serija bloka oborila maksimum koji je do nje važio.</summary>
     public List<BlockRecordDto> Records { get; set; } = new();
 }
 
-/// <summary>Procenjeni maksimum vežbe u prvoj i poslednjoj trenažnoj nedelji bloka koja ga ima.</summary>
+/// <summary>Dve uporedive serije iste vežbe, iz dve najudaljenije nedelje bloka koje ih imaju.</summary>
 public class BlockExerciseProgressDto
 {
     public Guid ExerciseId { get; set; }
     public string Exercise { get; set; } = string.Empty;
-
-    /// <summary>Procena je ukupno opterećenje, sa telesnom masom.</summary>
-    public bool IsBodyweight { get; set; }
     public int FirstWeek { get; set; }
-    public decimal FirstKg { get; set; }
+    public LastSetDto First { get; set; } = new();
     public int LastWeek { get; set; }
-    public decimal LastKg { get; set; }
+    public LastSetDto Last { get; set; } = new();
     public decimal ChangePercent { get; set; }
 }
 
@@ -49,5 +51,7 @@ public class BlockRecordDto
     public Guid ExerciseId { get; set; }
     public string Exercise { get; set; } = string.Empty;
     public decimal ValueKg { get; set; }
+
+    /// <summary>Najveći maksimum do te serije: od pre bloka, upisan rukom ili iz test-serije dok je blok trajao.</summary>
     public decimal PreviousKg { get; set; }
 }

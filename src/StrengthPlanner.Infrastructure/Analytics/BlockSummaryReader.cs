@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StrengthPlanner.Application.DTOs.Analytics;
+using StrengthPlanner.Application.DTOs.Mesocycles;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Enums;
@@ -8,12 +9,12 @@ using StrengthPlanner.Infrastructure.Persistence;
 namespace StrengthPlanner.Infrastructure.Analytics;
 
 /// <summary>
-/// Reads what one block brought: workouts done, tonnage, the change of the estimated maximum per exercise and the
+/// Reads what one block brought: workouts done, tonnage, the change of strength per exercise and the
 /// records (test report: after 16 of 16 workouts only a list of finished weeks was left).
 ///
-/// Estimates are read from the sets and not from the stored records: workouts finished before estimates were
-/// tied to a workout have no link to one, and a deload writes none. The rule is the same one completion uses
-/// (<see cref="E1RmCalculator.BestEstimate"/>).
+/// Everything is read from the sets, with the rules the rest of the app uses: <see cref="StrengthChange"/> for what
+/// may be compared and <see cref="E1RmCalculator.BestEstimate"/> for the record. Stored estimates are not enough:
+/// workouts finished before estimates were tied to a workout have no link to theirs.
 /// </summary>
 internal static class BlockSummaryReader
 {
@@ -30,11 +31,11 @@ internal static class BlockSummaryReader
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new TrainingLogException(TrainingLogErrorType.NotFound, "Mesocycle was not found.");
 
-        var statuses = await db.WorkoutSessions
+        var sessions = await db.WorkoutSessions
             .AsNoTracking()
             .Where(session => session.TrainingWeek.MesocycleId == mesocycleId
                               && session.TrainingWeek.Mesocycle.UserId == userId)
-            .Select(session => session.Status)
+            .Select(session => new { session.Id, session.Status, session.CompletedAt })
             .ToListAsync(cancellationToken);
 
         var hasNextBlock = await db.MacrocycleBlocks
@@ -62,96 +63,157 @@ internal static class BlockSummaryReader
         {
             MesocycleId = block.Id,
             Name = block.Name,
-            IsFinished = statuses.Count > 0
-                         && statuses.All(status => status is SessionStatus.Completed or SessionStatus.Skipped),
+            IsFinished = sessions.Count > 0
+                         && sessions.All(session => session.Status is SessionStatus.Completed or SessionStatus.Skipped),
             HasNextBlock = hasNextBlock,
-            CompletedSessions = statuses.Count(status => status == SessionStatus.Completed),
-            SkippedSessions = statuses.Count(status => status == SessionStatus.Skipped),
-            TotalSessions = statuses.Count,
+            CompletedSessions = sessions.Count(session => session.Status == SessionStatus.Completed),
+            SkippedSessions = sessions.Count(session => session.Status == SessionStatus.Skipped),
+            TotalSessions = sessions.Count,
             SetCount = sets.Count,
             TonnageKg = sets.Sum(set => set.Log.TotalLoadKg * set.Log.Reps)
         };
 
-        if (sets.Count == 0)
-        {
-            return summary;
-        }
+        var training = sets.Where(set => !set.IsDeload).ToList();
 
-        var calculator = new E1RmCalculator();
-        var estimatesByExercise = sets
-            .Where(set => !set.IsDeload)
-            .GroupBy(set => new { set.ExerciseId, set.Exercise })
-            .Select(group => new
-            {
-                group.Key.ExerciseId,
-                group.Key.Exercise,
-                IsBodyweight = group.Any(set => set.Log.BodyweightLoadKg > 0),
-                Weeks = group
-                    .GroupBy(set => set.WeekNumber)
-                    .Select(week => (Week: week.Key, Best: calculator.BestEstimate(week.Select(set => set.Log))))
-                    .Where(week => week.Best is not null)
-                    .Select(week => new WeeklyEstimate(week.Week, PersonalRecord.AsStored(week.Best!.Value)))
-                    .ToList()
-            })
-            .Where(exercise => exercise.Weeks.Count > 0)
+        var progress = training
+            // Serije upisane pre nego što je telesna masa ušla u račun nose 0, pa se sa novijima ne porede: razlika
+            // bi bila telo, a ne snaga.
+            .GroupBy(set => new { set.ExerciseId, set.Exercise, CarriesBody = set.Log.BodyweightLoadKg > 0 })
+            .Select(group => (group.Key.ExerciseId, group.Key.Exercise, Progress: ProgressOf(group.ToList())))
+            .GroupBy(row => row.ExerciseId)
+            .Select(rows => rows.OrderByDescending(row => row.Progress?.LastWeek - row.Progress?.FirstWeek ?? 0).First())
             .ToList();
 
-        summary.Exercises = estimatesByExercise
-            .Select(exercise => (Exercise: exercise, Progress: BlockProgress.Between(exercise.Weeks)))
+        summary.NotComparable = progress.Count(row => row.Progress is null);
+        summary.Exercises = progress
             .Where(row => row.Progress is not null)
             .Select(row => new BlockExerciseProgressDto
             {
-                ExerciseId = row.Exercise.ExerciseId,
-                Exercise = row.Exercise.Exercise,
-                IsBodyweight = row.Exercise.IsBodyweight,
+                ExerciseId = row.ExerciseId,
+                Exercise = row.Exercise,
                 FirstWeek = row.Progress!.FirstWeek,
-                FirstKg = row.Progress.FirstKg,
+                First = SetOf(training, row.Progress.FirstWeek, row.Progress.Pair.Previous),
                 LastWeek = row.Progress.LastWeek,
-                LastKg = row.Progress.LastKg,
+                Last = SetOf(training, row.Progress.LastWeek, row.Progress.Pair.Current),
                 ChangePercent = row.Progress.ChangePercent
             })
             .OrderByDescending(exercise => exercise.ChangePercent)
             .ThenBy(exercise => exercise.Exercise)
             .ToList();
 
-        var firstSetAt = sets.Min(set => set.PerformedAt);
-        var lastSetAt = sets.Max(set => set.PerformedAt);
-        var exerciseIds = estimatesByExercise.Select(exercise => exercise.ExerciseId).ToList();
-
-        // Šta je vežba imala pre bloka, i maksimum koji je vežbač upisao rukom dok je blok trajao: rekord ispod
-        // broja koji je sam rekao ne bi bio rekord ni u rezimeu treninga. Procene iz samog bloka se ne čitaju,
-        // jer su to iste serije.
-        var earlier = (await db.OneRepMaxRecords
-                .AsNoTracking()
-                .Where(record => record.UserId == userId
-                                 && exerciseIds.Contains(record.ExerciseId)
-                                 && (record.RecordedAt < firstSetAt
-                                     || (record.Source == OneRepMaxSource.Manual && record.RecordedAt <= lastSetAt)))
-                .Select(record => new { record.ExerciseId, record.ValueKg })
-                .ToListAsync(cancellationToken))
-            .GroupBy(record => record.ExerciseId)
-            .ToDictionary(group => group.Key, group => group.Max(record => record.ValueKg));
-
-        summary.Records = estimatesByExercise
-            .Select(exercise => new
-            {
-                exercise.ExerciseId,
-                exercise.Exercise,
-                Best = exercise.Weeks.Max(week => week.EstimateKg),
-                Previous = earlier.TryGetValue(exercise.ExerciseId, out var value) ? value : (decimal?)null
-            })
-            .Where(exercise => PersonalRecord.IsNew(exercise.Best, exercise.Previous))
-            .OrderBy(exercise => exercise.Exercise)
-            .Select(exercise => new BlockRecordDto
-            {
-                ExerciseId = exercise.ExerciseId,
-                Exercise = exercise.Exercise,
-                ValueKg = exercise.Best,
-                PreviousKg = exercise.Previous!.Value
-            })
-            .ToList();
+        summary.Records = await RecordsAsync(
+            db,
+            userId,
+            training,
+            sessions.Select(session => session.Id).ToHashSet(),
+            sessions.All(session => session.Status != SessionStatus.Completed || session.CompletedAt is not null),
+            cancellationToken);
 
         return summary;
+    }
+
+    private static BlockProgress? ProgressOf(IReadOnlyCollection<BlockSet> sets)
+    {
+        return BlockProgress.Widest(sets
+            .GroupBy(set => set.WeekNumber)
+            .Select(week => new WeekOfSets(week.Key, week.Select(SampleOf).ToList()))
+            .ToList());
+    }
+
+    private static StrengthSample SampleOf(BlockSet set)
+    {
+        return new StrengthSample(set.ExerciseId, set.Log.Reps, set.Log.Rir, set.Log.TotalLoadKg);
+    }
+
+    /// <summary>The logged set behind a compared sample, so the screen can show what was lifted.</summary>
+    private static LastSetDto SetOf(IEnumerable<BlockSet> sets, int weekNumber, StrengthSample sample)
+    {
+        var log = sets.First(set => set.WeekNumber == weekNumber && SampleOf(set) == sample).Log;
+
+        return new LastSetDto
+        {
+            WeightKg = log.WeightKg,
+            Reps = log.Reps,
+            Rir = log.Rir,
+            IsFailure = log.IsFailure,
+            BodyweightLoadKg = log.BodyweightLoadKg
+        };
+    }
+
+    /// <summary>
+    /// The best set of the block per exercise, when it beat every maximum on file up to that set: those from before
+    /// the block, and those typed or tested while it ran. The block's own estimates are not among them, being
+    /// these same sets. An exercise with nothing on file before its best set has a starting point and not a
+    /// record (<see cref="PersonalRecord.IsNew"/>).
+    /// </summary>
+    /// <param name="estimatesAreLinked">
+    /// Whether every completed workout of the block wrote its estimate with a link to it. In older blocks an
+    /// estimate without a link may be the workout's own, so there it is not read as a test set.
+    /// </param>
+    private static async Task<List<BlockRecordDto>> RecordsAsync(
+        AppDbContext db,
+        Guid userId,
+        IReadOnlyCollection<BlockSet> training,
+        IReadOnlySet<Guid> sessionIds,
+        bool estimatesAreLinked,
+        CancellationToken cancellationToken)
+    {
+        if (training.Count == 0)
+        {
+            return [];
+        }
+
+        var calculator = new E1RmCalculator();
+        var bestSets = training
+            .Select(set => (Set: set, Estimate: calculator.BestEstimate([set.Log])))
+            .Where(row => row.Estimate is not null)
+            .GroupBy(row => row.Set.ExerciseId)
+            .Select(rows => rows
+                .OrderByDescending(row => PersonalRecord.AsStored(row.Estimate!.Value))
+                .ThenBy(row => row.Set.PerformedAt)
+                .First())
+            .ToList();
+
+        var blockStart = training.Min(set => set.PerformedAt);
+        var exerciseIds = bestSets.Select(row => row.Set.ExerciseId).ToList();
+        var maxima = (await db.OneRepMaxRecords
+                .AsNoTracking()
+                .Where(record => record.UserId == userId && exerciseIds.Contains(record.ExerciseId))
+                .Select(record => new
+                {
+                    record.ExerciseId,
+                    record.ValueKg,
+                    record.Source,
+                    record.RecordedAt,
+                    record.WorkoutSessionId
+                })
+                .ToListAsync(cancellationToken))
+            .Where(record => record.RecordedAt < blockStart
+                             || (record.WorkoutSessionId is { } sessionId
+                                 ? !sessionIds.Contains(sessionId)
+                                 : record.Source == OneRepMaxSource.Manual || estimatesAreLinked))
+            .ToLookup(record => record.ExerciseId);
+
+        return bestSets
+            .Select(row => new
+            {
+                row.Set.ExerciseId,
+                row.Set.Exercise,
+                Best = PersonalRecord.AsStored(row.Estimate!.Value),
+                Previous = maxima[row.Set.ExerciseId]
+                    .Where(record => record.RecordedAt < row.Set.PerformedAt)
+                    .Max(record => (decimal?)record.ValueKg)
+            })
+            .Where(row => PersonalRecord.IsNew(row.Best, row.Previous))
+            .OrderBy(row => row.Exercise)
+            .Select(row => new BlockRecordDto
+            {
+                ExerciseId = row.ExerciseId,
+                Exercise = row.Exercise,
+                ValueKg = row.Best,
+                PreviousKg = row.Previous!.Value
+            })
+            .ToList();
     }
 
     private sealed record BlockSet(

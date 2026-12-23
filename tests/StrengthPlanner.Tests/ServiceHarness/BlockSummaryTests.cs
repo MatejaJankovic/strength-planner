@@ -30,40 +30,109 @@ public class BlockSummaryTests
     }
 
     [Fact]
-    public async Task TheChange_IsFromTheFirstToTheLastTrainingWeek_LargestFirst()
+    public async Task TheChange_IsBetweenComparableSetsOfTheFurthestWeeks_LargestFirst()
     {
         using var database = new SqliteDatabase();
         var seed = Seed(database);
 
         var summary = await ReadAsync(database, seed.Block);
 
-        // Veslanje je rađeno samo jedne nedelje, pa promene nema. Deload nije poslednja nedelja ni za bench.
+        // Zgib 80 pa 85 kg sa telom je 6,3%, bench 100 pa 105 je 5%. Veslanje je rađeno samo jedne nedelje. Deload
+        // nije poslednja nedelja ni za bench, iako mu je serija na istom broju ponavljanja.
         Assert.Equal(["Pull-up", "Bench Press"], summary.Exercises.Select(exercise => exercise.Exercise));
+        Assert.Equal([6.3m, 5m], summary.Exercises.Select(exercise => exercise.ChangePercent));
+        Assert.Equal(1, summary.NotComparable);
         var bench = summary.Exercises[1];
         Assert.Equal((1, 3), (bench.FirstWeek, bench.LastWeek));
-        Assert.Equal((120m, 126m), (bench.FirstKg, bench.LastKg));
-        Assert.Equal(5m, bench.ChangePercent);
-        Assert.False(bench.IsBodyweight);
-        Assert.True(summary.Exercises[0].IsBodyweight);
+        Assert.Equal((100m, 5, 105m, 5), (bench.First.WeightKg, bench.First.Reps, bench.Last.WeightKg, bench.Last.Reps));
+        // Piše se ono što je dodato, uz telo koje je serija nosila.
+        Assert.Equal((5m, 80m), (summary.Exercises[0].Last.WeightKg, summary.Exercises[0].Last.BodyweightLoadKg));
+    }
+
+    /// <summary>Serija bez snimka telesne mase (upisana ranije) i ona sa njim se ne porede: razlika bi bilo telo.</summary>
+    [Fact]
+    public async Task SetsWithAndWithoutTheBodyMass_AreNotCompared()
+    {
+        using var database = new SqliteDatabase();
+        var seed = Seed(database);
+        await using (var db = database.NewContext())
+        {
+            db.SetLogs.Single(set => set.ExercisePlan.ExerciseId == seed.PullUp && set.WeightKg == 0m).WeightKg = 40m;
+            db.SetLogs.Local.Single().BodyweightLoadKg = 0m;
+            await db.SaveChangesAsync();
+        }
+
+        var summary = await ReadAsync(database, seed.Block);
+
+        Assert.Equal(["Bench Press"], summary.Exercises.Select(exercise => exercise.Exercise));
+        Assert.Equal(2, summary.NotComparable);
     }
 
     /// <summary>
-    /// Rekord obara ono što je važilo pre bloka. Prva procena vežbe nije rekord, kao ni u rezimeu treninga, a ni
-    /// procena ispod maksimuma koji je vežbač sam upisao dok je blok trajao. Procene iz bloka nisu „ranije“.
+    /// Rekord obara ono što je važilo do te serije. Sopstvene procene bloka nisu „ranije“, a prva procena vežbe nije
+    /// rekord.
     /// </summary>
     [Fact]
-    public async Task ARecord_BeatsWhatStoodBeforeTheBlock()
+    public async Task ARecord_BeatsWhatStoodBeforeTheSet()
     {
         using var database = new SqliteDatabase();
         var seed = Seed(database);
         AddMaximum(database, seed.Bench, 118m, Start.AddDays(-30), OneRepMaxSource.Estimated);
-        AddMaximum(database, seed.Bench, 126m, Start.AddDays(14), OneRepMaxSource.Estimated);
-        AddMaximum(database, seed.PullUp, 100m, Start.AddDays(-30), OneRepMaxSource.Manual);
-        AddMaximum(database, seed.PullUp, 150m, Start.AddDays(5), OneRepMaxSource.Manual);
+        // Procena prve nedelje je starija od rekordne serije, ali je iz istog bloka: „do tada“ ostaje 118.
+        AddMaximum(database, seed.Bench, 120m, Start.AddHours(1), OneRepMaxSource.Estimated, seed.FirstSession);
+        AddMaximum(database, seed.Bench, 126m, Start.AddDays(14).AddHours(1), OneRepMaxSource.Estimated, seed.LastSession);
 
         var record = Assert.Single((await ReadAsync(database, seed.Block)).Records);
 
         Assert.Equal(("Bench Press", 126m, 118m), (record.Exercise, record.ValueKg, record.PreviousKg));
+    }
+
+    /// <summary>
+    /// Maksimum upisan rukom ili iz test-serije dok je blok trajao: pre rekordne serije je ono što se obara, a posle nje
+    /// ne poništava rekord (pregled #187).
+    /// </summary>
+    [Theory]
+    [InlineData(OneRepMaxSource.Manual, 5, 122, 122.0)]
+    [InlineData(OneRepMaxSource.Estimated, 5, 122, 122.0)]
+    [InlineData(OneRepMaxSource.Manual, 5, 130, null)]
+    [InlineData(OneRepMaxSource.Estimated, 5, 130, null)]
+    [InlineData(OneRepMaxSource.Manual, 20, 130, 118.0)]
+    public async Task AMaximumTypedOrTestedDuringTheBlock_CountsOnlyUpToTheSet(
+        OneRepMaxSource source,
+        int afterDays,
+        double valueKg,
+        double? expectedPreviousKg)
+    {
+        using var database = new SqliteDatabase();
+        var seed = Seed(database);
+        AddMaximum(database, seed.Bench, 118m, Start.AddDays(-30), OneRepMaxSource.Estimated);
+        AddMaximum(database, seed.Bench, (decimal)valueKg, Start.AddDays(afterDays), source);
+
+        var records = (await ReadAsync(database, seed.Block)).Records;
+
+        Assert.Equal((decimal?)expectedPreviousKg, records.SingleOrDefault()?.PreviousKg);
+    }
+
+    /// <summary>U starijim blokovima procena treninga nema vezu sa njim, pa se ne čita kao test-serija.</summary>
+    [Fact]
+    public async Task InAnOlderBlock_AnEstimateWithoutALink_IsNotTakenForATestSet()
+    {
+        using var database = new SqliteDatabase();
+        var seed = Seed(database);
+        await using (var db = database.NewContext())
+        {
+            foreach (var session in db.WorkoutSessions)
+            {
+                session.CompletedAt = null;
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        AddMaximum(database, seed.Bench, 118m, Start.AddDays(-30), OneRepMaxSource.Estimated);
+        AddMaximum(database, seed.Bench, 120m, Start.AddHours(1), OneRepMaxSource.Estimated);
+
+        Assert.Equal(118m, Assert.Single((await ReadAsync(database, seed.Block)).Records).PreviousKg);
     }
 
     [Fact]
@@ -123,7 +192,7 @@ public class BlockSummaryTests
         Assert.Equal(TrainingLogErrorType.NotFound, error.ErrorType);
     }
 
-    private sealed record Seeded(Guid Block, Guid Bench, Guid PullUp);
+    private sealed record Seeded(Guid Block, Guid Bench, Guid PullUp, Guid FirstSession, Guid LastSession);
 
     private static async Task<BlockSummaryDto> ReadAsync(SqliteDatabase database, Guid mesocycleId)
     {
@@ -131,12 +200,13 @@ public class BlockSummaryTests
         return await new AnalyticsService(context).GetBlockSummaryAsync(database.UserId, mesocycleId);
     }
 
-    private static void AddMaximum(SqliteDatabase database, Guid exerciseId, decimal valueKg, DateTime at, OneRepMaxSource source)
+    private static void AddMaximum(SqliteDatabase database, Guid exerciseId, decimal valueKg, DateTime at, OneRepMaxSource source, Guid? sessionId = null)
     {
         using var db = database.NewContext();
         db.OneRepMaxRecords.Add(new OneRepMaxRecord
         {
-            Id = Guid.NewGuid(), UserId = database.UserId, ExerciseId = exerciseId, ValueKg = valueKg, Source = source, RecordedAt = at
+            Id = Guid.NewGuid(), UserId = database.UserId, ExerciseId = exerciseId, ValueKg = valueKg, Source = source, RecordedAt = at,
+            WorkoutSessionId = sessionId
         });
         db.SaveChanges();
     }
@@ -164,7 +234,9 @@ public class BlockSummaryTests
         block.Weeks.Single(week => week.WeekNumber == 4).IsDeload = true;
         db.Mesocycles.Add(block);
         db.SaveChanges();
-        return new Seeded(block.Id, bench, pullUp);
+        return new Seeded(block.Id, bench, pullUp, SessionOf(1), SessionOf(3));
+
+        Guid SessionOf(int weekNumber) => block.Weeks.Single(week => week.WeekNumber == weekNumber).Sessions.Single().Id;
     }
 
     private static void AddWeek(
@@ -173,7 +245,7 @@ public class BlockSummaryTests
         SessionStatus status,
         params (Guid ExerciseId, decimal WeightKg, int Reps, int Rir, decimal BodyKg)[] sets)
     {
-        var session = new WorkoutSession { Id = Guid.NewGuid(), DayLabel = "Day A", Status = status };
+        var session = new WorkoutSession { Id = Guid.NewGuid(), DayLabel = "Day A", Status = status, CompletedAt = status == SessionStatus.Completed ? Start.AddDays(7 * (weekNumber - 1)).AddHours(1) : null };
         foreach (var set in sets)
         {
             session.ExercisePlans.Add(new ExercisePlan
