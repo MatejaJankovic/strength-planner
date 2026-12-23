@@ -57,6 +57,16 @@ describe('ExerciseCard: prošli put', () => {
     expect(text()).toContain('Ponavljanja · cilj 10');
   });
 
+  it('na završenom treningu cilja po seriji više nema, a prošli put ostaje', () => {
+    const { fixture, text } = render(plan());
+    fixture.componentRef.setInput('status', 'Completed');
+    fixture.componentRef.setInput('canEnterSets', false);
+    fixture.detectChanges();
+
+    expect(text()).toContain('Prošli put: 80 kg × 10, 9, 8, 8');
+    expect(text()).not.toContain('Danas po seriji');
+  });
+
   it('na drugoj težini ostaje prošli put, a cilja po seriji nema', () => {
     const { text } = render(plan(), 82.5);
 
@@ -217,6 +227,27 @@ describe('ExerciseCard: sažeta kartica i meni', () => {
 
   it('bez promene broja serija nema ni ikonice', () => {
     expect(render(plan()).root.querySelector('.card__why')).toBeNull();
+  });
+
+  it('na završenom treningu nema polja za težinu ni saveta za unos, a serije i belega o neodrađenoj stoje', () => {
+    const done = render(plan({ targetWeightKg: null, setLogs: [logged(10, 0)] }), { status: 'Completed' });
+    expect(done.root.querySelector('app-weight-stepper')).toBeNull();
+    expect(done.text()).not.toContain('po osećaju');
+    expect(done.text()).not.toContain('Serija upisana na nuli');
+    expect(done.root.querySelectorAll('.set').length).toBe(1);
+
+    const untouched = render(plan({ targetWeightKg: null }), { status: 'Completed' });
+    expect(untouched.text()).toContain('Vežba nije odrađena.');
+    expect(untouched.text()).not.toContain('po osećaju');
+  });
+
+  it('ispravka završenog treninga vraća polje za težinu', () => {
+    const { fixture, root } = render(plan({ setLogs: [logged(10, 0)] }), { status: 'Completed' });
+    fixture.componentRef.setInput('canEnterSets', true);
+    fixture.detectChanges();
+
+    expect(root.querySelector('app-weight-stepper')).not.toBeNull();
+    expect(root.querySelector('.entry')).not.toBeNull();
   });
 
   it('meni nudi belešku, zamenu i uklanjanje, a dugmadi za njih na kartici nema', () => {

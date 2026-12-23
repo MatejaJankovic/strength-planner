@@ -6,6 +6,18 @@ public class CompleteSessionResultDto
     public string Status { get; set; } = string.Empty;
     public List<CompletedExerciseSummaryDto> Exercises { get; set; } = new();
 
+    /// <summary>Zbir ovog treninga; prazno kad je završen bez ijedne serije.</summary>
+    public WorkoutTotalsDto? Totals { get; set; }
+
+    /// <summary>
+    /// Zbir poslednjeg odrađenog treninga istog dana iz ranije nedelje istog bloka. Prazno kad ga nema, i u
+    /// deload nedelji, koja je namerno lakša.
+    /// </summary>
+    public WorkoutTotalsDto? PreviousTotals { get; set; }
+
+    /// <summary>Broj nedelje kad je sledeći trening ovog dana u deload-u; inače prazno.</summary>
+    public int? NextDeloadWeek { get; set; }
+
     /// <summary>
     /// Predlozi serija koje je ovaj trening pomerio u treninzima koji u istoj nedelji tek
     /// predstoje. Prazno kada nedelja i dalje pada u ciljnu zonu volumena.
@@ -17,6 +29,21 @@ public class CompleteSessionResultDto
 
     /// <summary>Popunjeno kada je ovaj trening zatvorio blok i otvorio sledeći iz plana.</summary>
     public MacrocycleAdvanceDto? NextBlock { get; set; }
+}
+
+/// <summary>Šta trening sabira: serije, tonažu i trajanje.</summary>
+public class WorkoutTotalsDto
+{
+    /// <summary>Nedelja bloka iz koje je trening.</summary>
+    public int WeekNumber { get; set; }
+
+    public int SetCount { get; set; }
+
+    /// <summary>Težina puta ponavljanja, sa delom telesne mase, kao u analitici.</summary>
+    public decimal TonnageKg { get; set; }
+
+    /// <summary>Od prve do poslednje serije; prazno kad se iz serija ne vidi.</summary>
+    public int? DurationMinutes { get; set; }
 }
 
 /// <summary>

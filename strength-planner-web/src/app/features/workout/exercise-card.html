@@ -128,8 +128,8 @@
         <p class="card__hint card__hint--swap">
           <mat-icon aria-hidden="true">swap_horiz</mat-icon>
           <span>
-            Danas umesto: <strong class="user-text">{{ replaced }}</strong>. Ostali treninzi bloka je
-            zadržavaju{{ canSwap() ? ', a vraća se kroz „Zameni vežbu“' : '' }}.
+            Danas umesto: <strong class="user-text">{{ replaced }}</strong>. Ostali treninzi bloka
+            je zadržavaju{{ canSwap() ? ', a vraća se kroz „Zameni vežbu“' : '' }}.
           </span>
         </p>
       }
@@ -146,90 +146,96 @@
         </p>
       }
 
-      <app-weight-stepper
-        [label]="plan().isBodyweight ? 'Dodatno opterećenje' : 'Težina serije'"
-        [value]="draft().weightKg"
-        [step]="plan().weightStepKg"
-        [disabled]="!canEnterSets()"
-        (valueChange)="setWeight($event)"
-      />
-
-      @if (plan().isBodyweight) {
-        <p class="card__hint card__hint--bodyweight">
-          <mat-icon aria-hidden="true">accessibility_new</mat-icon>
-          <span>
-            Ovu vežbu diže tvoja telesna masa (TM):
-            {{ plan().bodyweightLoadKg | number: '1.0-1' }} kg. U polje ide samo ono što dodaješ - 0
-            znači sopstvenom masom.
-          </span>
-        </p>
-      } @else if (plan().targetWeightKg == null) {
-        <p class="card__hint">Nema 1RM za ovu vežbu - unesi težinu po osećaju.</p>
-      }
-
-      @if (platesHint(); as plates) {
-        <p class="card__hint">{{ plates }}</p>
-      }
-
-      @if (warmupHint(); as warmup) {
-        <p class="card__hint">
-          <strong>Zagrevanje</strong> (ne upisuje se i ne ulazi u volumen): {{ warmup }}
-        </p>
-      }
-
-      @switch (loadNote()) {
-        @case ('single-dumbbell') {
-          <p class="card__hint">Unosi težinu <strong>jedne</strong> bučice, ne zbir obe.</p>
+      @if (isHistory()) {
+        @if (plan().isBodyweight && plan().setLogs.length > 0) {
+          <p class="card__hint">TM je telesna masa koju vežba nosi; uz nju piše dodata težina.</p>
         }
-        @case ('zero-on-barbell') {
-          <p class="card__hint card__hint--warn">
-            <mat-icon aria-hidden="true">warning_amber</mat-icon>
-            <span>{{ zeroLoadWarning('zero-on-barbell') }}</span>
+      } @else {
+        <app-weight-stepper
+          [label]="plan().isBodyweight ? 'Dodatno opterećenje' : 'Težina serije'"
+          [value]="draft().weightKg"
+          [step]="plan().weightStepKg"
+          [disabled]="!canEnterSets()"
+          (valueChange)="setWeight($event)"
+        />
+
+        @if (plan().isBodyweight) {
+          <p class="card__hint card__hint--bodyweight">
+            <mat-icon aria-hidden="true">accessibility_new</mat-icon>
+            <span>
+              Ovu vežbu diže tvoja telesna masa (TM):
+              {{ plan().bodyweightLoadKg | number: '1.0-1' }} kg. U polje ide samo ono što dodaješ -
+              0 znači sopstvenom masom.
+            </span>
+          </p>
+        } @else if (plan().targetWeightKg == null) {
+          <p class="card__hint">Nema 1RM za ovu vežbu - unesi težinu po osećaju.</p>
+        }
+
+        @if (platesHint(); as plates) {
+          <p class="card__hint">{{ plates }}</p>
+        }
+
+        @if (warmupHint(); as warmup) {
+          <p class="card__hint">
+            <strong>Zagrevanje</strong> (ne upisuje se i ne ulazi u volumen): {{ warmup }}
           </p>
         }
-        @case ('zero-on-loaded') {
-          <p class="card__hint card__hint--warn">
-            <mat-icon aria-hidden="true">warning_amber</mat-icon>
-            <span>{{ zeroLoadWarning('zero-on-loaded') }}</span>
-          </p>
-        }
-      }
 
-      @if (repTarget() > plan().repRangeMax) {
-        <p class="card__hint">
-          Korak od {{ plan().weightStepKg | number: '1.0-2' }} kg je {{ stepSharePercent() }}% ove
-          težine - više nego što opseg {{ repRange() }} može da upije. Težina ostaje dok sve serije
-          ne stignu do {{ repTarget() }} ponavljanja uz RIR {{ plan().targetRir }} (ili manje, uz
-          više rezerve), pa onda ide korak.
-        </p>
-      }
-
-      @if (showsCalibration()) {
-        <p class="card__hint card__hint--estimate">
-          <mat-icon aria-hidden="true">flag</mat-icon>
-          <span>
-            Kalibracija: prvu seriju odradi do otkaza na predloženoj težini, koliko god ponavljanja
-            stigneš. Bez rezerve nema šta da se proceni, pa je ovo najtačnija procena maksimuma u
-            bloku. Ostale serije idu po planu.
-          </span>
-        </p>
-      }
-
-      @if (plan().targetWeightIsEstimate) {
-        <p class="card__hint card__hint--estimate">
-          <mat-icon aria-hidden="true">calculate</mat-icon>
-          @if (plan().targetWeightIsCarried) {
-            <span>
-              Predlog je prenet sa poslednje težine ove vežbe u bloku, jer prethodni trening ovog
-              dana nije odrađen. Kad bude, cilj dolazi iz onoga što si stvarno digao.
-            </span>
-          } @else {
-            <span>
-              Predlog je izveden iz tvog maksimuma, jer za ovu vežbu još nema odrađenog treninga od
-              koga bi se računao. Kad ga bude, cilj dolazi iz onoga što si stvarno digao.
-            </span>
+        @switch (loadNote()) {
+          @case ('single-dumbbell') {
+            <p class="card__hint">Unosi težinu <strong>jedne</strong> bučice, ne zbir obe.</p>
           }
-        </p>
+          @case ('zero-on-barbell') {
+            <p class="card__hint card__hint--warn">
+              <mat-icon aria-hidden="true">warning_amber</mat-icon>
+              <span>{{ zeroLoadWarning('zero-on-barbell') }}</span>
+            </p>
+          }
+          @case ('zero-on-loaded') {
+            <p class="card__hint card__hint--warn">
+              <mat-icon aria-hidden="true">warning_amber</mat-icon>
+              <span>{{ zeroLoadWarning('zero-on-loaded') }}</span>
+            </p>
+          }
+        }
+
+        @if (repTarget() > plan().repRangeMax) {
+          <p class="card__hint">
+            Korak od {{ plan().weightStepKg | number: '1.0-2' }} kg je {{ stepSharePercent() }}% ove
+            težine - više nego što opseg {{ repRange() }} može da upije. Težina ostaje dok sve
+            serije ne stignu do {{ repTarget() }} ponavljanja uz RIR {{ plan().targetRir }} (ili
+            manje, uz više rezerve), pa onda ide korak.
+          </p>
+        }
+
+        @if (showsCalibration()) {
+          <p class="card__hint card__hint--estimate">
+            <mat-icon aria-hidden="true">flag</mat-icon>
+            <span>
+              Kalibracija: prvu seriju odradi do otkaza na predloženoj težini, koliko god
+              ponavljanja stigneš. Bez rezerve nema šta da se proceni, pa je ovo najtačnija procena
+              maksimuma u bloku. Ostale serije idu po planu.
+            </span>
+          </p>
+        }
+
+        @if (plan().targetWeightIsEstimate) {
+          <p class="card__hint card__hint--estimate">
+            <mat-icon aria-hidden="true">calculate</mat-icon>
+            @if (plan().targetWeightIsCarried) {
+              <span>
+                Predlog je prenet sa poslednje težine ove vežbe u bloku, jer prethodni trening ovog
+                dana nije odrađen. Kad bude, cilj dolazi iz onoga što si stvarno digao.
+              </span>
+            } @else {
+              <span>
+                Predlog je izveden iz tvog maksimuma, jer za ovu vežbu još nema odrađenog treninga
+                od koga bi se računao. Kad ga bude, cilj dolazi iz onoga što si stvarno digao.
+              </span>
+            }
+          </p>
+        }
       }
 
       @if (canEnterSets()) {
@@ -402,6 +408,8 @@
         </ul>
       } @else if (canEnterSets()) {
         <p class="card__hint">Još nema serija - dodaj prvu iznad.</p>
+      } @else if (isHistory()) {
+        <p class="card__hint">Vežba nije odrađena.</p>
       }
 
       @if (canSwap() && swapOpen()) {
@@ -433,17 +441,31 @@
                 <p class="card__hint">
                   Vraća vežbu bloka u ovaj trening, sa težinom koju je imala pre zamene.
                 </p>
-                <button class="cta" type="button" [disabled]="swapping()" (click)="confirmSwap(true)">
+                <button
+                  class="cta"
+                  type="button"
+                  [disabled]="swapping()"
+                  (click)="confirmSwap(true)"
+                >
                   {{ swapping() ? 'Menjam…' : 'Vrati ' + plan().replacedExerciseName }}
                 </button>
               } @else if (offersThisSessionOnly()) {
                 <p class="card__hint">
-                  Samo za ovaj trening: ostali treninzi bloka i deload zadržavaju vežbu bloka. Do kraja
-                  bloka: menja se u ovom i u svakom sledećem treningu ovog dana. Opseg, rezerva i serije
-                  ostaju; težina se računa iz maksimuma nove vežbe.
+                  Samo za ovaj trening: ostali treninzi bloka i deload zadržavaju vežbu bloka. Do
+                  kraja bloka: menja se u ovom i u svakom sledećem treningu ovog dana. Opseg,
+                  rezerva i serije ostaju; težina se računa iz maksimuma nove vežbe.
                 </p>
-                <button class="cta" type="button" [disabled]="swapping()" (click)="confirmSwap(true)">
-                  {{ swapping() && pressedThisSessionOnly() === true ? 'Menjam…' : 'Samo za ovaj trening' }}
+                <button
+                  class="cta"
+                  type="button"
+                  [disabled]="swapping()"
+                  (click)="confirmSwap(true)"
+                >
+                  {{
+                    swapping() && pressedThisSessionOnly() === true
+                      ? 'Menjam…'
+                      : 'Samo za ovaj trening'
+                  }}
                 </button>
                 <button
                   class="cta cta--quiet"
@@ -451,15 +473,22 @@
                   [disabled]="swapping()"
                   (click)="confirmSwap(false)"
                 >
-                  {{ swapping() && pressedThisSessionOnly() === false ? 'Menjam…' : 'Do kraja bloka' }}
+                  {{
+                    swapping() && pressedThisSessionOnly() === false ? 'Menjam…' : 'Do kraja bloka'
+                  }}
                 </button>
               } @else {
                 <p class="card__hint">
-                  Vežba se menja u ovom i u svakom sledećem treningu ovog dana, do kraja bloka. Opseg,
-                  rezerva i serije ostaju; težina se računa iz maksimuma nove vežbe. Samo za jedan trening
-                  menja se dok trening traje.
+                  Vežba se menja u ovom i u svakom sledećem treningu ovog dana, do kraja bloka.
+                  Opseg, rezerva i serije ostaju; težina se računa iz maksimuma nove vežbe. Samo za
+                  jedan trening menja se dok trening traje.
                 </p>
-                <button class="cta" type="button" [disabled]="swapping()" (click)="confirmSwap(false)">
+                <button
+                  class="cta"
+                  type="button"
+                  [disabled]="swapping()"
+                  (click)="confirmSwap(false)"
+                >
                   {{ swapping() ? 'Menjam…' : 'Zameni do kraja bloka' }}
                 </button>
               }
@@ -470,7 +499,6 @@
           <button class="cta cta--quiet" type="button" (click)="cancelSwap()">Odustani</button>
         </div>
       }
-
     </div>
   }
 

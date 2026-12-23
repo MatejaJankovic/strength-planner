@@ -306,10 +306,29 @@ export interface AddSetLogRequest {
   ageSeconds?: number;
 }
 
+/** Zbir jednog treninga. */
+export interface WorkoutTotalsDto {
+  weekNumber: number;
+  setCount: number;
+  /** Tezina puta ponavljanja, sa delom telesne mase. */
+  tonnageKg: number;
+  /** Od prve do poslednje serije; null kad se iz serija ne vidi. */
+  durationMinutes?: number | null;
+}
+
+/** Zasto je predlog manji od podignute tezine. */
+export type LoadDropCause = 'Deload' | 'LighterPrescription' | 'HarderThanPlanned' | 'RecentEstimates';
+
 export interface CompleteSessionResultDto {
   sessionId: string;
   status: string;
   exercises: CompletedExerciseSummaryDto[];
+  /** Zbir ovog treninga; null kad je zavrsen bez ijedne serije. */
+  totals?: WorkoutTotalsDto | null;
+  /** Poslednji odradjen trening istog dana u bloku; null kad ga nema i u deload nedelji. */
+  previousTotals?: WorkoutTotalsDto | null;
+  /** Nedelja sledeceg treninga ovog dana kad je deload. */
+  nextDeloadWeek?: number | null;
   /**
    * Predlozi serija koje je ovaj trening pomerio u treninzima koji u istoj nedelji tek
    * predstoje. Prazno kada nedelja i dalje pada u ciljnu zonu volumena.
@@ -362,10 +381,14 @@ export interface CompletedExerciseSummaryDto {
   exerciseName: string;
   e1Rm?: number | null;
   isPr: boolean;
+  /** Upisane serije; 0 znaci da vezba nije odradjena. */
+  setCount: number;
   usedWeightKg?: number | null;
   nextWeightKg?: number | null;
   weightChangeKg?: number | null;
   weightIncreased: boolean;
+  /** Razlog kad je predlog manji od podignute tezine; null kad nije ili kad nista nije podignuto. */
+  loadDropCause?: LoadDropCause | null;
   /** Vezba nosi deo telesne mase, pa su tezine iznad ono sto je DODATO. */
   isBodyweight: boolean;
   /** Koliko kilograma telesne mase vezba nosi; 0 za spoljno opterecenje. */

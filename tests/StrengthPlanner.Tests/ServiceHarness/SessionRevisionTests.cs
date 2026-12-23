@@ -38,6 +38,9 @@ public class SessionRevisionTests
         Assert.True(squat.E1Rm < firstSquat.E1Rm);
         Assert.Equal(100m, squat.NextWeightKg);
         Assert.Equal(100m, await NextTargetAsync(database, seed));
+        // Zbir treninga se čita iz ispravljenih serija.
+        Assert.Equal(3600m, first.Totals?.TonnageKg);
+        Assert.Equal(2400m, result.Result.Totals?.TonnageKg);
 
         await using var read = database.NewContext();
         var estimates = await read.OneRepMaxRecords

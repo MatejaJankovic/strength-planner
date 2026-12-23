@@ -29,6 +29,15 @@
   margin: 0;
 }
 
+.summary__totals {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.summary__totals p {
+  margin: 0;
+}
+
 // Liste bez oznaka: rezime i pomereni predlozi.
 .summary__list,
 .adjustments {

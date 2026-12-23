@@ -7,6 +7,7 @@ import { goalGenitive } from '../../core/models/goal';
 import { adjustmentCause } from './adjustment-cause';
 import { LoadFloorNote, loadFloorNote } from './load-floor-note';
 import { nextWeightLabel, nextWeightTone } from './next-weight-label';
+import { announcedDeloadWeek, durationLabel, recordDropReason, tonnageChange, totalsLabel } from './workout-totals';
 
 /**
  * „Trening završen": šta je završetak treninga promenio. Izdvojeno iz ekrana treninga da bi
@@ -41,6 +42,12 @@ export class CompletionSummary {
   protected floorNote(summary: CompletedExerciseSummaryDto): LoadFloorNote | null {
     return loadFloorNote(summary);
   }
+
+  protected readonly durationLabel = durationLabel;
+  protected readonly totalsLabel = totalsLabel;
+  protected readonly tonnageChange = tonnageChange;
+  protected readonly announcedDeloadWeek = announcedDeloadWeek;
+  protected readonly recordDropReason = recordDropReason;
 
   /** Oznaka uz pomeren predlog serija: mišić, i "pun trening" kad ga je spustila granica. */
   protected readonly adjustmentCause = adjustmentCause;

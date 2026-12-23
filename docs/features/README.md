@@ -268,6 +268,7 @@ počela.
 | [Pitanje pre završetka treninga](finish-confirmation.md) | „Nisi uradio X i Y. Završi ipak?“ kad cele vežbe nemaju nijednu seriju; fokus na pitanje, i isto čekanje na serije kao glavno dugme | #183 |
 | [Sažete kartice vežbi](compact-exercise-cards.md) | Otvorena je samo tekuća vežba, ostale su red sa serijama; beleška, zamena i uklanjanje u meniju sa tri tačke, obrazloženje serija iza ikonice. Trening u toku 5.572 → 1.619 px | #184 |
 | [Zamena samo za ovaj trening](swap-for-today.md) | „Samo za ovaj trening“ pored „Do kraja bloka“; kartica piše „Danas umesto …“, a izbor vežbe bloka vraća je sa njenom težinom. Mesto u danu ostaje vežbi bloka | #185 |
+| [Rezime posle treninga](session-summary.md) | Zbir sa trajanjem i tonažom, poređenje sa prošlim treningom istog dana, „nije odrađeno“, najava deload-a i razlog kad uz rekord težina pada; završen trening bez polja za unos | #186 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

@@ -135,6 +135,12 @@ export class ExerciseCard {
     return this.isCompleted() ? 'below' : 'neutral';
   });
 
+  /**
+   * Završen trening koji se ne ispravlja: serije su istorija, pa kartica ne crta polje za težinu ni savete
+   * za unos (izveštaj o testiranju: ugašena dugmad i „unesi težinu po osećaju“ na završenom treningu).
+   */
+  protected readonly isHistory = computed(() => this.isCompleted() && !this.canEnterSets());
+
   /** Sve propisane serije su upisane. */
   protected readonly isDone = computed(() => this.plan().setLogs.length >= this.plan().targetSets);
 
@@ -245,7 +251,7 @@ export class ExerciseCard {
    */
   protected readonly setTargets = computed(() => {
     const last = this.plan().lastPerformance;
-    if (!last?.targetReps || last.commonLoadKg === null || this.plan().isCalibration) {
+    if (!last?.targetReps || last.commonLoadKg === null || this.plan().isCalibration || this.isHistory()) {
       return null;
     }
 

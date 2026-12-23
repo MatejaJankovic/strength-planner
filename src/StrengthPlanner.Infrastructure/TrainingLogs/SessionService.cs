@@ -486,9 +486,11 @@ public class SessionService : ISessionService
             transaction,
             cancellationToken);
 
+        var totals = await WorkoutComparison.LoadAsync(_db, userId, session, cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
 
-        return CompletionResults.Build(session, outcome, autoDeload, volumeAdjustments, nextBlock);
+        return CompletionResults.Build(session, outcome, totals, autoDeload, volumeAdjustments, nextBlock);
     }
 
     /// <summary>

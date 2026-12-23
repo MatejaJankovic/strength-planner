@@ -116,6 +116,7 @@ public sealed class SessionOutcomes
             entry => entry.Value.Max(sample => sample.ValueKg));
 
         var summaries = new List<CompletedExerciseSummaryDto>();
+        var liftedByPlanId = new Dictionary<Guid, LiftedLoad>();
 
         // Deload je pauza, ne korak nazad: progresija za nedelju posle njega polazi od
         // poslednje trenažne nedelje, a ne od olakšanih serija samog deload-a. Nedelja
@@ -136,7 +137,8 @@ public sealed class SessionOutcomes
             {
                 ExercisePlanId = plan.Id,
                 ExerciseId = plan.ExerciseId,
-                ExerciseName = plan.Exercise.Name
+                ExerciseName = plan.Exercise.Name,
+                SetCount = logs.Count
             };
 
             var weightStepKg = WeightStepResolver.StepFor(weightStepByExerciseId, plan.ExerciseId);
@@ -199,6 +201,11 @@ public sealed class SessionOutcomes
             var referenceWeightKg = summary.UsedWeightKg;
             var progressionWeightKg = progression?.NextWeightKg;
             var currentPrescription = SessionLoadInputs.PrescriptionOf(plan);
+            if (progression is not null)
+            {
+                liftedByPlanId[plan.Id] = new LiftedLoad(currentPrescription, progression.NextWeightKg);
+            }
+
             var nextBodyweightLoadKg = BodyweightPortionResolver.PortionFor(
                 bodyweightByExerciseId,
                 plan.ExerciseId);
@@ -271,7 +278,7 @@ public sealed class SessionOutcomes
             summaries.Add(summary);
         }
 
-        return new SessionOutcome(summaries, nextPlans);
+        return new SessionOutcome(summaries, nextPlans, liftedByPlanId);
     }
 
     /// <summary>
@@ -367,13 +374,35 @@ public sealed class SessionOutcomes
 }
 
 /// <summary>
+/// What an exercise that was lifted was done against, and what progression made of it. Read only to
+/// explain a proposal that goes down.
+/// </summary>
+public sealed record LiftedLoad(LoadPrescription Prescription, decimal ProgressionWeightKg);
+
+/// <summary>
 /// The per-exercise result of <see cref="SessionOutcomes.ApplyAsync"/>, together with the
 /// plans of the next week it wrote targets into.
 /// </summary>
 public sealed record SessionOutcome(
     List<CompletedExerciseSummaryDto> Summaries,
-    IReadOnlyList<ExercisePlan> NextPlans)
+    IReadOnlyList<ExercisePlan> NextPlans,
+    IReadOnlyDictionary<Guid, LiftedLoad> LiftedByPlanId)
 {
+    /// <summary>
+    /// Week of the next workout of this day when that week is a deload, or null. Read after
+    /// <see cref="Settle"/>, like everything about the next workout: finishing this one may have turned it
+    /// into a deload.
+    /// </summary>
+    public int? NextDeloadWeek
+    {
+        get
+        {
+            // LoadNextPlansAsync vraća planove po nedelji, pa je prvi iz najbližeg treninga.
+            var week = NextPlans.FirstOrDefault()?.WorkoutSession.TrainingWeek;
+            return week is { IsDeload: true } ? week.WeekNumber : null;
+        }
+    }
+
     /// <summary>
     /// Fills in what the summary reports about the next session, once nothing can change it
     /// any more.
@@ -397,6 +426,18 @@ public sealed record SessionOutcome(
             summary.NextWeightKg = nextPlan?.TargetWeightKg;
             summary.WeightChangeKg = NextWeekLoad.ChangeKg(summary.UsedWeightKg, summary.NextWeightKg);
             summary.WeightIncreased = summary.WeightChangeKg > 0;
+
+            // Vežba bez serija nema šta da objasni: strelica tada poredi planirano sa planiranim.
+            summary.LoadDropCause = nextPlan is not null
+                                    && LiftedByPlanId.TryGetValue(summary.ExercisePlanId, out var lifted)
+                ? LoadDrop.Explain(
+                    summary.WeightChangeKg,
+                    summary.UsedWeightKg,
+                    lifted.ProgressionWeightKg,
+                    lifted.Prescription,
+                    SessionLoadInputs.PrescriptionOf(nextPlan),
+                    nextPlan.WorkoutSession.TrainingWeek.IsDeload)?.ToString()
+                : null;
         }
     }
 }
