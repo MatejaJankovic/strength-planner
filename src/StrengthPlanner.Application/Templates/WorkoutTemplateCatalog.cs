@@ -23,6 +23,9 @@ namespace StrengthPlanner.Application.Templates;
 /// Šabloni sa više dana namerno nose manje složenih vežbi po treningu: pri većoj
 /// frekvenciji <i>"ključno je smanjiti volumen po treningu"</i>, jer se ista mišićna grupa
 /// pogađa više puta nedeljno.
+///
+/// Redosled u spisku je pravilo: čarobnjak pita koliko dana nedeljno, pa predloži <b>prvi</b> šablon sa toliko dana.
+/// Zašto baš te, sa merenjem: <c>docs/features/plan-wizard-flow.md</c>.
 /// </summary>
 public static class WorkoutTemplateCatalog
 {

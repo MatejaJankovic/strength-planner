@@ -236,7 +236,12 @@ Kartica **„Plan"** → **„Napravi plan"**.
 > Čarobnjak se otvara sa **dva** predložena bloka (hipertrofija pa snaga), jer se ciljevi
 > smenjuju. Za plan od jednog bloka obriši drugi kantom pored njegovog naslova.
 
-Za svaki blok biraš četiri stvari:
+Prvo pitanje je **koliko dana nedeljno treniraš**. Prema odgovoru se predlaže šablon: 2 dana Full Body (2 dana),
+3 dana Full Body, 4 dana Upper/Lower, 5 dana Upper/Lower + Push/Pull/Legs, 6 dana Push/Pull/Legs x2. Ako već imaš plan,
+pitanje je unapred odgovoreno šablonom iz njegovog poslednjeg bloka. Predlog važi za sve blokove, a u svakom možeš da
+izabereš drugi.
+
+Zatim biraš:
 
 **1. Šablon.** Devet ugrađenih, plus tvoji lični ako si ih napravio (vidi **C**). Svaki
 šablon pokazuje dane i vežbe koje nosi.
@@ -333,7 +338,7 @@ zaista dobija, a koliko ih uđe i koje odlučuje tvoj nivo iskustva (složene ve
 U svakom modelu je **poslednja nedelja deload** (rasterećenje), osim u ravnom bloku
 početnika: tamo je i četvrta nedelja trenažna.
 
-**4. Naziv i datum početka.** Naziv se predlaže iz šablona; datum je danas, ali ga možeš
+**4. Naziv i datum početka.** Naziv se predlaže iz šablona i prati ga dok ga ne otkucaš sam; datum je danas, ali ga možeš
 pomeriti, najviše godinu dana unazad ili unapred. Datumi treninga se iz njega razmeštaju kroz nedelju, tako da slične složene vežbe
 (čučanj i mrtvo dizanje, benč i potisak za ramena) ne padnu u uzastopne dane: Legs
 Specialization smenjuje dane za noge i gornji deo, a Full Body (4 dana) ide prvog, trećeg,
@@ -344,8 +349,8 @@ završavaju nedelje prethodnog, da raspored važi i na prelazu. Datumi su predlo
 da se pomeri.
 
 Klik na **„Napravi plan"** generiše ceo blok odjednom — sve nedelje, svi treninzi, sve
-vežbe sa serijama, opsegom ponavljanja i ciljnim RIR-om. Aplikacija te vodi na ekran
-„Trening".
+vežbe sa serijama, opsegom ponavljanja i ciljnim RIR-om. Posle toga piše koji je prvi trening, uz dugme
+**„Počni prvi trening"**, a ako nekim vežbama fali maksimum, i dugme za unos.
 
 Ako u bloku ima vežbi za koje nemaš unet maksimum, ekran „Trening" to **kaže** na vrhu:
 koliko ih je, koje su prve po imenu, i dugme koje vodi na unos. Nije prepreka — plan radi i
@@ -402,7 +407,7 @@ Biraš sve sam:
   pa se i propisuje kao 5, ne kao 5–6. Periodizacija taj broj pomera kroz blok
   (5 → 8 u nedelji volumena, 3 u nedelji intenziteta), ali ga ne razvlači u opseg.
 
-Možeš imati do 20 sačuvanih šablona.
+Možeš imati do 20 sačuvanih šablona. Dugme **„Napravi plan"** na šablonu otvara čarobnjak sa njim.
 
 Granice za serije i ponavljanja nisu proizvoljne — iste su one koje periodizacija ionako
 primenjuje. Da su šire, uneo bi broj koji bi ti plan tiho promenio. Gornja granica od 12

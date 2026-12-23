@@ -67,6 +67,10 @@
             </ul>
 
             <div class="tcard__actions">
+              <button class="btn btn--ghost" type="button" (click)="planFrom(template.id)">
+                <mat-icon aria-hidden="true">calendar_month</mat-icon>
+                Napravi plan
+              </button>
               <button class="btn btn--ghost" type="button" (click)="startEdit(template)">
                 <mat-icon aria-hidden="true">edit</mat-icon>
                 Izmeni
@@ -99,9 +103,6 @@
         <button class="btn btn--primary" type="button" (click)="startNew()">
           <mat-icon aria-hidden="true">add</mat-icon>
           Novi šablon
-        </button>
-        <button class="btn btn--ghost" type="button" (click)="goToPlan()">
-          Napravi plan od šablona
         </button>
       </div>
     }

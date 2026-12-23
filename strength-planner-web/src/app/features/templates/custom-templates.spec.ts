@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { CustomTemplates } from './custom-templates';
 
 /**
@@ -55,6 +55,22 @@ describe('CustomTemplates - editor ličnog šablona', () => {
     instance.addExercise(0, 'ex-squat');
     instance.addExercise(1, 'ex-bench');
   }
+
+  /** Ranije je jedno dugme na dnu strane samo otvaralo ekran Plan, bez čarobnjaka i bez šablona. */
+  it('„Napravi plan" otvara čarobnjak sa baš tim šablonom', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    component().templates.set([
+      { id: 'prvi', name: 'A', days: [] },
+      { id: 'drugi', name: 'B', days: [] },
+    ]);
+    fixture.detectChanges();
+    const buttons = [...fixture.nativeElement.querySelectorAll('button')].filter((item: HTMLElement) =>
+      item.textContent!.includes('Napravi plan'),
+    ) as HTMLButtonElement[];
+    buttons[1].click();
+
+    expect(navigate).toHaveBeenCalledWith(['/plan'], { queryParams: { novi: 1, sablon: 'custom:drugi' } });
+  });
 
   it('menja vežbu u danu koji je zaista izabran', () => {
     const instance = component();

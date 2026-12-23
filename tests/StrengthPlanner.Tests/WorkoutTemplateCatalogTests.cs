@@ -353,6 +353,21 @@ public class WorkoutTemplateCatalogTests
         }
     }
 
+    /// <summary>
+    /// Čarobnjak predlaže prvi šablon sa traženim brojem dana, pa redosled u katalogu odlučuje šta vežbač dobija
+    /// (docs/features/plan-wizard-flow.md).
+    /// </summary>
+    [Theory]
+    [InlineData(2, WorkoutTemplateCatalog.FullBodyTwoDayKey)]
+    [InlineData(3, WorkoutTemplateCatalog.FullBodyKey)]
+    [InlineData(4, WorkoutTemplateCatalog.UpperLowerKey)]
+    [InlineData(5, WorkoutTemplateCatalog.UpperLowerPushPullLegsKey)]
+    [InlineData(6, WorkoutTemplateCatalog.PushPullLegsSixDayKey)]
+    public void TheFirstTemplateOfEachFrequency_IsTheOneTheWizardSuggests(int days, string expectedKey)
+    {
+        Assert.Equal(expectedKey, WorkoutTemplateCatalog.GetAll().First(template => template.Days.Count == days).Key);
+    }
+
     [Fact]
     public void GetByKey_IsCaseInsensitiveAndReturnsNullForUnknownKeys()
     {

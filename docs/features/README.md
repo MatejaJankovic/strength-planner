@@ -271,6 +271,7 @@ počela.
 | [Rezime posle treninga](session-summary.md) | Zbir sa trajanjem i tonažom, poređenje sa prošlim treningom istog dana, „nije odrađeno“, najava deload-a i razlog kad uz rekord težina pada; završen trening bez polja za unos | #186 |
 | [Rezime bloka](block-summary.md) | Posle poslednjeg treninga: treninzi, tonaža, promena snage po vežbi i rekordi, pa „Napravi sledeći plan“; isti rezime u pregledu završenog bloka na strani Plan | #187 |
 | [Lista treninga](workout-list-dates.md) | Dan uz svaki trening (odrađen nosi dan kad je odrađen), istaknut današnji, završene nedelje u jednom redu, povratak na isto mesto; „Unesi maksimume“ počinje vežbama bloka koje maksimum nemaju; svaka strana se otvara od vrha | #188 |
+| [Čarobnjak za plan](plan-wizard-flow.md) | Prvo pitanje je broj dana nedeljno, pa predlog šablona i naziva; „Počni prvi trening“ posle pravljenja; „Napravi plan“ na svakom ličnom šablonu | #189 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno
