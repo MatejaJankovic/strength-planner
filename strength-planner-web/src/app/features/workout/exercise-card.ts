@@ -20,17 +20,17 @@ import { SessionService } from '../../core/api/session.service';
 import { ExerciseAlternativeDto, ExercisePlanDto, SetLogDto, WorkoutSessionDto } from '../../core/models/training.models';
 import { MAX_LOAD_KG, WeightStepper } from '../../shared/components/weight-stepper/weight-stepper';
 import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
+import { TIMED, prescriptionLabel } from '../../shared/amount-label';
 import { commitNumber } from '../../shared/number-field';
-import { repRangeLabel } from '../../shared/rep-range-label';
 import { isCalibrationEntry } from './calibration';
 import { LoadInputNote, loadInputNote, zeroLoadWarning } from './load-input-note';
 import { loadLabel } from './load-label';
 import { NoteField } from './note-field';
 import { RemoveExercise } from './remove-exercise';
-import { REP_STEP_MAX, REP_STEP_MIN, SetDraft } from './set-draft';
+import { HOLD_MAX, HOLD_MIN, HOLD_STEP, REP_STEP_MAX, REP_STEP_MIN, SetDraft, isLoggable } from './set-draft';
 import { SetFeedback, setFeedback } from './set-feedback';
 import { SetSyncState } from './set-sync-state';
-import { setsLine } from './sets-line';
+import { setLabel, setsLine } from './sets-line';
 import { repTargetFor } from './step-absorption';
 import { platesHint, warmupHint } from './workout-aids';
 
@@ -163,12 +163,30 @@ export class ExerciseCard {
       return 'nije odrađeno';
     }
 
-    const load = plan.targetWeightKg == null ? '' : ` · ${loadLabel(plan.targetWeightKg, plan.isBodyweight)}`;
-    return `${plan.targetSets} × ${this.repRange()}${load}`;
+    // Nula na vežbi na vreme znači bez tereta, pa se ne piše.
+    const noLoad = plan.targetWeightKg == null || (this.isTimed() && plan.targetWeightKg === 0);
+    const load = noLoad ? '' : ` · ${loadLabel(plan.targetWeightKg!, plan.isBodyweight)}`;
+    return `${plan.targetSets} × ${this.prescription()}${load}`;
   });
 
-  /** Propisana ponavljanja: `8–12`, ili samo `5` kada je propisan tačan broj. */
-  protected readonly repRange = computed(() => repRangeLabel(this.plan().repRangeMin, this.plan().repRangeMax));
+  /** Propis jedne serije: `8–12`, samo `5` kad je propisan tačan broj, ili `30–60 s` kad je vežba na vreme. */
+  protected readonly prescription = computed(() => prescriptionLabel(this.plan()));
+
+  /**
+   * Vežba je na vreme, pa nema maksimum, korak težine ni savet o sledećem treningu. Trening započet pre nego što
+   * je vežba postala na vreme i dalje je propisan u ponavljanjima (`inSeconds` je tada netačno).
+   */
+  protected readonly isTimed = computed(() => this.plan().exerciseType === TIMED);
+
+  /** Serija se upisuje u sekundama: odlučuje propis, a ne tip vežbe. */
+  protected readonly inSeconds = computed(() => this.plan().secondsMin != null);
+
+  /** Broj u polju za unos: ponavljanja ili sekunde. */
+  protected readonly amount = computed(() => (this.inSeconds() ? (this.draft().seconds ?? 0) : this.draft().reps));
+
+  protected readonly amountMin = computed(() => (this.inSeconds() ? HOLD_MIN : REP_STEP_MIN));
+  protected readonly amountMax = computed(() => (this.inSeconds() ? HOLD_MAX : REP_STEP_MAX));
+  protected readonly amountName = computed(() => (this.inSeconds() ? 'Trajanje u sekundama' : 'Ponavljanja'));
 
   /**
    * Broj ponavljanja ka kome se radi.
@@ -206,13 +224,15 @@ export class ExerciseCard {
   protected readonly feedback = computed<SetFeedback | null>(() =>
     // Otkaz kalibracione serije je propisan, a ne znak da je težina prevelika, pa napomena
     // o sledećem treningu tu nema šta da kaže.
-    this.isCalibrationSet() ? null : setFeedback(this.plan(), this.draft(), this.isDeload()),
+    this.isCalibrationSet() || this.isTimed() ? null : setFeedback(this.plan(), this.draft(), this.isDeload()),
   );
 
   /** Napomena uz polje za težinu: jedna bučica, ili nula na vežbi koja se opterećuje. */
-  protected readonly loadNote = computed<LoadInputNote>(() =>
-    loadInputNote(this.plan().equipment, this.draft().weightKg),
-  );
+  protected readonly loadNote = computed<LoadInputNote>(() => {
+    const note = loadInputNote(this.plan().equipment, this.draft().weightKg);
+    // Nula na vežbi na vreme znači bez tereta: iz nje se ni inače ništa ne računa.
+    return this.isTimed() && note !== 'single-dumbbell' ? null : note;
+  });
 
   /**
    * Koje ploče idu na šipku za težinu koja se unosi (samo složene vežbe sa šipkom). Prikazuje se
@@ -244,12 +264,7 @@ export class ExerciseCard {
       return null;
     }
 
-    if (last.commonLoadKg !== null) {
-      const carriesBody = last.sets.some((set) => set.bodyweightLoadKg > 0);
-      return `${loadLabel(last.commonLoadKg, carriesBody)} × ${last.sets.map((set) => set.reps).join(', ')}`;
-    }
-
-    return last.sets.map((set) => `${loadLabel(set.weightKg, set.bodyweightLoadKg > 0)} × ${set.reps}`).join(', ');
+    return setsLine(last.sets);
   });
 
   /**
@@ -286,7 +301,7 @@ export class ExerciseCard {
     () => (this.isPlanned() || this.canEnterSets()) && this.isCalibrationSet(),
   );
 
-  protected readonly canSubmit = computed(() => this.draft().reps >= REP_STEP_MIN && !this.saving());
+  protected readonly canSubmit = computed(() => isLoggable(this.draft()) && !this.saving());
 
   /**
    * Vežba se menja samo u treningu koji čeka i dok na njoj nema upisane serije - server traži
@@ -341,6 +356,13 @@ export class ExerciseCard {
     });
   }
 
+  /** Šta zamena ne menja, i odakle novoj vežbi težina. */
+  protected readonly swapKeeps = computed(() =>
+    this.isTimed()
+      ? 'Trajanje i serije ostaju, a opterećenje biraš ponovo.'
+      : 'Opseg, rezerva i serije ostaju; težina se računa iz maksimuma nove vežbe.',
+  );
+
   protected toggle(): void {
     this.expandedChange.emit(!this.expanded());
   }
@@ -377,15 +399,21 @@ export class ExerciseCard {
     afterNextRender(() => this.menuButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
-  protected setLoad(set: SetLogDto): string {
-    return loadLabel(set.weightKg, set.bodyweightLoadKg > 0);
-  }
+  protected readonly setLabel = setLabel;
 
   protected setWeight(weightKg: number): void {
     this.draftChange.emit({ weightKg: clamp(weightKg, 0, MAX_LOAD_KG) });
   }
 
-  protected stepReps(direction: 1 | -1): void {
+  /** Ponavljanja idu po jedno, a trajanje na sledećih pet sekundi (47 → 50, 47 → 45). */
+  protected stepAmount(direction: 1 | -1): void {
+    if (this.inSeconds()) {
+      const steps = this.amount() / HOLD_STEP;
+      const next = direction > 0 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1;
+      this.draftChange.emit({ seconds: clamp(next * HOLD_STEP, HOLD_MIN, HOLD_MAX) });
+      return;
+    }
+
     this.draftChange.emit({ reps: clamp(this.draft().reps + direction, REP_STEP_MIN, REP_STEP_MAX) });
   }
 
@@ -394,14 +422,14 @@ export class ExerciseCard {
    * „Dodaj seriju“ upisivao seriju od jednog ponavljanja (G1), koja je ulazila u predlog sledeće
    * težine. Broj koji granica svede vraća se i u polje (`commitNumber`).
    */
-  protected setReps(raw: string, field?: HTMLInputElement): void {
-    const reps = commitNumber(
+  protected setAmount(raw: string, field?: HTMLInputElement): void {
+    const amount = commitNumber(
       raw,
-      this.draft().reps,
-      (typed) => clamp(Math.round(typed), REP_STEP_MIN, REP_STEP_MAX),
+      this.amount(),
+      (typed) => clamp(Math.round(typed), this.amountMin(), this.amountMax()),
       field,
     );
-    this.draftChange.emit({ reps });
+    this.draftChange.emit(this.inSeconds() ? { seconds: amount } : { reps: amount });
   }
 
   protected setRir(rir: number): void {

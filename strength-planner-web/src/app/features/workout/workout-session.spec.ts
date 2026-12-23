@@ -1021,6 +1021,37 @@ describe('WorkoutSession: pomagala', () => {
    * Izveštaj o testiranju: trening sa šest vežbi bio je preko šest ekrana na telefonu. Otvorena je samo
    * tekuća vežba (`current-exercise.ts`), a ostale su red sa nazivom i serijama.
    */
+  it('serija vežbe na vreme se šalje, ispravlja i pokazuje u sekundama', async () => {
+    const plank = plan({
+      exerciseName: 'Plank', exerciseType: 'Timed', equipment: 'Bodyweight', targetWeightKg: null,
+      repRangeMin: 0, repRangeMax: 0, targetRir: 0, secondsMin: 30, secondsMax: 60,
+    });
+    open(session('InProgress', [plank]));
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('[aria-label="Duže trajanje"]')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.entry__add')!.click();
+
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'));
+    expect(sent.request.body).toMatchObject({ weightKg: 0, reps: 0, seconds: 35, rir: 0, isFailure: false });
+    const stored = {
+      id: sent.request.body.id, exercisePlanId: 'p1', setNumber: 1, weightKg: 0, reps: 0, seconds: 35, rir: 0,
+      isFailure: false, bodyweightLoadKg: 0, performedAt: '2026-12-23T10:00:00Z',
+    };
+    sent.flush(stored);
+    await fixture.whenStable();
+    expect(text()).toContain('35 s');
+
+    root.querySelector<HTMLButtonElement>('[aria-label="Izmeni seriju"]')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('[aria-label="Kraće trajanje"]')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.entry__add')!.click();
+    const edited = http.expectOne((request) => request.method === 'PUT' && request.url.endsWith(`/sets/${stored.id}`));
+    expect(edited.request.body).toMatchObject({ reps: 0, seconds: 30 });
+    edited.flush({ ...stored, seconds: 30 });
+  });
+
   describe('sažete kartice', () => {
     const exercise = (id: string, exerciseName: string, extra: Record<string, unknown> = {}) =>
       plan({ id, exerciseId: `e-${id}`, exerciseName, targetSets: 1, prescribedSets: 1, ...extra });

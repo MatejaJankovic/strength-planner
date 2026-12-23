@@ -3,6 +3,8 @@ import { SetLogDto, WorkoutSessionDto } from '../models/training.models';
 export interface SetValues {
   weightKg: number;
   reps: number;
+  /** Seconds held, or null for a set in repetitions. A set queued by an older version of the app has no such field. */
+  seconds: number | null;
   rir: number;
   isFailure: boolean;
 }
@@ -102,5 +104,11 @@ export function mergeQueued(
 }
 
 export function valuesOf(set: SetValues): SetValues {
-  return { weightKg: set.weightKg, reps: set.reps, rir: set.rir, isFailure: set.isFailure };
+  return {
+    weightKg: set.weightKg,
+    reps: set.reps,
+    seconds: set.seconds ?? null,
+    rir: set.rir,
+    isFailure: set.isFailure,
+  };
 }

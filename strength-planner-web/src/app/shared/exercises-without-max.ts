@@ -1,5 +1,6 @@
 import { OneRepMaxDto } from '../core/models/analytics.models';
 import { MesocycleDto } from '../core/models/training.models';
+import { TIMED } from './amount-label';
 
 export interface ExerciseWithoutMax {
   exerciseId: string;
@@ -14,14 +15,15 @@ export interface ExerciseWithoutMax {
  * pokupio (npr. unet je posle generisanja), pa bi po njemu ovde stajale i vežbe koje odgovor imaju. Prva verzija ovog
  * spiska je baš tako izlistala osamnaest vežbi, među njima i dve sa upisanim maksimumom.
  *
- * Vežbe koje diže sopstvena masa se ne broje: njima je nula dodatih tačan prvi propis, a ne nepoznanica.
+ * Vežbe koje diže sopstvena masa se ne broje: njima je nula dodatih tačan prvi propis, a ne nepoznanica. Ni vežbe na
+ * vreme: one maksimum nemaju.
  */
 export function exercisesWithoutMax(plan: MesocycleDto, maxes: OneRepMaxDto[]): ExerciseWithoutMax[] {
   const known = new Set(maxes.map((item) => item.exerciseId));
   const names = new Map<string, string>();
 
   for (const item of plan.weeks.flatMap((week) => week.sessions).flatMap((session) => session.exercisePlans)) {
-    if (!item.isBodyweight && !known.has(item.exerciseId)) {
+    if (!item.isBodyweight && item.exerciseType !== TIMED && !known.has(item.exerciseId)) {
       names.set(item.exerciseId, item.exerciseName);
     }
   }

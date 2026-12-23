@@ -516,7 +516,7 @@ function reasonFor(status: number): string {
     case 409:
       return 'Trening se više ne može menjati ili je vežba zamenjena.';
     default:
-      return 'Server nije prihvatio vrednosti serije.';
+      return 'Server nije prihvatio vrednosti serije. Osveži stranu i upiši je ponovo.';
   }
 }
 

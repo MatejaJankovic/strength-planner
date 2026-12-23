@@ -10,6 +10,27 @@ const totals = (setCount: number, tonnageKg: number, weekNumber = 3, durationMin
   durationMinutes,
 });
 
+describe('rezime vežbe na vreme', () => {
+  function chips(nextWeightKg: number): string {
+    const fixture = TestBed.createComponent(CompletionSummary);
+    fixture.componentRef.setInput('outcome', {
+      sessionId: 's1', status: 'Completed', volumeAdjustments: [],
+      exercises: [{
+        exercisePlanId: 'p1', exerciseId: 'e1', exerciseName: 'Plank', isTimed: true, e1Rm: null, isPr: false, setCount: 3,
+        usedWeightKg: nextWeightKg, nextWeightKg, weightChangeKg: null, weightIncreased: false, isBodyweight: false,
+        bodyweightLoadKg: 0, loadFloorReached: false,
+      } satisfies CompletedExerciseSummaryDto],
+    });
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
+  }
+
+  it('prenetu težinu piše, a „Sledeće 0 kg“ ne', () => {
+    expect(chips(10)).toContain('10 kg');
+    expect(chips(0)).not.toContain('Sledeće');
+  });
+});
+
 describe('zbir treninga u rečima', () => {
   it('trajanje', () => {
     expect([1, 52, 60, 65, 120].map(durationLabel)).toEqual(['1 min', '52 min', '1 h', '1 h 5 min', '2 h']);

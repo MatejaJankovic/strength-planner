@@ -18,7 +18,7 @@ import {
   WorkoutTemplateDto,
 } from '../../core/models/training.models';
 import { Loading } from '../../shared/components/loading/loading';
-import { repRangeLabel } from '../../shared/rep-range-label';
+import { TIMED, prescriptionLabel } from '../../shared/amount-label';
 import { commitNumber } from '../../shared/number-field';
 
 /** Vežba u danu koji se sastavlja. Drži se identifikator, naziv se čita iz kataloga. */
@@ -27,6 +27,20 @@ interface DraftExercise {
   sets: number;
   repRangeMin: number;
   repRangeMax: number;
+  /** Trajanje kad je vežba na vreme (ponavljanja su tada 0), inače null. */
+  secondsMin: number | null;
+  secondsMax: number | null;
+}
+
+type RangeField = 'repRangeMin' | 'repRangeMax' | 'secondsMin' | 'secondsMax';
+
+/** Polja opsega jednog reda: ponavljanja ili sekunde, sa granicama koje server prima. */
+interface RangeFields {
+  label: string;
+  from: { field: RangeField; value: number };
+  to: { field: RangeField; value: number };
+  min: number;
+  max: number;
 }
 
 interface DraftDay {
@@ -37,8 +51,10 @@ interface DraftDay {
 }
 
 /** Donja granica opsega je iznad gornje; takav šablon se ne čuva. */
-function isInverted(exercise: { repRangeMin: number; repRangeMax: number }): boolean {
-  return exercise.repRangeMin > exercise.repRangeMax;
+function isInverted(exercise: DraftExercise): boolean {
+  return exercise.secondsMin !== null && exercise.secondsMax !== null
+    ? exercise.secondsMin > exercise.secondsMax
+    : exercise.repRangeMin > exercise.repRangeMax;
 }
 
 /** Upis je izgubio trku sa drugim zahtevom nad istim šablonom (409). */
@@ -61,10 +77,8 @@ function isAlreadyGone(err: unknown): boolean {
   styleUrl: './custom-templates.scss',
 })
 export class CustomTemplates {
-  /** Propisana ponavljanja: `8-12`, ili samo `5` kada je propisan tacan broj. */
-  protected repRange(repRangeMin: number, repRangeMax: number): string {
-    return repRangeLabel(repRangeMin, repRangeMax);
-  }
+  /** Propis jedne serije: `8–12`, samo `5` kad je propisan tačan broj, ili `30–60 s` kad je vežba na vreme. */
+  protected readonly prescription = prescriptionLabel;
 
   private readonly customTemplateService = inject(CustomTemplateService);
   private readonly exerciseService = inject(ExerciseService);
@@ -285,6 +299,8 @@ export class CustomTemplates {
           sets: exercise.sets,
           repRangeMin: exercise.repRangeMin,
           repRangeMax: exercise.repRangeMax,
+          secondsMin: exercise.secondsMin,
+          secondsMax: exercise.secondsMax,
         })),
       })),
     );
@@ -350,28 +366,58 @@ export class CustomTemplates {
     return this.exercises().filter((exercise) => !taken.has(exercise.id) && !exercise.isArchived);
   }
 
-  /** Da li je vežba izolaciona; vežba koje nema u katalogu se čita kao složena. */
-  private isIsolation(exerciseId: string): boolean {
-    return this.exercises().find((exercise) => exercise.id === exerciseId)?.type === 'Isolation';
+  /** Tip vežbe; ona koje nema u katalogu se čita kao složena. */
+  private typeOf(exerciseId: string): string {
+    return this.exercises().find((exercise) => exercise.id === exerciseId)?.type ?? 'Compound';
   }
 
-  /** Najviše ponavljanja koje vežba sme da dobije: izolacija 20, složena 12. */
-  protected maxRepsFor(exerciseId: string): number {
-    return this.isIsolation(exerciseId) ? this.limits.maxIsolationReps : this.limits.maxReps;
+  /** Šta red vežbe pita: trajanje u sekundama, ili ponavljanja (izolacija do 20, složena do 12). */
+  protected rangeOf(exercise: DraftExercise): RangeFields {
+    if (exercise.secondsMin !== null && exercise.secondsMax !== null) {
+      return {
+        label: 'Trajanje (s)',
+        from: { field: 'secondsMin', value: exercise.secondsMin },
+        to: { field: 'secondsMax', value: exercise.secondsMax },
+        min: this.limits.minSeconds,
+        max: this.limits.maxSeconds,
+      };
+    }
+
+    return {
+      label: 'Ponavljanja',
+      from: { field: 'repRangeMin', value: exercise.repRangeMin },
+      to: { field: 'repRangeMax', value: exercise.repRangeMax },
+      min: this.limits.minReps,
+      max: this.typeOf(exercise.exerciseId) === 'Isolation' ? this.limits.maxIsolationReps : this.limits.maxReps,
+    };
+  }
+
+  /** Opseg koji nova vežba dobija, isti kao u ugrađenom šablonu. */
+  private startingRange(exerciseId: string): Omit<DraftExercise, 'exerciseId' | 'sets'> {
+    const seconds = { secondsMin: null, secondsMax: null };
+    switch (this.typeOf(exerciseId)) {
+      case TIMED:
+        return {
+          repRangeMin: 0,
+          repRangeMax: 0,
+          secondsMin: this.limits.holdMinSeconds,
+          secondsMax: this.limits.holdMaxSeconds,
+        };
+      case 'Isolation':
+        return { repRangeMin: this.limits.isolationMinReps, repRangeMax: this.limits.maxIsolationReps, ...seconds };
+      default:
+        return { repRangeMin: this.limits.compoundMinReps, repRangeMax: this.limits.maxReps, ...seconds };
+    }
   }
 
   /**
    * Nova vežba kreće od opsega koji bi dobila i u ugrađenom šablonu - izolacija 10-20,
-   * složena 8-12 - uz 3 serije; svaka vrednost je odmah izmenjiva.
+   * složena 8-12, na vreme 30-60 s - uz 3 serije; svaka vrednost je odmah izmenjiva.
    */
   protected addExercise(dayIndex: number, exerciseId: string): void {
     if (!exerciseId || !this.canAddExercise(dayIndex)) {
       return;
     }
-
-    const range = this.isIsolation(exerciseId)
-      ? { repRangeMin: this.limits.isolationMinReps, repRangeMax: this.limits.maxIsolationReps }
-      : { repRangeMin: this.limits.compoundMinReps, repRangeMax: this.limits.maxReps };
 
     this.days.update((days) =>
       days.map((day, index) =>
@@ -380,7 +426,7 @@ export class CustomTemplates {
               ...day,
               exercises: [
                 ...day.exercises,
-                { exerciseId, sets: 3, ...range },
+                { exerciseId, sets: 3, ...this.startingRange(exerciseId) },
               ],
             }
           : day,
@@ -423,7 +469,7 @@ export class CustomTemplates {
   }
 
   /** Opseg čija je donja granica iznad gornje: šablon se takav ne čuva (vidi `setExerciseNumber`). */
-  protected isInverted(exercise: { repRangeMin: number; repRangeMax: number }): boolean {
+  protected isInverted(exercise: DraftExercise): boolean {
     return isInverted(exercise);
   }
 
@@ -438,7 +484,7 @@ export class CustomTemplates {
   protected setExerciseNumber(
     dayIndex: number,
     exerciseIndex: number,
-    field: 'sets' | 'repRangeMin' | 'repRangeMax',
+    field: 'sets' | RangeField,
     value: string,
     input?: HTMLInputElement,
   ): void {
@@ -450,10 +496,10 @@ export class CustomTemplates {
     const bounds =
       field === 'sets'
         ? { min: this.limits.minSets, max: this.limits.maxSets }
-        : { min: this.limits.minReps, max: this.maxRepsFor(exercise.exerciseId) };
+        : this.rangeOf(exercise);
     const clamped = commitNumber(
       value,
-      exercise[field],
+      exercise[field] ?? bounds.min,
       (typed) => Math.min(Math.max(Math.round(typed), bounds.min), bounds.max),
       input,
     );
@@ -494,6 +540,8 @@ export class CustomTemplates {
           sets: exercise.sets,
           repRangeMin: exercise.repRangeMin,
           repRangeMax: exercise.repRangeMax,
+          secondsMin: exercise.secondsMin,
+          secondsMax: exercise.secondsMax,
         })),
       })),
     };

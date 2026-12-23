@@ -42,7 +42,7 @@ import { isCalibrationEntry } from './calibration';
 import { ExerciseCard, SwapChoice } from './exercise-card';
 import { joinNames, untouchedExercises } from './finish-check';
 import { NoteField } from './note-field';
-import { REP_STEP_MIN, SetDraft, initialDraft } from './set-draft';
+import { SetDraft, initialDraft, isLoggable } from './set-draft';
 import { AddExercise } from './add-exercise';
 import { RestTimer } from './rest-timer';
 import { RestTimerService } from './rest-timer.service';
@@ -328,7 +328,7 @@ export class WorkoutSession {
   // --- draft accessors ------------------------------------------------------
 
   protected draftOf(planId: string): SetDraft {
-    return this.drafts()[planId] ?? { weightKg: 0, reps: 1, rir: 0, isFailure: false };
+    return this.drafts()[planId] ?? { weightKg: 0, reps: 1, seconds: null, rir: 0, isFailure: false };
   }
 
   /**
@@ -742,8 +742,7 @@ export class WorkoutSession {
   }
 
   protected canSubmitSet(planId: string): boolean {
-    const draft = this.draftOf(planId);
-    return draft.reps >= REP_STEP_MIN && this.savingPlanId() !== planId;
+    return isLoggable(this.draftOf(planId)) && this.savingPlanId() !== planId;
   }
 
   protected submitSet(plan: ExercisePlanDto): void {
@@ -755,6 +754,7 @@ export class WorkoutSession {
     const request: AddSetLogRequest = {
       weightKg: draft.weightKg,
       reps: draft.reps,
+      seconds: draft.seconds,
       rir: draft.isFailure ? 0 : draft.rir,
       isFailure: draft.isFailure,
     };
@@ -834,6 +834,7 @@ export class WorkoutSession {
     this.patchDraft(planId, {
       weightKg: set.weightKg,
       reps: set.reps,
+      seconds: set.seconds ?? null,
       rir: set.rir,
       isFailure: set.isFailure,
     });

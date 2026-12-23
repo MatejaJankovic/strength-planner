@@ -222,7 +222,7 @@ describe('OneRepMaxSetup uz tekući blok', () => {
   let fixture: ComponentFixture<OneRepMaxSetup>;
   let http: HttpTestingController;
 
-  function open(params: Record<string, string>): void {
+  function open(params: Record<string, string>, exercises: object[] = catalog): void {
     TestBed.configureTestingModule({
       imports: [OneRepMaxSetup],
       providers: [
@@ -234,7 +234,7 @@ describe('OneRepMaxSetup uz tekući blok', () => {
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(OneRepMaxSetup);
-    http.expectOne((request) => request.url.endsWith('/exercises')).flush(catalog);
+    http.expectOne((request) => request.url.endsWith('/exercises')).flush(exercises);
     http.expectOne((request) => request.url.endsWith('/onerepmax')).flush([{ id: 'r1', exerciseId: 'Bench Press', exercise: 'Bench Press', valueKg: 100, source: 'Manual', recordedAt: new Date().toISOString() }]);
   }
 
@@ -244,6 +244,15 @@ describe('OneRepMaxSetup uz tekući blok', () => {
   };
 
   afterEach(() => http.verify());
+
+  it('vežba na vreme se ne nudi: maksimum joj se ne unosi', () => {
+    open({ wizard: '1' }, [...catalog, { id: 'Plank', name: 'Plank', type: 'Timed', isBodyweight: false }]);
+    fixture.detectChanges();
+
+    const offered = [...(fixture.nativeElement as HTMLElement).querySelectorAll('option')].map((option) => option.textContent!.trim());
+    expect(offered).toContain('Leg Curl');
+    expect(offered).not.toContain('Plank');
+  });
 
   it('vežbe bloka bez maksimuma stoje prve, a sačuvana ostaje na svom mestu', () => {
     open({});

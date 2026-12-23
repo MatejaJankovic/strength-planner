@@ -115,7 +115,7 @@
           @if (ex.isPr) {
             <app-stat-chip label="PR" tone="accent" />
           }
-          @if (ex.nextWeightKg != null) {
+          @if (ex.nextWeightKg != null && !(ex.isTimed && ex.nextWeightKg === 0)) {
             <app-stat-chip
               label="Sledeće"
               [value]="nextWeight(ex)"

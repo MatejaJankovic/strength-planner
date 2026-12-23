@@ -22,6 +22,7 @@ describe('CustomTemplates - editor ličnog šablona', () => {
     { id: 'ex-bench', name: 'Bench Press' },
     { id: 'ex-row', name: 'Barbell Row' },
     { id: 'ex-raise', name: 'Lateral Raise', type: 'Isolation' },
+    { id: 'ex-plank', name: 'Plank', type: 'Timed' },
   ];
 
   /** Spisak iz čarobnjaka: lični idu prvi, pa ugrađeni. */
@@ -94,8 +95,8 @@ describe('CustomTemplates - editor ličnog šablona', () => {
         {
           name: 'Upper A',
           exercises: [
-            { exerciseId: 'ex-bench', sets: 4, repRangeMin: 3, repRangeMax: 6 },
-            { exerciseId: 'ex-raise', sets: 4, repRangeMin: 10, repRangeMax: 20 },
+            { exerciseId: 'ex-bench', sets: 4, repRangeMin: 3, repRangeMax: 6, secondsMin: null, secondsMax: null },
+            { exerciseId: 'ex-raise', sets: 4, repRangeMin: 10, repRangeMax: 20, secondsMin: null, secondsMax: null },
           ],
         },
       ],
@@ -331,6 +332,55 @@ describe('CustomTemplates - editor ličnog šablona', () => {
 
     expect(instance.days()[0].exercises[0].repRangeMax).toBe(20);
     expect(instance.days()[0].exercises[1].repRangeMax).toBe(12);
+  });
+
+  /** Vežba na vreme traži sekunde: ponavljanja su 0, a server odbija red u obe jedinice ili ni u jednoj. */
+  it('vežba na vreme kreće od 30-60 s, drži svoje granice i šalje sekunde', () => {
+    const instance = component();
+    instance.startNew();
+    instance.addExercise(0, 'ex-plank');
+    instance.addExercise(0, 'ex-squat');
+    fixture.detectChanges();
+
+    const labels = () =>
+      [...fixture.nativeElement.querySelectorAll('.field--reps .field__label')].map((label: Element) => label.textContent!.trim());
+    expect(labels()).toEqual(['Trajanje (s)', 'Ponavljanja']);
+
+    const [from, to] = [...fixture.nativeElement.querySelectorAll('.reprange input')] as HTMLInputElement[];
+    expect([from.value, to.value, from.min, to.max]).toEqual(['30', '60', '5', '600']);
+    from.value = '90';
+    from.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('„Od“ (90) je veće od „do“ (60).');
+    expect(instance.canSave()).toBe(false);
+
+    to.value = '900';
+    to.dispatchEvent(new Event('change'));
+    instance.name.set('Moj');
+    instance.save();
+    const sent = http.expectOne((candidate) => candidate.method === 'POST' && candidate.url.endsWith('/templates/custom'));
+    expect(sent.request.body.days[0].exercises).toEqual([
+      { exerciseId: 'ex-plank', sets: 3, repRangeMin: 0, repRangeMax: 0, secondsMin: 90, secondsMax: 600 },
+      { exerciseId: 'ex-squat', sets: 3, repRangeMin: 8, repRangeMax: 12, secondsMin: null, secondsMax: null },
+    ]);
+    sent.flush({ id: 't1', key: 'custom:t1', name: 'Moj', days: [] });
+    http.expectOne((candidate) => candidate.url.endsWith('/templates/custom')).flush([]);
+  });
+
+  it('sačuvan šablon pokazuje sekunde, a izmena ih zadržava', () => {
+    const instance = component();
+    const template = {
+      id: 't1', key: 'custom:t1', name: 'Moj',
+      days: [{ name: 'A', exercises: [
+        { exerciseId: 'ex-plank', exerciseName: 'Plank', sets: 3, repRangeMin: 0, repRangeMax: 0, secondsMin: 20, secondsMax: 40 },
+      ] }],
+    };
+    instance.templates.set([template]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('3×20–40 s');
+
+    instance.startEdit(template);
+    expect(instance.days()[0].exercises[0]).toMatchObject({ secondsMin: 20, secondsMax: 40 });
   });
 
   /**

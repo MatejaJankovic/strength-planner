@@ -16,7 +16,7 @@ describe('mergeQueued', () => {
   function waiting(overrides: Partial<QueuedSet> = {}): QueuedSet {
     return {
       id: 'b', userId: 'u', sessionId: 's1', planId: 'p1', exerciseId: 'e1', dayLabel: 'Day A',
-      exerciseName: 'Bench Press', bodyweightLoadKg: 0, weightKg: 105, reps: 6, rir: 1, isFailure: false,
+      exerciseName: 'Bench Press', bodyweightLoadKg: 0, weightKg: 105, reps: 6, seconds: null, rir: 1, isFailure: false,
       loggedAt: Date.UTC(2026, 11, 3, 10, 5), order: 1, revision: 0, attempted: false, stored: false,
       dirty: false, deleted: false, status: 'pending', reason: null, serverErrors: 0, ...overrides,
     };
@@ -34,6 +34,15 @@ describe('mergeQueued', () => {
   it('lays a newer change over the server copy, and leaves an older one under it', () => {
     expect(setsOf([waiting({ id: 'a', dirty: true })])[0].weightKg).toBe(105);
     expect(setsOf([waiting({ id: 'a', dirty: false })])[0].weightKg).toBe(100);
+  });
+
+  it('shows a waiting hold with its seconds, and a set an older version queued without them', () => {
+    const old = waiting({ id: 'c', order: 2 }) as Partial<QueuedSet>;
+    delete old.seconds;
+
+    const sets = setsOf([waiting({ reps: 0, seconds: 45, rir: 0 }), old as QueuedSet]);
+
+    expect(sets.map((set) => [set.reps, set.seconds])).toEqual([[8, undefined], [0, 45], [6, null]]);
   });
 
   it('hides a set whose deletion waits, and shows it again if the server refuses', () => {

@@ -480,7 +480,7 @@ describe('SettingsPage', () => {
       const queue = TestBed.inject(SetQueue);
       queue.add({
         sessionId: 's1', planId: 'p1', exerciseId: 'e1', dayLabel: 'Day A', exerciseName: 'Bench Press',
-        bodyweightLoadKg: 0, weightKg: 100, reps: 8, rir: 2, isFailure: false,
+        bodyweightLoadKg: 0, weightKg: 100, reps: 8, seconds: null, rir: 2, isFailure: false,
       });
       sends().error(new ProgressEvent('error'), { status: 0 });
       await settle();
