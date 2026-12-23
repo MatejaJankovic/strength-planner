@@ -523,6 +523,17 @@ describe('ExerciseCatalog', () => {
       expect(page().textContent).not.toContain('Arhivirane vežbe');
     });
 
+    it('odlazak sa ekrana ne prekida upis, a odgovor ne baca grešku', async () => {
+      await open(LEG);
+      await press('Arhiviraj vežbu Hack Squat');
+      const request = http.expectOne((item) => item.url.endsWith('/archived'));
+      fixture.destroy();
+
+      expect(request.cancelled).toBe(false);
+      request.flush({ ...LEG, isArchived: true });
+      expect(component().archivedExercises().length).toBe(1);
+    });
+
     it('neuspelo arhiviranje kaže da vežba nije arhivirana', async () => {
       await open(LEG);
       await press('Arhiviraj vežbu Hack Squat');

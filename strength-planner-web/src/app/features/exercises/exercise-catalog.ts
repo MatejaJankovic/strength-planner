@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -45,6 +46,7 @@ export class ExerciseCatalog {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly oneRepMaxService = inject(OneRepMaxService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -240,9 +242,17 @@ export class ExerciseCatalog {
   }
 
   private focusRow(exerciseId: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`#own-${exerciseId}`)?.focus(), {
-      injector: this.injector,
-    });
+    this.focusAfterRender(() => this.host.nativeElement.querySelector<HTMLElement>(`#own-${exerciseId}`));
+  }
+
+  /**
+   * Odgovor može da stigne i kad je vežbač već otišao sa ekrana. Upis se tada ne prekida (keš treba da ga vidi),
+   * ali fokus nema gde da ode, a `afterNextRender` na uništenom ekranu baca grešku.
+   */
+  private focusAfterRender(target: () => HTMLElement | null | undefined): void {
+    if (!this.destroyRef.destroyed) {
+      afterNextRender(() => target()?.focus(), { injector: this.injector });
+    }
   }
 
   /**
@@ -431,6 +441,6 @@ export class ExerciseCatalog {
    * zatekne, inače čitač ekrana pročita polje bez poruke (pregled #179).
    */
   private focusName(): void {
-    afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
+    this.focusAfterRender(() => this.nameInput()?.nativeElement);
   }
 }
