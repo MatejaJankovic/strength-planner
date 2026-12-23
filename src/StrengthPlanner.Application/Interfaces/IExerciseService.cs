@@ -13,6 +13,23 @@ public interface IExerciseService
     /// <summary>Kreira korisničku (custom) vežbu sa doprinosima mišićnim grupama.</summary>
     Task<ExerciseDto> CreateCustomAsync(Guid userId, CreateExerciseRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Menja sopstvenu vežbu. Naziv, oprema i mišići se menjaju uvek; tip, i prelazak na opremu Bodyweight ili sa
+    /// nje, samo dok vežba nije ni u jednom planu ili šablonu.
+    /// </summary>
+    Task<ExerciseDto> UpdateCustomAsync(
+        Guid userId,
+        Guid exerciseId,
+        CreateExerciseRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Sklanja sopstvenu vežbu iz ponude, ili je vraća. Istorija, planovi i šabloni se ne menjaju.</summary>
+    Task<ExerciseDto> SetArchivedAsync(
+        Guid userId,
+        Guid exerciseId,
+        bool archived,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Nazivi svih mišićnih grupa (za formu dodavanja vežbe).</summary>
     Task<IReadOnlyList<string>> GetMuscleGroupNamesAsync(CancellationToken cancellationToken = default);
 

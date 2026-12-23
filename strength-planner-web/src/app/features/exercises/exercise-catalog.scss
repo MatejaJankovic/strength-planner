@@ -82,6 +82,13 @@
   grid-row: 1 / span 2;
 }
 
+.own-actions {
+  display: flex;
+  gap: 0.4rem;
+  grid-column: 1 / -1;
+  padding-top: 0.25rem;
+}
+
 .control--compact {
   min-height: 40px;
   padding: 0 0.5rem;

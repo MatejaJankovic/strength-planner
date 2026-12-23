@@ -26,11 +26,18 @@
 } @else {
   @if (addOpen()) {
     <section class="card">
-      <h2 class="card__title">Nova vežba</h2>
-      <p class="card__hint">
-        Dodaj vežbu koje nema u katalogu - ulazi u analitiku volumena preko izabranih
-        mišićnih grupa. Pretraži spisak ispod pre dodavanja, da ne napraviš duplikat.
-      </p>
+      <h2 class="card__title">{{ editing() ? 'Izmena vežbe' : 'Nova vežba' }}</h2>
+      @if (editing()) {
+        <p class="card__hint">
+          Izmena važi svuda gde vežba već stoji, i u odrađenim treninzima: nov naziv, a serije se u volumenu broje
+          mišićima koje ovde izabereš.
+        </p>
+      } @else {
+        <p class="card__hint">
+          Dodaj vežbu koje nema u katalogu - ulazi u analitiku volumena preko izabranih
+          mišićnih grupa. Pretraži spisak ispod pre dodavanja, da ne napraviš duplikat.
+        </p>
+      }
 
       @if (exerciseError(); as message) {
         <p class="alert alert--error" role="alert">
@@ -63,7 +70,12 @@
 
           <div class="field">
             <label class="field__label" for="ex-type">Tip</label>
-            <select id="ex-type" class="control" formControlName="type">
+            <select
+              id="ex-type"
+              class="control"
+              formControlName="type"
+              [attr.aria-describedby]="editing()?.isInUse ? 'ex-type-locked' : null"
+            >
               @for (option of typeOptions; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
@@ -73,11 +85,18 @@
           <div class="field">
             <label class="field__label" for="ex-equipment">Oprema</label>
             <select id="ex-equipment" class="control" formControlName="equipment">
-              @for (equipment of equipmentOptions; track equipment) {
+              @for (equipment of equipmentOptions(); track equipment) {
                 <option [value]="equipment">{{ equipment }}</option>
               }
             </select>
           </div>
+
+          @if (editing()?.isInUse) {
+            <p class="card__hint field--wide" id="ex-type-locked">
+              Tip se više ne menja: vežba je u planu ili šablonu, i po tipu su joj propisana ponavljanja. Za drugi tip
+              napravi novu vežbu, a ovu arhiviraj.
+            </p>
+          }
 
           <div class="field field--wide">
             <label class="field__label" for="ex-primary">Primarna mišićna grupa</label>
@@ -124,8 +143,13 @@
         </div>
 
         <button class="btn btn--primary" type="submit" [disabled]="savingExercise()">
-          {{ savingExercise() ? 'Čuvam…' : 'Dodaj vežbu' }}
+          {{ savingExercise() ? 'Čuvam…' : editing() ? 'Sačuvaj izmene' : 'Dodaj vežbu' }}
         </button>
+        @if (editing()) {
+          <button class="btn btn--ghost" type="button" [disabled]="savingExercise()" (click)="cancelEdit()">
+            Odustani
+          </button>
+        }
       </form>
     </section>
   }
@@ -166,6 +190,13 @@
     @if (weightStepSaved(); as message) {
       <p class="alert alert--ok" role="status">
         <mat-icon aria-hidden="true">check_circle</mat-icon>
+        <span>{{ message }}</span>
+      </p>
+    }
+
+    @if (archiveError(); as message) {
+      <p class="alert alert--error" role="alert">
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
         <span>{{ message }}</span>
       </p>
     }
@@ -222,6 +253,56 @@
                   Vrati {{ exercise.defaultWeightStepKg }} kg
                 </button>
               }
+            </div>
+
+            @if (exercise.isCustom) {
+              <div class="own-actions">
+                <button
+                  class="btn btn--ghost btn--compact"
+                  type="button"
+                  [attr.id]="'own-' + exercise.id"
+                  [attr.aria-label]="'Izmeni vežbu ' + exercise.name"
+                  (click)="startEdit(exercise)"
+                >
+                  Izmeni
+                </button>
+                <button
+                  class="btn btn--ghost btn--compact"
+                  type="button"
+                  [disabled]="archivingId() !== null"
+                  [attr.aria-label]="'Arhiviraj vežbu ' + exercise.name"
+                  (click)="setArchived(exercise, true)"
+                >
+                  Arhiviraj
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (archivedExercises().length > 0) {
+      <h2 class="card__title">Arhivirane vežbe</h2>
+      <p class="card__hint">
+        Ne nude se za plan, zamenu ni šablon. Ostaju u odrađenim treninzima, i u planu i šablonu u kojima već jesu:
+        odatle ih ukloni ako ih više ne radiš.
+      </p>
+      <ul class="exlist">
+        @for (exercise of archivedExercises(); track exercise.id) {
+          <li class="exlist__item exlist__item--step">
+            <span class="exlist__name user-text">{{ exercise.name }}</span>
+            <div class="own-actions">
+              <button
+                class="btn btn--ghost btn--compact"
+                type="button"
+                [attr.id]="'own-' + exercise.id"
+                [disabled]="archivingId() !== null"
+                [attr.aria-label]="'Vrati vežbu ' + exercise.name"
+                (click)="setArchived(exercise, false)"
+              >
+                Vrati
+              </button>
             </div>
           </li>
         }

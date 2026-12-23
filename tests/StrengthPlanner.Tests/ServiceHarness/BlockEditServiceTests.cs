@@ -31,6 +31,28 @@ public class BlockEditServiceTests
     // ---- dodavanje -----------------------------------------------------------------------
 
     [Fact]
+    public async Task AnArchivedExercise_IsNeitherOfferedNorAdded()
+    {
+        using var database = new SqliteDatabase();
+        await SeedAsync(database, SetAllocation.FollowTemplate);
+        await using var context = database.NewContext();
+        var sessionId = await SessionId(context, "Day A", 2);
+        Assert.Contains(
+            (await Service(context).GetAddableAsync(database.UserId, sessionId)).Exercises,
+            exercise => exercise.ExerciseId == CableFly);
+
+        await context.Exercises
+            .Where(exercise => exercise.Id == CableFly)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(exercise => exercise.IsArchived, true));
+
+        Assert.DoesNotContain(
+            (await Service(context).GetAddableAsync(database.UserId, sessionId)).Exercises,
+            exercise => exercise.ExerciseId == CableFly);
+        await Assert.ThrowsAsync<TrainingLogException>(
+            () => Service(context).AddExerciseAsync(database.UserId, sessionId, CableFly));
+    }
+
+    [Fact]
     public async Task AnAddedExercise_ReachesEveryPendingSessionOfTheDay_WithThePrescriptionOfThatWeek()
     {
         using var database = new SqliteDatabase();

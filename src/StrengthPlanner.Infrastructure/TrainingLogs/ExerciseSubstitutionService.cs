@@ -190,7 +190,9 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
             (candidate.Profile.ExerciseId == plan.SlotExerciseId
              && plan.SlotExerciseId != plan.ExerciseId
              && !plan.SessionExerciseIds.Contains(plan.SlotExerciseId))
-            || (ExerciseSubstitution.CanReplace(slot.Profile, candidate.Profile)
+            // Vraćanje vežbe bloka gore ne gleda arhivu: ona je i dalje vežba tog mesta.
+            || (!candidate.IsArchived
+                && ExerciseSubstitution.CanReplace(slot.Profile, candidate.Profile)
                 && !plan.SessionExerciseIds.Contains(candidate.Profile.ExerciseId)));
     }
 
@@ -274,6 +276,7 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
                 exercise.Name,
                 exercise.Equipment,
                 exercise.IsCustom,
+                exercise.IsArchived,
                 exercise.Type,
                 exercise.SuitsLowReps,
                 exercise.BodyweightShare
@@ -304,7 +307,8 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
                                   && exercise.BodyweightShare == 0m)),
                 exercise.Name,
                 exercise.Equipment,
-                exercise.IsCustom));
+                exercise.IsCustom,
+                exercise.IsArchived));
     }
 
     /// <param name="SlotExerciseId">
@@ -322,5 +326,10 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
         SessionStatus Status,
         IReadOnlySet<Guid> SessionExerciseIds);
 
-    private sealed record ExerciseOption(SubstitutionProfile Profile, string Name, string Equipment, bool IsCustom);
+    private sealed record ExerciseOption(
+        SubstitutionProfile Profile,
+        string Name,
+        string Equipment,
+        bool IsCustom,
+        bool IsArchived);
 }
