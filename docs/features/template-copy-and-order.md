@@ -36,10 +36,10 @@ lični šablon nema polje za njega. Zato se vidi pri izboru, pre kopiranja.
 ## Šta je našao pregled
 
 - Redovi u editoru su praćeni po mestu, a ne po vežbi. Broj otkucan neposredno pre dodira strelice je ostajao na ekranu
-  uz susednu vežbu, dok je u šablonu bio na pravoj: ekran je lagao, čuvanje ne. Sada se red seli zajedno sa poljima.
+  uz susednu vežbu, dok je u šablonu bio na pravoj: ekran je lagao, čuvanje ne. Sada se red seli zajedno sa poljima. Isto je važilo za dane kad se ukloni raniji dan.
 - Odlazak sa ekrana dok kopija stiže je bacao grešku u konzoli. Zahtev se sada prekida.
 - Zahtev za kopiju bez cilja je tiho davao brojeve za snagu, jer je snaga nula u nabrajanju. Sada je odbijen (400).
 
 ## Testovi
 
-Server: `TemplateCopyTests` (10). Klijent: kopija (5) i redosled (4).
+Server: `TemplateCopyTests` (11). Klijent: kopija (5) i redosled (5).

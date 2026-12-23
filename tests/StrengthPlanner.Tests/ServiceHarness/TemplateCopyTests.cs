@@ -1,5 +1,8 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using StrengthPlanner.API.Controllers;
 using StrengthPlanner.Application.DTOs.Mesocycles;
 using StrengthPlanner.Application.Templates;
 using StrengthPlanner.Domain.Entities;
@@ -48,6 +51,17 @@ public class TemplateCopyTests
             Assert.NotEmpty(original);
             Assert.Equal(original, copied);
         }
+    }
+
+    /// <summary>Izostavljen cilj bi se vezao kao nula, a nula je snaga: kopija bi tiho nosila pogrešne brojeve.</summary>
+    [Fact]
+    public void TheGoalOfACopy_MustBeSent()
+    {
+        var goal = typeof(TemplatesController).GetMethod(nameof(TemplatesController.Copy))!
+            .GetParameters()
+            .Single(parameter => parameter.ParameterType == typeof(Goal));
+
+        Assert.NotNull(goal.GetCustomAttribute<BindRequiredAttribute>());
     }
 
     [Fact]

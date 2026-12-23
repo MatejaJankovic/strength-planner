@@ -30,6 +30,8 @@ interface DraftExercise {
 }
 
 interface DraftDay {
+  /** Po čemu ekran prepoznaje dan: mesto i naziv se menjaju dok se šablon sastavlja. Ne šalje se serveru. */
+  key: number;
   name: string;
   exercises: DraftExercise[];
 }
@@ -97,6 +99,7 @@ export class CustomTemplates {
   /** Od čega je otvoren editor krenuo, da se kaže šta u njemu već stoji. */
   protected readonly copiedFrom = signal<string | null>(null);
   private copyRequest?: Subscription;
+  private nextDayKey = 0;
   private readonly destroyRef = inject(DestroyRef);
 
   // --- editor -----------------------------------------------------------------
@@ -229,7 +232,7 @@ export class CustomTemplates {
       next: (copy) => {
         this.startNew();
         this.name.set(`${copy.name} (moj)`);
-        this.days.set(copy.days);
+        this.days.set(copy.days.map((day) => ({ ...day, key: this.nextDayKey++ })));
         this.copiedFrom.set(`${source.name}, ${goalLabel(goal).toLocaleLowerCase('sr')}`);
         // Dugme koje je otvorilo editor više ne postoji.
         this.focus('#editor-title');
@@ -275,6 +278,7 @@ export class CustomTemplates {
     this.name.set(template.name);
     this.days.set(
       template.days.map((day) => ({
+        key: this.nextDayKey++,
         name: day.name,
         exercises: day.exercises.map((exercise) => ({
           exerciseId: exercise.exerciseId,
@@ -295,7 +299,7 @@ export class CustomTemplates {
   // --- dani --------------------------------------------------------------------
 
   private newDay(index: number): DraftDay {
-    return { name: `Dan ${index}`, exercises: [] };
+    return { key: this.nextDayKey++, name: `Dan ${index}`, exercises: [] };
   }
 
   /**
