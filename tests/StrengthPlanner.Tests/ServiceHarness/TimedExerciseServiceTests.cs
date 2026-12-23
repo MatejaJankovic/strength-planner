@@ -261,6 +261,43 @@ public class TimedExerciseServiceTests
     }
 
     /// <summary>
+    /// Of the earlier weeks the nearest one with a load decides, and only the same day of the block counts: the lifter may
+    /// hold a different load on another day.
+    /// </summary>
+    [Fact]
+    public async Task TheCarriedLoad_ComesFromTheNearestEarlierWeek_OfTheSameDay()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, Squat.OnPlan, Hold.Seconds);
+        await CompleteAsync(database, seed.Session);
+        await using var db = database.NewContext();
+        var next = await HoldPlanAsync(db, seed, CurrentWeek + 1);
+        next.TargetWeightKg = 20m;
+        next.WorkoutSession.Status = SessionStatus.Skipped;
+        db.WorkoutSessions.Add(new WorkoutSession
+        {
+            Id = Guid.NewGuid(),
+            TrainingWeekId = next.WorkoutSession.TrainingWeekId,
+            DayLabel = "Another day",
+            Date = next.WorkoutSession.Date,
+            Status = SessionStatus.Skipped,
+            ExercisePlans =
+            [
+                new ExercisePlan
+                {
+                    Id = Guid.NewGuid(), ExerciseId = seed.HoldExercise, Order = 1, TargetSets = 3, PrescribedSets = 3,
+                    SecondsMin = 30, SecondsMax = 60, TargetWeightKg = 99m
+                }
+            ]
+        });
+        await db.SaveChangesAsync();
+
+        var session = (await HoldPlanAsync(db, seed, CurrentWeek + 2)).WorkoutSessionId;
+
+        Assert.Equal(20m, (await ReadPlanAsync(database, session, seed.HoldExercise)).TargetWeightKg);
+    }
+
+    /// <summary>
     /// A swap keeps the seconds and the sets and leaves the load to the lifter. For one workout only, the exercise of
     /// the block comes back with the load it had, and the week after gets the load last held, not the substitute's.
     /// </summary>
