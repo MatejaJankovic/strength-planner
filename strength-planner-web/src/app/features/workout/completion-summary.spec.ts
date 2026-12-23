@@ -28,6 +28,7 @@ describe('rezime vežbe na vreme', () => {
   it('prenetu težinu piše, a „Sledeće 0 kg“ ne', () => {
     expect(chips(10)).toContain('10 kg');
     expect(chips(0)).not.toContain('Sledeće');
+    expect(chips(0)).toMatch(/Serije\s*3/);
   });
 });
 

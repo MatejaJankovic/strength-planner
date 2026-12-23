@@ -105,6 +105,8 @@
         <div class="summary__chips">
           @if (ex.setCount === 0) {
             <app-stat-chip label="nije odrađeno" />
+          } @else if (ex.isTimed) {
+            <app-stat-chip label="Serije" [value]="ex.setCount" />
           }
           @if (ex.e1Rm != null) {
             <app-stat-chip
