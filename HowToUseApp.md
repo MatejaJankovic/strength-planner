@@ -468,8 +468,15 @@ nedelja, a u svakoj nedelji spisak treninga.
 
 - **„Nastavi trening"** — trening koji si započeo, gde god da je u bloku. Ako nijedan nije u toku,
   **„Sledeći trening"** je prvi planiran. To je ono što treba da uradiš.
-- **Status svakog treninga** — `Planirano`, `U toku`, `Završeno`.
+- **Dan** — npr. „sre, 16. 12.". Uz planiran i preskočen trening stoji dan po planu, a uz završen dan kad si ga
+  stvarno odradio. Današnji je istaknut i ispred dana piše „danas". Plan se ne pomera ako kasniš: i dalje radiš
+  onaj sa oznakom „Sledeći trening", bez obzira na datum.
+- **Status svakog treninga** — `Planirano`, `U toku`, `Završeno`, `Preskočeno`.
 - **Broj vežbi** u tom treningu.
+- **Završena nedelja** stoji u jednom redu, npr. „Nedelja 1 · 4 od 4 treninga". Dodirni je da vidiš treninge. Kad se
+  sa treninga vratiš na listu, ona stoji tamo gde si je ostavio.
+- **„Unesi maksimume"** — pojavljuje se dok neka vežba bloka nema poznat maksimum. Na ekranu koji otvara te vežbe su
+  prve na spisku.
 - **Deload** oznaka na nedelji rasterećenja. Ako piše **„Deload zbog umora"**, tu nedelju
   je pomerio sistem na osnovu izmerenog zamora, a ne kalendar.
 - **„Umor 0.42"** — ocena umora izračunata iz završene nedelje (0 = odmoran; rasterećenje

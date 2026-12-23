@@ -193,7 +193,10 @@ export interface WorkoutSessionDto {
   isDeload: boolean;
   isAutoDeload: boolean;
   dayLabel: string;
+  /** Dan koji je plan dao treningu. */
   date?: string | null;
+  /** Kad je završen trening stvarno odrađen; puni se samo uz plan. */
+  doneAt?: string | null;
   status: 'Planned' | 'InProgress' | 'Completed' | 'Skipped' | string;
   /** Korisnikova beleška uz ovaj trening; može i na završenom i na preskočenom. */
   note?: string | null;

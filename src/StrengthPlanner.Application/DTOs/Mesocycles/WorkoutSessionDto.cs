@@ -11,7 +11,17 @@ public class WorkoutSessionDto
     /// <summary>Deload koji je uveden procenom umora, a ne planom.</summary>
     public bool IsAutoDeload { get; set; }
     public string DayLabel { get; set; } = string.Empty;
+
+    /// <summary>The day the plan gave this workout, which is not necessarily the day it was done.</summary>
     public DateTime? Date { get; set; }
+
+    /// <summary>
+    /// When a completed workout was done: its completion time, or its last set for workouts completed before that
+    /// time was stored. Null for every other status. Filled on the plan endpoints, whose list shows it, and
+    /// not on the session endpoint.
+    /// </summary>
+    public DateTime? DoneAt { get; set; }
+
     public string Status { get; set; } = string.Empty;
 
     /// <summary>

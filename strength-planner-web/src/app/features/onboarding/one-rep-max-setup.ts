@@ -3,15 +3,17 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, map } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
 import { Loading } from '../../shared/components/loading/loading';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { ExerciseService } from '../../core/api/exercise.service';
+import { MesocycleService } from '../../core/api/mesocycle.service';
 import { OneRepMaxService } from '../../core/api/one-rep-max.service';
 import { REGISTRATION_STEP_COUNT } from '../../core/models/auth.models';
 import { ExerciseDto } from '../../core/models/training.models';
 import { WizardShell } from '../../shared/components/wizard-shell/wizard-shell';
+import { ExerciseWithoutMax, exercisesWithoutMax } from '../../shared/exercises-without-max';
 import { staleMaxAgeWeeks, weeksLabel } from '../../shared/stale-max-age';
 import { commitNumber } from '../../shared/number-field';
 
@@ -72,6 +74,7 @@ export class OneRepMaxSetup {
 
   private readonly exerciseService = inject(ExerciseService);
   private readonly oneRepMaxService = inject(OneRepMaxService);
+  private readonly mesocycleService = inject(MesocycleService);
   private readonly router = inject(Router);
 
   /**
@@ -100,6 +103,12 @@ export class OneRepMaxSetup {
 
   /** Greška čuvanja pri nastavku, prikazana uz dugmad pri dnu, ne na vrhu dugačke strane. */
   protected readonly continueError = signal<string | null>(null);
+
+  /**
+   * Vežbe tekućeg bloka koje pri otvaranju ekrana nisu imale maksimum. Pamti se zatečeno stanje: red ne sme da
+   * promeni mesto čim se maksimum sačuva.
+   */
+  protected readonly blockExercises = signal<ExerciseWithoutMax[]>([]);
 
   private readonly extraIds = signal<string[]>([]);
   private readonly drafts = signal<Record<string, number>>({});
@@ -133,6 +142,11 @@ export class OneRepMaxSetup {
       }
     };
 
+    // 0) Vežbe na koje napomena sa ekrana Trening šalje. Ranije je ona vodila na pet glavnih vežbi, a one koje je
+    // nabrojala su morale da se traže jedna po jedna u katalogu.
+    for (const exercise of this.blockExercises()) {
+      push(exercise.exerciseId, exercise.name);
+    }
     // 1) Main compound lifts, in a deliberate order.
     for (const name of MAIN_LIFT_NAMES) {
       const match = catalog.find((exercise) => normalize(exercise.name) === normalize(name));
@@ -200,8 +214,13 @@ export class OneRepMaxSetup {
     forkJoin({
       exercises: this.exerciseService.load(),
       oneRepMaxes: this.oneRepMaxService.load(),
+      // U registraciji plana još nema. Bez plana (404), ili kad ne stigne, ekran radi kao i ranije.
+      plan: this.inWizard() ? of(null) : this.mesocycleService.loadActive().pipe(catchError(() => of(null))),
     }).subscribe({
-      next: () => this.loading.set(false),
+      next: ({ plan, oneRepMaxes }) => {
+        this.blockExercises.set(plan ? exercisesWithoutMax(plan, oneRepMaxes) : []);
+        this.loading.set(false);
+      },
       error: (err: unknown) => {
         this.loading.set(false);
         this.error.set(

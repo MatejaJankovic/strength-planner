@@ -1,8 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { localIsoDate } from '../../shared/local-date';
 import { WorkoutDashboard } from './workout-dashboard';
+
+@Component({ template: '' })
+class Blank {}
 
 /**
  * G7: a workout under way in a later week was not highlighted; "Sledeći trening" pointed at an
@@ -16,7 +22,7 @@ describe('WorkoutDashboard', () => {
     return { id, status, dayLabel: `Dan ${id}`, weekNumber: 1, isDeload: false, exercisePlans: [] };
   }
 
-  function plan(weeks: Array<Array<ReturnType<typeof session>>>) {
+  function plan(weeks: Array<Array<ReturnType<typeof session> & { date?: string; doneAt?: string | null }>>) {
     return {
       id: 'm1',
       name: 'Blok',
@@ -57,6 +63,206 @@ describe('WorkoutDashboard', () => {
 
     expect(highlighted().href).toBe('/session/b');
     expect(highlighted().text).toContain('Nastavi trening');
+  });
+
+  const page = () => {
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  };
+  const words = (element: Element | null | undefined) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+  describe('datumi', () => {
+    it('odrađen trening nosi dan kad je odrađen, a planiran onaj iz plana', () => {
+      open(
+        plan([
+          [
+            { ...session('a', 'Planned'), date: '2026-01-05T00:00:00Z' },
+            { ...session('b', 'InProgress'), date: '2026-01-06T00:00:00Z', doneAt: null },
+            { ...session('c', 'Completed'), date: '2026-01-07T00:00:00Z', doneAt: '2026-01-09T12:00:00Z' },
+            session('d', 'Planned'),
+          ],
+        ]),
+      );
+
+      expect([...page().querySelectorAll('.session__date')].map(words)).toEqual([
+        'pon, 5. 1.',
+        'uto, 6. 1.',
+        'pet, 9. 1.',
+      ]);
+    });
+
+    it('današnji trening je istaknut', () => {
+      open(
+        plan([
+          [
+            { ...session('a', 'Planned'), date: '2020-01-06T00:00:00Z' },
+            { ...session('b', 'Planned'), date: `${localIsoDate()}T00:00:00Z` },
+          ],
+        ]),
+      );
+
+      const today = page().querySelectorAll('.session__date--today');
+      expect(today.length).toBe(1);
+      expect(today[0].closest('.session')?.getAttribute('href')).toBe('/session/b');
+      expect(words(today[0])).toMatch(/^danas, /);
+    });
+  });
+
+  describe('završene nedelje', () => {
+    it('stoje u jednom redu dok ih vežbač ne otvori', () => {
+      open(plan([[session('a', 'Completed'), session('b', 'Skipped')], [session('c', 'Planned')]]));
+      const toggle = () => page().querySelector<HTMLButtonElement>('.week__toggle')!;
+      const links = () => [...page().querySelectorAll('.session')].map((link) => link.getAttribute('href'));
+
+      expect([...toggle().querySelectorAll('span')].map(words)).toEqual(['Nedelja 1', '1 od 2 treninga']);
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+      expect(page().querySelectorAll('.week__toggle').length).toBe(1);
+      expect(links()).toEqual(['/session/c']);
+
+      toggle().click();
+      expect(toggle().getAttribute('aria-expanded')).toBe('true');
+      expect(links()).toEqual(['/session/a', '/session/b', '/session/c']);
+
+      toggle().click();
+      expect(links()).toEqual(['/session/c']);
+    });
+  });
+
+  describe('napomena o maksimumima', () => {
+    const exercise = (id: string) => ({ exerciseId: id, exerciseName: `Vežba ${id}`, isBodyweight: false });
+    const dto = () => plan([[{ ...session('a', 'Planned'), exercisePlans: [exercise('1'), exercise('2')] as never[] }]]);
+
+    function openWithMaxima(answer: (request: ReturnType<HttpTestingController['expectOne']>) => void) {
+      TestBed.configureTestingModule({
+        imports: [WorkoutDashboard],
+        providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      });
+      http = TestBed.inject(HttpTestingController);
+      fixture = TestBed.createComponent(WorkoutDashboard);
+      const maxima = http.expectOne((request) => request.url.endsWith('/onerepmax'));
+      http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(dto());
+      expect(page().querySelector('.missing')).toBeNull();
+      answer(maxima);
+    }
+
+    it('ne tvrdi da maksimuma nema dok ih ne pročita', () => {
+      openWithMaxima((request) => request.flush([{ exerciseId: '1' }]));
+
+      expect(words(page().querySelector('.missing'))).toContain('1 vežba u ovom bloku nema poznat maksimum');
+      expect(words(page().querySelector('.missing strong'))).toBe('Vežba 2');
+    });
+
+    it('ne tvrdi to ni kad čitanje ne uspe', () => {
+      openWithMaxima((request) => request.flush('', { status: 500, statusText: 'Server Error' }));
+
+      expect(page().querySelector('.missing')).toBeNull();
+    });
+
+    it('slaže broj sa imenicom', () => {
+      open(dto());
+
+      expect(words(page().querySelector('.missing'))).toContain('2 vežbe u ovom bloku nemaju poznat maksimum');
+    });
+  });
+
+  /** Merenje je lažno (jsdom ne postavlja stranu), pa se proverava samo koliko se pomera i kada. */
+  describe('povratak na isto mesto', () => {
+    let harness: RouterTestingHarness;
+    let scrollBy: ReturnType<typeof vi.spyOn>;
+    let tops: Record<string, number>;
+
+    async function start(dto: object) {
+      TestBed.configureTestingModule({
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([
+            { path: 'workout', component: WorkoutDashboard },
+            { path: 'session/:id', component: Blank },
+            { path: 'profile', component: Blank },
+          ]),
+        ],
+      });
+      http = TestBed.inject(HttpTestingController);
+      scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+      tops = {};
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const key = this.getAttribute('data-session') ?? this.getAttribute('data-week') ?? '';
+        return { top: tops[key] ?? 0 } as DOMRect;
+      });
+      harness = await RouterTestingHarness.create();
+      await visit('/workout', dto);
+    }
+
+    async function visit(url: string, dto?: object) {
+      await harness.navigateByUrl(url);
+      if (dto) {
+        http.expectOne((request) => request.url.endsWith('/onerepmax')).flush([]);
+        http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(dto);
+        harness.detectChanges();
+        await harness.fixture.whenStable();
+      }
+    }
+
+    async function tap(id: string, top: number) {
+      tops = { [id]: top };
+      harness.routeNativeElement!.querySelector<HTMLElement>(`[data-session="${id}"]`)!.click();
+      await harness.fixture.whenStable();
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    const two = (second: string) => plan([[session('a', 'Completed')], [session('b', second), session('c', 'Planned')]]);
+
+    it('trening sa kog se došlo stoji gde je i stajao', async () => {
+      await start(two('Planned'));
+      await tap('c', 300);
+      tops = { c: 1500 };
+      await visit('/workout', two('Planned'));
+
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+      expect(scrollBy).toHaveBeenCalledWith({ top: 1200, behavior: 'instant' });
+    });
+
+    it('kad se njegova nedelja u međuvremenu skupila, važi njen red', async () => {
+      const last = (status: string) => plan([[session('a', status)], [session('b', 'Planned')]]);
+      await start(last('InProgress'));
+      await tap('a', 200);
+      tops = { w1: 700 };
+      await visit('/workout', last('Completed'));
+
+      expect(scrollBy).toHaveBeenCalledWith({ top: 500, behavior: 'instant' });
+    });
+
+    it('otvorena završena nedelja ostaje otvorena', async () => {
+      await start(two('Planned'));
+      harness.routeNativeElement!.querySelector<HTMLElement>('.week__toggle')!.click();
+      harness.detectChanges();
+      await tap('a', 100);
+      await visit('/workout', two('Planned'));
+
+      expect(harness.routeNativeElement!.querySelector('[data-session="a"]')).not.toBeNull();
+    });
+
+    it('sa druge strane se počinje od vrha', async () => {
+      await start(two('Planned'));
+      await tap('c', 300);
+      await visit('/profile');
+      await visit('/workout', two('Planned'));
+
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('trening koji je završio blok vraća na vrh, gde je rezime', async () => {
+      await start(plan([[session('a', 'InProgress')]]));
+      await tap('a', 300);
+      await visit('/workout', plan([[session('a', 'Completed')]]));
+      http.expectOne((request) => request.url.endsWith('/block-summary')).flush('', { status: 500, statusText: 'x' });
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
   });
 
   it('points at the first planned workout when nothing is under way', () => {

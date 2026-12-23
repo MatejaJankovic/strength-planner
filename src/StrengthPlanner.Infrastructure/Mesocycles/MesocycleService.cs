@@ -5,6 +5,7 @@ using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.Interfaces;
 using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Entities;
+using StrengthPlanner.Domain.Enums;
 using StrengthPlanner.Infrastructure.Exercises;
 using StrengthPlanner.Infrastructure.TrainingLogs;
 using StrengthPlanner.Infrastructure.Persistence;
@@ -126,6 +127,7 @@ public class MesocycleService : IMesocycleService
                             IsAutoDeload = week.IsAutoDeload,
                             DayLabel = session.DayLabel,
                             Date = session.Date,
+                            DoneAt = DoneAt(session),
                             Status = session.Status.ToString(),
                             ExercisePlans = session.ExercisePlans
                                 .OrderBy(plan => plan.Order)
@@ -161,5 +163,13 @@ public class MesocycleService : IMesocycleService
                 })
                 .ToList()
         };
+    }
+
+    private static DateTime? DoneAt(WorkoutSession session)
+    {
+        return session.Status == SessionStatus.Completed
+            ? session.CompletedAt
+              ?? session.ExercisePlans.SelectMany(plan => plan.SetLogs).Max(set => (DateTime?)set.PerformedAt)
+            : null;
     }
 }

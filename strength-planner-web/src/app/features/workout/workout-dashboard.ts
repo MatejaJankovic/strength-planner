@@ -1,6 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
@@ -8,13 +17,18 @@ import { MesocycleService } from '../../core/api/mesocycle.service';
 import { OneRepMaxService } from '../../core/api/one-rep-max.service';
 import { BlockSummaryDto } from '../../core/models/analytics.models';
 import { goalLabel } from '../../core/models/goal';
-import { WorkoutSessionDto } from '../../core/models/training.models';
+import { TrainingWeekDto, WorkoutSessionDto } from '../../core/models/training.models';
 import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
 import { BlockSummary } from '../../shared/components/block-summary/block-summary';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Loading } from '../../shared/components/loading/loading';
+import { calendarDay, dayLabel } from '../../shared/day-label';
+import { exercisesWithoutMax } from '../../shared/exercises-without-max';
+import { localIsoDate } from '../../shared/local-date';
+import { plural } from '../../shared/plural';
 import { weeksLabel } from '../../shared/stale-max-age';
 import { StaleMaxExercise, staleMaxExercises } from './stale-max-exercises';
+import { OpenedWorkout, WorkoutListState } from './workout-list-state';
 
 interface StatusMeta {
   label: string;
@@ -34,48 +48,29 @@ export class WorkoutDashboard {
   private readonly mesocycleService = inject(MesocycleService);
   private readonly oneRepMaxService = inject(OneRepMaxService);
   private readonly router = inject(Router);
+  private readonly listState = inject(WorkoutListState);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 
   protected readonly mesocycle = this.mesocycleService.active;
 
+  /** Tek kad maksimumi stignu zna se koja ih vežba nema. */
+  private readonly maximaKnown = signal(false);
+  /** Čitanje maksimuma je gotovo, uspelo ili ne: iznad liste više ništa ne može da iskoči. */
+  private readonly maximaSettled = signal(false);
+
   /**
-   * Vežbe iz ovog bloka za koje ne postoji nijedan zapis maksimuma.
-   *
-   * Prvobitna zamisao je da sistem traži dopunu unosa kada za neku vežbu nema
-   * procene 1RM. Do sada to nije tražio nigde — svaka takva vežba je tiho čekala da je
-   * vežbač prvi put unese „po osećaju". To je legitiman put, ali je bio i jedini, i to
-   * neizrečen.
-   *
-   * Pita se **spisak maksimuma**, a ne upisan cilj u planu. Cilj je prazan i kad maksimum
-   * postoji ali ga blok još nije pokupio (npr. unet je posle generisanja), pa bi po njemu
-   * ovde stajale i vežbe koje odgovor imaju. Prva verzija ovog spiska je baš tako izlistala
-   * osamnaest vežbi, među njima i dve sa upisanim maksimumom.
-   *
-   * Vežbe koje diže sopstvena masa se ne broje — njima je nula dodatih tačan prvi propis,
-   * a ne nepoznanica.
+   * Vežbe iz ovog bloka bez ijednog zapisa maksimuma (`exercisesWithoutMax`). Prazno dok se maksimumi ne pročitaju:
+   * ranije je spisak do tada nabrajao ceo blok, a kad čitanje ne uspe, tako i ostajao.
    */
   protected readonly exercisesWithoutMax = computed<string[]>(() => {
     const plan = this.mesocycle();
-    if (!plan) {
-      return [];
-    }
-
-    const known = new Set(this.oneRepMaxService.oneRepMaxes().map((item) => item.exerciseId));
-    const names = new Map<string, string>();
-
-    for (const week of plan.weeks) {
-      for (const session of week.sessions) {
-        for (const item of session.exercisePlans) {
-          if (!item.isBodyweight && !known.has(item.exerciseId)) {
-            names.set(item.exerciseId, item.exerciseName);
-          }
-        }
-      }
-    }
-
-    return [...names.values()].sort((a, b) => a.localeCompare(b));
+    return plan && this.maximaKnown()
+      ? exercisesWithoutMax(plan, this.oneRepMaxService.oneRepMaxes()).map((exercise) => exercise.name)
+      : [];
   });
 
   /**
@@ -157,8 +152,83 @@ export class WorkoutDashboard {
     void this.router.navigate(['/plan'], { queryParams: { novi: 1 } });
   }
 
+  protected readonly plural = plural;
+
+  /** Dan treninga: kad je odrađen, a za ostale kad je po planu. Null za plan bez datuma. */
+  protected sessionDay(session: WorkoutSessionDto): { label: string; isToday: boolean } | null {
+    const day = session.doneAt ? new Date(session.doneAt) : session.date ? calendarDay(session.date) : null;
+    return day ? { label: dayLabel(day), isToday: localIsoDate(day) === localIsoDate() } : null;
+  }
+
+  /** Nedelja u kojoj više ništa ne čeka se skuplja u jedan red, dok je vežbač ne otvori. */
+  protected isWeekFinished(week: TrainingWeekDto): boolean {
+    return week.sessions.length > 0 && week.sessions.every((session) => isSettled(session));
+  }
+
+  protected isWeekOpen(week: TrainingWeekDto): boolean {
+    return !this.isWeekFinished(week) || this.listState.openWeeks().has(week.id);
+  }
+
+  protected toggleWeek(week: TrainingWeekDto): void {
+    this.listState.toggleWeek(week.id);
+  }
+
+  /** „4 od 4 treninga“, a preskočeni se vide kao razlika. */
+  protected weekCount(week: TrainingWeekDto): string {
+    const done = week.sessions.filter((session) => session.status === 'Completed').length;
+    return `${done} od ${week.sessions.length} treninga`;
+  }
+
+  protected rememberPlace(session: WorkoutSessionDto, link: HTMLElement): void {
+    this.listState.remember({
+      sessionId: session.id,
+      top: link.getBoundingClientRect().top,
+      blockFinished: this.blockFinished(),
+    });
+  }
+
+  /** Sve što stoji iznad liste je na svom mestu, pa se položaj može vratiti. */
+  private readonly settled = computed(
+    () => !this.loading() && this.maximaSettled() && (!this.blockFinished() || this.after() !== null),
+  );
+
   constructor() {
+    const opened = this.listState.take();
+    // Položaj se vraća samo pri povratku sa treninga. Ko dođe sa druge strane, počinje od vrha.
+    const cameFrom = this.router.currentNavigation()?.previousNavigation?.finalUrl?.toString() ?? '';
+    let pending = cameFrom.startsWith('/session/') ? opened : null;
+
+    effect(() => {
+      if (!this.settled() || pending === null) {
+        return;
+      }
+
+      const place = pending;
+      pending = null;
+      if (place.blockFinished === this.blockFinished()) {
+        afterNextRender(() => this.returnTo(place), { injector: this.injector });
+      }
+    });
+
     this.load();
+  }
+
+  /**
+   * Vraća trening sa kog se došlo na isto mesto na ekranu. Meri se od njega, a ne od vrha strane: iznad liste u
+   * međuvremenu ume da nestane napomena ili da se skupi nedelja. Ako se baš njegova nedelja skupila, važi njen red.
+   */
+  private returnTo(place: OpenedWorkout): void {
+    const page = this.host.nativeElement;
+    const week = this.mesocycle()?.weeks.find((candidate) =>
+      candidate.sessions.some((session) => session.id === place.sessionId),
+    );
+    const target =
+      page.querySelector(`[data-session="${place.sessionId}"]`) ??
+      page.querySelector(`[data-week="${week?.id}"]`);
+
+    if (target) {
+      window.scrollBy({ top: target.getBoundingClientRect().top - place.top, behavior: 'instant' });
+    }
   }
 
   protected load(): void {
@@ -168,7 +238,13 @@ export class WorkoutDashboard {
     // Maksimumi se učitavaju uz plan: bez njih se ne zna za koju vežbu odgovor postoji, a
     // neuspeh tog čitanja ne sme da obori ekran — tada spisak ostaje prazan, što je tiše
     // nego lažna tvrdnja da maksimuma nema.
-    this.oneRepMaxService.load().subscribe({ error: () => undefined });
+    this.oneRepMaxService.load().subscribe({
+      next: () => {
+        this.maximaKnown.set(true);
+        this.maximaSettled.set(true);
+      },
+      error: () => this.maximaSettled.set(true),
+    });
 
     this.mesocycleService.loadActive().subscribe({
       next: () => this.loading.set(false),
@@ -208,4 +284,8 @@ export class WorkoutDashboard {
   protected openPlan(): void {
     void this.router.navigateByUrl('/plan');
   }
+}
+
+function isSettled(session: WorkoutSessionDto): boolean {
+  return session.status === 'Completed' || session.status === 'Skipped';
 }
