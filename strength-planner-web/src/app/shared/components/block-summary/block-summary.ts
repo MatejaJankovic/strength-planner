@@ -104,10 +104,14 @@ export class BlockSummary {
     });
   }
 
-  /** „105 kg × 8, RIR 1", „TM + 5 kg × 8, otkaz": serija kakva je upisana. */
-  protected setLabel(set: LastSetDto): string {
+  /**
+   * „105 kg × 8, RIR 1", „TM + 5 kg × 8, otkaz": serija kakva je upisana. Kad se telesna masa između dve serije
+   * promenila, piše i ona („TM (84 kg)"), jer ulazi u procenat koji stoji pored.
+   */
+  protected setLabel(set: LastSetDto, other: LastSetDto): string {
     const added = `${`${set.weightKg}`.replace('.', ',')} kg`;
-    const load = set.bodyweightLoadKg > 0 ? (set.weightKg > 0 ? `TM + ${added}` : 'TM') : added;
+    const body = set.bodyweightLoadKg === other.bodyweightLoadKg ? 'TM' : `TM (${decimalLabel(set.bodyweightLoadKg)} kg)`;
+    const load = set.bodyweightLoadKg > 0 ? (set.weightKg > 0 ? `${body} + ${added}` : body) : added;
     return `${load} × ${set.reps}, ${set.isFailure ? 'otkaz' : `RIR ${set.rir}`}`;
   }
 

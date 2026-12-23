@@ -11,12 +11,18 @@ public sealed record WeekOfSets(int WeekNumber, IReadOnlyList<StrengthSample> Se
 public sealed record BlockProgress(int FirstWeek, int LastWeek, StrengthPair Pair, decimal ChangePercent)
 {
     /// <summary>
-    /// The change between the two weeks furthest apart that hold comparable sets, or null when no two weeks do.
+    /// The change between the two weeks furthest apart whose best sets are comparable, or null when no two are.
     ///
-    /// Comparable means what it means to the fatigue score and the volume limits (<see cref="StrengthChange"/>): a
-    /// similar number of reps, or the same load above the Epley cap. The first version compared the best
-    /// estimate of the first week with that of the last, and read a compliant flat block, 107.5 kg x 12 and
-    /// later 110 kg x 8, as a 7% decline (review of #187).
+    /// Comparable means what it means to <see cref="StrengthChange"/>: a similar number of reps, or the same load
+    /// above the Epley cap. The first version compared the best estimates whatever their reps, and read a compliant
+    /// flat block, 107.5 kg x 12 and later 110 kg x 8, as a 7% decline (review of #187).
+    ///
+    /// Only the best set of each week takes part. The fatigue score compares neighbouring weeks, where the rep
+    /// window has hardly moved; across a linear block it has, so the first set of an early week finds no
+    /// counterpart, but its tired third set does, against a fresh one at the end. Simulated with a constant
+    /// maximum and 0-4% lost per set, that read up to 9% of progress on average and 19% at worst in the linear
+    /// models; the best sets read 1.1% and 2.6%, which is rounding to whole reps. Calibration sets, which the weekly rules leave out, take part here: such a set is the
+    /// best one of its week, and without it a tired set would stand in for it.
     ///
     /// The last week that can be compared is taken, and not the best one: the best of several noisy readings is
     /// more often than not above the first, even when nothing changed.
@@ -34,7 +40,7 @@ public sealed record BlockProgress(int FirstWeek, int LastWeek, StrengthPair Pai
 
         foreach (var (first, last) in spans)
         {
-            if (StrengthChange.Pairs(last.Sets, first.Sets).SingleOrDefault() is { } pair)
+            if (StrengthChange.Pairs(BestOf(last), BestOf(first)).SingleOrDefault() is { } pair)
             {
                 return new BlockProgress(
                     first.WeekNumber,
@@ -45,5 +51,19 @@ public sealed record BlockProgress(int FirstWeek, int LastWeek, StrengthPair Pai
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The best set of the week, read on the Epley curve whatever its reps: 15 reps give no estimate, but they still say
+    /// that the 11 reps two sets later were not the best the lifter had.
+    /// </summary>
+    private static IEnumerable<StrengthSample> BestOf(WeekOfSets week)
+    {
+        var calculator = new E1RmCalculator();
+
+        return week.Sets
+            .Where(set => set is { TotalLoadKg: > 0, Reps: > 0, Rir: >= 0 and <= TrainingConstants.E1RmMaxRir })
+            .OrderByDescending(set => calculator.ImpliedOneRepMax(set.TotalLoadKg, set.Reps, set.Rir))
+            .Take(1);
     }
 }

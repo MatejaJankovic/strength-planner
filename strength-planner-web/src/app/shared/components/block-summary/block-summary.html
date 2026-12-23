@@ -18,13 +18,13 @@
     @if (block.exercises.length > 0) {
       <h3>Snaga po vežbi</h3>
       <p class="bsum__note">
-        Veća kod {{ improved() }} od {{ block.exercises.length }}. Porede se serije iste vežbe sa sličnim brojem
-        ponavljanja, iz dve najudaljenije nedelje koje ih imaju. Jedno poređenje ume da odstupi nekoliko procenata.
+        Veća kod {{ improved() }} od {{ block.exercises.length }}. Porede se najbolje serije dve nedelje, ako imaju sličan broj
+        ponavljanja, i to iz što udaljenijih nedelja. Jedno poređenje ume da odstupi nekoliko procenata.
         @if (block.notComparable > 0) {
           Vežbe bez takvog para: {{ block.notComparable }}.
         }
         @if (hasBodyweight()) {
-          TM je telesna masa.
+          TM je telesna masa koju vežba nosi, i ulazi u procenat.
         }
       </p>
       <ul class="bsum__list">
@@ -38,8 +38,8 @@
               >{{ change(exercise.changePercent) }}</strong
             >
             <span class="bsum__detail numeric">
-              <span class="bsum__set">Nedelja {{ exercise.firstWeek }}: {{ setLabel(exercise.first) }} →</span>
-              <span class="bsum__set">nedelja {{ exercise.lastWeek }}: {{ setLabel(exercise.last) }}</span>
+              <span class="bsum__set">Nedelja {{ exercise.firstWeek }}: {{ setLabel(exercise.first, exercise.last) }} →</span>
+              <span class="bsum__set">nedelja {{ exercise.lastWeek }}: {{ setLabel(exercise.last, exercise.first) }}</span>
             </span>
           </li>
         }

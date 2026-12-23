@@ -18,9 +18,11 @@ Server: `GET /api/analytics/block-summary?mesocycleId=` (`BlockSummaryReader`, `
 
 ## Odluke
 
-- **Porede se samo uporedive serije**, istim pravilom kao u oceni umora i granicama volumena (`StrengthChange`): sličan
-  broj ponavljanja, ili ista težina kod izolacija preko 12. `StrengthChange.Pairs` sada vraća i sam par, pa ekran
-  pokazuje šta je poređeno.
+- **Porede se najbolje serije dve nedelje, i to samo uporedive** (`StrengthChange`): sličan broj ponavljanja, ili ista
+  težina kod izolacija preko 12. `StrengthChange.Pairs` sada vraća i sam par, pa ekran pokazuje šta je poređeno.
+  Ocena umora i granice volumena porede sve serije, ali susednih nedelja, i izostavljaju kalibracione. Ovde kalibraciona
+  serija ulazi, jer je najbolja u svojoj nedelji.
+- **Telesna masa ulazi u procenat** kao i svuda drugde, pa se piše uz obe serije kad se između njih promenila.
 - **Dve najudaljenije nedelje koje par imaju, a ne prva i najbolja.** Najbolja od više procena je češće nego ne iznad prve
   i kad se ništa nije promenilo. Vežbe bez para se broje, da spisak ne deluje kao ceo blok.
 - **Spisak ide od najvećeg rasta ka padu, a iznad njega piše kod koliko je vežbi snaga veća.**
@@ -41,14 +43,19 @@ Server: `GET /api/analytics/block-summary?mesocycleId=` (`BlockSummaryReader`, `
 - Na strani Plan je rezime bio prigušen (75%), pa je sitan tekst padao ispod kontrasta 4,5.
 - Uputstvo je na dva starija mesta opisivalo prethodno ponašanje, a tvrdilo je i da rezime ostaje posle novog plana.
 
+Druga provera je našla da ni prva ispravka nije bila dovoljna: poredile su se sve serije, pa je umorna treća serija rane
+nedelje dobijala za par svežu iz poslednje. Simulacija kroz sve modele (stalan maksimum 60 do 200 kg, 0 do 4% pada po
+seriji, 145 slučajeva po redu tabele u testu) je za vežbača koji stoji u mestu čitala do 9% napretka u proseku i do 19%
+najviše. Sa najboljim serijama ostaje 1,1% i 2,6%, što je zaokruživanje na celo ponavljanje.
+
 **Ostaje:** kad se napravi nov plan, rezime starog više nema gde da se otvori, jer aplikacija ne prikazuje ugašene planove.
 
 ## Testovi
 
-Server 2412 → 2430: `BlockProgressTests` (5), `BlockSummaryTests` (13). Klijent 856 → 874: `block-summary.spec.ts` (8),
+Server 2412 → 2447: `BlockProgressTests` (22), `BlockSummaryTests` (13). Klijent 856 → 875: `block-summary.spec.ts` (9),
 `decimal.spec.ts` (1), ekran Trening (4), strana Plan (5).
 
-Vraćeno pravilo obara svoj test: uporedive serije, najudaljenije nedelje, deload van poređenja, serije sa i bez telesne
+Vraćeno pravilo obara svoj test: uporedive serije, samo najbolja serija nedelje, najudaljenije nedelje, deload van poređenja, serije sa i bez telesne
 mase, samo završeni treninzi, maksimum i test-serija do rekordne serije, procene iz samog bloka, stariji blokovi, sledeći
 blok, tuđi blok; na klijentu izbor sledećeg koraka, pitanje za gašenje plana, fokus na čarobnjak, rezime samo za završen
 blok i kasni odgovor za drugi blok.

@@ -821,11 +821,12 @@ generisan odmah, od tvojih sadašnjih 1RM vrednosti, i već je aktivan.
 
 Posle poslednjeg treninga poslednjeg bloka ekran **„Trening"** pokazuje rezime bloka: koliko je treninga
 odrađeno i preskočeno, broj serija i tonažu, i za svaku vežbu koliko je snaga porasla ili pala. Uz broj pišu i dve
-serije iz kojih je izračunat, npr. „Nedelja 1: 100 kg × 8, RIR 1 → nedelja 5: 105 kg × 8, RIR 1". Porede se samo
-serije sa **sličnim brojem ponavljanja** (ili na istoj težini, kod izolacija preko 12 ponavljanja), iz dve
-najudaljenije nedelje koje takav par imaju. 107,5 kg × 12 i 110 kg × 8 se zato ne porede: obe su po planu, a računica
+serije iz kojih je izračunat, npr. „Nedelja 1: 100 kg × 8, RIR 1 → nedelja 5: 105 kg × 8, RIR 1". Porede se
+**najbolje serije dve nedelje**, i to samo ako imaju **sličan broj ponavljanja** (ili istu težinu, kod izolacija preko
+12 ponavljanja), iz što udaljenijih nedelja. 107,5 kg × 12 i 110 kg × 8 se zato ne porede: obe su po planu, a računica
 bi pokazala pad. Vežbe bez takvog para se samo broje. Deload se ne poredi. Jedno poređenje ume da odstupi nekoliko
-procenata, pa malu razliku ne čitaj ni kao napredak ni kao pad.
+procenata, pa malu razliku ne čitaj ni kao napredak ni kao pad. Kod vežbi sa telesnom masom i ona ulazi u broj; ako
+se tokom bloka promenila, piše uz obe serije.
 
 **Rekordi** su vežbe na kojima je najbolja serija bloka oborila maksimum koji je do nje važio: onaj od pre bloka, ili
 veći koji si u međuvremenu upisao rukom ili iz test-serije. Vežba koja pre te serije nije imala nikakav maksimum nije na

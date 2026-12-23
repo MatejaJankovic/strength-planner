@@ -95,8 +95,22 @@ describe('BlockSummary', () => {
     answer('m1').flush(block({ exercises: [pullUp], notComparable: 4 }));
 
     expect(text()).toContain('TM × 8, RIR 1 →nedelja 5: TM + 5 kg × 8, RIR 1');
-    expect(text()).toContain('TM je telesna masa.');
+    expect(text()).toContain('TM je telesna masa koju vežba nosi, i ulazi u procenat.');
     expect(text()).toContain('Vežbe bez takvog para: 4.');
+  });
+
+  it('kad se telesna masa promenila, piše uz obe serije', () => {
+    const { text, answer } = render();
+    const set = { weightKg: 0, reps: 8, rir: 1, isFailure: false };
+    answer('m1').flush(
+      block({
+        exercises: [
+          { ...progress(1, 5), first: { ...set, bodyweightLoadKg: 80 }, last: { ...set, weightKg: 2.5, bodyweightLoadKg: 84.5 } },
+        ],
+      }),
+    );
+
+    expect(text()).toContain('Nedelja 1: TM (80 kg) × 8, RIR 1 →nedelja 5: TM (84,5 kg) + 2,5 kg × 8, RIR 1');
   });
 
   it('rekord koji bi na jednu decimalu bio isti broj piše se na dve', () => {
