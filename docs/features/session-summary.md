@@ -29,7 +29,7 @@ pokazuje ugašenu dugmad za težinu i savet „unesi težinu po osećaju“.
 - Tonaža je u formatu 7.628 kg, i u istoriji, iz jedne funkcije (`shared/tonnage.ts`). Analitika i ostali brojevi
   čekaju zajednički format (korak 6).
 
-## Razlog pada je ispravljen dva puta
+## Razlog pada je ispravljen tri puta
 
 1. **Uživo**: prvo pravilo je krivilo težak trening kad god je progresija tražila manje. Na test nalogu je posle
    60 kg do otkaza predlog bio 2,5 kg, jer su ga držale ranije procene od oko 3 kg.
@@ -38,12 +38,20 @@ pokazuje ugašenu dugmad za težinu i savet „unesi težinu po osećaju“.
    suprotno. Uz nju je stajala i netačna tvrdnja da težak trening spušta težinu najviše 10%: granica važi za
    ispravku ukupnog tereta, pre zaokruživanja na korak i samo dok je propis isti.
 
-Sada pravilo ne nagađa iz razlike. Dobija podatak da li je maksimum od koga se polazi ispod današnje procene.
-Pad manji od koraka je zaokruživanje (81 kg na koraku od 2,5), pa ne dobija razlog.
+3. **Druga provera**: podatak da današnja procena nije uzeta još ne znači da je zbog toga težina pala. 90 kg na
+   koraku od 10 daje 80 i iz današnje i iz ranije procene.
+
+Sada se uzrok proverava računom: isto pravilo se pusti i sa današnjom procenom. Rekord je razlog samo ako nosi veći
+deo pada, propis samo ako je spustio težinu ispod onoga što je progresija tražila, a trening samo ako ju je sama
+progresija spustila. Pad manji od koraka je zaokruživanje (81 kg na koraku od 2,5), pa ne dobija razlog ni po jednom
+osnovu. `LoadDropTests` to proverava na mreži pravih pravila, a ne samo na primerima.
 
 ## Šta je još pregled našao
 
-- Preskočen trening se računao kao sledeći, pa deload iza njega nije bio najavljen.
+- Preskočen trening se računao kao sledeći, pa deload iza njega nije bio najavljen. Druga provera je pokazala i
+  više: progresija je **samo njemu upisivala cilj**, a trening koji stvarno sledi ostajao je bez njega, pa je i deload
+  čuvao punu težinu. Preskočeni treninzi su sada na kraju spiska (`LoadNextPlansAsync`): najava, strelica i upisan
+  cilj govore o istom treningu.
 - Ispravka koja obriše sve serije pisala je „0 serija“ i punu negativnu razliku. Sada zbira nema.
 - „Tonaža danas: +320 kg“ je razliku zvala tonažom, i u ispravci starog treninga govorila „danas“.
 - „Prošli put“ je na završenom treningu stajao do osvežavanja strane, pa nestajao.
@@ -53,7 +61,7 @@ Pad manji od koraka je zaokruživanje (81 kg na koraku od 2,5), pa ne dobija raz
 
 ## Testovi
 
-Server 2374 → 2404: `WorkoutTotalsTests` (8), `LoadDropTests` (14), `SessionSummaryTests` (7, kroz pravi
+Server 2374 → 2412: `WorkoutTotalsTests` (8), `LoadDropTests` (21), `SessionSummaryTests` (8, kroz pravi
 `CompleteAsync`), `SessionRevisionTests` (1 nov i provera zbira). Klijent 841 → 856:
 `completion-summary.spec.ts` (10), `plural.spec.ts` (1), `tonnage.spec.ts` (1, preseljen iz istorije),
 `exercise-card.spec.ts` (4 nova).

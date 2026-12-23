@@ -51,7 +51,10 @@ public sealed class SessionOutcomes
                            && plan.WorkoutSession.TrainingWeek.WeekNumber > session.TrainingWeek.WeekNumber
                            && plan.WorkoutSession.Status != SessionStatus.Completed
                            && exerciseIds.Contains(plan.ExerciseId))
-            .OrderBy(plan => plan.WorkoutSession.TrainingWeek.WeekNumber)
+            // Preskočen trening ide na kraj: može da se vrati na plan, ali sledeći je onaj koji će se raditi. Bez
+            // toga je cilj odlazio samo u preskočen trening, a stvarno sledeći je ostajao bez njega (pregled #186).
+            .OrderBy(plan => plan.WorkoutSession.Status == SessionStatus.Skipped)
+            .ThenBy(plan => plan.WorkoutSession.TrainingWeek.WeekNumber)
             .ThenBy(plan => plan.Order)
             .ToListAsync(cancellationToken);
     }
@@ -254,22 +257,22 @@ public sealed class SessionOutcomes
 
                 if (progression is not null)
                 {
-                    // Iznad Epley granice maksimum ne ulazi u predlog (NextWeekLoad.For), pa ni izostavljena
-                    // procena tamo nije razlog.
                     liftedByPlanId[plan.Id] = new LiftedLoad(
                         SessionLoadInputs.PrescriptionOf(plan),
                         progression.NextWeightKg,
-                        weightStepKg,
-                        plan.RepRangeMax <= TrainingConstants.EpleyRepCap && baselineOneRepMax < bestEstimate);
+                        baselineOneRepMax < bestEstimate ? NextLoadFrom(bestEstimate) : null,
+                        weightStepKg);
                 }
 
-                var nextWeight = NextWeekLoad.For(
+                var nextWeight = NextLoadFrom(baselineOneRepMax);
+
+                decimal? NextLoadFrom(decimal? oneRepMaxKg) => NextWeekLoad.For(
                     referenceWeightKg,
                     progressionWeightKg,
                     currentPrescription,
                     SessionLoadInputs.PrescriptionOf(nextPlan),
                     nextPlan.WorkoutSession.TrainingWeek.IsDeload,
-                    baselineOneRepMax,
+                    oneRepMaxKg,
                     weightStepKg,
                     nextBodyweightLoadKg);
 
@@ -386,8 +389,8 @@ public sealed class SessionOutcomes
 public sealed record LiftedLoad(
     LoadPrescription Prescription,
     decimal ProgressionWeightKg,
-    decimal WeightStepKg,
-    bool RecordHeldBack);
+    decimal? NextFromTodayKg,
+    decimal WeightStepKg);
 
 /// <summary>
 /// The per-exercise result of <see cref="SessionOutcomes.ApplyAsync"/>, together with the
@@ -407,12 +410,12 @@ public sealed record SessionOutcome(
     {
         get
         {
-            // LoadNextPlansAsync vraća planove po nedelji, pa je prvi iz najbližeg treninga. Preskočen trening
-            // se neće raditi, a u spisku je jer može da se vrati na plan.
-            var week = NextPlans
-                .FirstOrDefault(plan => plan.WorkoutSession.Status != SessionStatus.Skipped)?
-                .WorkoutSession.TrainingWeek;
-            return week is { IsDeload: true } ? week.WeekNumber : null;
+            // LoadNextPlansAsync vraća prvo planove iz najbližeg treninga, a preskočene na kraju: kad je prvi
+            // preskočen, sledećeg treninga nema.
+            var next = NextPlans.FirstOrDefault()?.WorkoutSession;
+            return next is { Status: not SessionStatus.Skipped, TrainingWeek.IsDeload: true }
+                ? next.TrainingWeek.WeekNumber
+                : null;
         }
     }
 
@@ -442,13 +445,14 @@ public sealed record SessionOutcome(
 
             // Vežba bez serija nema šta da objasni: strelica tada poredi planirano sa planiranim.
             summary.LoadDropCause = nextPlan is not null
+                                    && summary.UsedWeightKg is { } liftedKg
                                     && LiftedByPlanId.TryGetValue(summary.ExercisePlanId, out var lifted)
                 ? LoadDrop.Explain(
-                    summary.WeightChangeKg,
-                    summary.UsedWeightKg,
+                    liftedKg,
+                    summary.NextWeightKg,
                     lifted.ProgressionWeightKg,
+                    lifted.NextFromTodayKg,
                     lifted.WeightStepKg,
-                    lifted.RecordHeldBack,
                     lifted.Prescription,
                     SessionLoadInputs.PrescriptionOf(nextPlan),
                     nextPlan.WorkoutSession.TrainingWeek.IsDeload)?.ToString()

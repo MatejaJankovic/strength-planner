@@ -127,7 +127,34 @@ public class SessionSummaryTests
 
         await LogAsync(database, block.Bench[1], 0m, (100m, 10, 1));
 
-        Assert.Equal(3, (await CompleteAsync(database, block.DayA[1])).NextDeloadWeek);
+        var result = await CompleteAsync(database, block.DayA[1]);
+
+        // Najava i strelica govore o istom treningu, i njegov cilj je upisan: 90% podignutog.
+        Assert.Equal(3, result.NextDeloadWeek);
+        var bench = result.Exercises.Single(exercise => exercise.SetCount > 0);
+        Assert.Equal(90m, bench.NextWeightKg);
+        Assert.Equal(nameof(LoadDropCause.Deload), bench.LoadDropCause);
+        await using var read = database.NewContext();
+        Assert.Equal(90m, (await read.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[3])).TargetWeightKg);
+        Assert.Equal(100m, (await read.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[2])).TargetWeightKg);
+    }
+
+    /// <summary>Kad je od kasnijih treninga ostao samo preskočen, sledećeg nema, pa se ni deload ne najavljuje.</summary>
+    [Fact]
+    public async Task ASkippedDeload_IsNotAnnounced()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await SetDeloadAsync(database, block, week: 4);
+        await using (var db = database.NewContext())
+        {
+            (await db.WorkoutSessions.SingleAsync(session => session.Id == block.DayA[4])).Status = SessionStatus.Skipped;
+            await db.SaveChangesAsync();
+        }
+
+        await LogAsync(database, block.Bench[3], 0m, (100m, 10, 1));
+
+        Assert.Null((await CompleteAsync(database, block.DayA[3])).NextDeloadWeek);
     }
 
     /// <summary>
