@@ -233,7 +233,8 @@ public class ExerciseService : IExerciseService
     /// <summary>
     /// Drugi mišići menjaju nedelju kao i zamena vežbe, pa se serije u treninzima koji čekaju ponovo raspoređuju, osim
     /// kad ih vežbač vodi po svom šablonu. Bez toga bi promena stigla tek uz sledeći završen trening, u čijem bi
-    /// rezimeu stajala kao njegova posledica.
+    /// rezimeu stajala kao njegova posledica. Vežba ne mora da čeka ni u jednom treningu: i njene odrađene serije se
+    /// broje po novim mišićima, pa ostatku nedelje treba drugi broj.
     /// </summary>
     private async Task RebalanceActiveBlockAsync(Guid userId, Guid exerciseId, CancellationToken cancellationToken)
     {
@@ -242,8 +243,7 @@ public class ExerciseService : IExerciseService
                             && block.IsActive
                             && block.SetAllocation == SetAllocation.TargetVolume
                             && block.Weeks.Any(week => week.Sessions.Any(session =>
-                                session.Status == SessionStatus.Planned
-                                && session.ExercisePlans.Any(plan => plan.ExerciseId == exerciseId))))
+                                session.ExercisePlans.Any(plan => plan.ExerciseId == exerciseId))))
             .Select(block => block.Id)
             .ToListAsync(cancellationToken);
 

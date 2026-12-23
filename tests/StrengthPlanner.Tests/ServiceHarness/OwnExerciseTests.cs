@@ -187,6 +187,68 @@ public class OwnExerciseTests
         }
     }
 
+    /// <summary>
+    /// Vežba je odrađena, a u treninzima koji čekaju je nema. Kad njene serije pređu na drugi mišić, preostali trening
+    /// mora da nadoknadi mišić koji ih je izgubio.
+    /// </summary>
+    [Fact]
+    public async Task ChangingTheMusclesOfADoneExercise_RebalancesTheRestOfTheWeek()
+    {
+        using var database = new SqliteDatabase();
+        await SeedMusclesAsync(database);
+        var own = await CreateAsync(database, Request("Moja", "Cable", ("Quads", 1m)));
+        var waiting = await CreateAsync(database, Request("Čeka", "Cable", ("Quads", 1m)));
+        await UseAsync(database, own.Id, "plan");
+        await using (var db = database.NewContext())
+        {
+            foreach (var muscle in db.MuscleGroups.ToList())
+            {
+                db.VolumeLandmarks.Add(new VolumeLandmark
+                {
+                    Id = Guid.NewGuid(), MuscleGroupId = muscle.Id, Mev = 2, Mav = 6, Mrv = 12
+                });
+            }
+
+            var block = db.Mesocycles.Single();
+            (block.IsActive, block.Goal, block.SetAllocation) = (true, Goal.Hypertrophy, SetAllocation.TargetVolume);
+            var done = db.ExercisePlans.Single();
+            var session = db.WorkoutSessions.Single();
+            session.Status = SessionStatus.Completed;
+            (done.TargetSets, done.PrescribedSets, done.RepRangeMin, done.RepRangeMax, done.TargetRir) = (3, 3, 8, 12, 2);
+            for (var set = 1; set <= 3; set++)
+            {
+                db.SetLogs.Add(new SetLog
+                {
+                    Id = Guid.NewGuid(), ExercisePlanId = done.Id, SetNumber = set, WeightKg = 50, Reps = 10, Rir = 2,
+                    PerformedAt = session.Date!.Value
+                });
+            }
+
+            db.WorkoutSessions.Add(new WorkoutSession
+            {
+                Id = Guid.NewGuid(),
+                TrainingWeekId = session.TrainingWeekId,
+                DayLabel = "B",
+                Date = session.Date!.Value.AddDays(2),
+                ExercisePlans =
+                [
+                    new ExercisePlan
+                    {
+                        Id = Guid.NewGuid(), ExerciseId = waiting.Id, Order = 1, TargetSets = 3, PrescribedSets = 3,
+                        RepRangeMin = 8, RepRangeMax = 12, TargetRir = 2
+                    }
+                ]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await UpdateAsync(database, own.Id, Request("Moja", "Cable", ("Hamstrings", 1m)));
+
+        await using var check = database.NewContext();
+        Assert.True((await check.ExercisePlans.SingleAsync(plan => plan.ExerciseId == waiting.Id)).TargetSets > 3);
+        Assert.Equal(3, (await check.ExercisePlans.SingleAsync(plan => plan.ExerciseId == own.Id)).TargetSets);
+    }
+
     // ---- priprema ------------------------------------------------------------------------
 
     private static async Task UseAsync(SqliteDatabase database, Guid exerciseId, string where)

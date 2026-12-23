@@ -204,7 +204,7 @@ public class CustomTemplateServiceTests
     }
 
     /// <summary>
-    /// Opseg se proverava pre brave, pa je izmena tipa vežbe između provere i upisa ostavljala složenu vežbu sa
+    /// Opseg se ranije proveravao pre brave, pa je izmena tipa vežbe između provere i upisa ostavljala složenu vežbu sa
     /// opsegom izolacije.
     /// </summary>
     [Fact]

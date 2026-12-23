@@ -237,13 +237,14 @@ export class ExerciseCatalog {
     this.exerciseService.setArchived(exercise.id, archived).subscribe({
       next: () => {
         this.archivingId.set(null);
-        if (this.editing()?.id === exercise.id) {
+        const closesForm = this.editing()?.id === exercise.id;
+        if (closesForm) {
           this.resetForm();
           this.addOpen.set(false);
         }
         // Red prelazi u drugi spisak, pa dugme koje je pritisnuto više ne postoji. Ko je u međuvremenu nastavio
-        // da kuca u otvorenoj formi, ostaje u njoj.
-        if (!this.host.nativeElement.querySelector('form')?.contains(document.activeElement)) {
+        // da kuca u formi koja ostaje otvorena, ostaje u njoj.
+        if (closesForm || !this.host.nativeElement.querySelector('form')?.contains(document.activeElement)) {
           this.focusRow(exercise.id);
         }
       },
@@ -361,7 +362,7 @@ export class ExerciseCatalog {
   }
 
   protected saveExercise(): void {
-    if (this.savingExercise()) {
+    if (this.busy()) {
       return;
     }
 

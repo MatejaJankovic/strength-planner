@@ -564,6 +564,21 @@ describe('ExerciseCatalog', () => {
       expect(document.activeElement!.id).toBe('ex-name');
     });
 
+    it('dok se vežba arhivira, njena forma ne može da se sačuva, a posle zatvaranja fokus ide na „Vrati“', async () => {
+      await open(LEG);
+      await press('Izmeni vežbu Hack Squat');
+      await press('Arhiviraj vežbu Hack Squat');
+      expect(button('Sačuvaj izmene')!.disabled).toBe(true);
+      component().saveExercise();
+      http.expectNone((item) => item.method === 'PUT' && !item.url.endsWith('/archived'));
+
+      field('ex-name').focus();
+      http.expectOne((item) => item.url.endsWith('/archived')).flush({ ...LEG, isArchived: true });
+      await settle();
+      expect(page().querySelector('#ex-name')).toBeNull();
+      expect(document.activeElement).toBe(button('Vrati vežbu Hack Squat'));
+    });
+
     it('vežba koja je u međuvremenu ušla u plan dobija zaključan tip i razlog, a ostalo otkucano ostaje', async () => {
       await open(LEG);
       await press('Izmeni vežbu Hack Squat');

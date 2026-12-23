@@ -31,7 +31,8 @@
       @if (editing()) {
         <p class="card__hint">
           Izmena važi svuda gde vežba već stoji, i u odrađenim treninzima: nov naziv, a serije se u volumenu broje
-          mišićima koje ovde izabereš. Ako promeniš mišiće, serije u treninzima koji čekaju se ponovo raspoređuju.
+          mišićima koje ovde izabereš. Ako promeniš mišiće, serije u treninzima koji čekaju se ponovo raspoređuju, osim
+          kad blok prati tvoj šablon.
         </p>
       } @else {
         <p class="card__hint">
@@ -148,7 +149,7 @@
           </div>
         </div>
 
-        <button class="btn btn--primary" type="submit" [disabled]="savingExercise()">
+        <button class="btn btn--primary" type="submit" [disabled]="busy()">
           {{ savingExercise() ? 'Čuvam…' : editing() ? 'Sačuvaj izmene' : 'Dodaj vežbu' }}
         </button>
         @if (editing()) {

@@ -49,5 +49,5 @@ odmah ponovo raspoređuju, kao posle zamene vežbe (ne i kad blok prati lični �
 
 ## Testovi
 
-Server: `OwnExerciseTests` (10), i po jedan u testovima za dodavanje vežbe, zamenu vežbe i lične šablone. Klijent: katalog
-(11), naziv (1), editor šablona (1), maksimumi (1). Migracija `AddExerciseArchiving` samo dodaje kolonu sa `false`.
+Server: `OwnExerciseTests` (11), i po jedan u testovima za dodavanje vežbe, zamenu vežbe i lične šablone. Klijent: katalog
+(12), naziv (1), editor šablona (1), maksimumi (1). Migracija `AddExerciseArchiving` samo dodaje kolonu sa `false`.
