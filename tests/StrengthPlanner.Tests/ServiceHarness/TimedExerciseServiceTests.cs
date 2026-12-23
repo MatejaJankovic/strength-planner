@@ -274,12 +274,13 @@ public class TimedExerciseServiceTests
         var next = await HoldPlanAsync(db, seed, CurrentWeek + 1);
         next.TargetWeightKg = 20m;
         next.WorkoutSession.Status = SessionStatus.Skipped;
+        var nearer = await HoldPlanAsync(db, seed, CurrentWeek + 2);
         db.WorkoutSessions.Add(new WorkoutSession
         {
             Id = Guid.NewGuid(),
-            TrainingWeekId = next.WorkoutSession.TrainingWeekId,
+            TrainingWeekId = nearer.WorkoutSession.TrainingWeekId,
             DayLabel = "Another day",
-            Date = next.WorkoutSession.Date,
+            Date = nearer.WorkoutSession.Date,
             Status = SessionStatus.Skipped,
             ExercisePlans =
             [
@@ -292,7 +293,7 @@ public class TimedExerciseServiceTests
         });
         await db.SaveChangesAsync();
 
-        var session = (await HoldPlanAsync(db, seed, CurrentWeek + 2)).WorkoutSessionId;
+        var session = (await HoldPlanAsync(db, seed, CurrentWeek + 3)).WorkoutSessionId;
 
         Assert.Equal(20m, (await ReadPlanAsync(database, session, seed.HoldExercise)).TargetWeightKg);
     }
