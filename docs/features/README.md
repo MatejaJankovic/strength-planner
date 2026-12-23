@@ -273,6 +273,7 @@ počela.
 | [Lista treninga](workout-list-dates.md) | Dan uz svaki trening (odrađen nosi dan kad je odrađen), istaknut današnji, završene nedelje u jednom redu, povratak na isto mesto; „Unesi maksimume“ počinje vežbama bloka koje maksimum nemaju; svaka strana se otvara od vrha | #188 |
 | [Čarobnjak za plan](plan-wizard-flow.md) | Prvo pitanje je broj dana nedeljno, pa predlog šablona i naziva; „Počni prvi trening“ posle pravljenja; „Napravi plan“ na svakom ličnom šablonu | #189 |
 | [Kopiraj i izmeni šablon](template-copy-and-order.md) | Ugrađeni šablon kao polazište za lični, sa brojevima za izabran cilj; strelice za redosled vežbi u editoru | #190 |
+| [Izmena i arhiviranje sopstvene vežbe](edit-own-exercise.md) | Sopstvena vežba se menja (tip samo dok nije u planu ili šablonu) i arhivira: ne nudi se, a istorija ostaje | #191 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

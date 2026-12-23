@@ -3,7 +3,8 @@
     slot="action"
     type="button"
     [attr.aria-expanded]="addOpen()"
-    [attr.aria-label]="addOpen() ? 'Zatvori dodavanje vežbe' : 'Dodaj vežbu'"
+    [attr.aria-label]="addOpen() ? 'Zatvori formu za vežbu' : 'Dodaj vežbu'"
+    [disabled]="busy()"
     (click)="toggleAdd()"
   >
     <mat-icon aria-hidden="true">{{ addOpen() ? 'close' : 'add' }}</mat-icon>
@@ -26,11 +27,19 @@
 } @else {
   @if (addOpen()) {
     <section class="card">
-      <h2 class="card__title">Nova vežba</h2>
-      <p class="card__hint">
-        Dodaj vežbu koje nema u katalogu - ulazi u analitiku volumena preko izabranih
-        mišićnih grupa. Pretraži spisak ispod pre dodavanja, da ne napraviš duplikat.
-      </p>
+      <h2 class="card__title">{{ editing() ? 'Izmena vežbe' : 'Nova vežba' }}</h2>
+      @if (editing()) {
+        <p class="card__hint">
+          Izmena važi svuda gde vežba već stoji, i u odrađenim treninzima: nov naziv, a serije se u volumenu broje
+          mišićima koje ovde izabereš. Ako promeniš mišiće, serije u treninzima koji čekaju se ponovo raspoređuju, osim
+          kad blok prati tvoj šablon.
+        </p>
+      } @else {
+        <p class="card__hint">
+          Dodaj vežbu koje nema u katalogu - ulazi u analitiku volumena preko izabranih
+          mišićnih grupa. Pretraži spisak ispod pre dodavanja, da ne napraviš duplikat.
+        </p>
+      }
 
       @if (exerciseError(); as message) {
         <p class="alert alert--error" role="alert">
@@ -63,7 +72,12 @@
 
           <div class="field">
             <label class="field__label" for="ex-type">Tip</label>
-            <select id="ex-type" class="control" formControlName="type">
+            <select
+              id="ex-type"
+              class="control"
+              formControlName="type"
+              [attr.aria-describedby]="editing()?.isInUse ? 'ex-type-locked' : null"
+            >
               @for (option of typeOptions; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
               }
@@ -72,12 +86,24 @@
 
           <div class="field">
             <label class="field__label" for="ex-equipment">Oprema</label>
-            <select id="ex-equipment" class="control" formControlName="equipment">
-              @for (equipment of equipmentOptions; track equipment) {
+            <select
+              id="ex-equipment"
+              class="control"
+              formControlName="equipment"
+              [attr.aria-describedby]="editing()?.isInUse ? 'ex-type-locked' : null"
+            >
+              @for (equipment of equipmentOptions(); track equipment) {
                 <option [value]="equipment">{{ equipment }}</option>
               }
             </select>
           </div>
+
+          @if (editing()?.isInUse) {
+            <p class="card__hint field--wide" id="ex-type-locked">
+              Tip se više ne menja, a ni to da li se radi bez tereta („Bodyweight“): vežba je u planu ili šablonu, i po
+              tome su joj propisana ponavljanja. Za drugačiju napravi novu vežbu, a ovu arhiviraj.
+            </p>
+          }
 
           <div class="field field--wide">
             <label class="field__label" for="ex-primary">Primarna mišićna grupa</label>
@@ -123,9 +149,14 @@
           </div>
         </div>
 
-        <button class="btn btn--primary" type="submit" [disabled]="savingExercise()">
-          {{ savingExercise() ? 'Čuvam…' : 'Dodaj vežbu' }}
+        <button class="btn btn--primary" type="submit" [disabled]="busy()">
+          {{ savingExercise() ? 'Čuvam…' : editing() ? 'Sačuvaj izmene' : 'Dodaj vežbu' }}
         </button>
+        @if (editing()) {
+          <button class="btn btn--ghost" type="button" [disabled]="savingExercise()" (click)="cancelEdit()">
+            Odustani
+          </button>
+        }
       </form>
     </section>
   }
@@ -170,8 +201,21 @@
       </p>
     }
 
+    @if (archiveError(); as message) {
+      <p class="alert alert--error" role="alert">
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
+        <span>{{ message }}</span>
+      </p>
+    }
+
     @if (filteredExercises().length === 0) {
-      <p class="card__hint">Nema vežbe koja odgovara pretrazi.</p>
+      <p class="card__hint">
+        {{
+          archivedExercises().length === 0
+            ? 'Nema vežbe koja odgovara pretrazi.'
+            : 'Pretrazi odgovaraju samo arhivirane vežbe, ispod.'
+        }}
+      </p>
     } @else {
       <ul class="exlist">
         @for (exercise of filteredExercises(); track exercise.id) {
@@ -222,6 +266,57 @@
                   Vrati {{ exercise.defaultWeightStepKg }} kg
                 </button>
               }
+            </div>
+
+            @if (exercise.isCustom) {
+              <div class="own-actions">
+                <button
+                  class="btn btn--ghost btn--compact"
+                  type="button"
+                  [attr.id]="'own-' + exercise.id"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Izmeni vežbu ' + exercise.name"
+                  (click)="startEdit(exercise)"
+                >
+                  Izmeni
+                </button>
+                <button
+                  class="btn btn--ghost btn--compact"
+                  type="button"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Arhiviraj vežbu ' + exercise.name"
+                  (click)="setArchived(exercise, true)"
+                >
+                  Arhiviraj
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (archivedExercises().length > 0) {
+      <h2 class="card__title">Arhivirane vežbe</h2>
+      <p class="card__hint">
+        Ne nude se za plan, zamenu ni šablon. Ostaju u odrađenim treninzima, i u planu i šablonu u kojima već jesu:
+        odatle ih ukloni ako ih više ne radiš.
+      </p>
+      <ul class="exlist">
+        @for (exercise of archivedExercises(); track exercise.id) {
+          <li class="exlist__item exlist__item--step">
+            <span class="exlist__name user-text">{{ exercise.name }}</span>
+            <div class="own-actions">
+              <button
+                class="btn btn--ghost btn--compact"
+                type="button"
+                [attr.id]="'own-' + exercise.id"
+                [disabled]="busy()"
+                [attr.aria-label]="'Vrati vežbu ' + exercise.name"
+                (click)="setArchived(exercise, false)"
+              >
+                Vrati
+              </button>
             </div>
           </li>
         }

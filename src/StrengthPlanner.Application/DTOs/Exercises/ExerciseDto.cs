@@ -8,6 +8,17 @@ public class ExerciseDto
     public string Equipment { get; set; } = string.Empty;
     public bool IsCustom { get; set; }
 
+    /// <summary>
+    /// Vežbač je arhivirao svoju vežbu: ne nudi se, a u spisku ostaje zbog naziva u istoriji i šablonima.
+    /// </summary>
+    public bool IsArchived { get; set; }
+
+    /// <summary>
+    /// Sopstvena vežba je u nekom planu ili šablonu, pa joj se tip više ne menja: po njemu su već propisani
+    /// opsezi. Za sistemsku vežbu je uvek false.
+    /// </summary>
+    public bool IsInUse { get; set; }
+
     /// <summary>Korak opterećenja koji se stvarno primenjuje (korisnički override ili podrazumevani).</summary>
     public decimal WeightStepKg { get; set; }
 

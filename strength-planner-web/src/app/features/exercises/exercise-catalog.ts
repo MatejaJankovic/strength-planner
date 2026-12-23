@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -42,6 +43,8 @@ export class ExerciseCatalog {
   private readonly exerciseService = inject(ExerciseService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -55,22 +58,27 @@ export class ExerciseCatalog {
   /** Prikazuje li se forma za dodavanje. Zatvorena je da spisak bude prvo što se vidi. */
   protected readonly addOpen = signal(false);
 
-  protected readonly filteredExercises = computed(() => {
+  protected readonly filteredExercises = computed(() => this.matching(false));
+
+  /** Arhivirane stoje ispod ostalih: sklonjene su iz ponude, a ne obrisane. */
+  protected readonly archivedExercises = computed(() => this.matching(true));
+
+  private matching(archived: boolean): ExerciseDto[] {
     const term = this.filter().trim().toLocaleLowerCase('sr');
-    const exercises = this.exerciseService.exercises();
+    const exercises = this.exerciseService.exercises().filter((exercise) => !!exercise.isArchived === archived);
 
     if (term.length === 0) {
       return exercises;
     }
 
     return exercises.filter((exercise) => exercise.name.toLocaleLowerCase('sr').includes(term));
-  });
+  }
 
-  protected readonly customCount = computed(
-    () => this.exerciseService.exercises().filter((exercise) => exercise.isCustom).length,
-  );
+  private readonly offered = computed(() => this.exerciseService.exercises().filter((exercise) => !exercise.isArchived));
 
-  protected readonly totalCount = computed(() => this.exerciseService.exercises().length);
+  protected readonly customCount = computed(() => this.offered().filter((exercise) => exercise.isCustom).length);
+
+  protected readonly totalCount = computed(() => this.offered().length);
 
   // --- korak opterećenja -----------------------------------------------------
 
@@ -91,7 +99,34 @@ export class ExerciseCatalog {
     { value: 'Isolation', label: 'Izolaciona' },
   ];
 
-  protected readonly equipmentOptions = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight'];
+  private readonly allEquipment = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight'];
+
+  /** Vežba koja se menja, ili null kad se dodaje nova. */
+  protected readonly editing = signal<ExerciseDto | null>(null);
+
+  /**
+   * Tip vežbe koja je već u planu ili šablonu se ne menja, a sa njim ni to da li se radi sa teretom: po tome su
+   * joj propisana ponavljanja. Isto pravilo drži server (`UpdateCustomAsync`).
+   */
+  protected readonly equipmentOptions = computed(() => {
+    const exercise = this.editing();
+    if (!exercise?.isInUse) {
+      return this.allEquipment;
+    }
+
+    return exercise.equipment === 'Bodyweight'
+      ? ['Bodyweight']
+      : this.allEquipment.filter((equipment) => equipment !== 'Bodyweight');
+  });
+
+  protected readonly archivingId = signal<string | null>(null);
+
+  /**
+   * Čuvanje ili arhiviranje u toku. Dok traje, ne otvara se druga vežba: odgovor bi zatvorio njenu formu, ili bi
+   * na nju ispisao grešku prethodne.
+   */
+  protected readonly busy = computed(() => this.savingExercise() || this.archivingId() !== null);
+  protected readonly archiveError = signal<string | null>(null);
 
   protected readonly exerciseForm = this.fb.nonNullable.group({
     // Naziv proverava `nameProblem()`: tri razloga odbijanja imaju tri poruke (G9).
@@ -115,7 +150,8 @@ export class ExerciseCatalog {
 
     forkJoin({
       muscles: this.exerciseService.muscleGroups(),
-      exercises: this.exerciseService.load(),
+      // Uvek sa servera: da li je vežba u planu ili šablonu menja se na drugim ekranima.
+      exercises: this.exerciseService.refresh(),
     }).subscribe({
       next: ({ muscles }) => {
         this.muscleGroups.set(muscles);
@@ -139,7 +175,100 @@ export class ExerciseCatalog {
   }
 
   protected toggleAdd(): void {
-    this.addOpen.update((open) => !open);
+    if (this.busy()) {
+      return;
+    }
+
+    const open = !this.addOpen();
+    this.resetForm();
+    this.addOpen.set(open);
+  }
+
+  protected startEdit(exercise: ExerciseDto): void {
+    if (this.busy()) {
+      return;
+    }
+
+    this.resetForm();
+    this.editing.set(exercise);
+    const primary = exercise.muscles.find((muscle) => muscle.contribution === 1)?.muscleGroup ?? '';
+    this.exerciseForm.setValue({
+      name: exercise.name,
+      type: exercise.type,
+      equipment: exercise.equipment,
+      primaryMuscle: primary,
+    });
+    if (exercise.isInUse) {
+      this.exerciseForm.controls.type.disable();
+    }
+    this.secondarySelection.set(
+      new Set(exercise.muscles.map((muscle) => muscle.muscleGroup).filter((muscle) => muscle !== primary)),
+    );
+    this.addOpen.set(true);
+    // Forma je na vrhu ekrana, a dugme koje je otvara može da bude daleko niz spisak.
+    this.focusName();
+  }
+
+  protected cancelEdit(): void {
+    const exercise = this.editing();
+    this.resetForm();
+    this.addOpen.set(false);
+    if (exercise) {
+      this.focusRow(exercise.id);
+    }
+  }
+
+  private resetForm(): void {
+    this.editing.set(null);
+    this.exerciseError.set(null);
+    this.exerciseForm.controls.type.enable();
+    this.exerciseForm.reset({ name: '', type: 'Compound', equipment: 'Barbell', primaryMuscle: '' });
+    this.secondarySelection.set(new Set());
+  }
+
+  protected setArchived(exercise: ExerciseDto, archived: boolean): void {
+    if (this.busy()) {
+      return;
+    }
+
+    this.archivingId.set(exercise.id);
+    this.archiveError.set(null);
+    this.exerciseSaved.set(null);
+    this.exerciseService.setArchived(exercise.id, archived).subscribe({
+      next: () => {
+        this.archivingId.set(null);
+        const closesForm = this.editing()?.id === exercise.id;
+        if (closesForm) {
+          this.resetForm();
+          this.addOpen.set(false);
+        }
+        // Red prelazi u drugi spisak, pa dugme koje je pritisnuto više ne postoji. Ko je u međuvremenu nastavio
+        // da kuca u formi koja ostaje otvorena, ostaje u njoj.
+        if (closesForm || !this.host.nativeElement.querySelector('form')?.contains(document.activeElement)) {
+          this.focusRow(exercise.id);
+        }
+      },
+      error: (err: unknown) => {
+        this.archivingId.set(null);
+        this.archiveError.set(
+          extractErrorMessage(err, archived ? 'Vežba nije arhivirana. Pokušaj ponovo.' : 'Vežba nije vraćena. Pokušaj ponovo.'),
+        );
+      },
+    });
+  }
+
+  private focusRow(exerciseId: string): void {
+    this.focusAfterRender(() => this.host.nativeElement.querySelector<HTMLElement>(`#own-${exerciseId}`));
+  }
+
+  /**
+   * Odgovor može da stigne i kad je vežbač već otišao sa ekrana. Upis se tada ne prekida (keš treba da ga vidi),
+   * ali fokus nema gde da ode, a `afterNextRender` na uništenom ekranu baca grešku.
+   */
+  private focusAfterRender(target: () => HTMLElement | null | undefined): void {
+    if (!this.destroyRef.destroyed) {
+      afterNextRender(() => target()?.focus(), { injector: this.injector });
+    }
   }
 
   /**
@@ -227,12 +356,13 @@ export class ExerciseCatalog {
   protected nameProblem(): string | null {
     return exerciseNameProblem(
       this.exerciseForm.controls.name.value,
-      this.exerciseService.exercises().map((exercise) => exercise.name),
+      // Vežbi koja se menja njen sopstveni naziv nije zauzet.
+      this.exerciseService.exercises().filter((exercise) => exercise.id !== this.editing()?.id),
     );
   }
 
   protected saveExercise(): void {
-    if (this.savingExercise()) {
+    if (this.busy()) {
       return;
     }
 
@@ -264,31 +394,39 @@ export class ExerciseCatalog {
     this.exerciseError.set(null);
     this.exerciseSaved.set(null);
 
-    this.exerciseService.createCustom(request).subscribe({
+    const editing = this.editing();
+    const call = editing
+      ? this.exerciseService.updateCustom(editing.id, request)
+      : this.exerciseService.createCustom(request);
+
+    call.subscribe({
       next: (exercise) => {
         this.savingExercise.set(false);
-        this.exerciseSaved.set(`Vežba "${exercise.name}" je dodata u katalog.`);
-        this.exerciseForm.reset({
-          name: '',
-          type: 'Compound',
-          equipment: 'Barbell',
-          primaryMuscle: '',
-        });
-        this.secondarySelection.set(new Set());
-        // Nova vežba je na dnu spiska; forma se zatvara da se spisak vidi.
+        this.exerciseSaved.set(
+          editing ? `Vežba "${exercise.name}" je izmenjena.` : `Vežba "${exercise.name}" je dodata u katalog.`,
+        );
+        this.resetForm();
+        // Forma se zatvara da se spisak vidi.
         this.addOpen.set(false);
+        if (editing) {
+          this.focusRow(exercise.id);
+        }
         setTimeout(() => this.exerciseSaved.set(null), 4000);
       },
       error: (err: unknown) => {
-        this.savingExercise.set(false);
         if (err instanceof HttpErrorResponse && err.status === 409) {
           this.showNameTakenOnServer();
           return;
         }
 
-        this.exerciseError.set(
-          extractErrorMessage(err, 'Vežba nije sačuvana. Proveri podatke i pokušaj ponovo.'),
-        );
+        const message = extractErrorMessage(err, 'Vežba nije sačuvana. Proveri podatke i pokušaj ponovo.');
+        if (editing && !editing.isInUse && err instanceof HttpErrorResponse && err.status === 400) {
+          this.showTypeLockedOnServer(editing.id, message);
+          return;
+        }
+
+        this.savingExercise.set(false);
+        this.exerciseError.set(message);
       },
     });
   }
@@ -302,6 +440,7 @@ export class ExerciseCatalog {
   private showNameTakenOnServer(): void {
     this.exerciseService.refresh().subscribe({
       next: () => {
+        this.savingExercise.set(false);
         if (this.nameProblem() === null) {
           this.exerciseError.set(NAME_TAKEN_ON_SERVER);
         }
@@ -310,8 +449,38 @@ export class ExerciseCatalog {
         this.focusName();
       },
       error: () => {
+        this.savingExercise.set(false);
         this.exerciseError.set(NAME_TAKEN_ON_SERVER);
         this.focusName();
+      },
+    });
+  }
+
+  /**
+   * Izmena je odbijena, a spisak na ekranu kaže da vežba nije ni u jednom planu ili šablonu: možda je u međuvremenu
+   * ušla, u drugom tabu ili uređaju. Odgovor u produkciji ne nosi razlog, pa se pita novi spisak. Ako jeste, tip i
+   * oprema se vraćaju na ono što vežba nosi, polje se zaključa, a ostalo otkucano ostaje.
+   */
+  private showTypeLockedOnServer(exerciseId: string, message: string): void {
+    this.exerciseService.refresh().subscribe({
+      next: (exercises) => {
+        this.savingExercise.set(false);
+        const now = exercises.find((exercise) => exercise.id === exerciseId);
+        if (!now?.isInUse) {
+          this.exerciseError.set(message);
+          return;
+        }
+
+        this.editing.set(now);
+        this.exerciseForm.patchValue({ type: now.type, equipment: now.equipment });
+        this.exerciseForm.controls.type.disable();
+        this.exerciseError.set(
+          'Vežba je u međuvremenu ušla u plan ili šablon, pa su tip i oprema vraćeni. Ostalo što je otkucano je tu.',
+        );
+      },
+      error: () => {
+        this.savingExercise.set(false);
+        this.exerciseError.set(message);
       },
     });
   }
@@ -321,6 +490,6 @@ export class ExerciseCatalog {
    * zatekne, inače čitač ekrana pročita polje bez poruke (pregled #179).
    */
   private focusName(): void {
-    afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
+    this.focusAfterRender(() => this.nameInput()?.nativeElement);
   }
 }

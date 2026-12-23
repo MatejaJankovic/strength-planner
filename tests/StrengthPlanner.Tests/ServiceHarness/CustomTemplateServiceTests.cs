@@ -203,6 +203,31 @@ public class CustomTemplateServiceTests
         await AssertRowsAsync(database, templates: 1, days: 1, exercises: 1);
     }
 
+    /// <summary>
+    /// Opseg se ranije proveravao pre brave, pa je izmena tipa vežbe između provere i upisa ostavljala složenu vežbu sa
+    /// opsegom izolacije.
+    /// </summary>
+    [Fact]
+    public async Task Update_ChecksTheRangeAgainstTheTypeTheExerciseHasUnderTheLock()
+    {
+        using var database = new SqliteDatabase();
+        var exercises = AddExercises(database);
+        var original = Request("Moj šablon", Day("Dan 1", Item(exercises.Bench, 3, 6, 8)));
+        var created = await CreateAsync(database, original);
+
+        await using var db = database.NewContext(new BeforeWriting(async () =>
+        {
+            await using var other = database.NewContext();
+            await other.Exercises
+                .Where(exercise => exercise.Id == exercises.Raise)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(exercise => exercise.Type, ExerciseType.Compound));
+        }));
+        await Assert.ThrowsAsync<MesocycleGenerationException>(() => new CustomTemplateService(db)
+            .UpdateAsync(database.UserId, created.Id, Request("Novo", Day("Ramena", Item(exercises.Raise, 3, 10, 20)))));
+
+        AssertContent(original, await ReadAsync(database, created.Id));
+    }
+
     [Fact]
     public async Task Update_OfATemplateDeletedMeanwhile_Conflicts_AndBringsNothingBack()
     {
@@ -295,12 +320,12 @@ public class CustomTemplateServiceTests
     }
 
     /// <summary>
-    /// Redosled upisa pri izmeni: prvo red samog šablona, tek onda dani. Na PostgreSQL-u od toga
+    /// Redosled upisa pri izmeni: nalog, pa red samog šablona, tek onda dani. Na PostgreSQL-u od toga
     /// zavisi da istovremeno brisanje i izmena ne završe zastojem; SQLite zastoj ne ume da pokaže,
     /// pa test drži redosled.
     /// </summary>
     [Fact]
-    public async Task Update_LocksTheTemplateRow_BeforeItWritesAnythingElse()
+    public async Task Update_LocksTheAccount_ThenTheTemplateRow_BeforeItWritesAnythingElse()
     {
         using var database = new SqliteDatabase();
         var exercises = AddExercises(database);
@@ -311,9 +336,9 @@ public class CustomTemplateServiceTests
         await using var db = database.NewContext(writes);
         await new CustomTemplateService(db).UpdateAsync(database.UserId, created.Id, request);
 
-        var (text, inTransaction) = writes.All[0];
-        Assert.StartsWith("UPDATE \"UserWorkoutTemplates\"", text.TrimStart());
-        Assert.True(inTransaction);
+        Assert.StartsWith("UPDATE \"AspNetUsers\"", writes.All[0].Text.TrimStart());
+        Assert.StartsWith("UPDATE \"UserWorkoutTemplates\"", writes.All[1].Text.TrimStart());
+        Assert.All(writes.All.Take(2), write => Assert.True(write.InTransaction));
     }
 
     /// <summary>

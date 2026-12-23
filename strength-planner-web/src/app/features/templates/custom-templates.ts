@@ -346,7 +346,8 @@ export class CustomTemplates {
   protected availableFor(dayIndex: number): ExerciseDto[] {
     const taken = new Set(this.days()[dayIndex]?.exercises.map((item) => item.exerciseId) ?? []);
 
-    return this.exercises().filter((exercise) => !taken.has(exercise.id));
+    // Arhivirana se ne nudi, ali vežba koja već stoji u šablonu zadržava svoj naziv.
+    return this.exercises().filter((exercise) => !taken.has(exercise.id) && !exercise.isArchived);
   }
 
   /** Da li je vežba izolaciona; vežba koje nema u katalogu se čita kao složena. */

@@ -16,6 +16,10 @@ public class Exercise
     public bool IsCustom { get; set; }
     public Guid? CreatedByUserId { get; set; }
 
+    // Vežbač je sklonio svoju vežbu iz ponude. Red ostaje, jer ga čitaju odrađeni treninzi, planovi i
+    // šabloni u kojima vežba već jeste. Sistemska vežba se ne arhivira: katalog je zajednički.
+    public bool IsArchived { get; set; }
+
     // Podrazumevani korak opterećenja za ovu vežbu (izveden iz sprave pri seed-u).
     // Korisnik ga može pregaziti kroz UserExerciseSetting.
     public decimal WeightStepKg { get; set; } = TrainingConstants.WeightStepKg;

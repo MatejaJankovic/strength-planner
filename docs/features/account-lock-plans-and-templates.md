@@ -20,8 +20,9 @@ transakciju i prvo zaključaju nalog, kao i ostale radnje. Sve što čitaju čit
 - pri pravljenju plana provera da li šablon postoji i pripada nalogu sada je iza zaključavanja;
 - pri brisanju plana i šablona red se čita tek posle zaključavanja.
 
-Izmena šablona (`UpdateAsync`) ostaje pod zaključavanjem reda samog šablona (#147) i ne uzima nalog: bila bi
-dvostruko zaključavanje bez dobiti, a zastoja nema jer ona nikad ne traži red naloga.
+Izmena šablona (`UpdateAsync`) je ovde ostala samo pod zaključavanjem reda šablona (#147), jer tada nalog ne bi doneo
+ništa. Od [izmene sopstvene vežbe](edit-own-exercise.md) uzima i nalog, pre reda šablona: tip vežbe sada može da se
+promeni, a šablon opseg proverava po njemu.
 
 **Brisanje naloga (`AccountEraser`) takođe zaključava nalog, prvo.** To je našao pregled i nije bilo u prvoj verziji:
 eraser je brisao šablone pa nalog, a novo brisanje šablona drži nalog pa traži šablon. Dva zahteva istog naloga

@@ -209,7 +209,7 @@ export class OneRepMaxSetup {
     // treba da nadje red koji mu objasni zasto se maksimum ne unosi. Kad bi ih spisak
     // precutao, ne bi bilo ni pitanja ni odgovora - samo vezba koje nema.
     return this.exercises()
-      .filter((exercise) => !shown.has(exercise.id))
+      .filter((exercise) => !shown.has(exercise.id) && !exercise.isArchived)
       .sort((a, b) => a.name.localeCompare(b.name));
   });
 

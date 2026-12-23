@@ -37,6 +37,10 @@ export interface ExerciseDto {
   type: string;
   equipment: string;
   isCustom: boolean;
+  /** Sopstvena vežba sklonjena iz ponude; u spisku ostaje zbog naziva u istoriji i šablonima. */
+  isArchived: boolean;
+  /** Sopstvena vežba je u nekom planu ili šablonu, pa joj se tip više ne menja. */
+  isInUse: boolean;
   /** Korak koji se stvarno primenjuje (korisnicki override ili podrazumevani). */
   weightStepKg: number;
   /** Korak izveden iz sprave — vrednost na koju "Vrati podrazumevano" resetuje. */

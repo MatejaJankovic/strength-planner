@@ -263,6 +263,17 @@ describe('CustomTemplates - editor ličnog šablona', () => {
     });
   });
 
+  it('arhivirana vežba se ne nudi, a u šablonu koji je već ima zadržava naziv', () => {
+    const instance = component();
+    instance.exercises.set([...exercises, { id: 'ex-old', name: 'Stara', isArchived: true }]);
+    instance.startNew();
+    instance.addExercise(0, 'ex-old');
+    instance.addDay();
+
+    expect(instance.availableFor(1).map((item: any) => item.id)).not.toContain('ex-old');
+    expect(instance.exerciseName('ex-old')).toBe('Stara');
+  });
+
   it('menja vežbu u danu koji je zaista izabran', () => {
     const instance = component();
     buildTwoDays();

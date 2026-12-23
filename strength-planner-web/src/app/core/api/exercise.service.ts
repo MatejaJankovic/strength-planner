@@ -69,12 +69,31 @@ export class ExerciseService {
     return this.http
       .put<ExerciseDto>(`${this.apiUrl}/exercises/${exerciseId}/weight-step`, request)
       .pipe(
-        tap((updated) =>
-          this.exercisesSignal.update((exercises) =>
-            exercises.map((exercise) => (exercise.id === updated.id ? updated : exercise)),
-          ),
-        ),
+        tap((updated) => this.replace(updated)),
       );
+  }
+
+  /** Menja sopstvenu vežbu u celosti; telo je isto kao pri pravljenju. */
+  updateCustom(exerciseId: string, request: CreateExerciseRequest): Observable<ExerciseDto> {
+    return this.http
+      .put<ExerciseDto>(`${this.apiUrl}/exercises/${exerciseId}`, request)
+      .pipe(tap((updated) => this.replace(updated)));
+  }
+
+  /** Sklanja sopstvenu vežbu iz ponude, ili je vraća. */
+  setArchived(exerciseId: string, archived: boolean): Observable<ExerciseDto> {
+    return this.http
+      .put<ExerciseDto>(`${this.apiUrl}/exercises/${exerciseId}/archived`, { archived })
+      .pipe(tap((updated) => this.replace(updated)));
+  }
+
+  /** Keš se menja na mestu, da svaki ekran vidi izmenu bez novog učitavanja; naziv može da pomeri red. */
+  private replace(updated: ExerciseDto): void {
+    this.exercisesSignal.update((exercises) =>
+      exercises
+        .map((exercise) => (exercise.id === updated.id ? updated : exercise))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    );
   }
 
   createCustom(request: CreateExerciseRequest): Observable<ExerciseDto> {

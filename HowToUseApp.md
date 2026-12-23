@@ -1112,6 +1112,19 @@ naziv, tip (složena / izolaciona), oprema, primarna mišićna grupa i opciono s
 (svaka se u volumenu broji kao pola serije). Vežba ulazi u analitiku volumena i može joj se
 dodeliti 1RM.
 
+Na svojoj vežbi imaš i dva dugmeta:
+
+- **„Izmeni"** menja naziv, opremu i mišiće. Izmena važi svuda gde vežba već stoji, i u odrađenim treninzima: nov naziv, a
+  stare serije se u volumenu broje mišićima koje sada izabereš. Ako promeniš mišiće, serije u treninzima koji čekaju se
+  ponovo raspoređuju, osim kad blok prati tvoj šablon. Granice volumena koje je sistem do tada naučio se ne računaju
+  ponovo. **Tip** možeš da ispraviš samo dok vežba nije ni u jednom planu ili šablonu, jer su po njemu propisana
+  ponavljanja; isto važi za prelazak na vežbu bez tereta („Bodyweight") i sa nje. Za drugi tip napravi novu vežbu.
+- **„Arhiviraj"** sklanja vežbu iz ponude: više se ne nudi za dodavanje u trening, zamenu, šablon ni nov maksimum. Ništa se
+  ne briše. Odrađeni treninzi i analitika je i dalje pokazuju, a plan i šablon u kojima već jeste je zadržavaju dok je sam
+  ne ukloniš. Arhivirane stoje na dnu istog ekrana, sa dugmetom **„Vrati"**. Naziv arhivirane vežbe ostaje zauzet.
+
+Vežbe iz kataloga se ne menjaju i ne arhiviraju; njima podešavaš samo korak opterećenja.
+
 Pretraga radi nad istim spiskom u koji dodaješ, pa pre dodavanja proveri da vežba već ne
 postoji pod drugim imenom.
 

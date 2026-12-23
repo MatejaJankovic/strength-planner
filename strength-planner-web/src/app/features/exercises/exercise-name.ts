@@ -9,9 +9,13 @@ export const EXERCISE_NAME_MAX_LENGTH = 128;
  * one "Radnja nije moguća u trenutnom stanju". Each now has its own message, before anything is sent.
  *
  * A name is taken when an exercise the lifter can see carries it, ignoring case, which is the server's
- * rule: built-in exercises and the lifter's own, and those are exactly what the catalogue lists.
+ * rule: built-in exercises and the lifter's own, and those are exactly what the catalogue lists. An
+ * archived one still holds its name, and is not where the lifter would look for it, so it is named as such.
  */
-export function exerciseNameProblem(value: string, existingNames: readonly string[]): string | null {
+export function exerciseNameProblem(
+  value: string,
+  existing: readonly { name: string; isArchived?: boolean }[],
+): string | null {
   const name = value.trim();
 
   if (name.length === 0) {
@@ -23,8 +27,14 @@ export function exerciseNameProblem(value: string, existingNames: readonly strin
   }
 
   const lower = name.toLowerCase();
-  const taken = existingNames.find((existing) => existing.toLowerCase() === lower);
-  return taken === undefined ? null : `Vežba „${taken}“ već postoji u katalogu.`;
+  const taken = existing.find((exercise) => exercise.name.toLowerCase() === lower);
+  if (taken === undefined) {
+    return null;
+  }
+
+  return taken.isArchived
+    ? `Vežba „${taken.name}“ je arhivirana. Vrati je iz arhive ili izaberi drugi naziv.`
+    : `Vežba „${taken.name}“ već postoji u katalogu.`;
 }
 
 /**

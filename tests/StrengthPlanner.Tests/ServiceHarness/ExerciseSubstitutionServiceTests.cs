@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Domain.Enums;
@@ -221,6 +222,36 @@ public class ExerciseSubstitutionServiceTests
         var alternatives = await service.GetAlternativesAsync(database.UserId, block.WeekTwoSquat);
 
         Assert.Equal(["Back Squat", "Pause Squat"], alternatives.Select(alternative => alternative.Name));
+    }
+
+    /// <summary>
+    /// Arhivirana vežba se ne nudi i server je ne prima, ali vežba bloka može da se vrati na svoje mesto i kad je
+    /// u međuvremenu arhivirana.
+    /// </summary>
+    [Fact]
+    public async Task AnArchivedExercise_IsNotOffered_ExceptAsTheBlockExerciseComingBack()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await StartAsync(database, block.WeekTwoSession);
+        await AddPauseSquatAsync(database);
+        await using (var context = database.NewContext())
+        {
+            await Service(context).SubstituteAsync(database.UserId, block.WeekTwoSquat, FrontSquat, thisSessionOnly: true);
+            await context.Exercises
+                .Where(exercise => exercise.Id == BackSquat || exercise.Id == PauseSquat)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(exercise => exercise.IsArchived, true));
+        }
+
+        await using var fresh = database.NewContext();
+        var service = Service(fresh);
+        var alternatives = await service.GetAlternativesAsync(database.UserId, block.WeekTwoSquat);
+        Assert.Equal(["Back Squat"], alternatives.Select(alternative => alternative.Name));
+        await Assert.ThrowsAsync<TrainingLogException>(
+            () => service.SubstituteAsync(database.UserId, block.WeekTwoSquat, PauseSquat, thisSessionOnly: true));
+
+        await service.SubstituteAsync(database.UserId, block.WeekTwoSquat, BackSquat, thisSessionOnly: true);
+        Assert.Equal(BackSquat, fresh.ExercisePlans.AsNoTracking().Single(plan => plan.Id == block.WeekTwoSquat).ExerciseId);
     }
 
     [Fact]

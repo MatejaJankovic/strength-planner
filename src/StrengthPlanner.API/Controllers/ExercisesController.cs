@@ -48,6 +48,36 @@ public class ExercisesController : AuthorizedControllerBase
         return CreatedAtAction(nameof(GetAll), new { }, exercise);
     }
 
+    /// <summary>Menja sopstvenu vežbu; telo je isto kao pri pravljenju i zamenjuje je u celosti.</summary>
+    [HttpPut("{exerciseId:guid}")]
+    [ProducesResponseType(typeof(ExerciseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateCustom(
+        Guid exerciseId,
+        CreateExerciseRequest request,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _exerciseService.UpdateCustomAsync(GetUserId(), exerciseId, request, cancellationToken));
+    }
+
+    /// <summary>Sklanja sopstvenu vežbu iz ponude ili je vraća.</summary>
+    [HttpPut("{exerciseId:guid}/archived")]
+    [ProducesResponseType(typeof(ExerciseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetArchived(
+        Guid exerciseId,
+        ArchiveExerciseRequest request,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _exerciseService.SetArchivedAsync(
+            GetUserId(),
+            exerciseId,
+            request.Archived!.Value,
+            cancellationToken));
+    }
+
     /// <summary>Postavlja korisnički korak opterećenja za vežbu (null vraća podrazumevani).</summary>
     [HttpPut("{exerciseId:guid}/weight-step")]
     [ProducesResponseType(typeof(ExerciseDto), StatusCodes.Status200OK)]

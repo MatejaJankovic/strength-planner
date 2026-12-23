@@ -50,7 +50,7 @@ public sealed class BlockEditService : IBlockEditService
 
         var exercises = await _db.Exercises
             .AsNoTracking()
-            .Where(exercise => !exercise.IsCustom || exercise.CreatedByUserId == userId)
+            .Where(exercise => (!exercise.IsCustom || exercise.CreatedByUserId == userId) && !exercise.IsArchived)
             .Select(exercise => new
             {
                 exercise.Id,
@@ -119,7 +119,8 @@ public sealed class BlockEditService : IBlockEditService
         var exercise = await _db.Exercises
             .AsNoTracking()
             .Where(candidate => candidate.Id == exerciseId
-                                && (!candidate.IsCustom || candidate.CreatedByUserId == userId))
+                                && (!candidate.IsCustom || candidate.CreatedByUserId == userId)
+                                && !candidate.IsArchived)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (exercise is null)

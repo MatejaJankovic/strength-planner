@@ -188,6 +188,9 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsCustom")
                         .HasColumnType("boolean");
 

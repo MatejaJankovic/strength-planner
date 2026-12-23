@@ -411,4 +411,214 @@ describe('ExerciseCatalog', () => {
     expect(input.hasAttribute('aria-describedby')).toBe(false);
     expect(fixture.nativeElement.querySelector('#ex-name-problem')).toBeNull();
   });
+
+  describe('izmena i arhiviranje sopstvene vežbe', () => {
+    const LEG = {
+      ...OWN,
+      isArchived: false,
+      isInUse: false,
+      muscles: [
+        { muscleGroup: 'Quads', contribution: 1 },
+        { muscleGroup: 'Glutes', contribution: 0.5 },
+      ],
+    };
+    const page = () => fixture.nativeElement as HTMLElement;
+    const settle = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    const button = (text: string) =>
+      [...page().querySelectorAll('button')].find(
+        (item) => item.getAttribute('aria-label') === text || item.textContent!.trim() === text,
+      );
+    const press = async (text: string) => {
+      button(text)!.click();
+      await settle();
+    };
+    const field = <T extends HTMLElement>(id: string) => page().querySelector<T>(`#${id}`)!;
+    const open = async (own: object) => {
+      load([BACK_SQUAT, own]);
+      document.body.appendChild(page());
+      await settle();
+    };
+
+    it('sistemska vežba nema ni izmenu ni arhiviranje', async () => {
+      await open(LEG);
+      expect(page().querySelectorAll('.own-actions').length).toBe(1);
+      expect(button('Izmeni vežbu Back Squat')).toBeUndefined();
+    });
+
+    it('forma se otvara sa onim što vežba nosi, i šalje celu vežbu', async () => {
+      await open(LEG);
+      await press('Izmeni vežbu Hack Squat');
+      expect(document.activeElement!.id).toBe('ex-name');
+      expect(field<HTMLInputElement>('ex-name').value).toBe('Hack Squat');
+      // Sopstveni naziv nije zauzet.
+      expect(component().nameProblem()).toBeNull();
+      expect(field<HTMLSelectElement>('ex-type').disabled).toBe(false);
+
+      const name = field<HTMLInputElement>('ex-name');
+      name.value = 'Pendulum Squat';
+      name.dispatchEvent(new Event('input'));
+      await press('Sačuvaj izmene');
+      const request = http.expectOne((item) => item.method === 'PUT' && item.url.endsWith('/exercises/e3'));
+      expect(request.request.body).toEqual({
+        name: 'Pendulum Squat',
+        type: 'Compound',
+        equipment: 'Barbell',
+        muscles: LEG.muscles,
+      });
+      request.flush({ ...LEG, name: 'Pendulum Squat' });
+      await settle();
+
+      expect(page().textContent).toContain('Vežba "Pendulum Squat" je izmenjena.');
+      expect(field('ex-name')).toBeNull();
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Izmeni vežbu Pendulum Squat');
+    });
+
+    it('vežba iz plana zadržava tip i to da se radi sa teretom, a tip se i dalje šalje', async () => {
+      await open({ ...LEG, isInUse: true });
+      await press('Izmeni vežbu Hack Squat');
+      expect(field<HTMLSelectElement>('ex-type').disabled).toBe(true);
+      expect(page().textContent).toContain('Tip se više ne menja');
+      const equipment = [...field<HTMLSelectElement>('ex-equipment').options].map((option) => option.value);
+      expect(equipment).toEqual(['Barbell', 'Dumbbell', 'Machine', 'Cable']);
+      await press('Sačuvaj izmene');
+      const request = http.expectOne((item) => item.method === 'PUT');
+      expect(request.request.body.type).toBe('Compound');
+      request.flush(LEG);
+
+      // Nova vežba posle toga opet bira tip, i kreće od praznog.
+      await settle();
+      await press('Dodaj vežbu');
+      expect(field<HTMLSelectElement>('ex-type').disabled).toBe(false);
+      expect(field<HTMLInputElement>('ex-name').value).toBe('');
+      expect(page().textContent).toContain('Nova vežba');
+    });
+
+    it('„Odustani" ne menja ništa i vraća na red vežbe', async () => {
+      await open(LEG);
+      await press('Izmeni vežbu Hack Squat');
+      await press('Odustani');
+      expect(field('ex-name')).toBeNull();
+      expect(document.activeElement!.id).toBe('own-e3');
+    });
+
+    it('arhivirana prelazi u svoj spisak, ne broji se, i može da se vrati', async () => {
+      await open(LEG);
+      await press('Arhiviraj vežbu Hack Squat');
+      const request = http.expectOne((item) => item.url.endsWith('/exercises/e3/archived'));
+      expect(request.request.body).toEqual({ archived: true });
+      request.flush({ ...LEG, isArchived: true });
+      await settle();
+
+      expect(page().textContent).toContain('Arhivirane vežbe');
+      expect(component().totalCount()).toBe(1);
+      expect(component().customCount()).toBe(0);
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Vrati vežbu Hack Squat');
+
+      await press('Vrati vežbu Hack Squat');
+      http.expectOne((item) => item.url.endsWith('/archived')).flush(LEG);
+      await settle();
+      expect(page().textContent).not.toContain('Arhivirane vežbe');
+    });
+
+    it('odlazak sa ekrana ne prekida upis, a odgovor ne baca grešku', async () => {
+      await open(LEG);
+      await press('Arhiviraj vežbu Hack Squat');
+      const request = http.expectOne((item) => item.url.endsWith('/archived'));
+      fixture.destroy();
+
+      expect(request.cancelled).toBe(false);
+      request.flush({ ...LEG, isArchived: true });
+      expect(component().archivedExercises().length).toBe(1);
+    });
+
+    /** Spor odgovor na jednu vežbu je zatvarao formu druge, zajedno sa otkucanim. */
+    it('dok se jedna vežba čuva, druga ne može da se otvori ni arhivira', async () => {
+      load([LEG, { ...LEG, id: 'e4', name: 'Pendulum' }]);
+      document.body.appendChild(page());
+      await settle();
+      await press('Izmeni vežbu Hack Squat');
+      await press('Sačuvaj izmene');
+      for (const label of ['Izmeni vežbu Pendulum', 'Arhiviraj vežbu Pendulum', 'Zatvori formu za vežbu']) {
+        expect(button(label)!.disabled).toBe(true);
+      }
+      component().startEdit(LEG);
+      component().toggleAdd();
+      component().setArchived(LEG, true);
+      http.expectOne((item) => item.method === 'PUT').flush(LEG);
+      await settle();
+      expect(button('Izmeni vežbu Pendulum')!.disabled).toBe(false);
+    });
+
+    it('odgovor na arhiviranje ne otima fokus onome ko kuca u otvorenoj formi', async () => {
+      load([LEG, { ...LEG, id: 'e4', name: 'Pendulum' }]);
+      document.body.appendChild(page());
+      await settle();
+      await press('Izmeni vežbu Pendulum');
+      await press('Arhiviraj vežbu Hack Squat');
+      field('ex-name').focus();
+      http.expectOne((item) => item.url.endsWith('/archived')).flush({ ...LEG, isArchived: true });
+      await settle();
+      expect(document.activeElement!.id).toBe('ex-name');
+    });
+
+    it('dok se vežba arhivira, njena forma ne može da se sačuva, a posle zatvaranja fokus ide na „Vrati“', async () => {
+      await open(LEG);
+      await press('Izmeni vežbu Hack Squat');
+      await press('Arhiviraj vežbu Hack Squat');
+      expect(button('Sačuvaj izmene')!.disabled).toBe(true);
+      component().saveExercise();
+      http.expectNone((item) => item.method === 'PUT' && !item.url.endsWith('/archived'));
+
+      field('ex-name').focus();
+      http.expectOne((item) => item.url.endsWith('/archived')).flush({ ...LEG, isArchived: true });
+      await settle();
+      expect(page().querySelector('#ex-name')).toBeNull();
+      expect(document.activeElement).toBe(button('Vrati vežbu Hack Squat'));
+    });
+
+    it('vežba koja je u međuvremenu ušla u plan dobija zaključan tip i razlog, a ostalo otkucano ostaje', async () => {
+      await open(LEG);
+      await press('Izmeni vežbu Hack Squat');
+      const type = async (id: string, value: string, event: string) => {
+        field<HTMLInputElement>(id).value = value;
+        field(id).dispatchEvent(new Event(event));
+        await settle();
+      };
+      await type('ex-type', 'Isolation', 'change');
+      await type('ex-name', 'Pendulum', 'input');
+      await press('Sačuvaj izmene');
+      http
+        .expectOne((item) => item.method === 'PUT')
+        .flush({ title: 'Validation failed.' }, { status: 400, statusText: 'x' });
+      http.expectOne((item) => item.url.endsWith('/exercises')).flush([BACK_SQUAT, { ...LEG, isInUse: true }]);
+      await settle();
+
+      expect(field<HTMLSelectElement>('ex-type').disabled).toBe(true);
+      expect(field<HTMLSelectElement>('ex-type').value).toBe('Compound');
+      expect(field<HTMLInputElement>('ex-name').value).toBe('Pendulum');
+      expect(page().querySelector('[role="alert"]')!.textContent).toContain('u međuvremenu ušla u plan ili šablon');
+    });
+
+    it('pretraga koju nose samo arhivirane ne tvrdi da vežbe nema', async () => {
+      await open({ ...LEG, isArchived: true });
+      component().setFilter('hack');
+      await settle();
+      expect(page().textContent).toContain('Pretrazi odgovaraju samo arhivirane vežbe, ispod.');
+      component().setFilter('nepostojeća');
+      await settle();
+      expect(page().textContent).toContain('Nema vežbe koja odgovara pretrazi.');
+    });
+
+    it('neuspelo arhiviranje kaže da vežba nije arhivirana', async () => {
+      await open(LEG);
+      await press('Arhiviraj vežbu Hack Squat');
+      http.expectOne((item) => item.url.endsWith('/archived')).flush(null, { status: 500, statusText: 'x' });
+      await settle();
+      expect(page().querySelector('[role="alert"]')!.textContent).toContain('Vežba nije arhivirana.');
+      expect(button('Arhiviraj vežbu Hack Squat')!.disabled).toBe(false);
+    });
+  });
 });
