@@ -412,11 +412,13 @@ Biraš sve sam:
 
 **Ne moraš da kreneš od praznog.** Na istom ekranu, pod **„Kreni od ugrađenog šablona"**, izaberi šablon i cilj, pa
 **„Kopiraj i izmeni"**. U editoru se otvara ono što bi ti blok sa tim ciljem propisao na tvom sadašnjem nivou: iste vežbe,
-isti redosled, serije i ponavljanja. Šablon nastaje tek kad klikneš „Sačuvaj šablon". Dve razlike u odnosu na original:
+isti redosled, serije i ponavljanja. Šablon nastaje tek kad klikneš „Sačuvaj šablon". Tri razlike u odnosu na original:
 
 - brojevi ostaju takvi i kad kasnije promeniš nivo ili kopiju za snagu upotrebiš u bloku hipertrofije;
 - kopija šablona Full Body (4 dana) dobija uobičajen raspored za četiri dana (prvi, drugi, četvrti i peti dan nedelje),
-  a original prvi, treći, četvrti i šesti, da čučanj i rumunsko mrtvo dizanje ne padnu u uzastopne dane.
+  a original prvi, treći, četvrti i šesti, da čučanj i rumunsko mrtvo dizanje ne padnu u uzastopne dane;
+- upozorenje koje neki ugrađeni šabloni nose (na primer da većina mišića ostaje ispod minimuma) vidiš kad šablon izabereš
+  za kopiranje, ali ga sačuvana kopija više ne pokazuje.
 
 Možeš imati do 20 sačuvanih šablona. Dugme **„Napravi plan"** na šablonu otvara čarobnjak sa njim.
 
