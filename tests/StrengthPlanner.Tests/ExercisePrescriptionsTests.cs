@@ -54,9 +54,9 @@ public class ExercisePrescriptionsTests
 
             var actual = ExercisePrescriptions.For(goal, type, suitsLowReps, model, level, week);
 
-            var limit = type != ExerciseType.Isolation ? 6 : goal == Goal.Strength ? 4 : 5;
+            int? limit = type != ExerciseType.Isolation ? null : goal == Goal.Strength ? 4 : 5;
 
-            Assert.Equal(expected with { Sets = Math.Min(expected.Sets, limit) }, actual.Week);
+            Assert.Equal(expected with { Sets = Math.Min(expected.Sets, limit ?? int.MaxValue) }, actual.Week);
             Assert.Equal(limit, actual.MaxSets);
             Assert.Equal(settings.RepRangeMin, actual.BaseRepRangeMin);
             Assert.Equal(settings.RepRangeMax, actual.BaseRepRangeMax);
@@ -121,10 +121,27 @@ public class ExercisePrescriptionsTests
     }
 
     /// <summary>
+    /// Granica je samo za izolaciju: složena vežba i vežba na vreme iz ličnog šablona zadržavaju ceo talas. Prva verzija
+    /// je i njih sekla na 6, protiv primera iz uputstva (6 serija → 7 u petoj nedelji).
+    /// </summary>
+    [Theory]
+    [InlineData(ExerciseType.Compound, 6, "5 6 6 7 7")]
+    [InlineData(ExerciseType.Compound, 8, "7 8 8 9 9")]
+    [InlineData(ExerciseType.Timed, 8, "7 8 8 9 9")]
+    public void OtherExercises_KeepTheirWholeWave(ExerciseType type, int ownSets, string expected)
+    {
+        var weeks = Enumerable.Range(1, 5).Select(week => ExercisePrescriptions.For(
+            Goal.Hypertrophy, type, true, PeriodizationModel.LinearRising, ExperienceLevel.Advanced, week, templateSets: ownSets)).ToList();
+
+        Assert.Equal(expected, string.Join(' ', weeks.Select(item => item.Week.Sets)));
+        Assert.All(weeks, item => Assert.Null(item.MaxSets));
+    }
+
+    /// <summary>
     /// Deload polovi polazni broj serija, a za vežbu koja u osnovnoj nedelji nema red taj broj se izvodi iz
     /// propisa nedelje (<see cref="Periodization.BaseSetsFrom"/>). To važi samo ako se propis te funkcije može
     /// obrnuti: dodata vežba se izvodi nazad na broj serija koji nivo propisuje iz svake nedelje koju granica nije
-    /// skratila (<see cref="ExercisePrescriptions.ShowsItsBase"/>), a takva u svakom bloku sa talasom postoji.
+    /// možda skratila, a takva u svakom bloku sa talasom postoji.
     /// </summary>
     [Theory]
     [MemberData(nameof(Grid))]
@@ -147,7 +164,7 @@ public class ExercisePrescriptionsTests
             }
 
             var prescribed = ExercisePrescriptions.For(goal, type, suitsLowReps, model, level, week);
-            if (!ExercisePrescriptions.ShowsItsBase(prescribed.Week.Sets, prescribed.MaxSets))
+            if (prescribed.Week.Sets >= prescribed.MaxSets)
             {
                 continue;
             }

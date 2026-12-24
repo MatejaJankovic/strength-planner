@@ -17,13 +17,14 @@ public sealed record HoldRange(int SecondsMin, int SecondsMax)
 /// <paramref name="Hold"/> is set for an exercise done for time, and only for one: then the rep
 /// ranges and the target RIR are zero, because it has neither.
 ///
-/// <paramref name="MaxSets"/> is the most sets balancing may later give it (<c>ExercisePlan.MaxSets</c>).
+/// <paramref name="MaxSets"/> is the most sets it may carry, or null without a limit of its own
+/// (<c>ExercisePlan.MaxSets</c>).
 /// </summary>
 public sealed record ExercisePrescription(
     int BaseRepRangeMin,
     int BaseRepRangeMax,
     WeekPrescription Week,
-    int MaxSets,
+    int? MaxSets,
     HoldRange? Hold = null);
 
 /// <summary>
@@ -65,14 +66,14 @@ public static class ExercisePrescriptions
         var baseSets = templateSets ?? ExperienceProgramming.StartingSetsPerExercise(level);
 
         // Granica ne dira broj koji je vežbač sam upisao u šablon: tada ona staje na njemu, a talas ga ne diže.
-        var maxSets = Math.Max(baseSets, GoalPrescriptions.MaxSetsPerWorkout(goal, type));
+        int? maxSets = GoalPrescriptions.MaxSetsPerWorkout(goal, type) is { } limit ? Math.Max(baseSets, limit) : null;
 
         if (type == ExerciseType.Timed)
         {
             return new ExercisePrescription(
                 0,
                 0,
-                Capped(Periodization.ForTimedWeek(model, level, weekNumber, baseSets), maxSets),
+                Periodization.ForTimedWeek(model, level, weekNumber, baseSets),
                 maxSets,
                 templateHold ?? HoldRange.Default);
         }
@@ -97,19 +98,9 @@ public static class ExercisePrescriptions
         return new ExercisePrescription(baseRepRangeMin, baseRepRangeMax, Capped(week, maxSets), maxSets);
     }
 
-    /// <summary>
-    /// Whether the block's base set count can be read back from a week that prescribes this many sets. A week that sits
-    /// on a limit cannot tell: four sets may be four, or the five that <c>MaxSets</c> cut, and two may be the one that
-    /// <see cref="Periodization.MinSets"/> raised.
-    /// </summary>
-    public static bool ShowsItsBase(int prescribedSets, int maxSets)
-    {
-        return prescribedSets > Periodization.MinSets && prescribedSets < maxSets;
-    }
-
     /// <summary>A week's prescription held to the most sets its exercise may carry.</summary>
-    public static WeekPrescription Capped(WeekPrescription week, int maxSets)
+    public static WeekPrescription Capped(WeekPrescription week, int? maxSets)
     {
-        return week.Sets <= maxSets ? week : week with { Sets = maxSets };
+        return week.Sets > maxSets ? week with { Sets = maxSets.Value } : week;
     }
 }

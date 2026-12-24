@@ -31,7 +31,8 @@ public sealed record MuscleLoad(Guid MuscleGroupId, decimal Contribution);
 /// </param>
 /// <param name="MaxSets">
 /// Most sets this exercise may be raised to (<see cref="GoalPrescriptions.MaxSetsPerWorkout"/>), as its block was
-/// generated with. A prescription above it stands: balancing only stops adding.
+/// generated with, or null for <see cref="WeeklySetAllocation.MaxSetsPerExercise"/>. A prescription above it stands:
+/// balancing only stops adding.
 /// </param>
 public sealed record ExerciseSetSlot(
     Guid Id,
@@ -39,7 +40,7 @@ public sealed record ExerciseSetSlot(
     int PrescribedSets,
     IReadOnlyList<MuscleLoad> Muscles,
     bool IsMainLift = false,
-    int MaxSets = WeeklySetAllocation.MaxSetsPerExercise);
+    int? MaxSets = null);
 
 /// <summary>Where one muscle group's week should land, and where it must not go.</summary>
 /// <param name="MuscleGroupId">The muscle group these limits belong to.</param>
@@ -412,7 +413,7 @@ public static class WeeklySetAllocation
         var upper = Math.Max(
             slot.PrescribedSets,
             Math.Min(
-                Math.Min(MaxSetsPerExercise, slot.MaxSets),
+                Math.Min(MaxSetsPerExercise, slot.MaxSets ?? MaxSetsPerExercise),
                 slot.PrescribedSets + MaxDriftFromPrescription));
 
         return (lower, upper);

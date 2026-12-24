@@ -258,16 +258,17 @@ public sealed class DeloadService
         // vežbu kojoj tamo nema mesta izvodi se iz propisa: osnovni opseg ide uz broj serija, jer
         // kada Epley granica pojede pomeraj ponavljanja, nedelja ga nosi kao seriju — pa se ista
         // brojka razlaže drugačije za hipertrofijsku nego za vežbu snage.
+        //
+        // Nedelja koju je granica vežbe možda skratila ne kaže svoj polazni broj (4 može da bude i 5 bez granice), pa se
+        // preskače; ispod tada ostaje broj koji propisuje nivo.
         var derivedBaseSets = reference
+            .Where(item => item.MaxSets is null || item.PrescribedSets < item.MaxSets)
             .GroupBy(item => (item.DayLabel, item.ExerciseId))
             .ToDictionary(
                 group => group.Key,
                 group =>
                 {
-                    // Prvo nedelja koju nijedna granica nije dotakla; ostale ne kažu svoj polazni broj.
-                    var sample = group
-                        .OrderByDescending(item => ExercisePrescriptions.ShowsItsBase(item.PrescribedSets, item.MaxSets))
-                        .First();
+                    var sample = group.First();
                     return Periodization.BaseSetsFrom(
                         model,
                         sample.WeekNumber,
@@ -304,9 +305,7 @@ public sealed class DeloadService
             // Vežbi na vreme periodizacija pomera samo serije; trajanje je u rasterećenju ostalo isto.
             if (plan.SecondsMin is not null)
             {
-                plan.TargetSets = ExercisePrescriptions.Capped(
-                    Periodization.ForTimedWeek(model, level, autoDeloadWeekNumber, baseSets),
-                    plan.MaxSets).Sets;
+                plan.TargetSets = Periodization.ForTimedWeek(model, level, autoDeloadWeekNumber, baseSets).Sets;
                 plan.PrescribedSets = plan.TargetSets;
                 continue;
             }

@@ -631,7 +631,7 @@ public class WorkoutTemplateCatalogTests
     /// dobija jednu složenu vežbu po treningu (priručnikovo „do 3 složene nedeljno"), pa leđa
     /// na Push/Pull/Legs imaju samo jedno veslanje, a gluteusi i zadnja loža volumen dobijaju
     /// iz složenih vežbi. Listovi i trbuh na Full Body imaju po jednu vežbu nedeljno, a ona
-    /// staje na 6 serija.</item>
+    /// staje na 5 serija.</item>
     /// </list>
     ///
     /// Zamenio je test koji je granicu tvrdio zbirom (3 dana × 6 vežbi × 3 serije = 54 naspram
@@ -709,7 +709,7 @@ public class WorkoutTemplateCatalogTests
     ///
     /// - u bloku snage izolacija staje na 4, a bočni deltoid i listovi na Upper/Lower (4 dana) imaju po dve vežbe nedeljno,
     ///   dakle 8 uz MEV 10. Na x3 to važi samo za bočni deltoid. Biceps ima jednu izolaciju;
-    /// - u hipertrofiji gornja leđa imaju 5,5 uz MEV 6: napredni uzima jednu složenu vežbu po treningu, a na Upper danima
+    /// - u hipertrofiji gornja leđa imaju 5 do 5,5 uz MEV 6: napredni uzima jednu složenu vežbu po treningu, a na Upper danima
     ///   su to benč i zgib, pa veslanja nema i ostaju Face Pull i mrtvo dizanje, svaki sa pola serije.
     /// </summary>
     [Fact]

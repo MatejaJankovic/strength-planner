@@ -109,14 +109,15 @@ public static class GoalPrescriptions
 
     /// <summary>
     /// Most sets one exercise of this type carries in one workout of such a block, whatever the wave through the block
-    /// or volume balancing would add. The limit is written on the plan when the block is generated, so a change of it
-    /// reaches the next block and leaves a running one alone.
+    /// or volume balancing would add, or null when it has no limit of its own - every exercise but an isolation. The limit
+    /// is written on the plan when the block is generated, so a change of it reaches the next block and leaves a running
+    /// one alone.
     /// </summary>
-    public static int MaxSetsPerWorkout(Goal goal, ExerciseType type)
+    public static int? MaxSetsPerWorkout(Goal goal, ExerciseType type)
     {
         if (type != ExerciseType.Isolation)
         {
-            return WeeklySetAllocation.MaxSetsPerExercise;
+            return null;
         }
 
         return goal == Goal.Strength ? TrainingConstants.IsolationMaxSetsInStrength : TrainingConstants.IsolationMaxSets;

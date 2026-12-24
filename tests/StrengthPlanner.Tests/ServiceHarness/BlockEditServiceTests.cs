@@ -669,7 +669,7 @@ public class BlockEditServiceTests
             ExperienceProgramming.StartingSetsPerExercise(Level));
 
         // Faza pete nedelje nosi pet serija, a izolacija u bloku snage staje na četiri i kad je nedelja oslobođena.
-        Assert.Equal((5, 4, 4), (expected.Sets, fly.PrescribedSets, fly.MaxSets));
+        Assert.Equal((5, 4, (int?)4), (expected.Sets, fly.PrescribedSets, fly.MaxSets));
         Assert.Equal(expected.RepRangeMax, fly.RepRangeMax);
         Assert.Equal(expected.TargetRir, fly.TargetRir);
         Assert.NotEqual(Periodization.DeloadRir(GoalPrescriptions.ForGoal(Goal.Strength).TargetRir), fly.TargetRir);

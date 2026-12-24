@@ -12,6 +12,32 @@ namespace StrengthPlanner.Tests;
 /// </summary>
 public class NextWeekLoadTests
 {
+    /// <summary>
+    /// Laka bučica kroz linearan blok hipertrofije, vežbač radi tačno propis. Dve nedelje po 12 ponavljanja sa 8 kg nisu
+    /// zaradile korak od 25%, a treća nedelja je zbog drugog ciljnog RIR-a uzimala težinu iz maksimuma i zaokruživala
+    /// 9,03 na 10 (pregled #200). Teža šipka i dalje čita maksimum, a tako je i kad ništa nije podignuto.
+    /// </summary>
+    [Theory]
+    [InlineData(8, 2, 12, 2, 8)]
+    [InlineData(20, 5, 12, 2, 20)]
+    [InlineData(60, 2.5, 12, 2, 67.5)]
+    public void ALightLoad_DoesNotGetAnUnearnedStepFromTheMaximum(
+        decimal liftedKg, decimal stepKg, int reps, int rir, decimal expectedKg)
+    {
+        var maximum = new E1RmCalculator().EstimateOneRepMax(liftedKg, reps, rir);
+
+        var load = NextWeekLoad.For(
+            referenceWeightKg: liftedKg,
+            progressionWeightKg: liftedKg,
+            current: new LoadPrescription(8, 12, 2),
+            next: new LoadPrescription(8, 12, 1),
+            nextIsDeload: false,
+            oneRepMaxKg: maximum,
+            weightStepKg: stepKg);
+
+        Assert.Equal(expectedKg, load);
+    }
+
     private static readonly LoadPrescription Hypertrophy = new(8, 12, 1);
     private static readonly LoadPrescription VolumeWeek = new(11, 12, 1);
     private static readonly LoadPrescription IntensityWeek = new(6, 10, 1);

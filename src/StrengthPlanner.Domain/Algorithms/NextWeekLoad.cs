@@ -124,7 +124,12 @@ public static class NextWeekLoad
         // upisuju procenu, pa maksimum na zapisu potiče iz neke ranije, lakše serije do 12.
         // Izmereno u review-u: 10 kg x 20 u linearnom bloku, pa sledeće nedelje 8 kg - iz
         // procene od 11.2 kg, a progresija je tražila 12. Tada govori sama težina treninga.
-        var maximumSpeaksForThisRange = current.RepRangeMax <= TrainingConstants.EpleyRepCap;
+        //
+        // I osim kad je teg lak, pa korak ne staje u propis: tada progresija korak daje tek kad ga serije zarade
+        // (StepAbsorption), a težina iz maksimuma bi ga dala zaokruživanjem. Izmereno (pregled #200): bočno podizanje 8 kg na
+        // koraku od 2 kg, dve nedelje po 12 ponavljanja, pa u trećoj 10 kg - na kojih vežbač uradi četiri.
+        var maximumSpeaksForThisRange = current.RepRangeMax <= TrainingConstants.EpleyRepCap
+                                        && StepFits(referenceWeightKg, bodyweightLoadKg, weightStepKg, current);
         if (oneRepMaxKg is not null && maximumSpeaksForThisRange)
         {
             return WorkingLoadOrNull(calculator, oneRepMaxKg, next, weightStepKg, bodyweightLoadKg);
@@ -149,6 +154,23 @@ public static class NextWeekLoad
             calculator.WorkingLoadFor(impliedOneRepMax, next.RepRangeMin, next.TargetRir),
             bodyweightLoadKg,
             weightStepKg);
+    }
+
+    /// <summary>
+    /// Whether one step fits the prescription at the load that was lifted, the question progression asks before it
+    /// hands out a step. With nothing lifted, or a prescription whose reps are fixed, there is nothing to protect.
+    /// </summary>
+    private static bool StepFits(
+        decimal? referenceWeightKg, decimal bodyweightLoadKg, decimal weightStepKg, LoadPrescription current)
+    {
+        return referenceWeightKg is null
+               || StepAbsorption.IsNarrow(current.RepRangeMin, current.RepRangeMax, current.TargetRir)
+               || StepAbsorption.FitsAtTarget(
+                   referenceWeightKg.Value + bodyweightLoadKg,
+                   weightStepKg,
+                   current.RepRangeMin,
+                   current.RepRangeMax,
+                   current.TargetRir);
     }
 
     /// <summary>

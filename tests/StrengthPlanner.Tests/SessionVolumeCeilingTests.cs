@@ -55,19 +55,19 @@ public class SessionVolumeCeilingTests
     }
 
     /// <summary>
-    /// Gornja granica pojedinačnog treninga, u brojevima: najviše jedna serija preko, i to
-    /// samo tamo gde je propis sam bio daleko iznad. Važi i posle toga što glavna dizanja
+    /// Nijedan ugrađen trening ne prelazi granicu (do #200, dok je izolacija smela do 6 serija, jedan je bio za seriju
+    /// iznad). Važi i posle toga što glavna dizanja
     /// bloka snage nedeljni cilj više ne pomera - granicu treninga i dalje mogu da spuste.
     /// </summary>
     [Fact]
-    public void NoBuiltInSession_GoesMoreThanOneSetPastTheCeiling()
+    public void NoBuiltInSession_GoesPastTheCeiling()
     {
         var worst = TemplateWeekSimulation.EveryTrainingWeek()
             .SelectMany(week => WeeklySetAllocation.ProjectPerSession(week.Slots, week.Allocated).Values)
             .Max();
 
         Assert.True(
-            worst <= TrainingConstants.MaxSetsPerMusclePerSession + 1,
+            worst <= TrainingConstants.MaxSetsPerMusclePerSession,
             $"Najveći trening nosi {worst} serija za jedan mišić.");
     }
 

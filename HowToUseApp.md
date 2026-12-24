@@ -143,7 +143,7 @@ trening nosi najviše oko 11 serija jednog mišića:
 
 Zbirna grupa leđa je sve ovo krila: zgib je punio celu grupu, pa je izgledalo da ima dovoljno.
 Zato ni **Upper/Lower x3** ni **Upper/Lower (4 dana)** naprednom ne daju MEV za svaki mišić. U hipertrofiji su
-gornja leđa na oba pola serije ispod (5,5 naspram 6). U bloku snage, gde izolacija ima najviše 4 serije, ispod su
+gornja leđa na oba malo ispod (5 do 5,5 naspram 6). U bloku snage, gde izolacija ima najviše 4 serije, ispod su
 bočni deltoid na oba (8 naspram 10), a na Upper/Lower (4 dana) i listovi (8) i biceps (7 do 9). To je svesna cena kraćih
 treninga: peta nedelja linearnog bloka snage na Upper/Lower (4 dana) ima 96 serija umesto 120. Oba ostaju najbolji
 izbor za naprednog.
@@ -1383,8 +1383,8 @@ pola serije, kao i u nedeljnom volumenu). Preko toga dalje serije u istom trenin
 donose merljiv rast, a oporavak troše. Ako isti mišić trenira i neki drugi dan, višak se seli
 tamo koliko taj trening može da primi; ostatak otpada, pa nedelja ostaje ispod cilja. Granica
 se drži u istom prozoru kao i ostalo balansiranje — najviše dve serije od propisa i najviše šest
-po vežbi (izolacija četiri u bloku snage, pet u ostalim) — pa trening čiji je propis mnogo veći ostaje iznad nje: kod ugrađenih šablona najviše
-12, a lični šablon sa mnogo serija za jedan mišić u danu i više. Kod izbora „Prati moj šablon"
+po vežbi (izolacija četiri u bloku snage, pet u ostalim) — pa trening čiji je propis mnogo veći ostaje iznad nje. Kod ugrađenih šablona takvog treninga više nema, a
+kod ličnog sa mnogo serija za jedan mišić u danu ima. Kod izbora „Prati moj šablon"
 balansiranje se ne pokreće, pa ni ova granica: serije tada menjaju samo raspored kroz nedelje
 i deload.
 

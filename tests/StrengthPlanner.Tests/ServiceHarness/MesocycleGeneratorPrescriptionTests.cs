@@ -105,7 +105,7 @@ public class MesocycleGeneratorPrescriptionTests
 
     /// <summary>
     /// Ceo linearan blok snage naprednog vežbača, sa balansiranjem: slučaj zbog koga je granica uvedena. Peta nedelja je
-    /// imala 120 serija i izolacije do 6. Zatečen blok nosi granicu 6 i na sledećem balansiranju je zadržava.
+    /// imala 120 serija i izolacije do 6. Zatečen blok nema svoju granicu, pa izolacija i dalje sme do 6.
     /// </summary>
     [Fact]
     public async Task AStrengthBlock_KeepsIsolationsAtFourSets_AndARunningBlockItsOldLimit()
@@ -128,12 +128,12 @@ public class MesocycleGeneratorPrescriptionTests
             Assert.Equal(4, isolations.Max(plan => plan.TargetSets));
             Assert.All(
                 plans.Where(plan => plan.Type == ExerciseType.Compound),
-                plan => Assert.Equal(6, plan.MaxSets));
+                plan => Assert.Null(plan.MaxSets));
             Assert.Equal(96, plans.Where(plan => plan.WeekNumber == 5).Sum(plan => plan.TargetSets));
         }
 
         await using var db = database.NewContext();
-        await db.ExercisePlans.ExecuteUpdateAsync(set => set.SetProperty(plan => plan.MaxSets, 6));
+        await db.ExercisePlans.ExecuteUpdateAsync(set => set.SetProperty(plan => plan.MaxSets, (int?)null));
         var blockId = await db.Mesocycles.Select(block => block.Id).SingleAsync();
         await new WeeklySetPlanner(db, new VolumeLandmarkService(db), new WeeklyVolumeTargetResolver(db))
             .RebalanceAsync(database.UserId, blockId, CancellationToken.None);
