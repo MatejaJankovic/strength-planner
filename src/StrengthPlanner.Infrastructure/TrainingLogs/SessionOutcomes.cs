@@ -97,31 +97,34 @@ public sealed class SessionOutcomes
         // ovde bi postao ciljno opterećenje naredne nedelje. Sirov maksimum prozora je
         // zamenjen pravilom iz domena (OneRepMaxBaseline): jedna naduvana procena ne sme
         // osam nedelja da bude polazna težina.
-        var samplesByExerciseId = (await _db.OneRepMaxRecords
+        var recordsByExerciseId = (await _db.OneRepMaxRecords
                 .AsNoTracking()
                 .Where(record => record.UserId == userId && exerciseIds.Contains(record.ExerciseId))
                 .Select(record => new
                 {
                     record.ExerciseId,
                     record.ValueKg,
+                    PlanningKg = record.PlanningKg ?? record.ValueKg,
                     record.Source,
                     record.RecordedAt
                 })
                 .ToListAsync(cancellationToken))
-            .GroupBy(record => record.ExerciseId)
-            .ToDictionary(
-                group => group.Key,
-                group => (IReadOnlyList<OneRepMaxSample>)group
-                    .Select(record => new OneRepMaxSample(record.ValueKg, record.Source, record.RecordedAt))
-                    .ToList());
+            .ToLookup(record => record.ExerciseId);
+        var samplesByExerciseId = recordsByExerciseId.ToDictionary(
+            group => group.Key,
+            group => (IReadOnlyList<OneRepMaxSample>)group
+                .Select(record => new OneRepMaxSample(record.PlanningKg, record.Source, record.RecordedAt))
+                .ToList());
 
         // Najveći dosadašnji maksimum po vežbi, za oznaku rekorda. Izvodi se iz istih zapisa
         // kao i polazna težina: poseban upit sa Max nad decimalom ne može da se izvrši na
-        // SQLite-u koji koristi probni sklop, a nije bio potreban.
-        var previousMaxByExerciseId = samplesByExerciseId.ToDictionary(
-            entry => entry.Key,
-            entry => entry.Value.Max(sample => sample.ValueKg));
+        // SQLite-u koji koristi probni sklop, a nije bio potreban. Rekord se poredi sa prikazanom vrednošću, ne sa onom za
+        // planiranje: nju bi i jedna serija više na istoj težini oborila.
+        var previousMaxByExerciseId = recordsByExerciseId.ToDictionary(
+            group => group.Key,
+            group => group.Max(record => record.ValueKg));
 
+        var earlierPrescriptions = await LoadEarlierPrescriptionsAsync(userId, session, exerciseIds, cancellationToken);
         var summaries = new List<CompletedExerciseSummaryDto>();
         var liftedByPlanId = new Dictionary<Guid, LiftedLoad>();
 
@@ -169,9 +172,28 @@ public sealed class SessionOutcomes
             var bestEstimate = load is null || session.TrainingWeek.IsDeload
                 ? null
                 : EstimateBestOneRepMax(logs);
+            var planningEstimate = bestEstimate is null
+                ? null
+                : PlanningMaximum.From(
+                    _e1RmCalculator,
+                    logs.Select(SessionLoadInputs.ToLoggedSet).ToList(),
+                    SessionLoadInputs.PrescriptionOf(plan) with
+                    {
+                        Sets = SetFatigue.SetsBehindTheLoad(
+                            SessionLoadInputs.PrescriptionOf(plan),
+                            earlierPrescriptions[plan.ExerciseId])
+                    },
+                    // Ispravka starijeg treninga ne pita zapise nastale posle njega. Star zapis važi kao i pri generisanju bloka.
+                    OneRepMaxBaseline.SelectUndisputed(
+                        samplesByExerciseId.GetValueOrDefault(plan.ExerciseId, []).Where(sample => sample.RecordedAt < now).ToList(),
+                        now,
+                        TrainingConstants.OneRepMaxLookbackDays,
+                        allowStaleFallback: true),
+                    weightStepKg);
             if (bestEstimate.HasValue)
             {
                 bestEstimate = PersonalRecord.AsStored(bestEstimate.Value);
+                planningEstimate = PersonalRecord.AsStored(planningEstimate!.Value);
                 summary.E1Rm = bestEstimate.Value;
                 summary.IsPr = PersonalRecord.IsNew(
                     bestEstimate.Value,
@@ -183,6 +205,7 @@ public sealed class SessionOutcomes
                     UserId = userId,
                     ExerciseId = plan.ExerciseId,
                     ValueKg = bestEstimate.Value,
+                    PlanningKg = planningEstimate == bestEstimate ? null : planningEstimate,
                     Source = OneRepMaxSource.Estimated,
                     RecordedAt = now,
                     WorkoutSessionId = session.Id
@@ -255,9 +278,9 @@ public sealed class SessionOutcomes
                 // Procena iz ovog treninga ulazi kao još jedan uzorak, a ne kao presuda:
                 // pravilo je bira samo ako nije samotni ekstrem u prozoru.
                 var samples = samplesByExerciseId.GetValueOrDefault(plan.ExerciseId, []).ToList();
-                if (bestEstimate.HasValue)
+                if (planningEstimate.HasValue)
                 {
-                    samples.Add(new OneRepMaxSample(bestEstimate.Value, OneRepMaxSource.Estimated, now));
+                    samples.Add(new OneRepMaxSample(planningEstimate.Value, OneRepMaxSource.Estimated, now));
                 }
 
                 var baselineOneRepMax = OneRepMaxBaseline.Select(
@@ -271,7 +294,7 @@ public sealed class SessionOutcomes
                     liftedByPlanId[plan.Id] = new LiftedLoad(
                         SessionLoadInputs.PrescriptionOf(plan),
                         progression.NextWeightKg,
-                        baselineOneRepMax < bestEstimate ? NextLoadFrom(bestEstimate) : null,
+                        baselineOneRepMax < planningEstimate ? NextLoadFrom(planningEstimate) : null,
                         weightStepKg);
                 }
 
@@ -308,6 +331,43 @@ public sealed class SessionOutcomes
         }
 
         return new SessionOutcome(summaries, nextPlans, liftedByPlanId);
+    }
+
+    /// <summary>
+    /// What the earlier training weeks of the block asked of each exercise on this day, newest first, for the weeks that handed
+    /// on a load (<see cref="SetFatigue.SetsBehindTheLoad"/>): those in which it was trained, those finished without it that
+    /// had a load planned, and from the second week on those whose load is still waiting because the workout was skipped or the
+    /// exercise swapped for that day. The first week's load is not waited for but worked out again. An exercise done for
+    /// time has no load to work out.
+    /// </summary>
+    private async Task<ILookup<Guid, LoadPrescription>> LoadEarlierPrescriptionsAsync(
+        Guid userId,
+        WorkoutSession session,
+        IReadOnlyCollection<Guid> exerciseIds,
+        CancellationToken cancellationToken)
+    {
+        var plans = await _db.ExercisePlans
+            .AsNoTracking()
+            .Where(plan => exerciseIds.Contains(plan.ReplacedExerciseId ?? plan.ExerciseId)
+                           && plan.RepRangeMin > 0
+                           && plan.WorkoutSession.DayLabel == session.DayLabel
+                           && (plan.WorkoutSession.Status == SessionStatus.Completed
+                               || plan.WorkoutSession.Status == SessionStatus.Skipped)
+                           && !plan.WorkoutSession.TrainingWeek.IsDeload
+                           && plan.WorkoutSession.TrainingWeek.MesocycleId == session.TrainingWeek.MesocycleId
+                           && plan.WorkoutSession.TrainingWeek.WeekNumber < session.TrainingWeek.WeekNumber
+                           && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
+                           && (plan.ReplacedExerciseId == null
+                               ? plan.SetLogs.Any()
+                                 || (plan.TargetWeightKg != null
+                                     && (plan.WorkoutSession.Status == SessionStatus.Completed
+                                         || plan.WorkoutSession.TrainingWeek.WeekNumber > GeneratedTarget.StoredWeek))
+                               : plan.ReplacedTargetWeightKg != null
+                                 && plan.WorkoutSession.TrainingWeek.WeekNumber > GeneratedTarget.StoredWeek))
+            .OrderByDescending(plan => plan.WorkoutSession.TrainingWeek.WeekNumber)
+            .ToListAsync(cancellationToken);
+
+        return plans.ToLookup(plan => plan.ReplacedExerciseId ?? plan.ExerciseId, SessionLoadInputs.PrescriptionOf);
     }
 
     /// <summary>
@@ -530,7 +590,7 @@ internal static class SessionLoadInputs
 {
     public static LoadPrescription PrescriptionOf(ExercisePlan plan)
     {
-        return new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir);
+        return new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir, plan.PrescribedSets);
     }
 
     public static LoggedSet ToLoggedSet(SetLog set)

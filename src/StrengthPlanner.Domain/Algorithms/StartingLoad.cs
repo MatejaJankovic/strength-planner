@@ -21,13 +21,12 @@ public static class StartingLoad
     public static decimal? FromOneRepMax(
         E1RmCalculator calculator,
         decimal? oneRepMaxKg,
-        int repRangeMin,
-        int targetRir,
+        LoadPrescription prescription,
         decimal bodyweightLoadKg,
         decimal weightStepKg)
     {
         ArgumentNullException.ThrowIfNull(calculator);
-        LoadPrescription.RequireRepetitions(repRangeMin);
+        ArgumentNullException.ThrowIfNull(prescription);
 
         if (oneRepMaxKg is null)
         {
@@ -35,7 +34,7 @@ public static class StartingLoad
         }
 
         return BodyweightLoad.AddedTargetWithin(
-            calculator.WorkingLoadFor(oneRepMaxKg.Value, repRangeMin, targetRir),
+            prescription.WorkingLoad(calculator, oneRepMaxKg.Value),
             bodyweightLoadKg,
             weightStepKg);
     }

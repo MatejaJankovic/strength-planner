@@ -81,6 +81,44 @@ public class MesocycleGeneratorPrescriptionTests
     }
 
     /// <summary>
+    /// Početna težina zna koliko serija nedelja traži: benč sa maksimumom od 100 kg na 8-12 uz RIR 1 je 76,9, manje 2% za tri
+    /// serije početnika (75,4), a 3% za četiri (74,6).
+    /// </summary>
+    [Theory]
+    [InlineData(ExperienceLevel.Beginner, null, 75)]
+    [InlineData(ExperienceLevel.Intermediate, null, 72.5)]
+    // Zapis iz treninga nosi i vrednost za planiranje, i od nje se polazi: 103,1 za četiri serije je 76,9.
+    [InlineData(ExperienceLevel.Intermediate, 103.1, 75)]
+    public async Task TheStartingLoad_CountsTheSets(ExperienceLevel level, double? planningKg, decimal expectedKg)
+    {
+        using var database = new SqliteDatabase();
+        await SeedCatalogAsync(database);
+        await SetLevelAsync(database, level);
+        await using (var db = database.NewContext())
+        {
+            db.OneRepMaxRecords.Add(new OneRepMaxRecord
+            {
+                Id = Guid.NewGuid(),
+                UserId = database.UserId,
+                ExerciseId = await db.Exercises.Where(item => item.Name == "Bench Press").Select(item => item.Id).SingleAsync(),
+                ValueKg = 100m,
+                PlanningKg = (decimal?)planningKg,
+                Source = OneRepMaxSource.Manual,
+                RecordedAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await GenerateWeekOneAsync(database, "upper-lower", Goal.Hypertrophy);
+
+        await using var read = database.NewContext();
+        Assert.Equal(expectedKg, await read.ExercisePlans
+            .Where(plan => plan.Exercise.Name == "Bench Press" && plan.WorkoutSession.TrainingWeek.WeekNumber == 1)
+            .Select(plan => plan.TargetWeightKg)
+            .SingleAsync());
+    }
+
+    /// <summary>
     /// Lični šablon nosi svoje serije i opseg, i oni su propis prve nedelje: ne zamenjuju ih ni nivo ni
     /// cilj bloka.
     /// </summary>

@@ -31,6 +31,26 @@ public class UnfinishedWeekLoadTests
     }
 
     /// <summary>
+    /// Tri serije: maksimum od 100 kg za 8 uz RIR 1 daje 76,9, manje 2% za drugu i treću 75,4. Bez popusta bi bilo 76.
+    /// </summary>
+    [Theory]
+    [InlineData(null, 74)]
+    // Vrednost za planiranje ima prednost nad prikazanom: 103,1 daje 77,7.
+    [InlineData(103.1, 76)]
+    public async Task TheLoadFromTheMaximum_CountsTheSetsOfTheWeek(double? planningKg, decimal expectedKg)
+    {
+        using var database = new SqliteDatabase();
+        var ids = await SeedAsync(database, new Case(
+            Planned: null, Lifted: null, WaitingKg: null, Skipped: Week, Opened: Week, TypedMaximumKg: 100m));
+        await using (var db = database.NewContext())
+        {
+            await db.OneRepMaxRecords.ExecuteUpdateAsync(set => set.SetProperty(record => record.PlanningKg, (decimal?)planningKg));
+        }
+
+        Assert.Equal((expectedKg, false), await ShowAsync(database, ids.Opened));
+    }
+
+    /// <summary>
     /// 14 kg x 12 uz RIR 2 je zaradilo 16 kg, a maksimum daje 15,8. Korak čeka kad je trening preskočen, i kad je vežba tada bila
     /// zamenjena samo za taj trening, i kad sledeća nedelja traži manju rezervu.
     /// </summary>
@@ -132,6 +152,19 @@ public class UnfinishedWeekLoadTests
             Planned: 40m, Lifted: (40m, 10, 3), WaitingKg: 40m, Skipped: (8, 12, 3), Opened: (8, 12, 4), Deload: true));
 
         Assert.Equal((36m, true), shown);
+    }
+
+    /// <summary>
+    /// Kad deload polazi od maksimuma, računa se trenažna nedelja sa svojim serijama: 100 kg za tri serije od 8 uz RIR 1 je 75,4,
+    /// dakle 74, pa 90% od toga. Bez popusta bi bilo 76, pa 68.
+    /// </summary>
+    [Fact]
+    public async Task ADeloadFromTheMaximum_CountsTheSetsOfTheTrainingWeek()
+    {
+        var shown = await OpenAsync(new Case(
+            Planned: null, Lifted: null, WaitingKg: null, Skipped: Week, Opened: (8, 12, 3), Deload: true, TypedMaximumKg: 100m));
+
+        Assert.Equal((66m, false), shown);
     }
 
     /// <summary>

@@ -35,7 +35,7 @@ public class WeekOneTargetRefreshTests
         }
 
         // 55 kg × 5 uz RIR 1 je 66 kg, i to je jedini zapis u prozoru; stari od 100 kg je van njega.
-        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), 66m, 8, 1, 0m, 2.5m);
+        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), 66m, new LoadPrescription(8, 12, 1, 4), 0m, 2.5m);
 
         await using var read = database.NewContext();
         Assert.NotEqual(OldTarget, expected);
@@ -44,6 +44,39 @@ public class WeekOneTargetRefreshTests
         Assert.Equal(OldTarget, await TargetOf(read, plans.Started));
         Assert.Equal(OldTarget, await TargetOf(read, plans.PlannedWithASet));
         Assert.Equal(OldTarget, await TargetOf(read, plans.WeekTwo));
+    }
+
+    /// <summary>Zapis iz treninga može da nosi i vrednost za planiranje, i od nje se polazi: 100 daje 72,5, a prikazanih 97 dao bi 70.</summary>
+    [Fact]
+    public async Task TheRewrittenLoad_StartsFromThePlanningValue()
+    {
+        using var database = new SqliteDatabase();
+        var row = database.AddExercise("Barbell Row");
+        var plans = await SeedBlockAsync(database, row);
+        await using (var db = database.NewContext())
+        {
+            db.OneRepMaxRecords.Add(new OneRepMaxRecord
+            {
+                Id = Guid.NewGuid(),
+                UserId = database.UserId,
+                ExerciseId = row,
+                ValueKg = 97m,
+                PlanningKg = 100m,
+                Source = OneRepMaxSource.Estimated,
+                RecordedAt = DateTime.UtcNow.AddDays(-3)
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = database.NewContext())
+        {
+            await new OneRepMaxService(db).AddFromSetAsync(
+                database.UserId,
+                new() { ExerciseId = row, WeightKg = 55m, Reps = 5, Rir = 1 });
+        }
+
+        await using var read = database.NewContext();
+        Assert.Equal(72.5m, await TargetOf(read, plans.Planned));
     }
 
     [Fact]
@@ -60,7 +93,7 @@ public class WeekOneTargetRefreshTests
 
         await using var read = database.NewContext();
         Assert.Equal(
-            StartingLoad.FromOneRepMax(new E1RmCalculator(), 80m, 8, 1, 0m, 2.5m),
+            StartingLoad.FromOneRepMax(new E1RmCalculator(), 80m, new LoadPrescription(8, 12, 1, 4), 0m, 2.5m),
             await TargetOf(read, plans.Planned));
     }
 
@@ -85,13 +118,13 @@ public class WeekOneTargetRefreshTests
 
         await using (var db = database.NewContext())
         {
-            await new OneRepMaxService(db).AddManualAsync(database.UserId, new() { ExerciseId = row, ValueKg = 82m });
+            await new OneRepMaxService(db).AddManualAsync(database.UserId, new() { ExerciseId = row, ValueKg = 85m });
         }
 
-        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), 82m, 8, 1, 0m, 5m);
+        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), 85m, new LoadPrescription(8, 12, 1, 4), 0m, 5m);
 
         await using var read = database.NewContext();
-        Assert.NotEqual(StartingLoad.FromOneRepMax(new E1RmCalculator(), 82m, 8, 1, 0m, 2.5m), expected);
+        Assert.NotEqual(StartingLoad.FromOneRepMax(new E1RmCalculator(), 85m, new LoadPrescription(8, 12, 1, 4), 0m, 2.5m), expected);
         Assert.Equal(expected, await TargetOf(read, plans.Planned));
     }
 
@@ -137,7 +170,7 @@ public class WeekOneTargetRefreshTests
 
         // Ukupno opterećenje test-serije je 10 + 51.2 = 61.2 kg.
         var oneRepMax = new E1RmCalculator().EstimateOneRepMax(61.2m, 8, 1);
-        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), oneRepMax, 8, 1, 51.2m, 1m);
+        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), oneRepMax, new LoadPrescription(8, 12, 1, 4), 51.2m, 1m);
 
         await using var read = database.NewContext();
         Assert.Equal(expected, await TargetOf(read, plans.Planned));

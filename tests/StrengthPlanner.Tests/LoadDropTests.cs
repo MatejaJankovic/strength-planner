@@ -45,8 +45,8 @@ public class LoadDropTests
             (decimal)progressionKg,
             (decimal?)nextFromTodayKg,
             2.5m,
-            new LoadPrescription(8, 12, 1),
-            new LoadPrescription(nextRepMin, nextRepMin + 4, nextRir),
+            new LoadPrescription(8, 12, 1, 1),
+            new LoadPrescription(nextRepMin, nextRepMin + 4, nextRir, 1),
             nextIsDeload);
 
         Assert.Equal(expected, cause);
@@ -65,15 +65,15 @@ public class LoadDropTests
             80m,
             (decimal?)nextFromTodayKg,
             2.5m,
-            new LoadPrescription(8, 12, 1),
-            new LoadPrescription(nextRepMin, nextRepMin + 4, nextRir),
+            new LoadPrescription(8, 12, 1, 1),
+            new LoadPrescription(nextRepMin, nextRepMin + 4, nextRir, 1),
             nextIsDeload: false));
     }
 
     [Fact]
     public void Explain_WithoutANextLoad_HasNoCause()
     {
-        var prescription = new LoadPrescription(8, 12, 1);
+        var prescription = new LoadPrescription(8, 12, 1, 1);
 
         Assert.Null(LoadDrop.Explain(100m, null, 97.5m, null, 2.5m, prescription, prescription, nextIsDeload: true));
     }
@@ -92,7 +92,7 @@ public class LoadDropTests
         var now = new DateTime(2026, 12, 23, 0, 0, 0, DateTimeKind.Utc);
         var engine = new ProgressionEngine();
         var calculator = new E1RmCalculator();
-        LoadPrescription[] prescriptions = [new(8, 12, 2), new(8, 12, 1), new(6, 10, 1), new(3, 6, 3), new(3, 6, 2), new(10, 12, 1)];
+        LoadPrescription[] prescriptions = [new(8, 12, 2, 1), new(8, 12, 1, 1), new(6, 10, 1, 1), new(3, 6, 3, 1), new(3, 6, 2, 1), new(10, 12, 1, 1)];
         decimal[] loads = [37.5m, 41m, 60m, 81m, 90m, 100m, 120m];
         decimal[] olderShares = [0.8m, 0.93m, 0.97m, 1.02m];
         var seen = new HashSet<LoadDropCause>();

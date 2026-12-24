@@ -207,9 +207,263 @@ public class SessionSummaryTests
 
         var bench = (await CompleteAsync(database, block.DayA[1])).Exercises.Single(exercise => exercise.SetCount > 0);
         Assert.True(bench.IsPr);
-        // 125 / (1 + 7/30) = 101.35, naniže.
-        Assert.Equal(100m, bench.NextWeightKg);
+        // 125 / (1 + 7/30) = 101.35, manje 2% za tri serije = 99.3, naniže.
+        Assert.Equal(97.5m, bench.NextWeightKg);
         Assert.Equal(nameof(LoadDropCause.UnconfirmedRecord), bench.LoadDropCause);
+    }
+
+    /// <summary>
+    /// Zapis nosi dve vrednosti: procenu koja se prikazuje i onu od koje se planira (100 kg x 8 uz RIR 1 na težini za tri serije).
+    /// Ista težina i sledeće nedelje nije rekord, ma koliko serija bilo.
+    /// </summary>
+    [Fact]
+    public async Task TheRecordKeepsBothValues_AndMoreSetsAtTheSameLoadAreNoRecord()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await using (var db = database.NewContext())
+        {
+            await db.OneRepMaxRecords.ExecuteDeleteAsync();
+        }
+
+        await LogAsync(database, block.Bench[1], 0m, (100m, 8, 1));
+        await CompleteAsync(database, block.DayA[1]);
+        await LogAsync(database, block.Bench[2], 0m, (100m, 8, 1), (100m, 8, 1), (100m, 8, 1));
+
+        var bench = (await CompleteAsync(database, block.DayA[2])).Exercises.Single(exercise => exercise.SetCount > 0);
+
+        Assert.False(bench.IsPr);
+        Assert.Equal(130m, bench.E1Rm);
+        await using var read = database.NewContext();
+        Assert.Equal(
+            [(130m, 132.65m), (130m, 132.65m)],
+            (await read.OneRepMaxRecords.OrderBy(record => record.RecordedAt).ToListAsync())
+                .Select(record => (record.ValueKg, record.PlanningKg)));
+    }
+
+    /// <summary>
+    /// Rekord se meri prema prikazanoj vrednosti: 101 kg x 8 je 131,3, iznad 130 a ispod 132,65 od kog se planira.
+    /// </summary>
+    [Fact]
+    public async Task ARecord_IsMeasuredAgainstTheShownValue()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await using (var db = database.NewContext())
+        {
+            await db.OneRepMaxRecords.ExecuteUpdateAsync(set => set
+                .SetProperty(record => record.ValueKg, 130m)
+                .SetProperty(record => record.PlanningKg, 132.65m));
+        }
+
+        await LogAsync(database, block.Bench[1], 0m, (101m, 8, 1));
+
+        var bench = (await CompleteAsync(database, block.DayA[1])).Exercises.Single(exercise => exercise.SetCount > 0);
+
+        Assert.True(bench.IsPr);
+    }
+
+    /// <summary>
+    /// Sledeća nedelja sa drugim propisom (tri serije od 6 uz RIR 1) polazi od vrednosti za planiranje: 132,65 daje 105, a prikazanih
+    /// 130 samo 102,5. Tako je i kad je ta vrednost iz ovog treninga i kad je iz ranijeg zapisa.
+    /// </summary>
+    [Theory]
+    [InlineData(3, 100, null, null)]
+    [InlineData(1, 97.5, 130.0, 132.65)]
+    public async Task TheNextLoad_IsPlannedFromThePlanningValue(
+        int sets, decimal weightKg, double? earlierKg, double? earlierPlanningKg)
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await using (var db = database.NewContext())
+        {
+            if (earlierKg is null)
+            {
+                await db.OneRepMaxRecords.ExecuteDeleteAsync();
+            }
+            else
+            {
+                await db.OneRepMaxRecords.ExecuteUpdateAsync(set => set
+                    .SetProperty(record => record.ValueKg, (decimal)earlierKg)
+                    .SetProperty(record => record.PlanningKg, (decimal?)earlierPlanningKg));
+            }
+
+            var next = await db.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[2]);
+            next.RepRangeMin = 6;
+            next.RepRangeMax = 10;
+            await db.SaveChangesAsync();
+        }
+
+        await LogAsync(database, block.Bench[1], 0m, Enumerable.Repeat((weightKg, 8, 1), sets).ToArray());
+        await CompleteAsync(database, block.DayA[1]);
+
+        await using var read = database.NewContext();
+        Assert.Equal(105m, (await read.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[2])).TargetWeightKg);
+    }
+
+    /// <summary>
+    /// Isti propis tri nedelje, sa 3, 4 i 5 serija: treća nosi težinu prve, računatu za tri, pa se i čita za tri. 100 kg x 8 uz RIR 1
+    /// je tada 132,65, za četiri 134,02, a za pet 135,42. Red kaže šta je drugačije u prvoj, pa u drugoj nedelji.
+    /// </summary>
+    [Theory]
+    [InlineData("", "", 132.65)]
+    [InlineData("", "drugi propis", 135.42)]
+    [InlineData("drugi propis", "", 134.02)]
+    [InlineData("deload", "", 134.02)]
+    [InlineData("drugi dan", "", 134.02)]
+    [InlineData("drugi blok", "", 134.02)]
+    // Posle nedelje preko 12 ponavljanja težina ide dalje i kad se propis menja; u nju se ulazi iz maksimuma.
+    [InlineData("preko 12", "", 132.65)]
+    [InlineData("", "preko 12", 134.02)]
+    // Vežba izostavljena iz završenog treninga predaje planiranu težinu dalje; bez nje nema šta da preda.
+    [InlineData("bez serija", "", 132.65)]
+    [InlineData("bez serija i težine", "", 134.02)]
+    // Težina koju je progresija upisala čeka i posle preskočenog treninga i zamene za taj dan, a prva nedelja se računa ponovo.
+    [InlineData("drugi propis", "preskočen", 134.02)]
+    [InlineData("preskočen", "", 134.02)]
+    [InlineData("drugi propis", "zamenjena", 134.02)]
+    [InlineData("zamenjena", "", 134.02)]
+    public async Task ThePlanningValue_IsReadForTheSetsTheLoadWasWorkedOutFor(string first, string second, decimal expectedKg)
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        var other = database.AddExercise("Dumbbell Press");
+        await ArrangeAsync(1, first);
+        await ArrangeAsync(2, second);
+        await using (var db = database.NewContext())
+        {
+            (await db.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[3])).PrescribedSets = 5;
+            await db.SaveChangesAsync();
+        }
+
+        await LogAsync(database, block.Bench[3], 0m, (100m, 8, 1), (100m, 8, 1));
+        await CompleteAsync(database, block.DayA[3]);
+
+        await using var read = database.NewContext();
+        Assert.Equal(
+            expectedKg,
+            (await read.OneRepMaxRecords.SingleAsync(record => record.Source == OneRepMaxSource.Estimated)).PlanningKg);
+
+        async Task ArrangeAsync(int week, string difference)
+        {
+            if (difference is not ("bez serija" or "bez serija i težine" or "preskočen" or "zamenjena"))
+            {
+                await LogAsync(database, block.Bench[week], 0m, (100m, 8, 1));
+            }
+
+            await FinishAsync(database, block.DayA[week]);
+            await using var db = database.NewContext();
+            var plan = await db.ExercisePlans
+                .Include(candidate => candidate.WorkoutSession.TrainingWeek)
+                .SingleAsync(candidate => candidate.Id == block.Bench[week]);
+            plan.PrescribedSets = 2 + week;
+            switch (difference)
+            {
+                case "drugi propis":
+                    plan.RepRangeMin = 6;
+                    break;
+                case "preko 12":
+                    plan.RepRangeMax = 15;
+                    break;
+                case "deload":
+                    plan.WorkoutSession.TrainingWeek.IsDeload = true;
+                    break;
+                case "drugi dan":
+                    plan.WorkoutSession.DayLabel = "Day B";
+                    break;
+                case "drugi blok":
+                    var older = NewBlock(database.UserId);
+                    older.IsActive = false;
+                    db.Mesocycles.Add(older);
+                    plan.WorkoutSession.TrainingWeek.MesocycleId = older.Id;
+                    break;
+                case "bez serija i težine":
+                    plan.TargetWeightKg = null;
+                    break;
+                case "preskočen":
+                    plan.WorkoutSession.Status = SessionStatus.Skipped;
+                    break;
+                case "zamenjena":
+                    plan.ReplacedExerciseId = plan.ExerciseId;
+                    plan.ReplacedTargetWeightKg = plan.TargetWeightKg;
+                    plan.ExerciseId = other;
+                    plan.TargetWeightKg = null;
+                    break;
+            }
+
+            await db.SaveChangesAsync();
+        }
+    }
+
+    /// <summary>
+    /// Iz unetih 130 kg za tri serije od 8 uz RIR 1 dobija se 97,5 (98 pre zaokruživanja). Trening po planu zadržava 130 za
+    /// planiranje, a prikazana procena mu je 126,75. Zapis nastao posle treninga koji se računa ne ulazi u to. Kad je neki
+    /// trening posle unosa pokazao manje, uneti broj se više ne zadržava, i važi procena: 129,34.
+    /// </summary>
+    [Theory]
+    [InlineData(false, 130)]
+    [InlineData(true, 129.34)]
+    public async Task AWorkoutDoneAsPlanned_KeepsTheMaximumItsLoadCameFrom(bool disputed, decimal expectedKg)
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await using (var db = database.NewContext())
+        {
+            await db.OneRepMaxRecords.ExecuteUpdateAsync(set => set.SetProperty(record => record.ValueKg, 130m));
+            db.OneRepMaxRecords.Add(new OneRepMaxRecord
+            {
+                Id = Guid.NewGuid(),
+                UserId = database.UserId,
+                ExerciseId = (await db.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[1])).ExerciseId,
+                ValueKg = 131m,
+                Source = OneRepMaxSource.Manual,
+                RecordedAt = DateTime.UtcNow.AddDays(1)
+            });
+            if (disputed)
+            {
+                db.OneRepMaxRecords.Add(new OneRepMaxRecord
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = database.UserId,
+                    ExerciseId = (await db.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[1])).ExerciseId,
+                    ValueKg = 120m,
+                    Source = OneRepMaxSource.Estimated,
+                    RecordedAt = DateTime.UtcNow.AddDays(-2)
+                });
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        await LogAsync(database, block.Bench[1], 0m, (97.5m, 8, 1), (97.5m, 8, 1), (97.5m, 8, 1));
+        await CompleteAsync(database, block.DayA[1]);
+
+        await using var read = database.NewContext();
+        var record = await read.OneRepMaxRecords.SingleAsync(candidate => candidate.WorkoutSessionId != null);
+        Assert.Equal((126.75m, expectedKg), (record.ValueKg, record.PlanningKg));
+    }
+
+    /// <summary>Trening odrađen preko reda ne pita kasniju nedelju: njena težina nije od nje preuzeta.</summary>
+    [Fact]
+    public async Task ALaterWeekDoneFirst_SaysNothingAboutTheEarlierLoad()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await using (var db = database.NewContext())
+        {
+            (await db.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[2])).PrescribedSets = 5;
+            await db.SaveChangesAsync();
+        }
+
+        await LogAsync(database, block.Bench[2], 0m, (100m, 8, 1));
+        await FinishAsync(database, block.DayA[2]);
+        await LogAsync(database, block.Bench[1], 0m, (100m, 8, 1));
+        await CompleteAsync(database, block.DayA[1]);
+
+        await using var read = database.NewContext();
+        Assert.Equal(
+            132.65m,
+            (await read.OneRepMaxRecords.SingleAsync(record => record.Source == OneRepMaxSource.Estimated)).PlanningKg);
     }
 
     private sealed record Block(

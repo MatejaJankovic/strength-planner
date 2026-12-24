@@ -10,6 +10,18 @@ public static class TrainingConstants
     public const decimal MaxCorrection = 0.10m;
 
     /// <summary>
+    /// How much lighter a load derived from a maximum is for every set after the first.
+    ///
+    /// The maximum speaks about one set, and the later ones start tired: with the load the first set allows, the reserve
+    /// is spent before the last. The size is the owner's choice from a simulation over whole blocks, where a set was
+    /// assumed to cost 1 to 3% of strength (docs/features/set-fatigue-allowance.md). One percent leaves the first set a
+    /// little easier than its target instead of the last ones at failure. How much a lifter really loses depends on the
+    /// exercise and the rest between sets, so this is an allowance and not a measurement; progression corrects the rest
+    /// from the sets that were done.
+    /// </summary>
+    public const decimal SetFatigueAllowance = 0.01m;
+
+    /// <summary>
     /// How far above a load derived from a maximum the next step may sit and still count as reached. The maximum is
     /// stored with two decimals (<see cref="OneRepMaxDecimals"/>), so a load read back from it is off by up to half a
     /// hundredth of a kilogram.

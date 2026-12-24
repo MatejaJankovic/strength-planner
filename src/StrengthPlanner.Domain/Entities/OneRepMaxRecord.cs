@@ -17,6 +17,14 @@ public class OneRepMaxRecord
     public Exercise Exercise { get; set; } = null!;
 
     public decimal ValueKg { get; set; }
+
+    /// <summary>
+    /// What loads are planned from, when it differs from the value shown: the same workout read with the fatigue between its
+    /// sets (<c>E1RmCalculator.BestPlanningEstimate</c>). Null for typed maxima, test sets and older estimates, where
+    /// <see cref="ValueKg"/> is both.
+    /// </summary>
+    public decimal? PlanningKg { get; set; }
+
     public OneRepMaxSource Source { get; set; }
     public DateTime RecordedAt { get; set; }
 

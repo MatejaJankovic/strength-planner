@@ -205,11 +205,14 @@ public class OneRepMaxService : IOneRepMaxService
                 record.ExerciseId,
                 record.Exercise.Name,
                 record.ValueKg,
+                record.PlanningKg ?? record.ValueKg,
                 record.Source,
                 record.RecordedAt))
             .ToListAsync(cancellationToken);
 
-        // Prikazuje se vrednost od koje plan zaista polazi, ne prosto najnoviji zapis.
+        // Prikazuje se zapis od koga plan zaista polazi, ne prosto najnoviji. Bira se po vrednosti za planiranje, a
+        // pokazuje procena najbolje serije: razlika je popust za kasnije serije, koji nije deo maksimuma.
+        //
         // Ekran „Poznati maksimumi" je do sada umeo da pokaže ručno uneto 120 kg, a
         // generator da krene od naduvane procene od 150 — dva broja za istu stvar.
         var now = DateTime.UtcNow;
@@ -219,7 +222,7 @@ public class OneRepMaxService : IOneRepMaxService
             .Select(group =>
             {
                 var samples = group
-                    .Select(record => new OneRepMaxSample(record.ValueKg, record.Source, record.RecordedAt))
+                    .Select(record => new OneRepMaxSample(record.PlanningKg, record.Source, record.RecordedAt, record.ValueKg))
                     .ToList();
                 var chosen = OneRepMaxBaseline.SelectSample(
                     samples,
@@ -237,7 +240,8 @@ public class OneRepMaxService : IOneRepMaxService
                 var shown = group
                     .OrderByDescending(record => record.RecordedAt)
                     .ThenByDescending(record => record.Id)
-                    .First(record => record.ValueKg == chosen.ValueKg
+                    .First(record => record.PlanningKg == chosen.ValueKg
+                                     && record.ValueKg == chosen.ShownKg
                                      && record.RecordedAt == chosen.RecordedAt);
                 var dto = ToDto(shown);
                 dto.IsOutsideLookback = OneRepMaxBaseline.IsOutsideLookback(
@@ -298,7 +302,9 @@ public class OneRepMaxService : IOneRepMaxService
             {
                 plan.Id,
                 plan.RepRangeMin,
+                plan.RepRangeMax,
                 plan.TargetRir,
+                plan.PrescribedSets,
                 plan.WorkoutSession.TrainingWeek.WeekNumber,
                 plan.WorkoutSession.Status,
                 HasLoggedSets = plan.SetLogs.Any()
@@ -317,7 +323,7 @@ public class OneRepMaxService : IOneRepMaxService
         var samples = await _db.OneRepMaxRecords
             .AsNoTracking()
             .Where(record => record.UserId == userId && record.ExerciseId == exerciseId)
-            .Select(record => new OneRepMaxSample(record.ValueKg, record.Source, record.RecordedAt))
+            .Select(record => new OneRepMaxSample(record.PlanningKg ?? record.ValueKg, record.Source, record.RecordedAt))
             .ToListAsync(cancellationToken);
 
         // Isti izbor kao pri generisanju bloka: prazan prozor pada na najnoviji zapis ikada.
@@ -339,8 +345,7 @@ public class OneRepMaxService : IOneRepMaxService
             var target = StartingLoad.FromOneRepMax(
                 _calculator,
                 oneRepMax,
-                plan.RepRangeMin,
-                plan.TargetRir,
+                new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir, plan.PrescribedSets),
                 bodyweightLoadKg,
                 stepKg);
 
@@ -399,6 +404,7 @@ public class OneRepMaxService : IOneRepMaxService
         Guid ExerciseId,
         string Exercise,
         decimal ValueKg,
+        decimal PlanningKg,
         OneRepMaxSource Source,
         DateTime RecordedAt);
 }

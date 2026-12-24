@@ -6,7 +6,8 @@ namespace StrengthPlanner.Domain.Algorithms;
 /// <param name="ValueKg">The value in kilograms.</param>
 /// <param name="Source">Whether the lifter entered it or the system estimated it.</param>
 /// <param name="RecordedAt">When it was written.</param>
-public sealed record OneRepMaxSample(decimal ValueKg, OneRepMaxSource Source, DateTime RecordedAt);
+/// <param name="ShownKg">What the screen shows for it, when that is not the value it is chosen by.</param>
+public sealed record OneRepMaxSample(decimal ValueKg, OneRepMaxSource Source, DateTime RecordedAt, decimal? ShownKg = null);
 
 /// <summary>
 /// Which stored one-rep max the planner should start from.
@@ -56,38 +57,14 @@ public static class OneRepMaxBaseline
     {
         ArgumentNullException.ThrowIfNull(samples);
 
-        // Zapis od 0 kg nije procena nego trag vežbe bez opterećenja; da je ovde, plan bi
-        // dobio cilj od 0 kg.
-        var usable = samples.Where(sample => sample.ValueKg > 0).ToList();
+        var ordered = Considered(samples, now, lookbackDays, allowStaleFallback)
+            .OrderByDescending(sample => sample.ValueKg)
+            .ToList();
 
-        if (usable.Count == 0)
+        if (ordered.Count == 0)
         {
             return null;
         }
-
-        var cutoff = now.AddDays(-lookbackDays);
-        var inWindow = usable.Where(sample => sample.RecordedAt >= cutoff).ToList();
-
-        if (inWindow.Count == 0)
-        {
-            return allowStaleFallback
-                ? usable.MaxBy(sample => sample.RecordedAt)!.ValueKg
-                : null;
-        }
-
-        var newestManual = inWindow
-            .Where(sample => sample.Source == OneRepMaxSource.Manual)
-            .Select(sample => (DateTime?)sample.RecordedAt)
-            .DefaultIfEmpty(null)
-            .Max();
-
-        var considered = newestManual is null
-            ? inWindow
-            : inWindow.Where(sample => sample.RecordedAt >= newestManual.Value).ToList();
-
-        var ordered = considered
-            .OrderByDescending(sample => sample.ValueKg)
-            .ToList();
 
         var best = ordered[0];
 
@@ -103,6 +80,60 @@ public static class OneRepMaxBaseline
         return best.ValueKg > secondBest * (1 + TrainingConstants.OneRepMaxOutlierTolerance)
             ? secondBest
             : best.ValueKg;
+    }
+
+    /// <summary>
+    /// The value of <see cref="Select"/>, or null when a workout since then said less. "Best in the window" alone cannot tell the
+    /// two apart, and a value that is kept has to: otherwise the easy weeks of every block renew a maximum that is too high, and
+    /// the heavy ones, which the lifter misses, never bring it down.
+    /// </summary>
+    public static decimal? SelectUndisputed(
+        IReadOnlyList<OneRepMaxSample> samples,
+        DateTime now,
+        int lookbackDays,
+        bool allowStaleFallback)
+    {
+        if (Select(samples, now, lookbackDays, allowStaleFallback) is not { } valueKg)
+        {
+            return null;
+        }
+
+        var considered = Considered(samples, now, lookbackDays, allowStaleFallback);
+        var firstSaidAt = considered.Where(sample => sample.ValueKg >= valueKg).Min(sample => sample.RecordedAt);
+
+        return considered.Any(sample => sample.RecordedAt > firstSaidAt && sample.ValueKg < valueKg) ? null : valueKg;
+    }
+
+    /// <summary>
+    /// The samples the choice is made among: those in the window, since the newest typed value, or only the newest one ever
+    /// when the window is empty and an old value is allowed.
+    /// </summary>
+    private static IReadOnlyList<OneRepMaxSample> Considered(
+        IReadOnlyList<OneRepMaxSample> samples,
+        DateTime now,
+        int lookbackDays,
+        bool allowStaleFallback)
+    {
+        // Zapis od 0 kg nije procena nego trag vežbe bez opterećenja; da je ovde, plan bi
+        // dobio cilj od 0 kg.
+        var usable = samples.Where(sample => sample.ValueKg > 0).ToList();
+        var cutoff = now.AddDays(-lookbackDays);
+        var inWindow = usable.Where(sample => sample.RecordedAt >= cutoff).ToList();
+
+        if (inWindow.Count == 0)
+        {
+            return allowStaleFallback && usable.Count > 0 ? [usable.MaxBy(sample => sample.RecordedAt)!] : [];
+        }
+
+        var newestManual = inWindow
+            .Where(sample => sample.Source == OneRepMaxSource.Manual)
+            .Select(sample => (DateTime?)sample.RecordedAt)
+            .DefaultIfEmpty(null)
+            .Max();
+
+        return newestManual is null
+            ? inWindow
+            : inWindow.Where(sample => sample.RecordedAt >= newestManual.Value).ToList();
     }
 
     /// <summary>
@@ -143,11 +174,13 @@ public static class OneRepMaxBaseline
             return null;
         }
 
-        // Ista vrednost može da stoji u više zapisa; prikazuje se najsvežiji, jer je to
-        // datum koji korisnik vidi kao "kada".
-        return samples
+        // Ista vrednost može da stoji u više zapisa: trening odrađen po planu zadržava maksimum iz koga je težina računata.
+        // Prikazuje se onaj koji sam najviše pokazuje, da trening po planu ne spusti uneti maksimum na ekranu, a među
+        // jednakima najsvežiji, jer je to datum koji korisnik vidi kao "kada".
+        return Considered(samples, now, lookbackDays, allowStaleFallback)
             .Where(sample => sample.ValueKg == value.Value)
-            .OrderByDescending(sample => sample.RecordedAt)
+            .OrderByDescending(sample => sample.ShownKg ?? sample.ValueKg)
+            .ThenByDescending(sample => sample.RecordedAt)
             .First();
     }
 }

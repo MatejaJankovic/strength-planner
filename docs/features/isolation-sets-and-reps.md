@@ -53,7 +53,8 @@ Pretpostavke modela: vežbač napreduje 0,25% nedeljno i slabi 2% po seriji.
 | Ravan, 4 serije | 42,6% → 34,0% | 14,8% → 8,1% | 74,2 → 73,7 |
 | Linearan, 4 serije | 58,4% → 45,0% | 33,9% → 23,1% | 76,6 → 75,6 |
 
-Ostatak dolazi od umora između serija, koji propis ne računa. To je posebna stavka plana.
+Ostatak dolazi od umora između serija, koji propis ovde ne računa. Rešeno posebno: [popust za broj
+serija](set-fatigue-allowance.md).
 
 Usput je ispravljen i deload posle preskočene nedelje: ekran ga je računao iz maksimuma i RIR-a deload-a, pa je u bloku održavanja
 ostajala skoro puna težina. Sada je 90% onoga što bi isti dan dobio kao trenažan, kao i kad je nedelja odrađena.
