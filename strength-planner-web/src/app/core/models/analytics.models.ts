@@ -27,14 +27,25 @@ export interface VolumeItemDto {
 export interface E1rmPointDto {
   valueKg: number;
   recordedAt: string;
+  /** Vrednost je uneta ručno, a ne izračunata iz serije. */
+  isTyped: boolean;
+}
+
+/** Vežba koja ima bar jedan maksimum; stižu od poslednje rađene. */
+export interface E1rmExerciseDto {
+  exerciseId: string;
+  exercise: string;
 }
 
 export interface PersonalRecordDto {
   exerciseId: string;
   exercise: string;
   bestE1Rm?: number | null;
+  bestE1RmAt?: string | null;
+  /** Najbolji maksimum je unet ručno: tog dana je upisan, a ne podignut. */
+  bestE1RmIsTyped: boolean;
   bestWeight?: number | null;
-  achievedAt?: string | null;
+  bestWeightAt?: string | null;
   /** Vezba nosi deo telesne mase, pa su oba rekorda UKUPNO opterecenje (telo + dodato). */
   isBodyweight: boolean;
 }

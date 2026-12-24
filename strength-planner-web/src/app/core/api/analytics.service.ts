@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { API_BASE_URL } from './api-base';
 import {
   BlockSummaryDto,
+  E1rmExerciseDto,
   E1rmPointDto,
   PersonalRecordDto,
   TrendDto,
@@ -15,6 +16,11 @@ import {
 export class AnalyticsService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = inject(API_BASE_URL);
+
+  /** Vežbe koje imaju bar jedan maksimum, od poslednje rađene. */
+  e1rmExercises(): Observable<E1rmExerciseDto[]> {
+    return this.http.get<E1rmExerciseDto[]>(`${this.apiUrl}/analytics/e1rm`);
+  }
 
   e1rmTrend(exerciseId: string): Observable<E1rmPointDto[]> {
     return this.http.get<E1rmPointDto[]>(`${this.apiUrl}/analytics/e1rm/${exerciseId}`);

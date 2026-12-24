@@ -6,13 +6,23 @@
     <select
       id="trend-exercise"
       class="control__select"
-      [value]="selectedId()"
       [disabled]="loadingExercises()"
       (change)="select($any($event.target).value)"
     >
-      @for (exercise of exercises(); track exercise.id) {
-        <option [value]="exercise.id">{{ exercise.name }}</option>
+      @if (recorded().length > 0) {
+        <optgroup label="Sa procenom, od poslednje rađene">
+          @for (exercise of recorded(); track exercise.exerciseId) {
+            <option [value]="exercise.exerciseId" [selected]="exercise.exerciseId === selectedId()">
+              {{ exercise.exercise }}
+            </option>
+          }
+        </optgroup>
       }
+      <optgroup label="Još bez procene">
+        @for (exercise of unrecorded(); track exercise.id) {
+          <option [value]="exercise.id" [selected]="exercise.id === selectedId()">{{ exercise.name }}</option>
+        }
+      </optgroup>
     </select>
   </div>
 
@@ -27,7 +37,9 @@
   } @else {
     <div class="trend-summary">
       <div class="trend-summary__last">
-        <span class="trend-summary__label">Poslednji e1RM</span>
+        <span class="trend-summary__label">
+          {{ lastIsTyped() ? 'Poslednji maksimum (unet)' : 'Poslednji e1RM' }}
+        </span>
         <span class="trend-summary__value numeric">{{ last() }} kg</span>
       </div>
       @if (delta(); as d) {

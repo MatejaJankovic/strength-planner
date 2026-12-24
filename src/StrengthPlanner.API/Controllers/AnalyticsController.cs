@@ -42,6 +42,14 @@ public class AnalyticsController : AuthorizedControllerBase
         return NoContent();
     }
 
+    /// <summary>Vežbe koje imaju bar jedan maksimum, od poslednje rađene.</summary>
+    [HttpGet("e1rm")]
+    [ProducesResponseType(typeof(IReadOnlyList<E1RmExerciseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetE1rmExercises(CancellationToken cancellationToken)
+    {
+        return Ok(await _analyticsService.GetE1rmExercisesAsync(GetUserId(), cancellationToken));
+    }
+
     /// <summary>Vraća e1RM trend za vežbu.</summary>
     [HttpGet("e1rm/{exerciseId:guid}")]
     [ProducesResponseType(typeof(IReadOnlyList<E1RmTrendPointDto>), StatusCodes.Status200OK)]

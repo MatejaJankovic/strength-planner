@@ -32,9 +32,37 @@ public class AnalyticsService : IAnalyticsService
             .Select(record => new E1RmTrendPointDto
             {
                 ValueKg = record.ValueKg,
-                RecordedAt = record.RecordedAt
+                RecordedAt = record.RecordedAt,
+                IsTyped = record.Source == OneRepMaxSource.Manual
             })
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<E1RmExerciseDto>> GetE1rmExercisesAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var exercises = await _db.OneRepMaxRecords
+            .AsNoTracking()
+            .Where(record => record.UserId == userId && record.Exercise.Type != ExerciseType.Timed)
+            .Select(record => new { record.ExerciseId, record.Exercise.Name })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        // Poslednja serija, a ne poslednji zapis: serija daleko od otkaza ili duža od 12 ponavljanja
+        // procenu ne daje, a vežba je ipak rađena.
+        var lastDone = await _db.SetLogs
+            .AsNoTracking()
+            .Where(set => set.ExercisePlan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId)
+            .GroupBy(set => set.ExercisePlan.ExerciseId)
+            .Select(group => new { ExerciseId = group.Key, At = group.Max(set => set.PerformedAt) })
+            .ToDictionaryAsync(item => item.ExerciseId, item => item.At, cancellationToken);
+
+        return exercises
+            .OrderByDescending(exercise => lastDone.GetValueOrDefault(exercise.ExerciseId))
+            .ThenBy(exercise => exercise.Name)
+            .Select(exercise => new E1RmExerciseDto { ExerciseId = exercise.ExerciseId, Exercise = exercise.Name })
+            .ToList();
     }
 
     public async Task<IReadOnlyList<PersonalRecordDto>> GetPersonalRecordsAsync(
@@ -58,15 +86,18 @@ public class AnalyticsService : IAnalyticsService
                 record.ExerciseId,
                 record.Exercise.Name,
                 record.ValueKg,
-                record.RecordedAt))
+                record.RecordedAt,
+                record.Source == OneRepMaxSource.Manual))
             .ToListAsync(cancellationToken);
 
         var bestE1RmByExerciseId = e1RmRecords
             .GroupBy(record => record.ExerciseId)
             .ToDictionary(
                 group => group.Key,
+                // Isti broj i upisan i podignut: podignut je jači podatak.
                 group => group
                     .OrderByDescending(record => record.ValueKg)
+                    .ThenBy(record => record.IsTyped)
                     .ThenByDescending(record => record.AchievedAt)
                     .First());
 
@@ -81,7 +112,8 @@ public class AnalyticsService : IAnalyticsService
                 set.ExercisePlan.ExerciseId,
                 set.ExercisePlan.Exercise.Name,
                 set.WeightKg + set.BodyweightLoadKg,
-                set.PerformedAt))
+                set.PerformedAt,
+                false))
             .ToListAsync(cancellationToken);
 
         var bestWeightByExerciseId = weightRecords
@@ -100,17 +132,15 @@ public class AnalyticsService : IAnalyticsService
                 bestE1RmByExerciseId.TryGetValue(exerciseId, out var bestE1Rm);
                 bestWeightByExerciseId.TryGetValue(exerciseId, out var bestWeight);
 
-                var achievedAt = new[] { bestE1Rm?.AchievedAt, bestWeight?.AchievedAt }
-                    .Where(date => date.HasValue)
-                    .Max();
-
                 return new PersonalRecordDto
                 {
                     ExerciseId = exerciseId,
                     Exercise = bestE1Rm?.Exercise ?? bestWeight?.Exercise ?? string.Empty,
                     BestE1Rm = bestE1Rm?.ValueKg,
+                    BestE1RmAt = bestE1Rm?.AchievedAt,
+                    BestE1RmIsTyped = bestE1Rm?.IsTyped ?? false,
                     BestWeight = bestWeight?.ValueKg,
-                    AchievedAt = achievedAt,
+                    BestWeightAt = bestWeight?.AchievedAt,
                     IsBodyweight = shareByExerciseId.ContainsKey(exerciseId)
                 };
             })
@@ -275,5 +305,6 @@ public class AnalyticsService : IAnalyticsService
         Guid ExerciseId,
         string Exercise,
         decimal ValueKg,
-        DateTime AchievedAt);
+        DateTime AchievedAt,
+        bool IsTyped);
 }

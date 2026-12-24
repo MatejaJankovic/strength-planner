@@ -882,8 +882,9 @@ Kartica **„Analitika"** ima pet celina. Dok nemaš nijedan plan ni rekord, ume
 stoji prazan ekran; kad plan postoji, celine se prikazuju, ali su bez podataka dok ne
 završiš prvi trening.
 
-**e1RM trend.** Biraš vežbu iz padajućeg spiska, dobijaš grafik procenjenog maksimuma kroz
-vreme, poslednju vrednost i promenu u odnosu na prethodnu. Ovo je glavna mera napretka.
+**e1RM trend.** Biraš vežbu iz padajućeg spiska: prvo su one koje imaju maksimum, od poslednje rađene,
+pa ostale, koje ga još nemaju. Dobijaš grafik procenjenog maksimuma kroz
+vreme, poslednju vrednost i promenu od prve vrednosti na grafiku. Ako je poslednja vrednost uneta ručno, piše **„Poslednji maksimum (unet)“**. Ovo je glavna mera napretka.
 Procena postoji samo za serije **do 12 ponavljanja i sa RIR-om do 3** — dalje od otkaza
 formula nije pouzdana, pa se ne beleži. Izolacija u opsegu 10–20 zato procenu daje samo iz
 serija do 12; napredak na njoj se vidi u ponavljanjima na istoj težini. Grafik prikazuje svu istoriju, uključujući i starije
@@ -1012,7 +1013,8 @@ tonažu ili serije po **kalendarskim nedeljama** (od ponedeljka), kroz sve plano
 - **Poslednji red je tekuća nedelja** i nosi oznaku „u toku": njen zbir je delimičan, pa nije pad.
 - **Ovde nema ciljeva ni granica volumena** (MEV, MAV, MRV): oni se uče i važe po bloku, pa se čitaju iznad.
 
-**Lični rekordi.** Po vežbi: najbolji e1RM i najveća podignuta težina, sa datumom. Za vežbe
+**Lični rekordi.** Po vežbi: najbolji e1RM i najveća podignuta težina, svaki sa svojim datumom. Uz maksimum koji si
+upisao ručno piše **„Uneto“**, a uz ono što je došlo iz serije **„Postignuto“**. Za vežbe
 sa sopstvenom masom su oba broja ukupno opterećenje, i tako i piše ispod njih.
 
 ---
