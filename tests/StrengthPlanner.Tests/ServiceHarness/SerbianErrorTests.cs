@@ -45,16 +45,13 @@ public class SerbianErrorTests
         Assert.Equal("Lozinka mora da ima bar 10 karaktera.", Assert.Single(weak.Errors).Description);
         Assert.Equal("Lozinka nije ispravna.", describer.PasswordMismatch().Description);
         Assert.Equal("Link nije ispravan ili je istekao.", describer.InvalidToken().Description);
+        Assert.Equal(
+            "Nalog je u međuvremenu izmenjen. Osveži ekran i pokušaj ponovo.", describer.ConcurrencyFailure().Description);
+        Assert.Equal("Email adresa nije ispravna.", describer.InvalidEmail("a").Description);
+        Assert.Equal("Izmena nije sačuvana. Pokušaj ponovo.", describer.DefaultError().Description);
     }
 
     private static ApplicationUser Account(string email) => new() { UserName = email, Email = email };
-
-    /// <summary>The address is both the user name and the email, so Identity refuses a taken one twice.</summary>
-    [Fact]
-    public void TheSameRefusal_IsSaidOnce()
-    {
-        Assert.Equal(["Ista poruka.", "Druga."], new AuthException(["Ista poruka.", "Ista poruka.", "Druga."]).Errors);
-    }
 
     /// <summary>
     /// Two registrations of one address at once, on an installation without mail. The second is refused by Identity, whose

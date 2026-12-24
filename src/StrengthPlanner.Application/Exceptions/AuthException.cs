@@ -10,8 +10,7 @@ public class AuthException : Exception
 
     public AuthException(IEnumerable<string> errors) : base("Autentifikacija nije uspela.")
     {
-        // Identity odbija zauzetu adresu dva puta, kao korisničko ime i kao email; vežbač poruku čita jednom.
-        Errors = errors.Distinct().ToList();
+        Errors = errors.ToList();
     }
 
     public AuthException(string error) : this(new[] { error })
