@@ -51,6 +51,11 @@
   gap: 0.6rem;
 }
 
+// Dva objašnjenja jedno ispod drugog: razmak pokriva mete za dodir koje štrče iz svog reda (term.scss).
+app-term + app-term {
+  margin-top: 0.45rem;
+}
+
 .summary__item {
   border-top: 1px solid var(--color-border);
   display: grid;

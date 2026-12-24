@@ -2,7 +2,7 @@
   display: block;
 }
 
-// Meta za dodir je 44 px, a red ostaje visok koliko i tekst: višak pokrivaju negativne margine.
+// Meta za dodir je 44 px; negativne margine pokrivaju veći deo viška, pa je red viši samo za oko 10 px.
 summary {
   align-items: center;
   color: var(--color-muted);

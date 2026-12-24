@@ -9,10 +9,10 @@ const EXPLANATIONS = {
     'sopstvenom masom uračunata je i ona.',
   tm: 'TM je telesna masa koju vežba nosi; uz nju piše dodata težina.',
   deload:
-    'Deload je lakša nedelja: oko pola serija, 90% težine i više rezerve, da se umor skine pre nego što nastaviš.',
+    'Deload je lakša nedelja: oko pola serija, obično oko 90% težine i više rezerve, da se umor skine pre nego što nastaviš.',
   fatigue:
     'Ocena umora se računa kad završiš nedelju, iz rezerve, otkaza, snage, volumena i tvog odgovora posle treninga. ' +
-    'Što je veća, bliže si lakšoj nedelji.',
+    'Što je veća, umor je veći. Na srednjem i naprednom nivou visoka ocena povlači lakšu nedelju ranije, najviše jednom u bloku.',
 } as const;
 
 export type TermKey = keyof typeof EXPLANATIONS;

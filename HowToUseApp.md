@@ -502,8 +502,9 @@ nedelja sa njihovim treninzima; završene nedelje su skupljene u jedan red.
   povlači ocena od 0,60, a za napredne 0,50; najviše može da bude 1,20, kad su svih pet signala na
   maksimumu). Pojavljuje se tek kad je nedelja gotova.
 
-Oznake koje nisu svakodnevne (**RIR**, **e1RM**, **TM**, **deload**, ocena umora) imaju pored sebe ikonicu ⓘ: dodir otvara
-kratko objašnjenje, a drugi dodir ga zatvara.
+Oznake koje nisu svakodnevne (**RIR**, **e1RM**, **TM**, **deload**) na treningu, u rezimeu i u statistici imaju
+kratko objašnjenje uz ikonicu ⓘ: dodir ga otvara, a drugi dodir zatvara. Objašnjenje ocene umora stoji u završenoj
+nedelji, kad je otvoriš.
 
 Ovaj ekran **ništa ne pravi i ništa ne briše** — on je samo za trening. Blok koji je u toku
 pripada planu, pa bi prekid usred njega ostavio plan bez bloka. I pravljenje novog plana i

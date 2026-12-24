@@ -15,12 +15,13 @@ Pored oznake sada stoji ikonica ⓘ. Dodir otvara jednu ili dve rečenice na ist
 ## Odluke
 
 - **Zatvoreno je dok se ne dodirne.** Kartica vežbe je skraćena u #184 baš zato što je na njoj bilo previše teksta, pa
-  objašnjenje ne sme da ga vrati. Red sa oznakom je ostao iste visine, a meta za dodir je 44 px.
+  objašnjenje ne sme da ga vrati. Red sa oznakom je viši za oko 10 px, a meta za dodir je 44 px.
 - **Običan `details` element**, a ne oblačić: radi na dodir, sa tastature i sa čitačem ekrana bez dodatnog koda, i ne
   prekriva dugmad pored.
 - **Svi tekstovi su na jednom mestu** (`shared/components/term/term.ts`), da ista oznaka svuda znači isto. Rečenica o TM
   je tamo premeštena sa kartice vežbe.
-- **Ocena umora** je imala objašnjenje samo u `title` atributu, koji telefon ne pokazuje. Sada je i ona ovde.
+- **Ocena umora** je imala objašnjenje samo u `title` atributu, koji telefon ne pokazuje. Sada je i ona ovde. Tekst kaže
+  za koji nivo povlači lakšu nedelju, jer početniku ocena stoji, a deload zbog nje ne dobija.
 
 ## Usput, iz pregleda prethodne grane
 
