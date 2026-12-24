@@ -103,7 +103,7 @@ void Report(string name)
 if (args.Contains("reps"))
 {
     var racks = new (string Name, decimal Step, decimal From, decimal To)[] { ("bucica 4-20 kg", 2, 4, 20), ("sajla 5-40 kg", 2.5m, 5, 40), ("masina 10-80 kg", 5, 10, 80) };
-    foreach (var (min, max) in new[] { (10, 20), (8, 15), (10, 15), (12, 15), (12, 20), (8, 12) })
+    foreach (var (min, max) in new[] { (10, 20), (8, 15), (10, 15), (12, 15), (12, 20), (8, 12), (8, 14), (8, 13), (7, 11), (6, 10), (9, 19), (8, 18) })
     foreach (var rir in new[] { 1, 2 })
     {
         var line = $"{min}-{max} @RIR{rir}: ";
@@ -194,7 +194,7 @@ if (args.Contains("muscles"))
 }
 if (args.Contains("window"))
 {
-    foreach (var (min, max) in new[] { (10, 20), (8, 15) })
+    foreach (var (min, max) in new[] { (10, 20), (8, 15), (8, 12) })
         for (var number = 1; number <= 5; number++) { var week = Periodization.ForWeek(PeriodizationModel.LinearRising, number, min, max, 2, 4); Console.WriteLine($"{min}-{max} nedelja {number}: {week.RepRangeMin}-{week.RepRangeMax} @RIR{week.TargetRir}"); }
     return;
 }

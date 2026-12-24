@@ -71,7 +71,8 @@ Svaki izvor je otvoren i proveren drugi put; piše i kada je čitan samo sažeta
   pola ponavljanja po svakom dodatnom (Halperin i sar. 2022, sažetak). Nalazi nisu jednoznačni: u čučnju greška kod
   prijavljenog RIR 1 nije rasla sa dužinom serije (Zourdos i sar. 2021, sažetak), a za izolacije preko 12 ponavljanja nije
   nađeno nijedno merenje.
-- Duge serije su neprijatnije i duže traju (tri mala ogleda sa 25–30 ponavljanja ili lakšim teretom, 7 do 12 ljudi).
+- Duge serije su neprijatnije (tri mala ogleda sa 25–30 ponavljanja ili lakšim teretom, 7 do 12 ljudi, sažeci), a da duže
+  traju mereno je samo u jednom od njih (7 ljudi).
 
 Dakle: nije nađeno da je 10–20 „previše“ za rast, ni da je bolje. Verovatno je lošije za procenu rezerve, po kojoj aplikacija
 računa napredak, umor i volumen, ali to za izolacije nije mereno, a i 8–15 prelazi 12.
@@ -97,8 +98,8 @@ glavna dizanja dobijaju seriju više u 4. i 5. nedelji.
 - **Blok snage, izolacija do 4:** 773 para ispod minimuma umesto 434. Najviše gube bočni deltoid (+102), listovi (+60),
   biceps (+36) i kvadriceps (+36), pa latovi (+32). Kod vlasnika su ispod minimuma bočni deltoid (8 od 10), listovi (8 od 10)
   i biceps (7 do 9 od 10; u prvoj nedelji je i sada ispod). U bloku snage su ti mišići sporedni.
-- **Blok hipertrofije, izolacija do 5:** 429 umesto 313. Tu gube mišići koje rade i složene vežbe: grudi (+45), gornja leđa
-  (+34) i latovi (+14), a bočni deltoid ništa. Sa 4 bi bilo 675, i zato predlog tamo ostavlja 5.
+- **Blok hipertrofije, izolacija do 5:** 429 umesto 313. Tu najviše gube mišići koje rade i složene vežbe: grudi (+45),
+  gornja leđa (+34) i latovi (+14), a isto toliko i trbuh (+14); bočni deltoid ništa. Sa 4 bi bilo 675, i zato predlog tamo ostavlja 5.
 
 Ti minimumi su procena priručnika, uvećana za napredni nivo, a ne izmerena granica.
 
@@ -116,20 +117,35 @@ težina stoji dok se ne uradi više ponavljanja od propisanih.
 | 10–15 | 4 od 9, od 14 kg | 10 od 15 | 10 od 15 | 60 / 75 |
 | 8–12 | 3 od 9, od 16 kg | 9 od 15 | 9 od 15 | 48 / 60 |
 
-8–15 čuva skoro sve što je 10–20 donelo, jer je širok u odnosu na svoje dno. Usko 10–15 gubi pola bučica.
+8–15 u punom opsegu čuva skoro sve što je 10–20 donelo, jer je širok u odnosu na svoje dno. Usko 10–15 gubi pola bučica.
 
-Talas pomera i opseg: u linearnom bloku bi 8–15 u četvrtoj nedelji bilo 7–14, a u petoj **6–13** uz RIR 1. To je protiv ranije
-odluke da izolacija ne kreće od 8, jer je bočno podizanje na osam ponavljanja već teško za zglob. Zato predlog drži dno na 8.
+Talas pomera i opseg. U linearnom bloku su četvrta i peta nedelja sada 9–19 i 8–18. Sa 8–15 bi bile 7–14 i 6–13, a sa 8–12
+su 7–11 i 6–10. Kad se dno zadrži na 8, opseg se suzi, pa korak u petoj nedelji (8–13) staje samo na 4 od 9 bučica, isto kao
+kod 10–15.
+
+Svaki od ovih izbora menja raniju odluku (#91) da izolacija kreće od 10, jer je bočno podizanje na osam ponavljanja već teško
+za zglob.
 
 ## Predlog
 
 1. **Izolacija najviše 4 serije u bloku snage i 5 u bloku hipertrofije.**
-2. **Izolacije 8–15 umesto 10–20**, u oba bloka, a dno opsega ne ide ispod 8 (u petoj nedelji linearnog bloka 8–13).
+2. Izolacije 8–15 umesto 10–20, u oba bloka.
 
-Vlasnikova peta nedelja bi pala sa 120 na 96 serija, najduži trening sa 31 na 25, a najviše ponavljanja jedne izolacije sa 108
-na 52 (u drugoj i trećoj nedelji sa 120 na 60).
+Blaži izbor za serije je „5/5 bez talasa“: 105 serija i trening do 27, uz skoro istu cenu kao samo 5/5.
 
-Blaži izbor je „5/5 bez talasa“: 105 serija i trening do 27, uz skoro istu cenu kao samo 5/5.
+## Odluka vlasnika (24. decembar 2026)
+
+1. **Izolacija najviše 4 serije u bloku snage i 5 u bloku hipertrofije**, kao u predlogu.
+2. **Izolacije 8–12**, a ne predloženih 8–15.
+
+Vlasnikova peta nedelja time pada sa 120 na 96 serija, najduži trening sa 31 na 25, a najviše ponavljanja jedne izolacije sa
+108 na 40 (u drugoj i trećoj nedelji sa 120 na 48).
+
+Cena opsega 8–12 je poznata i prihvaćena: korak od 2 kg staje u opseg tek od bučice od 16 kg. Ispod toga aplikacija i dalje radi
+ono što je uvedeno u #85: cilj ponavljanja na kartici ide preko 12 dok korak ne bude zarađen, pa laka bučica ne skače na
+težinu koju vežbač ne može da izvede. Zauzvrat se iz svake takve serije do 12 ponavljanja ponovo čita procena maksimuma.
+
+Pravila se menjaju u sledećoj grani.
 
 ## Šta merenje ne pokazuje
 
