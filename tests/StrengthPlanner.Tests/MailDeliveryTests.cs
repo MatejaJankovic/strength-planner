@@ -128,6 +128,36 @@ public class MailDeliveryTests
         Assert.Null(server.Data);
     }
 
+    /// <summary>
+    /// The fake server itself: a client that gives up may reset the connection instead of closing it, and that is an
+    /// answer the test above waits for, not a failure of the server.
+    /// </summary>
+    [Fact]
+    public async Task TheSilentServer_AcceptsAResetConnection()
+    {
+        using var server = new FakeSmtpServer { SilentOn = "EHLO" };
+        var serving = server.ServeAsync();
+
+        // A bare socket: TcpClient shuts the connection down first, which the server reads as a clean end.
+        using (var client = new Socket(SocketType.Stream, ProtocolType.Tcp))
+        {
+            await client.ConnectAsync(IPAddress.Loopback, server.Port);
+            Assert.True(await client.ReceiveAsync(new byte[64]) > 0);
+            await client.SendAsync("EHLO test\r\n"u8.ToArray());
+
+            // A reset throws away what the server has not read yet, so the command has to arrive first.
+            for (var attempt = 0; attempt < 500 && !server.Describe(serving).Contains("EHLO"); attempt++)
+            {
+                await Task.Delay(10);
+            }
+
+            // Zero linger turns the close into a reset.
+            client.LingerState = new LingerOption(enable: true, seconds: 0);
+        }
+
+        await serving.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
     private sealed class RecordingLogger : ILogger<AccountMailWorker>
     {
         public List<string> Lines { get; } = new();
