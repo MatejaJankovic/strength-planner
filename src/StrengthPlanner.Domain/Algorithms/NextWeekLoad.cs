@@ -165,7 +165,7 @@ public static class NextWeekLoad
     /// <list type="bullet">
     /// <item>What was lifted, where the maximum allows it for the next prescription. Only a load between two steps gets
     /// here (32.5 kg on a machine that moves by 5): rounded down it would fall after a session done as asked.</item>
-    /// <item>A step that progression just gave, while the next week asks for no more reps and no more effort. In a wide
+    /// <item>A step that progression just gave, while the next week asks for no more reps and no larger reserve. In a wide
     /// range the step is given only when the floor stays within reach (<see cref="StepAbsorption"/>). In an inverse block
     /// the floor rises: 12 kg x 10 in 6-10 earns 14, and 14 kg is six reps to failure in 8-12. A narrow range (5 x 5,
     /// 3-4) carries its step on the reserve instead, which says nothing about another prescription.</item>

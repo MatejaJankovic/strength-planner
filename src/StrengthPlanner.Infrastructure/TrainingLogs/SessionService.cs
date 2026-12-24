@@ -781,15 +781,12 @@ public class SessionService : ISessionService
                 .OrderByDescending(other => other.WeekNumber)
                 .ThenByDescending(other => other.DayLabel == session.DayLabel)
                 .ToList();
-            var earlier = ofExercise.FirstOrDefault(other => other.TargetWeightKg is not null);
 
-            // Težinu je upisala progresija samo ako je vežba u ovom bloku već rađena.
+            // Šta je vežbač sam uneo posle poslednjeg podizanja, ima prednost nad svakom težinom iz bloka.
             var lastLiftedAt = ofExercise.Max(other => other.LiftedAt);
-            var waitsForItsWorkout = earlier is { LiftedAt: null }
-                                     && lastLiftedAt is not null
-                                     && !records.Any(record => record.ExerciseId == plan.ExerciseId
-                                                               && record.WorkoutSessionId is null
-                                                               && record.RecordedAt > lastLiftedAt);
+            var typedSince = records.Any(record => record.ExerciseId == plan.ExerciseId
+                                                   && record.WorkoutSessionId is null
+                                                   && record.RecordedAt > (lastLiftedAt ?? DateTime.MinValue));
 
             var trainingWeek = week.IsDeload
                 ? ofExercise.FirstOrDefault(other => other.DayLabel == session.DayLabel)?.Prescription
@@ -815,7 +812,17 @@ public class SessionService : ISessionService
                     weightStepKg);
                 var rangeIsPastTheEstimate = prescription.RepRangeMax > TrainingConstants.EpleyRepCap;
 
-                if (earlier is not null && (waitsForItsWorkout || rangeIsPastTheEstimate))
+                // Drugi dan iste vežbe se čita samo uz isti propis (benč na 3-5 ne govori o benču na 8-12), osim kad ničeg
+                // drugog nema.
+                var withLoad = ofExercise.Where(other => other.TargetWeightKg is not null).ToList();
+                var earlier = withLoad.FirstOrDefault(other =>
+                                  other.DayLabel == session.DayLabel || other.Prescription.Matches(prescription))
+                              ?? withLoad.FirstOrDefault();
+
+                // Težinu koja čeka je upisala progresija samo ako je vežba u ovom bloku već rađena.
+                var waitsForItsWorkout = earlier is { LiftedAt: null } && lastLiftedAt is not null;
+
+                if (earlier is not null && !typedSince && (waitsForItsWorkout || rangeIsPastTheEstimate))
                 {
                     var carried = NextWeekLoad.For(
                         earlier.TargetWeightKg,

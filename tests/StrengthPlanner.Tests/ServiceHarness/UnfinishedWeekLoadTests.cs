@@ -61,6 +61,29 @@ public class UnfinishedWeekLoadTests
         Assert.Equal((8m, false), shown);
     }
 
+    /// <summary>Isto važi i za opseg preko Epley granice: 12 kg za 12 uz RIR 1 daje 8,4, a ne 16 koliko je čekalo.</summary>
+    [Fact]
+    public async Task ANewTypedMaximum_WinsOverALongRangeToo()
+    {
+        var shown = await OpenAsync(new Case(
+            Planned: 14m, Lifted: (14m, 20, 1), WaitingKg: 16m, Skipped: (12, 20, 1), Opened: (12, 20, 1), TypedMaximumKg: 12m));
+
+        Assert.Equal((8m, false), shown);
+    }
+
+    /// <summary>
+    /// Ista vežba drugog dana ide na 3-5 i za ovu nedelju već ima upisanu težinu. Korak zarađen na 8-12 i dalje čeka: drugi dan
+    /// sa drugim propisom o njemu ne govori.
+    /// </summary>
+    [Fact]
+    public async Task AWaitingLoad_IsNotHiddenByAnotherDay()
+    {
+        var shown = await OpenAsync(new Case(
+            Planned: 14m, Lifted: (14m, 12, 2), WaitingKg: 16m, Skipped: Week, Opened: Week, OtherDayKg: 18m, OtherDayInOpenedWeek: true));
+
+        Assert.Equal((16m, true), shown);
+    }
+
     /// <summary>Isti propis, a težina koja čeka je manja od one iz maksimuma: posle slabog treninga je spuštena, i to važi.</summary>
     [Fact]
     public async Task ALoadThatWasTakenDown_StaysDown()
@@ -149,17 +172,36 @@ public class UnfinishedWeekLoadTests
         var ids = await SeedAsync(database, new Case(
             Planned: 14m, Lifted: (14m, 12, 2), WaitingKg: 16m, Skipped: Week, Opened: Week, AddWeekFour: true));
 
+        await StartWithAnotherExerciseAsync(database, ids.Opened);
+
         await using (var db = database.NewContext())
         {
-            var opened = await db.WorkoutSessions.SingleAsync(session => session.Id == ids.Opened);
-            opened.Status = SessionStatus.InProgress;
+            await SessionCompletionTests.NewService(db).CompleteAsync(database.UserId, ids.Opened, null, CancellationToken.None);
+        }
 
-            // Druga vežba je odrađena, jer se trening bez ijedne serije računa kao preskočen.
-            var other = Plan(await db.Exercises.Where(item => item.Name == "Cable Lateral Raise").Select(item => item.Id).SingleAsync(), Week, 10m);
-            other.WorkoutSessionId = opened.Id;
-            other.Order = 2;
-            other.SetLogs.Add(new SetLog { Id = Guid.NewGuid(), SetNumber = 1, WeightKg = 10m, Reps = 10, Rir = 1, PerformedAt = DateTime.UtcNow });
-            db.ExercisePlans.Add(other);
+        Assert.Null(await StoredAsync(database, ids.WeekFour));
+        Assert.Equal((16m, true), await ShowAsync(database, ids.WeekFour));
+    }
+
+    /// <summary>
+    /// Serije od 40 kg su upisane pogrešnoj vežbi, pa je sledeća nedelja dobila težinu iz njih. Kad se ispravkom obrišu, nestaje i
+    /// ta težina: trening tu vežbu nema ni planiranu ni rađenu sa težinom.
+    /// </summary>
+    [Fact]
+    public async Task ACorrectionThatDeletesTheSets_TakesTheirLoadBack()
+    {
+        using var database = new SqliteDatabase();
+        var ids = await SeedAsync(database, new Case(
+            Planned: null, Lifted: null, WaitingKg: null, Skipped: Week, Opened: Week, TypedMaximumKg: 14m, AddWeekFour: true));
+        await StartWithAnotherExerciseAsync(database, ids.Opened);
+        await using (var db = database.NewContext())
+        {
+            var plan = await db.ExercisePlans.SingleAsync(item =>
+                item.WorkoutSessionId == ids.Opened && item.Exercise.Name == "Lateral Raise");
+            db.SetLogs.Add(new SetLog
+            {
+                Id = Guid.NewGuid(), ExercisePlanId = plan.Id, SetNumber = 1, WeightKg = 40m, Reps = 8, Rir = 1, PerformedAt = DateTime.UtcNow
+            });
             await db.SaveChangesAsync();
         }
 
@@ -168,12 +210,46 @@ public class UnfinishedWeekLoadTests
             await SessionCompletionTests.NewService(db).CompleteAsync(database.UserId, ids.Opened, null, CancellationToken.None);
         }
 
-        await using var read = database.NewContext();
-        Assert.Null(await read.ExercisePlans
-            .Where(plan => plan.WorkoutSessionId == ids.WeekFour)
+        Assert.Equal(40m, await StoredAsync(database, ids.WeekFour));
+
+        await using (var db = database.NewContext())
+        {
+            await db.SetLogs.Where(set => set.WeightKg == 40m).ExecuteDeleteAsync();
+            await db.WorkoutSessions.Where(session => session.Id == ids.Opened)
+                .ExecuteUpdateAsync(set => set.SetProperty(session => session.RevisionPending, true));
+        }
+
+        await using (var db = database.NewContext())
+        {
+            await SessionCompletionTests.NewRevisionService(db).ReviseAsync(database.UserId, ids.Opened, CancellationToken.None);
+        }
+
+        Assert.Null(await StoredAsync(database, ids.WeekFour));
+    }
+
+    private static async Task<decimal?> StoredAsync(SqliteDatabase database, Guid sessionId)
+    {
+        await using var db = database.NewContext();
+        return await db.ExercisePlans
+            .Where(plan => plan.WorkoutSessionId == sessionId)
             .Select(plan => plan.TargetWeightKg)
-            .SingleAsync());
-        Assert.Equal((16m, true), await ShowAsync(database, ids.WeekFour));
+            .SingleAsync();
+    }
+
+    /// <summary>Započinje trening u kome je druga vežba odrađena: trening bez ijedne serije se računa kao preskočen.</summary>
+    private static async Task StartWithAnotherExerciseAsync(SqliteDatabase database, Guid sessionId)
+    {
+        await using var db = database.NewContext();
+        var opened = await db.WorkoutSessions.SingleAsync(session => session.Id == sessionId);
+        opened.Status = SessionStatus.InProgress;
+
+        var cable = await db.Exercises.Where(item => item.Name == "Cable Lateral Raise").Select(item => item.Id).SingleAsync();
+        var other = Plan(cable, Week, 10m);
+        other.WorkoutSessionId = opened.Id;
+        other.Order = 2;
+        other.SetLogs.Add(new SetLog { Id = Guid.NewGuid(), SetNumber = 1, WeightKg = 10m, Reps = 10, Rir = 1, PerformedAt = DateTime.UtcNow });
+        db.ExercisePlans.Add(other);
+        await db.SaveChangesAsync();
     }
 
     private sealed record Case(
@@ -187,6 +263,7 @@ public class UnfinishedWeekLoadTests
         decimal? TypedMaximumKg = null,
         decimal? OlderEstimateKg = null,
         decimal? OtherDayKg = null,
+        bool OtherDayInOpenedWeek = false,
         bool AddWeekFour = false,
         string EarlierDay = "Day A");
 
@@ -253,7 +330,7 @@ public class UnfinishedWeekLoadTests
         };
         if (setup.OtherDayKg is not null)
         {
-            weeks[1].Sessions.Add(Session("Day B", SessionStatus.Planned, Plan(raise, (3, 5, 2), setup.OtherDayKg)));
+            weeks[setup.OtherDayInOpenedWeek ? 2 : 1].Sessions.Add(Session("Day B", SessionStatus.Planned, Plan(raise, (3, 5, 2), setup.OtherDayKg)));
         }
 
         if (setup.AddWeekFour)
