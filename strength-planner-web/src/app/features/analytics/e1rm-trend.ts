@@ -7,6 +7,8 @@ import { extractErrorMessage } from '../../core/api/http-error';
 import { E1rmExerciseDto, E1rmPointDto } from '../../core/models/analytics.models';
 import { TIMED } from '../../shared/amount-label';
 import { LineChart } from '../../shared/components/line-chart/line-chart';
+import { shortDate } from '../../shared/day-label';
+import { DecimalLabelPipe } from '../../shared/number-pipes';
 
 type TrendState =
   | { status: 'loading' }
@@ -15,7 +17,7 @@ type TrendState =
 
 @Component({
   selector: 'app-e1rm-trend',
-  imports: [LineChart],
+  imports: [DecimalLabelPipe, LineChart],
   templateUrl: './e1rm-trend.html',
   styleUrl: './e1rm-trend.scss',
 })
@@ -69,7 +71,12 @@ export class E1rmTrend {
     return s.status === 'error' ? s.message : null;
   });
 
-  protected readonly labels = computed(() => this.points().map((p) => formatShort(p.recordedAt)));
+  /** Godina se piše tek kad istorija pređe granicu godine: tada bi dve tačke mogle da imaju isti dan. */
+  protected readonly labels = computed(() => {
+    const days = this.points().map((point) => new Date(point.recordedAt));
+    const withYear = new Set(days.map((day) => day.getFullYear())).size > 1;
+    return days.map((day) => shortDate(day, withYear));
+  });
   protected readonly values = computed(() => this.points().map((p) => Number(p.valueKg)));
   protected readonly hasData = computed(() => this.values().length > 0);
 
@@ -82,6 +89,8 @@ export class E1rmTrend {
     }
     return round1(values[values.length - 1] - values[0]);
   });
+
+  protected readonly abs = Math.abs;
 
   constructor() {
     this.loadExercises();
@@ -114,11 +123,6 @@ export class E1rmTrend {
   protected select(id: string): void {
     this.selectedId.set(id);
   }
-}
-
-function formatShort(iso: string): string {
-  const date = new Date(iso);
-  return `${date.getDate()}.${date.getMonth() + 1}.`;
 }
 
 function round1(value: number): number {

@@ -199,6 +199,10 @@ describe('ExerciseCatalog', () => {
     // Vrednost postavljena direktno preko API-ja mora da se vidi, a ne da tiho postane 0.5.
     load();
 
+    // Vrednost opcije se čita nazad i ostaje sa tačkom; zarez je samo u tekstu.
+    expect([...stepSelect().options].map((option) => option.value)).toContain('2.5');
+    expect([...stepSelect().options].map((option) => option.text.trim())).toContain('2,5 kg');
+
     const options = component().stepOptionsFor({ ...BACK_SQUAT, weightStepKg: 3.75 });
 
     expect(options).toContain(3.75);

@@ -63,7 +63,7 @@ describe('revisionNotes', () => {
   it('promenjenu ocenu umora piše sa nedeljom, nepromenjenu ne pominje', () => {
     expect(
       revisionNotes({ previousFatigueScore: 0.1, fatigueScore: 0.45, deloadKept: false }, 2),
-    ).toEqual(['Ocena umora nedelje 2: 0.10 → 0.45.']);
+    ).toEqual(['Ocena umora nedelje 2: 0,1 → 0,45.']);
     expect(
       revisionNotes({ previousFatigueScore: 0.3, fatigueScore: 0.3, deloadKept: false }, 2),
     ).toEqual([]);

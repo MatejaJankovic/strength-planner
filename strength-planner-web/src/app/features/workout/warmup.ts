@@ -1,4 +1,5 @@
 import { BAR_KG } from './plates';
+import { formatKg } from '../../shared/decimal';
 
 export interface WarmupSet {
   weightKg: number;
@@ -68,6 +69,6 @@ export function warmupSets(
 /** „40 kg × 5 · 60 kg × 3 · 80 kg × 1". */
 export function warmupLabel(sets: readonly WarmupSet[]): string {
   return sets
-    .map((set) => `${String(set.weightKg).replace('.', ',')} kg × ${set.reps}`)
+    .map((set) => `${formatKg(set.weightKg)} kg × ${set.reps}`)
     .join(' · ');
 }

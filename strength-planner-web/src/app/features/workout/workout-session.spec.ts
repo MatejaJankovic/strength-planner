@@ -694,7 +694,7 @@ describe('WorkoutSession: pomagala', () => {
       const byLabel = (label: string): HTMLButtonElement =>
         root.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement;
 
-      byLabel('Povećaj opterećenje za 2.5 kg').click();
+      byLabel('Povećaj opterećenje za 2,5 kg').click();
       byLabel('Više ponavljanja').click();
       button('3').click();
       fixture.detectChanges();

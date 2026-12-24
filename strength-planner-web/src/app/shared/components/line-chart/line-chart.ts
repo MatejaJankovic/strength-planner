@@ -18,6 +18,19 @@ import {
   Tooltip,
 } from 'chart.js';
 import { ThemeService } from '../../../core/theme/theme.service';
+import { decimalLabel, formatKg } from '../../decimal';
+
+// Bez ove dve funkcije Chart.js piše brojeve po jeziku pregledača („77.5“ na engleskom telefonu).
+
+/** Broj uz tačku, sa istom jednom decimalom koju ima i broj iznad grafika. */
+export function pointLabel(valueKg: number): string {
+  return `${decimalLabel(valueKg)} kg`;
+}
+
+/** Broj uz osu. Dve decimale, jer u uskom opsegu dve susedne crte na jednu decimalu imaju isti broj. */
+export function tickLabel(valueKg: number): string {
+  return formatKg(valueKg);
+}
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Filler);
 
@@ -123,7 +136,7 @@ export class LineChart implements OnDestroy {
             ...tooltipColors(colors),
             titleFont: tabular,
             bodyFont: tabular,
-            callbacks: { label: (item) => `${item.formattedValue} kg` },
+            callbacks: { label: (item) => pointLabel(item.parsed.y ?? 0) },
           },
         },
         scales: {
@@ -133,7 +146,7 @@ export class LineChart implements OnDestroy {
           },
           y: {
             grid: { color: border },
-            ticks: { color: muted, font: tabular },
+            ticks: { color: muted, font: tabular, callback: (value) => tickLabel(Number(value)) },
           },
         },
       },

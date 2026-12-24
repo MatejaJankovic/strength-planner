@@ -31,7 +31,7 @@
               <span class="trow__deload">Deload</span>
             }
           </span>
-          <span class="trow__value numeric">{{ row.tonnageKg | number: '1.0-0' }} kg</span>
+          <span class="trow__value numeric">{{ tonnageLabel(row.tonnageKg) }}</span>
         </div>
         <div class="track">
           <div class="track__bar" [style.width.%]="row.barPct"></div>
@@ -41,7 +41,7 @@
   </ul>
 
   <p class="ton-total">
-    Ukupno: <span class="numeric">{{ total() | number: '1.0-0' }} kg</span>
+    Ukupno: <span class="numeric">{{ tonnageLabel(total()) }}</span>
   </p>
 
   <p class="ton-note ton-note--scale">

@@ -109,8 +109,8 @@ Jedno polje zaista menja plan, pa ga popuni iskreno.
 | Vežbi po treningu | 5 | 6 | 6 |
 | Najviše složenih vežbi po treningu | 3 | 2 | 1 (u bloku snage 2) |
 | Serija po vežbi na startu | 3 | 4 | 4 |
-| Granice volumena (MEV/MAV/MRV) | ×0.8 | ×1.0 | ×1.2 |
-| Automatski deload zbog umora | **ne** | da (prag 0.60) | da (prag 0.50) |
+| Granice volumena (MEV/MAV/MRV) | ×0,8 | ×1,0 | ×1,2 |
+| Automatski deload zbog umora | **ne** | da (prag 0,60) | da (prag 0,50) |
 | Planirani deload u ravnom bloku | **ne** (četvrta nedelja je trenažna) | da | da |
 
 Početnik namerno **ne** dobija rani deload. Priručnik za deload kaže „Početnici ne treba da
@@ -137,8 +137,8 @@ trening nosi najviše oko 11 serija jednog mišića:
 - **Full Body (3 dana, 2 dana) i Legs Specialization:** gornja leđa mu ostaju ispod MEV-a ili bez
   vežbe, jer je veslanje na mestu koje napredni ne stigne;
 - gluteusi ostaju ispod MEV-a na većini šablona, a listovi i trbuh na Full Body;
-- u bloku snage Full Body (3 dana) biceps staje na 9.5 naspram MEV-a 10 u lakšim nedeljama
-  periodizovanog bloka (prva linearnog, prve dve obrnutog), a gornja leđa 3.5 do 5.5 naspram 6 u
+- u bloku snage Full Body (3 dana) biceps staje na 9,5 naspram MEV-a 10 u lakšim nedeljama
+  periodizovanog bloka (prva linearnog, prve dve obrnutog), a gornja leđa 3,5 do 5,5 naspram 6 u
   jedanaest nedelja: napredni tu uzima dve složene vežbe po treningu i nijedna nije veslanje.
 
 Zbirna grupa leđa je sve ovo krila: zgib je punio celu grupu, pa je izgledalo da ima dovoljno.
@@ -170,7 +170,7 @@ Barbell Row.
 
 **Kako se unosi:**
 
-1. Za svaku vežbu podesi vrednost — dugmad `−` i `+` menjaju po 2.5 kg, ili ukucaj broj
+1. Za svaku vežbu podesi vrednost — dugmad `−` i `+` menjaju po 2,5 kg, ili ukucaj broj
    direktno (0–500 kg).
 2. Klikni **Sačuvaj** za tu vežbu. Brojač na vrhu prati koliko je sačuvano („Sačuvano 2 / 5").
 3. Ako vežbaš još nešto što ti je bitno, izaberi je u **„Dodaj vežbu iz kataloga"** i
@@ -499,8 +499,8 @@ nedelja sa njihovim treninzima; završene nedelje su skupljene u jedan red.
   prve na spisku.
 - **Deload** oznaka na nedelji rasterećenja. Ako piše **„Deload zbog umora"**, tu nedelju
   je pomerio sistem na osnovu izmerenog zamora, a ne kalendar.
-- **„Umor 0.42"** — ocena umora izračunata iz završene nedelje (0 = odmoran; rasterećenje
-  povlači ocena od 0.60, a za napredne 0.50; najviše može da bude 1.20, kad su svih pet signala na
+- **„Umor 0,42"** — ocena umora izračunata iz završene nedelje (0 = odmoran; rasterećenje
+  povlači ocena od 0,60, a za napredne 0,50; najviše može da bude 1,20, kad su svih pet signala na
   maksimumu). Pojavljuje se tek kad je nedelja gotova.
 
 Ovaj ekran **ništa ne pravi i ništa ne briše** — on je samo za trening. Blok koji je u toku
@@ -544,7 +544,7 @@ Na otvorenoj kartici piše šta se traži:
 - **Opseg** — npr. `8–12` ponavljanja.
 - **RIR cilj** — koliko ponavljanja treba da ostane u rezervi (npr. `1`).
 - **Težina serije** — predlog sistema; dugmad `−` i `+` menjaju je za **korak te vežbe**
-  (šipka 2.5 kg, bučice 2 kg, mašina 5 kg — podesivo na ekranu „Vežbe").
+  (šipka 2,5 kg, bučice 2 kg, mašina 5 kg — podesivo na ekranu „Vežbe").
 
 Iznad polja za ponavljanja piše **„Ponavljanja · cilj N"**: N je broj ka kome dupla
 progresija radi. Kad ga sve serije dostignu, težina ide gore (detalji niže, u „Pravila koja
@@ -825,7 +825,7 @@ Za svaku vežbu piše:
 - **PR** — oznaka ako je to novi lični rekord.
 - **Sledeće** — opterećenje predloženo za istu vežbu u narednoj nedelji, sa razlikom prema
   težini koju si podigao (a za vežbu bez ijedne serije — prema onoj koja je bila planirana):
-  `102.5 kg ↑ +2.5` kad raste, `90 kg ↓ −10` pred deload, bez strelice kad se zadržava. Ako u bloku nema naredne nedelje, oznake nema — sledeći blok
+  `102,5 kg ↑ +2,5` kad raste, `90 kg ↓ −10` pred deload, bez strelice kad se zadržava. Ako u bloku nema naredne nedelje, oznake nema — sledeći blok
   svoje težine izvodi iz procene maksimuma. Vežba na vreme je nema ni posle deload-a u kome težina nije bila planirana;
   tada je vidiš kad otvoriš sledeći trening.
 
@@ -949,10 +949,10 @@ Dugme **„Vrati podrazumevane granice"** poništava naučeno.
 Svaka granica uči iz onoga što njoj pripada. **MRV** (plafon oporavka) čita umor: rezervu u
 RIR-u, otkaze i pad snage. **MAV** i **MEV** čitaju **napredak** — da li je ono što dižeš
 poraslo u odnosu na poslednju uporedivu nedelju. Snaga se čita iz **dve uporedive nedelje
-zaredom**, kao njihov prosek: „raste" znači da je prosek dva čitanja bar +2.5%, „pada" da je
-najviše −2.5%, a „stoji" sve između. Nedelja od +3% pa nedelja od −3% je dakle „stoji".
+zaredom**, kao njihov prosek: „raste" znači da je prosek dva čitanja bar +2,5%, „pada" da je
+najviše −2,5%, a „stoji" sve između. Nedelja od +3% pa nedelja od −3% je dakle „stoji".
 Jedna nedelja je pretežno šum: pogrešno procenjena rezerva za jedno ponavljanje pomera
-procenu maksimuma za oko 2.4%, a i sam maksimum varira iz dana u dan više nego što
+procenu maksimuma za oko 2,4%, a i sam maksimum varira iz dana u dan više nego što
 vežbač u nedelji stvarno napreduje.
 
 | Nedelja | Šta se pomera |
@@ -1120,8 +1120,8 @@ Ceo katalog, **jedan red po vežbi**. U redu stoje naziv, oznake, mišićne grup
 opterećenja.
 
 **Korak opterećenja** je najmanji skok težine dostupan za tu vežbu. Podrazumevano se izvodi
-iz sprave (šipka 2.5 kg, bučice 2 kg, mašina 5 kg), ali ako tvoja teretana ima druge tegove,
-promeni ga ovde (0.5, 1, 1.25, 2, 2.5, 5 ili 10 kg). Izmenjene vežbe nose oznaku
+iz sprave (šipka 2,5 kg, bučice 2 kg, mašina 5 kg), ali ako tvoja teretana ima druge tegove,
+promeni ga ovde (0,5; 1; 1,25; 2; 2,5; 5 ili 10 kg). Izmenjene vežbe nose oznaku
 „izmenjeno" i dugme za povratak na podrazumevano. **Ovo je jedno od korisnijih
 podešavanja** — pogrešan korak znači da ti sistem predlaže težine koje ne možeš da složiš.
 
@@ -1228,7 +1228,7 @@ lek finiji korak na ekranu „Vežbe" ili opseg umesto fiksnog broja.
 **Sopstvena masa je opterećenje.** Zgib, sklek i iskorak nose deo tvoje telesne mase: 100%,
 64% i 85% redom. Sve računice — korekcija, procena maksimuma, deload, tonaža — rade sa
 **ukupnim** opterećenjem, a prikazuje se i unosi ono što je *dodato*. Zato zgib sa +10 kg
-uz korekciju od 4.9% ne dobija 0.5 kg nego 4.4 kg: procenat se meri na celom poslu, ne na
+uz korekciju od 4,9% ne dobija 0,5 kg nego 4,4 kg: procenat se meri na celom poslu, ne na
 pojasu. Kada pravilo traži manje od tvog tela, predlog stane na sopstvenoj masi — dalje se
 napreduje ponavljanjima. Plank nema udeo, jer se radi na vreme, i ne koristi ga nijedan ugrađen šablon.
 
@@ -1245,24 +1245,24 @@ težina raste; teže → pada. Jedno ponavljanje rezerve vredi manje opterećenj
 
 | Propis | Jedan RIR vredi |
 |---|---|
-| snaga 3–6, RIR 2 | 2.7% |
-| hipertrofija 8–12, RIR 1 | 2.4% |
-| izolacija 10–20, RIR 1 | 2.2% |
+| snaga 3–6, RIR 2 | 2,7% |
+| hipertrofija 8–12, RIR 1 | 2,4% |
+| izolacija 10–20, RIR 1 | 2,2% |
 
 > Priručnik kaže da je jedno ponavljanje „otprilike 2–3%" opterećenja, i tabela ostaje u tom
 > rasponu. Ravnih 3% za svaku vežbu, gornja ivica raspona, lakoj seriji izolacije je davalo
 > oko 40% veću korekciju nego što njena ponavljanja opravdavaju: sajla od 50 kg posle 3 × 15
-> sa RIR 4 je išla na 55 kg, a po Epley-u tih 15 ponavljanja sa RIR 1 ide na 53.3 (predlog je
-> sada 52.5). Ista kriva sada važi za korekciju, procenu maksimuma, radnu težinu i korak.
+> sa RIR 4 je išla na 55 kg, a po Epley-u tih 15 ponavljanja sa RIR 1 ide na 53,3 (predlog je
+> sada 52,5). Ista kriva sada važi za korekciju, procenu maksimuma, radnu težinu i korak.
 
 Serija ispod donje granice opsega meri se kapacitetom: ponavljanja plus RIR, u odnosu na
 donju granicu. 5 ponavljanja sa RIR 2 u opsegu 8–12 je isto što i otkaz na 7, pa sledeći put
 težina pada. Zato isto odstupanje vredi isto u oba smera, a otkaz daleko ispod opsega stiže i
 do granice od −10%. Naviše granicu dostižu samo nedelje sa malo ponavljanja i ciljnim RIR-om 1
-(npr. 6–10 ili 3–5): RIR na ekranu ide do 5, a četiri poena iznad cilja su u 8–12 oko 9.8%.
+(npr. 6–10 ili 3–5): RIR na ekranu ide do 5, a četiri poena iznad cilja su u 8–12 oko 9,8%.
 
 Korak tega ograničava koliko fino korekcija može da se izrazi: do pet koraka težine (bučice
-do 10 kg, šipka i sajla do 12.5 kg, mašina do 25 kg) čak i punih −10% zaokruživanje vraća na
+do 10 kg, šipka i sajla do 12,5 kg, mašina do 25 kg) čak i punih −10% zaokruživanje vraća na
 istu težinu. Kad se to desi posle sesije koja je bila **ispod dna opsega** i bar **tri ponavljanja** teža
 od ciljnog RIR-a — na primer 5, 4 i 4 sa RIR 1 u opsegu 8–12 — težina se spušta za **jedan
 korak**, osim kad bi tako ostala prazna ruka (bučica od 2 kg nema lakšu). Manja razlika tu
@@ -1280,7 +1280,7 @@ Granica od 12 važi za **odrađena** ponavljanja, ne za efektivna. Serija od 12 
 efektivnih i daje procenu: rezerva se dodaje kao ponavljanja koja serija nije uradila, a
 granica od RIR 3 drži tu ekstrapolaciju kratkom. Granica na efektivnim ponavljanjima bi
 odbila i seriju od 10 sa RIR 3, najobičniju seriju hipertrofije. **Jedno ponavljanje do
-otkaza** je sam maksimum: 100 kg × 1 uz RIR 0 daje 100, a ne 103.3 koliko bi rekao Epley.
+otkaza** je sam maksimum: 100 kg × 1 uz RIR 0 daje 100, a ne 103,3 koliko bi rekao Epley.
 
 **Start novog bloka.** Uzima se **najbolja** procena iz poslednjih **56 dana**, ne poslednja
 — poslednji zapis može biti sa lošeg dana. Dva izuzetka: ako najbolja stoji više od **5%**
@@ -1299,17 +1299,17 @@ prethodne nedelje završi, ili se računaju pri otvaranju iz najsvežijeg maksim
 **Automatski deload.** Iz svake završene nedelje se računa ocena umora iz pet signala:
 odstupanje RIR-a, udeo serija do otkaza, pad procenjenog 1RM, volumen u odnosu na MRV i tvoj
 odgovor na pitanje „Kako se osećaš posle treninga?" (vidi ispod). Nijedan signal sam ne može da
-pokrene deload — najteži nosi 0.35 naspram praga 0.60, pa se bar dva moraju složiti, i to
+pokrene deload — najteži nosi 0,35 naspram praga 0,60, pa se bar dva moraju složiti, i to
 **i u krajnjem slučaju**: nedelja u kojoj je baš svaka serija
-išla do otkaza nosi taj jedan signal (0.25) i sama ne pokreće deload. Ne pokreće ga ni uz
-potvrđen pad snage (0.50) ni uz volumen na MRV-u (0.40), nego tek uz oba (0.65). Kad se pokrene: serije prepolovljene, opterećenje 90%
+išla do otkaza nosi taj jedan signal (0,25) i sama ne pokreće deload. Ne pokreće ga ni uz
+potvrđen pad snage (0,50) ni uz volumen na MRV-u (0,40), nego tek uz oba (0,65). Kad se pokrene: serije prepolovljene, opterećenje 90%
 stvarno korišćenog, ciljni RIR podignut za dva. Pokreće se najviše jednom po bloku.
 
 Pad snage se računa tek kad ga potvrdi i **prethodna uporediva nedelja**, padom od bar 1%.
-(Granice volumena sude drugačije: po proseku dve nedelje, uz prag od 2.5%.) Jedan slab dan spušta i rezervu i procenu maksimuma, pa bi „dva
+(Granice volumena sude drugačije: po proseku dve nedelje, uz prag od 2,5%.) Jedan slab dan spušta i rezervu i procenu maksimuma, pa bi „dva
 signala se slažu" bila jedna loša nedelja izbrojana dvaput. Nedelja hipertrofije koja je pala
-6% uz RIR jedan ispod cilja zato sama ne pokreće deload (0.35), a ista takva nedelja posle još
-jednog pada ga pokreće (0.60). U ravnom bloku od četiri nedelje pad snage zato ne može da
+6% uz RIR jedan ispod cilja zato sama ne pokreće deload (0,35), a ista takva nedelja posle još
+jednog pada ga pokreće (0,60). U ravnom bloku od četiri nedelje pad snage zato ne može da
 povuče deload: druga nedelja nema potvrdu, a posle treće ionako sledi planirani deload. Otkazi i
 rezerva i dalje mogu.
 
@@ -1317,20 +1317,20 @@ rezerva i dalje mogu.
 do 5 (iscrpljen). Ne čita se broj nego **porast**: koliko je prosek odgovora ove nedelje viši od proseka
 tvojih ranijih nedelja u istom bloku (nedelje rasterećenja se ne broje, jer se u njima osećaš bolje), pa nema
 „tačnog" odgovora, a ko uvek kaže 4 nema porast. Prva nedelja nema sa čim da se poredi. Porast od jednog
-poena daje signalu punu težinu (0.20), ali samo kad je i **prethodna nedelja** porasla za bar pola
+poena daje signalu punu težinu (0,20), ali samo kad je i **prethodna nedelja** porasla za bar pola
 poena: jedan slab dan spušta snagu i rezervu a diže i odgovor, pa bi jedna loša nedelja bila izbrojana tri
-puta. Težina je 0.20, a ne 0.25, jer bi uz rezervu (0.35) 0.25 dalo tačno prag 0.60 srednjeg nivoa — par koji
-deli uzrok tamo ne sme sam da pokrene rasterećenje (0.55), treći signal mora da se pridruži. **Za naprednog je
-prag 0.50**, pa tamo rezerva i potvrđen odgovor jesu dovoljni, kao što su to već bili rezerva i volumen na MRV-u
-(0.50); potvrda (dve nedelje zaredom) je ono što taj par čini retkim, a simulacija daje cenu: lažno
-rasterećenje kod naprednog koji napreduje na MAV-u 1.4% → 3.5%. Odgovor **sam, bez drugog signala**, nikad ne
+puta. Težina je 0,20, a ne 0,25, jer bi uz rezervu (0,35) 0,25 dalo tačno prag 0,60 srednjeg nivoa — par koji
+deli uzrok tamo ne sme sam da pokrene rasterećenje (0,55), treći signal mora da se pridruži. **Za naprednog je
+prag 0,50**, pa tamo rezerva i potvrđen odgovor jesu dovoljni, kao što su to već bili rezerva i volumen na MRV-u
+(0,50); potvrda (dve nedelje zaredom) je ono što taj par čini retkim, a simulacija daje cenu: lažno
+rasterećenje kod naprednog koji napreduje na MAV-u 1,4% → 3,5%. Odgovor **sam, bez drugog signala**, nikad ne
 pokreće deload. Početnik prag nema, pa njegov odgovor menja samo prikazanu ocenu. Ko ne odgovara dobija ocenu
-kao i pre. Ocena zato sada može da pređe 1 (najviše 1.20).
+kao i pre. Ocena zato sada može da pređe 1 (najviše 1,20).
 
 U ravnom bloku od četiri nedelje odgovor, kao ni pad snage, ne može da povuče rasterećenje: druga nedelja nema
 prethodnu koja bi je potvrdila, a posle treće ionako sledi planirano. U periodizovanom bloku od šest nedelja
 simulacija (`docs/simulations/subjective_fatigue.py`) daje: lažno rasterećenje kod vežbača koji napreduje na
-MRV-u 5-6% (bilo 2.7%), a stvaran pad od 3% nedeljno uhvaćen u oko 70% blokova (bilo 55%). **Pretpostavke
+MRV-u 5-6% (bilo 2,7%), a stvaran pad od 3% nedeljno uhvaćen u oko 70% blokova (bilo 55%). **Pretpostavke
 simulacije za odgovor nisu merene** (aplikacija ga do sada nije prikupljala): koliko odgovor prati stvaran umor
 i koliko deli uzrok sa slabim danom su brojevi izabrani u rasponu, ne izmereni.
 
@@ -1340,8 +1340,8 @@ se isti opseg na 90% odrađuje sa više u rezervi: sa maksimumom od 130 kg deloa
 RIR 1 se na toj težini dostiže tek na dvanaestom ponavljanju — po naporu skoro normalna
 radna serija. Opseg ponavljanja se ne dira, jer bi to promenilo i sam pokret.
 
-**Ocena umora je pravilo ovog sistema, ne merenje.** Težine signala (RIR 0.35, otkazi 0.25,
-pad snage 0.25, volumen 0.15, tvoj odgovor 0.20) i pragovi (0.60 za srednji nivo, 0.50 za napredni) ne potiču iz
+**Ocena umora je pravilo ovog sistema, ne merenje.** Težine signala (RIR 0,35, otkazi 0,25,
+pad snage 0,25, volumen 0,15, tvoj odgovor 0,20) i pragovi (0,60 za srednji nivo, 0,50 za napredni) ne potiču iz
 literature: nijedno istraživanje ne daje formulu po kojoj se ovi signali sabiraju u odluku o
 deload-u. Izabrani su tako da nijedan signal sam ne pokreće deload, a lažni deload-ovi i
 propušteni padovi su izmereni simulacijom (`docs/simulations/fatigue_signal_noise.py`). Šum u

@@ -39,7 +39,7 @@ export function announcedDeloadWeek(result: CompleteSessionResultDto): number | 
 }
 
 /**
- * Zašto uz rekord stoji strelica nadole (izveštaj o testiranju: PR i „75 kg ↓ −2.5“ na istoj vežbi). Rekord je
+ * Zašto uz rekord stoji strelica nadole (izveštaj o testiranju: PR i „75 kg ↓ −2,5“ na istoj vežbi). Rekord je
  * jedna serija, a predlog je ceo trening i ono što traži sledeća nedelja. Pred deload razlog je već rečen iznad
  * spiska.
  */

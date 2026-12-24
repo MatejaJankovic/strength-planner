@@ -127,6 +127,16 @@ describe('CompletionSummary', () => {
     expect(items[1]).toContain('nije odrađeno');
   });
 
+  it('procena i ocena umora imaju decimalni zarez', () => {
+    const root = render({
+      exercises: [exercise({ e1Rm: 101.55 })],
+      autoDeload: { triggeredByWeek: 2, deloadWeek: 3, fatigueScore: 0.654 } as CompleteSessionResultDto['autoDeload'],
+    });
+
+    expect(text(root)).toContain('101,6 kg');
+    expect(text(root)).toContain('(ocena 0,65)');
+  });
+
   it('najavljuje deload i objašnjava strelice', () => {
     const root = render({ nextDeloadWeek: 4, exercises: [exercise({ loadDropCause: 'Deload' })] });
 
@@ -137,7 +147,7 @@ describe('CompletionSummary', () => {
   it('uz rekord i strelicu nadole stoji razlog', () => {
     const root = render({ exercises: [exercise({ isPr: true, loadDropCause: 'HarderThanPlanned' })] });
 
-    expect(text(root)).toContain('75 kg ↓ −2.5');
+    expect(text(root)).toContain('75 kg ↓ −2,5');
     expect(text(root)).toContain('Rekord je iz najbolje serije.');
   });
 });

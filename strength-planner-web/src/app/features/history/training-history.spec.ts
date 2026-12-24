@@ -86,7 +86,7 @@ describe('TrainingHistory', () => {
 
     const rendered = text();
 
-    expect(rendered).toContain('Novembar 2026');
+    expect(rendered).toContain('Novembar 2026.');
     expect(rendered).toContain('Oktobar 2026');
     expect(rendered).toContain('3 treninga kroz sve planove');
     expect(fixture.nativeElement.querySelectorAll('.entry').length).toBe(3);
@@ -103,7 +103,7 @@ describe('TrainingHistory', () => {
     expect(rendered).toContain('12 serija');
     expect(rendered).toContain('4.380 kg');
     expect(rendered).toContain('Back Squat, Pull-up');
-    expect(rendered).toContain('čet, 12. nov');
+    expect(rendered).toContain('čet, 12. 11.');
   });
 
   it('beleška uz trening se vidi u istoriji, a trening bez nje ništa ne dobija', () => {
@@ -160,7 +160,7 @@ describe('TrainingHistory', () => {
     // Nedelja stoji u podnaslovu, a datum se ne izmišlja.
     expect(rendered).toContain('nedelja 3');
     expect((fixture.nativeElement as HTMLElement).querySelector('.entry__when')).toBeNull();
-    expect(rendered).not.toContain('čet, 12. nov');
+    expect(rendered).not.toContain('čet, 12. 11.');
     expect(rendered).not.toContain('0 serija');
   });
 

@@ -9,7 +9,9 @@ describe('loadLabel', () => {
   it('vežbu sa spoljnim opterećenjem piše kao i pre', () => {
     expect(loadLabel(100, false)).toBe('100 kg');
     expect(loadLabel(0, false)).toBe('0 kg');
-    expect(loadLabel(2.5, false)).toBe('2.5 kg');
+    expect(loadLabel(2.5, false)).toBe('2,5 kg');
+    // Druga decimala se ranije gubila: podignutih 81,25 kg je pisalo „81.3 kg“.
+    expect(loadLabel(81.25, false)).toBe('81,25 kg');
   });
 
   it('nula dodatnih kilograma je sopstvena masa', () => {
@@ -18,6 +20,6 @@ describe('loadLabel', () => {
 
   it('dodato opterećenje stoji uz telesnu masu', () => {
     expect(loadLabel(5, true)).toBe('TM + 5 kg');
-    expect(loadLabel(17.5, true)).toBe('TM + 17.5 kg');
+    expect(loadLabel(17.5, true)).toBe('TM + 17,5 kg');
   });
 });

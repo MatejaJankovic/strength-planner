@@ -40,7 +40,7 @@
         <span class="trend-summary__label">
           {{ lastIsTyped() ? 'Poslednji maksimum (unet)' : 'Poslednji e1RM' }}
         </span>
-        <span class="trend-summary__value numeric">{{ last() }} kg</span>
+        <span class="trend-summary__value numeric">{{ last()! | decimal }} kg</span>
       </div>
       @if (delta(); as d) {
         <span
@@ -48,7 +48,7 @@
           [class.is-up]="d > 0"
           [class.is-down]="d < 0"
         >
-          {{ d > 0 ? '↑ +' : '↓ ' }}{{ d }} kg
+          {{ d > 0 ? '↑ +' : '↓ −' }}{{ abs(d) | decimal }} kg
         </span>
       }
     </div>

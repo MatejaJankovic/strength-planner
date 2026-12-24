@@ -41,7 +41,7 @@ describe('PasskeyCard', () => {
     open();
 
     expect(text()).toContain('Telefon');
-    expect(text()).toContain('3.12.2026.');
+    expect(text()).toContain('3. 12. 2026.');
   });
 
   it('adds this device with the password, which does not stay in the form', async () => {

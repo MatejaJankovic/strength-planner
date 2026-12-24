@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { THEME_STORAGE_KEY, ThemeService } from '../../../core/theme/theme.service';
-import { LineChart, chartColors, tooltipColors } from './line-chart';
+import { LineChart, chartColors, pointLabel, tickLabel, tooltipColors } from './line-chart';
 
 describe('chartColors', () => {
   const read = (values: Record<string, string>) => ({ getPropertyValue: (name: string) => values[name] ?? '' });
@@ -49,6 +49,13 @@ describe('chartColors', () => {
  * kad se tema promeni. Chart.js ovde ne treba (jsdom nema 2D platno), pa se broji koliko puta se zove
  * crtanje.
  */
+describe('brojevi na grafiku', () => {
+  it('pišu se kao u ostatku aplikacije, a ne po jeziku pregledača', () => {
+    expect(pointLabel(106.25)).toBe('106,3 kg');
+    expect([102.25, 102.3].map(tickLabel)).toEqual(['102,25', '102,3']);
+  });
+});
+
 describe('LineChart', () => {
   afterEach(() => {
     TestBed.resetTestingModule();

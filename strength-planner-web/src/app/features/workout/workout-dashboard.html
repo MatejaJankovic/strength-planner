@@ -20,7 +20,7 @@
   <div class="plan-bar">
     <div class="plan-bar__chips">
       <app-stat-chip label="Cilj" [value]="goalLabel(plan.goal)" tone="accent" />
-      <app-stat-chip label="Početak" [value]="plan.startDate | date: 'd. M. y.'" />
+      <app-stat-chip label="Početak" [value]="calendarDateLabel(plan.startDate)" />
       <app-stat-chip label="Trajanje" [value]="plan.durationWeeks + ' ned.'" />
     </div>
   </div>
@@ -117,10 +117,10 @@
           } @else if (week.fatigueScore != null) {
             <span
               class="badge badge--muted"
-              [title]="'Ocena umora iz ove nedelje: ' + (week.fatigueScore | number: '1.0-2')"
+              [title]="'Ocena umora iz ove nedelje: ' + (week.fatigueScore | decimal: 2)"
             >
               <mat-icon aria-hidden="true">monitor_heart</mat-icon>
-              Umor {{ week.fatigueScore | number: '1.0-2' }}
+              Umor {{ week.fatigueScore | decimal: 2 }}
             </span>
           }
         </div>

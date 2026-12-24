@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -29,6 +28,7 @@ import { NoteField } from './note-field';
 import { RemoveExercise } from './remove-exercise';
 import { HOLD_MAX, HOLD_MIN, HOLD_STEP, REP_STEP_MAX, REP_STEP_MIN, SetDraft, isLoggable } from './set-draft';
 import { SetFeedback, setFeedback } from './set-feedback';
+import { DecimalLabelPipe, KgPipe } from '../../shared/number-pipes';
 import { SetSyncState } from './set-sync-state';
 import { setLabel, setsLine } from './sets-line';
 import { repTargetFor } from './step-absorption';
@@ -57,7 +57,7 @@ export interface SwapChoice {
  */
 @Component({
   selector: 'app-exercise-card',
-  imports: [DecimalPipe, MatIconModule, MatMenuModule, WeightStepper, StatChip, NoteField, RemoveExercise, SetSyncState],
+  imports: [DecimalLabelPipe, KgPipe, MatIconModule, MatMenuModule, WeightStepper, StatChip, NoteField, RemoveExercise, SetSyncState],
   templateUrl: './exercise-card.html',
   styleUrl: './exercise-card.scss',
 })

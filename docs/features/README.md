@@ -276,6 +276,7 @@ počela.
 | [Izmena i arhiviranje sopstvene vežbe](edit-own-exercise.md) | Sopstvena vežba se menja (tip samo dok nije u planu ili šablonu) i arhivira: ne nudi se, a istorija ostaje | #191 |
 | [Vežbe na vreme](timed-exercises.md) | Plank i sopstvene vežbe u sekundama: broje se u volumen, a ne govore ništa o snazi, naporu ni umoru | #192 |
 | [Vežbe i rekordi u analitici](analytics-exercise-menu.md) | Meni trenda počinje vežbama koje imaju procenu, od poslednje rađene; ručno unet maksimum piše „Uneto“, i svaki rekord ima svoj datum | #193 |
+| [Brojevi i datumi na srpskom](serbian-number-formats.md) | Zarez za decimale, tačka za hiljade i jedan oblik datuma na svim ekranima; podignutih 81,25 kg više ne piše kao 81.3 | #194 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

@@ -130,7 +130,7 @@ describe('ProfileHome — pregled profila', () => {
     const byLabel = new Map(rows.map((row) => [row.label, row.value]));
 
     expect(byLabel.get('Uzrast')).toBe('27');
-    expect(byLabel.get('Telesna masa')).toBe('82.5 kg');
+    expect(byLabel.get('Telesna masa')).toBe('82,5 kg');
     expect(byLabel.get('Visina')).toBe('183 cm');
     expect(byLabel.get('Nivo iskustva')).toBe('Srednji nivo');
     expect(byLabel.get('Pol')).toBe('Muški');

@@ -8,6 +8,7 @@ import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Loading } from '../../shared/components/loading/loading';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
 import { countLabel, exercisesLabel, groupByMonth, whenLabel } from './history-format';
+import { setsLabel } from '../../shared/sets-label';
 import { tonnageLabel } from '../../shared/tonnage';
 
 const PAGE_SIZE = 20;
@@ -46,6 +47,7 @@ export class TrainingHistory {
   protected readonly when = whenLabel;
   protected readonly count = countLabel;
   protected readonly tonnage = tonnageLabel;
+  protected readonly sets = setsLabel;
   protected readonly exercises = exercisesLabel;
 
   constructor() {

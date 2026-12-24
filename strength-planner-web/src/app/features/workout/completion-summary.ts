@@ -1,9 +1,9 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { CompleteSessionResultDto, CompletedExerciseSummaryDto } from '../../core/models/training.models';
 import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
 import { goalGenitive } from '../../core/models/goal';
+import { DecimalLabelPipe } from '../../shared/number-pipes';
 import { adjustmentCause } from './adjustment-cause';
 import { LoadFloorNote, loadFloorNote } from './load-floor-note';
 import { nextWeightLabel, nextWeightTone } from './next-weight-label';
@@ -16,7 +16,7 @@ import { announcedDeloadWeek, durationLabel, recordDropReason, tonnageChange, to
  */
 @Component({
   selector: 'app-completion-summary',
-  imports: [DecimalPipe, MatIconModule, StatChip],
+  imports: [DecimalLabelPipe, MatIconModule, StatChip],
   templateUrl: './completion-summary.html',
   styleUrl: './completion-summary.scss',
 })

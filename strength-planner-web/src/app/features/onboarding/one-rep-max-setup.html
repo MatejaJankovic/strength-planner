@@ -45,7 +45,7 @@
                 </span>
               } @else if (row.savedValueKg !== null) {
                 <span class="lift__current numeric">
-                  Trenutno: {{ row.savedValueKg | number: '1.0-1' }} kg
+                  Trenutno: {{ row.savedValueKg | kg }}
                 </span>
               }
               @if (row.savedAgeWeeks !== null) {
@@ -61,7 +61,7 @@
               <div class="lift__control lift__control--estimated">
                 <span class="lift__estimated numeric">
                   @if (row.savedValueKg !== null) {
-                    {{ row.savedValueKg | number: '1.0-1' }} kg
+                    {{ row.savedValueKg | decimal }} kg
                   } @else {
                     Još nema procene
                   }
@@ -77,7 +77,7 @@
                 <button
                   class="stepper__button"
                   type="button"
-                  aria-label="Smanji za 2.5 kg"
+                  aria-label="Smanji za 2,5 kg"
                   [disabled]="valueOf(row) <= 0"
                   (click)="step(row, -1)"
                 >
@@ -99,7 +99,7 @@
                 <button
                   class="stepper__button"
                   type="button"
-                  aria-label="Povećaj za 2.5 kg"
+                  aria-label="Povećaj za 2,5 kg"
                   (click)="step(row, 1)"
                 >
                   +

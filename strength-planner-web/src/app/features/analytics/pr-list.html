@@ -12,7 +12,7 @@
           <div class="pr__metric">
             <span class="pr__label">Najbolji e1RM</span>
             <span class="pr__value numeric">
-              {{ pr.bestE1Rm != null ? (pr.bestE1Rm | number: '1.0-1') + ' kg' : '-' }}
+              {{ pr.bestE1Rm != null ? (pr.bestE1Rm | decimal) + ' kg' : '-' }}
             </span>
             @if (pr.bestE1RmAt) {
               <span class="pr__date numeric">
@@ -23,7 +23,7 @@
           <div class="pr__metric">
             <span class="pr__label">Najveća težina</span>
             <span class="pr__value numeric">
-              {{ pr.bestWeight != null ? (pr.bestWeight | number: '1.0-1') + ' kg' : '-' }}
+              {{ pr.bestWeight != null ? (pr.bestWeight | kg) : '-' }}
             </span>
             @if (pr.bestWeightAt) {
               <span class="pr__date numeric">Postignuto {{ pr.bestWeightAt | date: 'd. M. y.' }}</span>

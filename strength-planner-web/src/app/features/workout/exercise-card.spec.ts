@@ -119,7 +119,7 @@ describe('ExerciseCard: prošli put', () => {
       }),
     );
 
-    expect(text()).toContain('Prošli put: 80 kg × 10, 82.5 kg × 8');
+    expect(text()).toContain('Prošli put: 80 kg × 10, 82,5 kg × 8');
     expect(text()).not.toContain('Danas po seriji');
   });
 

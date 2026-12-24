@@ -7,7 +7,7 @@ import { nextWeightLabel, nextWeightTone } from './next-weight-label';
  */
 describe('nextWeightLabel', () => {
   it('prikazuje razliku kada predlog raste', () => {
-    expect(nextWeightLabel({ nextWeightKg: 102.5, weightChangeKg: 2.5, isBodyweight: false })).toBe('102.5 kg ↑ +2.5');
+    expect(nextWeightLabel({ nextWeightKg: 102.5, weightChangeKg: 2.5, isBodyweight: false })).toBe('102,5 kg ↑ +2,5');
   });
 
   it('prikazuje pad pred deload', () => {
@@ -31,7 +31,7 @@ describe('nextWeightLabel', () => {
     // Zgib: predlog je ono sto ide na pojas, a ne ukupno opterecenje.
     expect(
       nextWeightLabel({ nextWeightKg: 17.5, weightChangeKg: 7.5, isBodyweight: true }),
-    ).toBe('TM + 17.5 kg ↑ +7.5');
+    ).toBe('TM + 17,5 kg ↑ +7,5');
   });
 
   it('nula dodatnih kilograma je sopstvena masa, ne prazno polje', () => {

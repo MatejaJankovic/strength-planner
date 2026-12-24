@@ -1,3 +1,5 @@
+import { formatKg } from '../../shared/decimal';
+
 /**
  * Kako se piše opterećenje vežbe koju opterećuje sopstveno telo.
  *
@@ -14,9 +16,4 @@ export function loadLabel(addedKg: number, isBodyweight: boolean): string {
   }
 
   return addedKg > 0 ? `TM + ${formatKg(addedKg)} kg` : 'TM';
-}
-
-/** Kilogrami se pišu kao i svuda u aplikaciji: bez decimale kada je cela vrednost. */
-export function formatKg(value: number): string {
-  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
 }

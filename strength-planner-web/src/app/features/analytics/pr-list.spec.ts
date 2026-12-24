@@ -37,6 +37,13 @@ describe('PrList', () => {
     ]);
   });
 
+  it('procena ima jednu decimalu, a podignuta težina obe', () => {
+    expect(metrics({ ...bench, bestE1Rm: 106.25, bestWeight: 81.25 })).toEqual([
+      'Najbolji e1RM 106,3 kg Postignuto 16. 12. 2026.',
+      'Najveća težina 81,25 kg Postignuto 9. 11. 2026.',
+    ]);
+  });
+
   it('bez podignute serije nema ni datuma uz crticu', () => {
     expect(metrics({ ...bench, bestE1RmIsTyped: true, bestWeight: null, bestWeightAt: null })[1]).toBe('Najveća težina -');
   });

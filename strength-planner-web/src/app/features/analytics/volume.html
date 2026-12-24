@@ -43,7 +43,7 @@
       <li class="vrow">
         <div class="vrow__head">
           <span class="vrow__muscle">{{ row.muscle }}</span>
-          <span class="vrow__sets numeric">{{ row.sets | number: '1.0-1' }} serija</span>
+          <span class="vrow__sets numeric">{{ setsLabel(row.sets) }}</span>
         </div>
         <div class="track">
           <div
@@ -61,7 +61,7 @@
             <strong>MAV {{ row.mav }}</strong>
             <span class="vrow__learned">(deload - cilj se ne gađa)</span>
           } @else if (row.weekTarget !== null) {
-            <strong>cilj ove nedelje {{ row.weekTarget | number: '1.0-1' }}</strong>
+            <strong>cilj ove nedelje {{ row.weekTarget | decimal }}</strong>
             <span class="vrow__learned">(MAV {{ row.mav }})</span>
           } @else {
             <strong>cilj {{ row.mav }}</strong>

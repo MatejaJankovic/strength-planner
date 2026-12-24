@@ -31,7 +31,7 @@
         <strong>Nedelja {{ deload.deloadWeek }} je pretvorena u deload.</strong>
         <p>
           Nedelja {{ deload.triggeredByWeek }} pokazala je nakupljen umor
-          (ocena {{ deload.fatigueScore | number: '1.0-2' }}). Serije su
+          (ocena {{ deload.fatigueScore | decimal: 2 }}). Serije su
           prepolovljene, a opterećenje spušteno na 90% - pa da se vratiš jači.
         </p>
         @if (deload.plannedDeloadReleasedWeek; as released) {
@@ -111,7 +111,7 @@
           @if (ex.e1Rm != null) {
             <app-stat-chip
               [label]="ex.isBodyweight ? 'e1RM (ukupno)' : 'e1RM'"
-              [value]="(ex.e1Rm | number: '1.0-1') + ' kg'"
+              [value]="(ex.e1Rm | decimal) + ' kg'"
             />
           }
           @if (ex.isPr) {

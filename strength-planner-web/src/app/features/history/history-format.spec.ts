@@ -1,7 +1,6 @@
 import { HistoryEntryDto } from '../../core/models/training.models';
 import {
   countLabel,
-  dayLabel,
   exercisesLabel,
   groupByMonth,
   monthHeading,
@@ -32,13 +31,12 @@ describe('history formatting', () => {
   const NOV_12 = new Date(2026, 10, 12, 12).toISOString();
   const DEC_1 = new Date(2026, 11, 1, 12).toISOString();
 
-  it('mesec i dan se pišu na srpskom', () => {
-    expect(monthHeading(NOV_12)).toBe('Novembar 2026');
-    expect(dayLabel(NOV_12)).toBe('čet, 12. nov');
+  it('mesec se piše na srpskom', () => {
+    expect(monthHeading(NOV_12)).toBe('Novembar 2026.');
   });
 
   it('nepoznat dan se ne piše kao datum', () => {
-    expect(whenLabel({ date: NOV_12, dateKnown: true })).toBe('čet, 12. nov');
+    expect(whenLabel({ date: NOV_12, dateKnown: true })).toBe('čet, 12. 11.');
     expect(whenLabel({ date: NOV_12, dateKnown: false })).toBe('');
   });
 
@@ -62,7 +60,7 @@ describe('history formatting', () => {
     const NOV_10 = new Date(2026, 10, 10, 12).toISOString();
     const months = groupByMonth([entry(DEC_1), entry(NOV_12), entry(NOV_10)]);
 
-    expect(months.map((month) => month.heading)).toEqual(['Decembar 2026', 'Novembar 2026']);
+    expect(months.map((month) => month.heading)).toEqual(['Decembar 2026.', 'Novembar 2026.']);
     expect(months.map((month) => month.entries.length)).toEqual([1, 2]);
   });
 

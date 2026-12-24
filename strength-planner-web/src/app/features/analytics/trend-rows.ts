@@ -1,4 +1,5 @@
 import { TrendDto, TrendWeekDto } from '../../core/models/analytics.models';
+import { calendarDay, shortDate } from '../../shared/day-label';
 
 /** Šta se meri po nedelji: tonaža, sve serije, ili serije jednog mišića. */
 export type TrendMetric = { kind: 'tonnage' } | { kind: 'sets' } | { kind: 'muscle'; muscle: string };
@@ -16,13 +17,11 @@ export const TREND_RANGES: readonly TrendRange[] = [
   { label: 'Sve', weeks: 0 },
 ];
 
-const MONTHS_SHORT = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec'];
-
 export interface TrendRow {
   weekStart: string;
   /** Poslednji red je uvek tekuća nedelja: serije su u toku, pa njen zbir nije pad. */
   isCurrent: boolean;
-  /** „23. nov": ponedeljak nedelje. */
+  /** „23. 11.“: ponedeljak nedelje. */
   label: string;
   value: number;
   /** Širina trake, 0 do 100, prema najvećoj vrednosti u prikazanom opsegu. */
@@ -35,13 +34,11 @@ export interface TrendRow {
 }
 
 /**
- * Ponedeljak nedelje: „23. nov", a sa godinom („23. nov 2025") kad pregled prelazi granicu godine.
- * Čita se u UTC-u, kao i server.
+ * Ponedeljak nedelje: „23. 11.“, a sa godinom („23. 11. 2025.“) kad pregled prelazi granicu godine.
+ * Čita se kao dan u kalendaru, jer je i server računa u UTC-u.
  */
 export function weekLabel(iso: string, withYear = false): string {
-  const date = new Date(iso);
-  const label = `${date.getUTCDate()}. ${MONTHS_SHORT[date.getUTCMonth()]}`;
-  return withYear ? `${label} ${date.getUTCFullYear()}` : label;
+  return shortDate(calendarDay(iso), withYear);
 }
 
 /**

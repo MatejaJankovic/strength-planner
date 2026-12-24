@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -6,6 +5,8 @@ import { AnalyticsService } from '../../core/api/analytics.service';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { VolumeItemDto } from '../../core/models/analytics.models';
 import { MesocycleSummaryDto } from '../../core/models/training.models';
+import { DecimalLabelPipe } from '../../shared/number-pipes';
+import { setsLabel } from '../../shared/sets-label';
 
 type VolumeState =
   | { status: 'loading' }
@@ -28,7 +29,7 @@ interface VolumeRow extends VolumeItemDto {
 
 @Component({
   selector: 'app-volume',
-  imports: [DecimalPipe],
+  imports: [DecimalLabelPipe],
   templateUrl: './volume.html',
   styleUrl: './volume.scss',
 })
@@ -134,6 +135,8 @@ export class Volume {
   protected readonly personalCount = computed(
     () => this.rows().filter((row) => row.isPersonal).length,
   );
+
+  protected readonly setsLabel = setsLabel;
 
   protected selectMeso(id: string): void {
     this.chosenMesoId.set(id);
