@@ -179,7 +179,7 @@ razrešavanje naziva po ključu `custom:{guid}`.
 - **Ponavljanja iznad 12 nisu dozvoljena.** Za vežbe koje se tradicionalno rade u 15-20
   ponavljanja (list, trbušnjaci) to je stvarno ograničenje. Podizanje granice traži da e1RM
   prestane da bude jedina mera napretka, što je veći zahvat od ovog.
-- **Redosled vežbi u danu se ne može menjati prevlačenjem**; od runde 21 se menja strelicama pored vežbe
+- **Redosled vežbi u danu se ne može menjati prevlačenjem**; od runde 22 se menja strelicama pored vežbe
   ([`template-copy-and-order.md`](template-copy-and-order.md)).
 - **Lični šablon ne nosi upozorenje** kao dvodnevni ugrađeni ("ispod minimalnog volumena").
   Preraspodela ka MAV-u i dalje radi, pa se odstupanje vidi u analitici volumena, ali ne i

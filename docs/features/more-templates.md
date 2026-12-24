@@ -216,7 +216,7 @@ Priručnik naprednom daje *„do 3 složene vežbe nedeljno"*, ali sistem primen
 **po treningu**. Na šest treninga nedeljno to ispadne šest složenih vežbi. Napredni vežbač
 koji hoće da ostane u okviru iz priručnika treba da bira šablon do tri dana nedeljno.
 
-> **Kasnije (runda 21):** napredni ima dve složene vežbe po treningu, pa ni tri dana više ne staju u taj okvir. Razlog i
+> **Kasnije (runda 22):** napredni ima dve složene vežbe po treningu, pa ni tri dana više ne staju u taj okvir. Razlog i
 > merenje su u [advanced-two-compounds.md](advanced-two-compounds.md).
 
 ### Dugoročni plan u toku menja oblik narednog bloka
