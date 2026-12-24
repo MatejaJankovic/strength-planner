@@ -657,6 +657,12 @@ public class WorkoutTemplateCatalogTests
             ["full-body/Upper Back"] = Composition,
             ["legs-specialization/Upper Back"] = Composition,
             ["upper-lower-ppl/Upper Back"] = Composition,
+            // Od #200 izolacija staje na 5 serija. Na oba Full Body šablona napredni za grudi ima samo dve izolacije (10
+            // uz MEV 12), a na Upper/Lower za gornja leđa pola Face Pull-a i pola mrtvog dizanja (5,5 uz MEV 6).
+            ["full-body/Chest"] = Composition,
+            ["full-body-4/Chest"] = Composition,
+            ["upper-lower/Upper Back"] = Composition,
+            ["upper-lower-x3/Upper Back"] = Composition,
         };
 
         var found = new Dictionary<string, string>();
@@ -698,13 +704,13 @@ public class WorkoutTemplateCatalogTests
     }
 
     /// <summary>
-    /// Ono što uputstvo naprednom preporučuje, drži test. Do podele leđa (R20) Upper/Lower x3 mu je davao MEV za
-    /// svaki mišić u svakoj trenažnoj nedelji svakog modela koji čarobnjak nudi. Sada gornja leđa u hipertrofiji
-    /// padaju za jednu seriju (5 uz MEV 6) u prvoj nedelji linearnog bloka i u prve dve obrnutog, i na x3 i na
-    /// Upper/Lower (4 dana). To je ono što je zbirna grupa leđa krila: napredni uzima jednu složenu vežbu po treningu,
-    /// pa se na Upper danu bira ili veslanje ili zgib. Upper/Lower (4 dana) pada još samo u bloku snage, za biceps,
-    /// u prvoj nedelji linearnog bloka i u prve dve obrnutog. Gluteusi su tu padali dok je mrtvo dizanje
-    /// bilo vežba za leđa (F16).
+    /// Ono što uputstvo kaže o šablonima koje naprednom preporučuje, drži test. Do podele leđa (R20) i granice serija
+    /// po izolaciji (#200) Upper/Lower x3 mu je davao MEV za svaki mišić u svakoj nedelji. Sada:
+    ///
+    /// - u bloku snage izolacija staje na 4, a bočni deltoid i listovi na Upper/Lower (4 dana) imaju po dve vežbe nedeljno,
+    ///   dakle 8 uz MEV 10. Na x3 to važi samo za bočni deltoid. Biceps ima jednu izolaciju;
+    /// - u hipertrofiji gornja leđa imaju 5,5 uz MEV 6: napredni uzima jednu složenu vežbu po treningu, a na Upper danima
+    ///   su to benč i zgib, pa veslanja nema i ostaju Face Pull i mrtvo dizanje, svaki sa pola serije.
     /// </summary>
     [Fact]
     public void TheTemplatesTheGuideRecommends_GiveAnAdvancedLifterMev_WhereTheGuideSays()
@@ -735,7 +741,7 @@ public class WorkoutTemplateCatalogTests
 
                     if (week.Weekly(seed.Muscle) < mev)
                     {
-                        belowMev.Add($"{key} {goal} {model} w{weekNumber} {seed.Muscle}");
+                        belowMev.Add($"{key} {goal} {seed.Muscle}");
                     }
                 }
             }
@@ -744,19 +750,15 @@ public class WorkoutTemplateCatalogTests
         Assert.Equal(
             new[]
             {
-                "upper-lower Strength LinearRising w1 Biceps",
-                "upper-lower Strength Inverse w1 Biceps",
-                "upper-lower Strength Inverse w2 Biceps",
-                // R20: gornja leđa naprednog u hipertrofiji na Upper/Lower, u tri nedelje sa serijom manje (5 uz MEV 6).
-                // Zbirna grupa leđa je to krila; latovi su tu u zoni.
-                "upper-lower Hypertrophy LinearRising w1 Upper Back",
-                "upper-lower Hypertrophy Inverse w1 Upper Back",
-                "upper-lower Hypertrophy Inverse w2 Upper Back",
-                "upper-lower-x3 Hypertrophy LinearRising w1 Upper Back",
-                "upper-lower-x3 Hypertrophy Inverse w1 Upper Back",
-                "upper-lower-x3 Hypertrophy Inverse w2 Upper Back",
+                // Svih trinaest trenažnih nedelja (3 ravne, 5 linearnih, 5 obrnutih), jer je granica ista u svakoj.
+                "upper-lower Strength Biceps: 13",
+                "upper-lower Strength Calves: 13",
+                "upper-lower Strength Side Delts: 13",
+                "upper-lower Hypertrophy Upper Back: 13",
+                "upper-lower-x3 Strength Side Delts: 13",
+                "upper-lower-x3 Hypertrophy Upper Back: 13",
             }.Order(),
-            belowMev.Order());
+            belowMev.GroupBy(entry => entry).Select(group => $"{group.Key}: {group.Count()}").Order());
     }
 
     /// <summary>
@@ -822,27 +824,47 @@ public class WorkoutTemplateCatalogTests
         Assert.Equal(
             new[]
             {
-                "LinearRising w1 Biceps 9.5",
-                "Inverse w1 Biceps 9.5",
-                "Inverse w2 Biceps 9.5",
                 // R20: leđa su tu bila 11.5 uz MEV 12 u tri nedelje. Podeljena, latovi stoje u zoni (zgib i
-                // pulldown), a gornja leđa su ispod MEV-a 6 u jedanaest nedelja (3.5 do 5.5): napredni u bloku snage
-                // uzima dve složene vežbe po treningu, i nijedna nije veslanje; ostaje Face Pull i pola mrtvog
-                // dizanja. Veslanje umesto drugog čučnja (Front Squat na danu C) bi to popravilo, ali bi kvadriceps
-                // i gluteuse ostavilo bez drugog čučnja u nedelji, pa nije uzeto.
+                // pulldown), a gornja leđa su ispod MEV-a 6 (3.5 do 5): napredni u bloku snage uzima dve složene vežbe po
+                // treningu, i nijedna nije veslanje; ostaje Face Pull i pola mrtvog dizanja. Veslanje umesto drugog čučnja
+                // (Front Squat na danu C) bi to popravilo, ali bi kvadriceps i gluteuse ostavilo bez drugog čučnja.
+                // Od #200 Face Pull i Leg Curl staju na 4 serije, pa je zadnja loža pola serije do seriju i po ispod MEV-a 7 u
+                // svakoj nedelji, a u nedeljama sa serijom manje ispod su i grudi i bočni deltoid.
+                "Flat w1 Hamstrings 6.0",
                 "Flat w1 Upper Back 4.5",
+                "Flat w2 Hamstrings 6.0",
                 "Flat w2 Upper Back 4.5",
+                "Flat w3 Hamstrings 6.0",
                 "Flat w3 Upper Back 4.5",
+                "Inverse w1 Biceps 9.5",
+                "Inverse w1 Chest 11.0",
+                "Inverse w1 Hamstrings 5.5",
+                "Inverse w1 Side Delts 9.5",
                 "Inverse w1 Upper Back 3.5",
+                "Inverse w2 Biceps 9.5",
+                "Inverse w2 Chest 11.0",
+                "Inverse w2 Hamstrings 5.5",
+                "Inverse w2 Side Delts 9.5",
                 "Inverse w2 Upper Back 3.5",
+                "Inverse w3 Hamstrings 6.0",
                 "Inverse w3 Upper Back 4.5",
-                "Inverse w4 Upper Back 5.5",
+                "Inverse w4 Hamstrings 6.0",
+                "Inverse w4 Upper Back 4.5",
+                "Inverse w5 Hamstrings 6.5",
+                "Inverse w5 Upper Back 5.0",
+                "LinearRising w1 Biceps 9.5",
+                "LinearRising w1 Chest 11.0",
+                "LinearRising w1 Hamstrings 5.5",
+                "LinearRising w1 Side Delts 9.5",
                 "LinearRising w1 Upper Back 3.5",
+                "LinearRising w2 Hamstrings 6.0",
                 "LinearRising w2 Upper Back 4.5",
+                "LinearRising w3 Hamstrings 6.0",
                 "LinearRising w3 Upper Back 4.5",
-                "LinearRising w1 Hamstrings 6.5",
-                "Inverse w1 Hamstrings 6.5",
-                "Inverse w2 Hamstrings 6.5",
+                "LinearRising w4 Hamstrings 6.5",
+                "LinearRising w4 Upper Back 5.0",
+                "LinearRising w5 Hamstrings 6.5",
+                "LinearRising w5 Upper Back 5.0",
             }.Order(),
             belowMev.Order());
 

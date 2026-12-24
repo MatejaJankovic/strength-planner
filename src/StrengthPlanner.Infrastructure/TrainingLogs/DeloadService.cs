@@ -243,6 +243,7 @@ public sealed class DeloadService
                 plan.WorkoutSession.DayLabel,
                 plan.ExerciseId,
                 plan.PrescribedSets,
+                plan.MaxSets,
                 plan.BaseRepRangeMax,
                 plan.Order,
                 plan.WorkoutSession.TrainingWeek.WeekNumber
@@ -263,7 +264,10 @@ public sealed class DeloadService
                 group => group.Key,
                 group =>
                 {
-                    var sample = group.First();
+                    // Prvo nedelja koju nijedna granica nije dotakla; ostale ne kažu svoj polazni broj.
+                    var sample = group
+                        .OrderByDescending(item => ExercisePrescriptions.ShowsItsBase(item.PrescribedSets, item.MaxSets))
+                        .First();
                     return Periodization.BaseSetsFrom(
                         model,
                         sample.WeekNumber,
@@ -300,7 +304,9 @@ public sealed class DeloadService
             // Vežbi na vreme periodizacija pomera samo serije; trajanje je u rasterećenju ostalo isto.
             if (plan.SecondsMin is not null)
             {
-                plan.TargetSets = Periodization.ForTimedWeek(model, level, autoDeloadWeekNumber, baseSets).Sets;
+                plan.TargetSets = ExercisePrescriptions.Capped(
+                    Periodization.ForTimedWeek(model, level, autoDeloadWeekNumber, baseSets),
+                    plan.MaxSets).Sets;
                 plan.PrescribedSets = plan.TargetSets;
                 continue;
             }
@@ -311,7 +317,7 @@ public sealed class DeloadService
             // Osnovni opseg se čita iz samog plana, ne iz cilja: vežba iz ličnog šablona
             // nosi opseg koji je korisnik uneo, pa bi opseg cilja ovde tiho prepisao njegov
             // unos. Za ugrađen šablon su te dve vrednosti iste, pa se ponaša kao i ranije.
-            var prescription = Periodization.ForWeek(
+            var prescription = ExercisePrescriptions.Capped(Periodization.ForWeek(
                 model,
                 autoDeloadWeekNumber,
                 plan.BaseRepRangeMin,
@@ -320,7 +326,7 @@ public sealed class DeloadService
                 // deload, pa nosi RIR deload-a (cilj + DeloadRirShift). Propisati nedelju
                 // iz njega znacilo bi trenaznu nedelju dve rezerve laksu od plana.
                 goal.TargetRir,
-                baseSets);
+                baseSets), plan.MaxSets);
 
             // Nedelja dobija nov propis, pa se sidro pomera zajedno sa predlogom;
             // balansiranje volumena posle ovoga kreće od nove vrednosti.

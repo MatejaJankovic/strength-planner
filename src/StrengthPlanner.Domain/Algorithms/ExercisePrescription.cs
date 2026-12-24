@@ -16,11 +16,14 @@ public sealed record HoldRange(int SecondsMin, int SecondsMax)
 ///
 /// <paramref name="Hold"/> is set for an exercise done for time, and only for one: then the rep
 /// ranges and the target RIR are zero, because it has neither.
+///
+/// <paramref name="MaxSets"/> is the most sets balancing may later give it (<c>ExercisePlan.MaxSets</c>).
 /// </summary>
 public sealed record ExercisePrescription(
     int BaseRepRangeMin,
     int BaseRepRangeMax,
     WeekPrescription Week,
+    int MaxSets,
     HoldRange? Hold = null);
 
 /// <summary>
@@ -61,17 +64,21 @@ public static class ExercisePrescriptions
     {
         var baseSets = templateSets ?? ExperienceProgramming.StartingSetsPerExercise(level);
 
+        // Granica ne dira broj koji je vežbač sam upisao u šablon: tada ona staje na njemu, a talas ga ne diže.
+        var maxSets = Math.Max(baseSets, GoalPrescriptions.MaxSetsPerWorkout(goal, type));
+
         if (type == ExerciseType.Timed)
         {
             return new ExercisePrescription(
                 0,
                 0,
-                Periodization.ForTimedWeek(model, level, weekNumber, baseSets),
+                Capped(Periodization.ForTimedWeek(model, level, weekNumber, baseSets), maxSets),
+                maxSets,
                 templateHold ?? HoldRange.Default);
         }
 
-        // Izolacija u oba bloka ide 10-20, jer se snaga izražava u složenim pokretima; složena vežba koja
-        // nizak opseg ne podnosi ostaje na 8-12. Vidi GoalPrescriptions.ForExercise.
+        // Izolacija u oba bloka ide 8-12, jer se snaga izražava u složenim pokretima; isto važi za složenu
+        // vežbu koja nizak opseg ne podnosi. Vidi GoalPrescriptions.ForExercise.
         var exerciseSettings = GoalPrescriptions.ForExercise(goal, type, suitsLowReps);
         var baseRepRangeMin = templateRepRangeMin ?? exerciseSettings.RepRangeMin;
         var baseRepRangeMax = templateRepRangeMax ?? exerciseSettings.RepRangeMax;
@@ -87,6 +94,22 @@ public static class ExercisePrescriptions
             GoalPrescriptions.ForGoal(goal).TargetRir,
             baseSets);
 
-        return new ExercisePrescription(baseRepRangeMin, baseRepRangeMax, week);
+        return new ExercisePrescription(baseRepRangeMin, baseRepRangeMax, Capped(week, maxSets), maxSets);
+    }
+
+    /// <summary>
+    /// Whether the block's base set count can be read back from a week that prescribes this many sets. A week that sits
+    /// on a limit cannot tell: four sets may be four, or the five that <c>MaxSets</c> cut, and two may be the one that
+    /// <see cref="Periodization.MinSets"/> raised.
+    /// </summary>
+    public static bool ShowsItsBase(int prescribedSets, int maxSets)
+    {
+        return prescribedSets > Periodization.MinSets && prescribedSets < maxSets;
+    }
+
+    /// <summary>A week's prescription held to the most sets its exercise may carry.</summary>
+    public static WeekPrescription Capped(WeekPrescription week, int maxSets)
+    {
+        return week.Sets <= maxSets ? week : week with { Sets = maxSets };
     }
 }

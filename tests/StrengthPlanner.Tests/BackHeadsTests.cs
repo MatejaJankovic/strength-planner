@@ -67,7 +67,7 @@ public class BackHeadsTests
 
     /// <summary>
     /// Koliko je nedelja (šablon × nivo × cilj × model × nedelja, posle balansiranja) svaka glava leđa ispod svog MEV-a,
-    /// po šablonu. Brojevi su zabeleženi tačno i isti su kao u <c>docs/features/back-heads.md</c>: zbirna grupa leđa je
+    /// po šablonu. Brojevi su zabeleženi tačno; <c>docs/features/back-heads.md</c> ima one od pre granice serija po izolaciji (#200). Zbirna grupa leđa je
     /// ovo krila, a dve izmene šablona (Push/Pull/Legs: Lat Pulldown umesto drugog veslanja; Legs Specialization:
     /// drugo veslanje na Upper B) bez ovoga nisu imale nijedan test koji bi pao kad se vrate (izmereno: 0).
     /// </summary>
@@ -96,17 +96,17 @@ public class BackHeadsTests
         Assert.Equal(
             new SortedDictionary<string, string>
             {
-                ["full-body-2/Lats"] = "21",
+                ["full-body-2/Lats"] = "67",
                 ["full-body-2/Upper Back"] = "76",
                 ["full-body-4/Upper Back"] = "4",
-                ["full-body/Upper Back"] = "37",
+                ["full-body/Upper Back"] = "54",
                 ["legs-specialization/Upper Back"] = "18",
                 ["push-pull-legs-6/Upper Back"] = "4",
                 ["push-pull-legs/Lats"] = "49",
                 ["upper-lower-ppl/Upper Back"] = "18",
-                ["upper-lower-x3/Upper Back"] = "4",
+                ["upper-lower-x3/Upper Back"] = "18",
                 ["upper-lower/Lats"] = "13",
-                ["upper-lower/Upper Back"] = "4",
+                ["upper-lower/Upper Back"] = "18",
             }.Select(entry => $"{entry.Key}: {entry.Value}"),
             shortfall.Select(entry => $"{entry.Key}: {entry.Value}"));
     }

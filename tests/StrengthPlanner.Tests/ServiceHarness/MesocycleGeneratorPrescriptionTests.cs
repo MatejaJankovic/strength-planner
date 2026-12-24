@@ -33,10 +33,10 @@ public class MesocycleGeneratorPrescriptionTests
 
         var plans = await GenerateWeekOneAsync(database, "upper-lower", Goal.Strength);
 
-        // Izolacija 10-20, složena vežba koja podnosi nizak opseg 3-6, a složena koja ga ne podnosi 8-12.
+        // Složena vežba koja podnosi nizak opseg 3-6, a izolacija i složena koja ga ne podnosi 8-12.
         Assert.All(plans, plan =>
         {
-            var expected = plan.Type == ExerciseType.Isolation ? (10, 20) : plan.SuitsLowReps ? (3, 6) : (8, 12);
+            var expected = plan.Type == ExerciseType.Compound && plan.SuitsLowReps ? (3, 6) : (8, 12);
 
             Assert.Equal(expected, (plan.BaseRepRangeMin, plan.BaseRepRangeMax));
             Assert.Equal(expected, (plan.RepRangeMin, plan.RepRangeMax));
@@ -48,7 +48,7 @@ public class MesocycleGeneratorPrescriptionTests
     }
 
     [Fact]
-    public async Task TheRepRange_OfAHypertrophyBlock_IsTheSameForCompoundsAndHigherForIsolations()
+    public async Task TheRepRange_OfAHypertrophyBlock_IsTheSameForEveryExercise()
     {
         using var database = new SqliteDatabase();
         await SeedCatalogAsync(database);
@@ -56,10 +56,7 @@ public class MesocycleGeneratorPrescriptionTests
 
         var plans = await GenerateWeekOneAsync(database, "upper-lower", Goal.Hypertrophy);
 
-        Assert.All(plans, plan =>
-            Assert.Equal(
-                plan.Type == ExerciseType.Isolation ? (10, 20) : (8, 12),
-                (plan.BaseRepRangeMin, plan.BaseRepRangeMax)));
+        Assert.All(plans, plan => Assert.Equal((8, 12), (plan.BaseRepRangeMin, plan.BaseRepRangeMax)));
         Assert.All(plans, plan => Assert.Equal(1, plan.TargetRir));
     }
 
@@ -104,6 +101,47 @@ public class MesocycleGeneratorPrescriptionTests
         Assert.Equal((5, 5), (bench.RepRangeMin, bench.RepRangeMax));
         Assert.Equal((2, 12, 15), (raise.PrescribedSets, raise.BaseRepRangeMin, raise.BaseRepRangeMax));
         Assert.Equal((12, 15), (raise.RepRangeMin, raise.RepRangeMax));
+    }
+
+    /// <summary>
+    /// Ceo linearan blok snage naprednog vežbača, sa balansiranjem: slučaj zbog koga je granica uvedena. Peta nedelja je
+    /// imala 120 serija i izolacije do 6. Zatečen blok nosi granicu 6 i na sledećem balansiranju je zadržava.
+    /// </summary>
+    [Fact]
+    public async Task AStrengthBlock_KeepsIsolationsAtFourSets_AndARunningBlockItsOldLimit()
+    {
+        using var database = new SqliteDatabase();
+        await SeedCatalogAsync(database);
+        await SetLevelAsync(database, ExperienceLevel.Advanced);
+        await GenerateAsync(
+            database, "upper-lower", Goal.Strength, PeriodizationModel.LinearRising, SetAllocation.TargetVolume);
+
+        await using (var read = database.NewContext())
+        {
+            var plans = await read.ExercisePlans
+                .Where(plan => !plan.WorkoutSession.TrainingWeek.IsDeload)
+                .Select(plan => new { plan.Exercise.Type, plan.MaxSets, plan.TargetSets, plan.WorkoutSession.TrainingWeek.WeekNumber })
+                .ToListAsync();
+            var isolations = plans.Where(plan => plan.Type == ExerciseType.Isolation).ToList();
+
+            Assert.All(isolations, plan => Assert.Equal(4, plan.MaxSets));
+            Assert.Equal(4, isolations.Max(plan => plan.TargetSets));
+            Assert.All(
+                plans.Where(plan => plan.Type == ExerciseType.Compound),
+                plan => Assert.Equal(6, plan.MaxSets));
+            Assert.Equal(96, plans.Where(plan => plan.WeekNumber == 5).Sum(plan => plan.TargetSets));
+        }
+
+        await using var db = database.NewContext();
+        await db.ExercisePlans.ExecuteUpdateAsync(set => set.SetProperty(plan => plan.MaxSets, 6));
+        var blockId = await db.Mesocycles.Select(block => block.Id).SingleAsync();
+        await new WeeklySetPlanner(db, new VolumeLandmarkService(db), new WeeklyVolumeTargetResolver(db))
+            .RebalanceAsync(database.UserId, blockId, CancellationToken.None);
+        await db.SaveChangesAsync();
+
+        Assert.Equal(6, await db.ExercisePlans
+            .Where(plan => plan.Exercise.Name == "Lateral Raise" && plan.WorkoutSession.TrainingWeek.WeekNumber == 5)
+            .MaxAsync(plan => plan.TargetSets));
     }
 
     // ---- priprema ------------------------------------------------------------------------
@@ -176,25 +214,7 @@ public class MesocycleGeneratorPrescriptionTests
     /// </summary>
     private static async Task<List<PlanRow>> GenerateWeekOneAsync(SqliteDatabase database, string templateKey, Goal goal)
     {
-        await using (var db = database.NewContext())
-        {
-            var generator = new MesocycleGenerator(
-                db,
-                new WeeklySetPlanner(db, new VolumeLandmarkService(db), new WeeklyVolumeTargetResolver(db)),
-                new WorkoutTemplateResolver(db));
-
-            await generator.GenerateAsync(
-                database.UserId,
-                new GenerateMesocycleRequest
-                {
-                    Name = "Blok",
-                    TemplateKey = templateKey,
-                    Goal = goal,
-                    PeriodizationModel = PeriodizationModel.Flat,
-                    SetAllocation = SetAllocation.FollowTemplate,
-                    StartDate = new DateTime(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc)
-                });
-        }
+        await GenerateAsync(database, templateKey, goal, PeriodizationModel.Flat, SetAllocation.FollowTemplate);
 
         await using var read = database.NewContext();
         return await read.ExercisePlans
@@ -211,6 +231,28 @@ public class MesocycleGeneratorPrescriptionTests
                 plan.BaseRepRangeMax,
                 plan.TargetRir))
             .ToListAsync();
+    }
+
+    private static async Task GenerateAsync(
+        SqliteDatabase database, string templateKey, Goal goal, PeriodizationModel model, SetAllocation allocation)
+    {
+        await using var db = database.NewContext();
+        var generator = new MesocycleGenerator(
+            db,
+            new WeeklySetPlanner(db, new VolumeLandmarkService(db), new WeeklyVolumeTargetResolver(db)),
+            new WorkoutTemplateResolver(db));
+
+        await generator.GenerateAsync(
+            database.UserId,
+            new GenerateMesocycleRequest
+            {
+                Name = "Blok",
+                TemplateKey = templateKey,
+                Goal = goal,
+                PeriodizationModel = model,
+                SetAllocation = allocation,
+                StartDate = new DateTime(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc)
+            });
     }
 
     /// <summary>

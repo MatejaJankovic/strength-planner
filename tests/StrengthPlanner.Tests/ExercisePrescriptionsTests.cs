@@ -28,7 +28,7 @@ public class ExercisePrescriptionsTests
 
     /// <summary>
     /// Stari račun generatora, prepisan ovde kao proveravač: opseg iz cilja i tipa vežbe, RIR iz cilja, serije
-    /// iz nivoa, a pomeraj iz modela i nedelje.
+    /// iz nivoa, a pomeraj iz modela i nedelje. Od #200 serije staju na granici vežbe.
     /// </summary>
     [Theory]
     [MemberData(nameof(Grid))]
@@ -54,7 +54,10 @@ public class ExercisePrescriptionsTests
 
             var actual = ExercisePrescriptions.For(goal, type, suitsLowReps, model, level, week);
 
-            Assert.Equal(expected, actual.Week);
+            var limit = type != ExerciseType.Isolation ? 6 : goal == Goal.Strength ? 4 : 5;
+
+            Assert.Equal(expected with { Sets = Math.Min(expected.Sets, limit) }, actual.Week);
+            Assert.Equal(limit, actual.MaxSets);
             Assert.Equal(settings.RepRangeMin, actual.BaseRepRangeMin);
             Assert.Equal(settings.RepRangeMax, actual.BaseRepRangeMax);
         }
@@ -91,13 +94,41 @@ public class ExercisePrescriptionsTests
     }
 
     /// <summary>
+    /// Vlasnikov izbor (docs/features/sets-and-reps-analysis.md): izolacija ne ide preko 4 serije u bloku snage ni preko 5
+    /// u bloku hipertrofije, a talas kroz blok i dalje diže glavna dizanja.
+    /// </summary>
+    [Theory]
+    [InlineData(Goal.Strength, ExerciseType.Compound, "3 4 4 5 5")]
+    [InlineData(Goal.Strength, ExerciseType.Isolation, "3 4 4 4 4")]
+    [InlineData(Goal.Hypertrophy, ExerciseType.Isolation, "3 4 4 5 5")]
+    public void TheWaveOfALinearBlock_StopsAtTheLimitOfTheExercise(Goal goal, ExerciseType type, string expected)
+    {
+        var sets = Enumerable.Range(1, 5).Select(week =>
+            ExercisePrescriptions.For(goal, type, true, PeriodizationModel.LinearRising, ExperienceLevel.Advanced, week).Week.Sets);
+
+        Assert.Equal(expected, string.Join(' ', sets));
+    }
+
+    /// <summary>Broj koji je vežbač sam upisao u šablon stoji; granica samo ne da talasu da ga digne.</summary>
+    [Fact]
+    public void TheLiftersOwnNumberOfSets_StandsAboveTheLimit()
+    {
+        var sets = Enumerable.Range(1, 5).Select(week => ExercisePrescriptions.For(
+            Goal.Strength, ExerciseType.Isolation, true, PeriodizationModel.LinearRising, ExperienceLevel.Advanced, week, 10, 15, 6)).ToList();
+
+        Assert.Equal([5, 6, 6, 6, 6], sets.Select(item => item.Week.Sets));
+        Assert.All(sets, item => Assert.Equal(6, item.MaxSets));
+    }
+
+    /// <summary>
     /// Deload polovi polazni broj serija, a za vežbu koja u osnovnoj nedelji nema red taj broj se izvodi iz
     /// propisa nedelje (<see cref="Periodization.BaseSetsFrom"/>). To važi samo ako se propis te funkcije može
-    /// obrnuti: dodata vežba se u svakoj nedelji koja nije deload izvodi nazad na broj serija koji nivo propisuje.
+    /// obrnuti: dodata vežba se izvodi nazad na broj serija koji nivo propisuje iz svake nedelje koju granica nije
+    /// skratila (<see cref="ExercisePrescriptions.ShowsItsBase"/>), a takva u svakom bloku sa talasom postoji.
     /// </summary>
     [Theory]
     [MemberData(nameof(Grid))]
-    public void TheBaseSetsOfAnAddedExercise_CanBeRecoveredFromAnyTrainingWeek(
+    public void TheBaseSetsOfAnAddedExercise_CanBeRecoveredFromAWeekThatShowsThem(
         Goal goal,
         ExerciseType type,
         bool suitsLowReps,
@@ -105,6 +136,7 @@ public class ExercisePrescriptionsTests
         ExperienceLevel level)
     {
         var startingSets = ExperienceProgramming.StartingSetsPerExercise(level);
+        var readable = 0;
 
         for (var week = 1; week <= Periodization.DurationWeeks(model); week++)
         {
@@ -115,9 +147,16 @@ public class ExercisePrescriptionsTests
             }
 
             var prescribed = ExercisePrescriptions.For(goal, type, suitsLowReps, model, level, week);
-            var recovered = Periodization.BaseSetsFrom(model, week, prescribed.Week.Sets, prescribed.BaseRepRangeMax);
+            if (!ExercisePrescriptions.ShowsItsBase(prescribed.Week.Sets, prescribed.MaxSets))
+            {
+                continue;
+            }
 
-            Assert.Equal(startingSets, recovered);
+            readable++;
+            Assert.Equal(startingSets, Periodization.BaseSetsFrom(model, week, prescribed.Week.Sets, prescribed.BaseRepRangeMax));
         }
+
+        // Ravan blok nema talas, pa mu svaka nedelja nosi polazni broj i kad stoji tačno na granici.
+        Assert.True(readable > 0 || model == PeriodizationModel.Flat);
     }
 }

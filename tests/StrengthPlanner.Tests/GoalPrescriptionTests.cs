@@ -18,18 +18,18 @@ namespace StrengthPlanner.Tests;
 public class GoalPrescriptionTests
 {
     /// <summary>
-    /// Izolacija nosi svoj opseg, 10-20, u oba bloka. Do runde 14 je nosila 8-12, opseg
-    /// hipertrofije složenih vežbi - i u bloku snage, gde je to već bio pomoćni rad.
+    /// Izolacija nosi 8-12 u oba bloka. Od #91 do #200 je nosila 10-20; vlasnik je izabrao uži opseg
+    /// (docs/features/sets-and-reps-analysis.md).
     /// </summary>
     [Theory]
     [InlineData(Goal.Strength)]
     [InlineData(Goal.Hypertrophy)]
-    public void AnIsolation_CarriesItsOwnRange_InEitherBlock(Goal goal)
+    public void AnIsolation_CarriesTheAccessoryRange_InEitherBlock(Goal goal)
     {
         var isolation = GoalPrescriptions.ForExercise(goal, ExerciseType.Isolation, suitsLowReps: true);
 
-        Assert.Equal(10, isolation.RepRangeMin);
-        Assert.Equal(20, isolation.RepRangeMax);
+        Assert.Equal(8, isolation.RepRangeMin);
+        Assert.Equal(12, isolation.RepRangeMax);
         Assert.False(GoalPrescriptions.CarriesTheGoalRange(goal, ExerciseType.Isolation, suitsLowReps: true));
     }
 
@@ -93,17 +93,17 @@ public class GoalPrescriptionTests
         // Najteža nedelja: složena vežba ide na trojku, izolacija ostaje u opsegu u kome
         // izolacija i ima smisla.
         Assert.Equal("3-4", Window(compound, 5));
-        Assert.Equal("8-18", Window(isolation, 5));
+        Assert.Equal("6-10", Window(isolation, 5));
 
         // Deload vraća osnovni opseg svake vežbe, pa i tu ostaju razdvojeni.
         Assert.Equal("3-6", Window(compound, 6));
-        Assert.Equal("10-20", Window(isolation, 6));
+        Assert.Equal("8-12", Window(isolation, 6));
     }
 
     /// <summary>
     /// Opseg odlučuje i o polaznom opterećenju, pa izolacija sa poznatim maksimumom u bloku
     /// snage startuje lakše — što je i smisao izmene. Za bočno podizanje sa maksimumom od
-    /// 40 kg: propis 10–20 pri RIR 2 traži dvanaest efektivnih ponavljanja, a 3–6 samo pet.
+    /// 40 kg: propis 8–12 pri RIR 2 traži deset efektivnih ponavljanja, a 3–6 samo pet.
     /// Korak je onaj koji aplikacija daje bučici (2 kg), a ne ručno upisan: test koji sam
     /// zada konstantu koju aplikacija izvodi opisuje aplikaciju koja ne postoji (runda 9).
     /// </summary>
@@ -129,7 +129,7 @@ public class GoalPrescriptionTests
 
         Assert.Equal(2m, dumbbellStep);
         Assert.Equal(34m, onStrengthRange);
-        Assert.Equal(28m, onIsolationRange);
+        Assert.Equal(30m, onIsolationRange);
     }
 
     /// <summary>

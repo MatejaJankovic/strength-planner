@@ -51,7 +51,7 @@ public sealed record StrengthPair(StrengthSample Previous, StrengthSample Curren
 /// that was already the rule for a missing week, and it is the same rule here.
 ///
 /// A set above <see cref="TrainingConstants.EpleyRepCap"/> gives no estimate, and since
-/// isolations are prescribed 10-20 most of their sets are such sets. Without a second
+/// an isolation is prescribed up to 20 (a lifter's own template, or a block from before #200) most of its sets are such sets. Without a second
 /// reading the side delts and the calves, which only isolations train, would have stopped
 /// telling the volume limits anything. So when one of the two weeks has no estimate for an
 /// exercise at all, its sets are compared at the <b>same load</b> (<see cref="SameLoadChange"/>):

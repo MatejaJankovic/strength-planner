@@ -407,16 +407,14 @@ export class CustomTemplates {
           secondsMin: this.limits.holdMinSeconds,
           secondsMax: this.limits.holdMaxSeconds,
         };
-      case 'Isolation':
-        return { repRangeMin: this.limits.isolationMinReps, repRangeMax: this.limits.maxIsolationReps, ...seconds };
       default:
-        return { repRangeMin: this.limits.compoundMinReps, repRangeMax: this.limits.maxReps, ...seconds };
+        return { repRangeMin: this.limits.startMinReps, repRangeMax: this.limits.startMaxReps, ...seconds };
     }
   }
 
   /**
-   * Nova vežba kreće od opsega koji bi dobila i u ugrađenom šablonu - izolacija 10-20,
-   * složena 8-12, na vreme 30-60 s - uz 3 serije; svaka vrednost je odmah izmenjiva.
+   * Nova vežba kreće od opsega koji bi dobila i u ugrađenom šablonu - 8-12
+   * ponavljanja, na vreme 30-60 s - uz 3 serije; svaka vrednost je odmah izmenjiva.
    */
   protected addExercise(dayIndex: number, exerciseId: string): void {
     if (!exerciseId || !this.canAddExercise(dayIndex)) {

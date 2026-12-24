@@ -52,10 +52,11 @@ public static class GoalPrescriptions
     /// The same holds for a compound that cannot carry a low range
     /// (<paramref name="suitsLowReps"/> false) - see <see cref="CarriesTheGoalRange"/>.
     ///
-    /// An isolation exercise carries its own range in either block,
-    /// <see cref="TrainingConstants.IsolationRepRangeMin"/> to
-    /// <see cref="TrainingConstants.IsolationMaxReps"/>. It used to take 8-12, the hypertrophy
-    /// range of the compounds, in both blocks.
+    /// An isolation carries the same 8-12 in either block. Between #91 and #200 it was 10-20, for the sake of light
+    /// dumbbells: by Epley that range absorbs a 2 kg step from 8 kg up, and 8-12 only from 16 kg. The owner found
+    /// twenty reps too many, and chose 8-12 knowing that cost. Below it the longer rep target does the work
+    /// (<see cref="StepAbsorption.RepsToEarnStep(decimal, decimal, int, int, int)"/>), so a light dumbbell still does
+    /// not jump to a load the lifter cannot finish.
     /// </summary>
     public static GoalPrescription ForExercise(Goal goal, ExerciseType type, bool suitsLowReps)
     {
@@ -63,21 +64,12 @@ public static class GoalPrescriptions
 
         var goalPrescription = ForGoal(goal);
 
-        if (type == ExerciseType.Isolation)
-        {
-            return goalPrescription with
-            {
-                RepRangeMin = TrainingConstants.IsolationRepRangeMin,
-                RepRangeMax = TrainingConstants.IsolationMaxReps
-            };
-        }
-
         if (CarriesTheGoalRange(goal, type, suitsLowReps))
         {
             return goalPrescription;
         }
 
-        // Složena vežba koja ne podnosi nizak opseg: pomoćni rad u opsegu hipertrofije.
+        // Izolacija, i složena vežba koja ne podnosi nizak opseg: pomoćni rad u opsegu hipertrofije.
         var accessory = ForGoal(Goal.Hypertrophy);
 
         return goalPrescription with
@@ -116,8 +108,23 @@ public static class GoalPrescriptions
     }
 
     /// <summary>
-    /// Most reps a custom template may prescribe to an exercise of this type: the isolation
-    /// range's top for an isolation, and the Epley cap for a compound - whose sets are read
+    /// Most sets one exercise of this type carries in one workout of such a block, whatever the wave through the block
+    /// or volume balancing would add. The limit is written on the plan when the block is generated, so a change of it
+    /// reaches the next block and leaves a running one alone.
+    /// </summary>
+    public static int MaxSetsPerWorkout(Goal goal, ExerciseType type)
+    {
+        if (type != ExerciseType.Isolation)
+        {
+            return WeeklySetAllocation.MaxSetsPerExercise;
+        }
+
+        return goal == Goal.Strength ? TrainingConstants.IsolationMaxSetsInStrength : TrainingConstants.IsolationMaxSets;
+    }
+
+    /// <summary>
+    /// Most reps a custom template may prescribe to an exercise of this type: twenty for an
+    /// isolation, and the Epley cap for a compound - whose sets are read
     /// for an estimate by the strength trend, the records and the fatigue score.
     /// </summary>
     public static int MaxTemplateReps(ExerciseType type)
@@ -143,7 +150,7 @@ public static class GoalPrescriptions
     /// <summary>
     /// Whether this exercise carries the block's own rep range: every compound in a
     /// hypertrophy block, and in a strength block only a compound that can be loaded for a
-    /// set of three to six. An isolation never does - it has a range of its own.
+    /// set of three to six. An isolation never does.
     ///
     /// Not every compound can. The handbook says unilateral work is <i>"nije idealna za
     /// razvoj apsolutne snage"</i> and that a low range <i>"može narušiti tehniku, naročito

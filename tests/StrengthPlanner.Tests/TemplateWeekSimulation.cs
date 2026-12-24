@@ -109,8 +109,6 @@ internal static class TemplateWeekSimulation
         PeriodizationModel model,
         int weekNumber)
     {
-        var goalSettings = GoalPrescriptions.ForGoal(goal);
-        var startingSets = ExperienceProgramming.StartingSetsPerExercise(level);
         var slots = new List<ExerciseSetSlot>();
 
         for (var dayIndex = 0; dayIndex < template.Days.Count; dayIndex++)
@@ -127,24 +125,19 @@ internal static class TemplateWeekSimulation
             for (var exerciseIndex = 0; exerciseIndex < exerciseNames.Count; exerciseIndex++)
             {
                 var exercise = ExerciseCatalog.Find(exerciseNames[exerciseIndex])!;
-                var settings = GoalPrescriptions.ForExercise(goal, exercise.Type, exercise.SuitsLowReps);
-                var week = Periodization.ForWeek(
-                    model,
-                    weekNumber,
-                    settings.RepRangeMin,
-                    settings.RepRangeMax,
-                    goalSettings.TargetRir,
-                    startingSets);
+                var prescribed = ExercisePrescriptions.For(
+                    goal, exercise.Type, exercise.SuitsLowReps, model, level, weekNumber);
 
                 slots.Add(new ExerciseSetSlot(
                     new Guid(dayIndex + 1, (short)(exerciseIndex + 1), 0, new byte[8]),
                     SessionIdOf(dayIndex),
-                    week.Sets,
+                    prescribed.Week.Sets,
                     exercise.Muscles
                         .Select(muscle => new MuscleLoad(MuscleId(muscle.Muscle), muscle.Contribution))
                         .ToList(),
                     // Isto kao WeeklySetPlanner: u bloku snage glavna dizanja se ne pomeraju.
-                    IsMainLift: GoalPrescriptions.IsMainLift(goal, exercise.Type, settings.RepRangeMax)));
+                    IsMainLift: GoalPrescriptions.IsMainLift(goal, exercise.Type, prescribed.BaseRepRangeMax),
+                    MaxSets: prescribed.MaxSets));
             }
         }
 

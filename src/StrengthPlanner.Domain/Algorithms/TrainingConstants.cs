@@ -47,23 +47,9 @@ public static class TrainingConstants
     public const int EpleyRepCap = 12;
 
     /// <summary>
-    /// Floor of the rep range an isolation exercise is prescribed, in either block.
-    ///
-    /// Hypertrophy is similar across a wide range of loads when sets end close to failure
-    /// (Schoenfeld et al. 2017; 2021), and the handbook itself calls the 8-12 "hypertrophy
-    /// range" a myth, adding that the higher range is the usual one for isolation work. Ten,
-    /// not eight: at eight reps a lateral raise is already a heavy set for the joint rather
-    /// than for the muscle.
-    /// </summary>
-    public const int IsolationRepRangeMin = 10;
-
-    /// <summary>
-    /// Top of the isolation rep range, and the most reps a week may prescribe to one.
-    ///
-    /// A wider range is also what lets a light dumbbell progress. Double progression steps
-    /// the load at the top of the range and starts again at the floor; by Epley, 10-20 at
-    /// RIR 1 absorbs about 27% more load, 8-12 about 13%. A 2 kg step on an 8 kg lateral
-    /// raise is 25%, so it fits the first range and did not fit the second.
+    /// Most reps an isolation may be prescribed at all: by a lifter's own template, or by a block generated while
+    /// isolations carried 10-20 (#91). A built-in template prescribes 8-12, see
+    /// <see cref="GoalPrescriptions.ForExercise"/>.
     ///
     /// Above <see cref="EpleyRepCap"/> no e1RM is read, and that stays true: an isolation
     /// set of fifteen is not evidence of a maximum. What the volume limits need from those
@@ -71,6 +57,23 @@ public static class TrainingConstants
     /// (<see cref="StrengthChange"/>).
     /// </summary>
     public const int IsolationMaxReps = 20;
+
+    /// <summary>
+    /// Most sets one isolation carries in a workout of a strength block.
+    ///
+    /// The owner's choice from measured variants (docs/features/sets-and-reps-analysis.md). The wave of a linear block
+    /// raised every exercise, and balancing raised the ones that alone train a muscle to six: an advanced lifter's
+    /// Upper/Lower strength week reached 120 sets, 31 in one workout. The cost is that the side delts, calves and
+    /// biceps of such a block sit a little under their MEV more often. They are not what the block is for.
+    /// </summary>
+    public const int IsolationMaxSetsInStrength = 4;
+
+    /// <summary>
+    /// Most sets one isolation carries in a workout of any other block. One more than in a strength block: in a
+    /// hypertrophy block four would leave the side delts and calves under MEV in several times as many weeks, and an
+    /// advanced lifter's maintenance block needs five to reach the MEV it aims at from two exercises a week.
+    /// </summary>
+    public const int IsolationMaxSets = 5;
 
     /// <summary>
     /// The divisor of the Epley formula, 1RM = w * (1 + reps / 30). Every rule that trades

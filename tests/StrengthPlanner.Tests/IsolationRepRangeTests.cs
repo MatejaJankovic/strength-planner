@@ -4,7 +4,7 @@ using StrengthPlanner.Domain.Enums;
 namespace StrengthPlanner.Tests;
 
 /// <summary>
-/// Izolacija u opsegu 10-20: kako ga periodizacija pomera, šta se iz takvih serija čita kao
+/// Izolacija u opsegu 10-20, koji nose blokovi napravljeni od #91 do #200 i lični šabloni: kako ga periodizacija pomera, šta se iz takvih serija čita kao
 /// promena snage, i da ništa što radi sa opsegom ne puca iznad Epley granice od 12.
 /// </summary>
 public class IsolationRepRangeTests
@@ -12,8 +12,7 @@ public class IsolationRepRangeTests
     private static readonly Guid LateralRaise = new("00000000-0000-0000-0000-0000000000c1");
     private static readonly Guid Bench = new("00000000-0000-0000-0000-0000000000c2");
 
-    private static readonly GoalPrescription Isolation =
-        GoalPrescriptions.ForExercise(Goal.Hypertrophy, ExerciseType.Isolation, suitsLowReps: true);
+    private static readonly GoalPrescription Isolation = new(RepRangeMin: 10, RepRangeMax: 20, TargetRir: 1);
 
     [Theory]
     [InlineData(12, 12)]
@@ -22,8 +21,7 @@ public class IsolationRepRangeTests
     [InlineData(20, 20)]
     public void TheCap_FollowsTheRangeThePlanCarries(int baseRepRangeMax, int expectedCap)
     {
-        // Izolacija iz bloka napravljenog pre ove izmene nosi 8-12 i čita granicu 12, kao i
-        // ranije: blok se čita onako kako je napisan.
+        // Granica se čita iz opsega koji plan nosi, ne iz tipa vežbe: blok se čita onako kako je napisan.
         Assert.Equal(expectedCap, Periodization.MaxRepsFor(baseRepRangeMax));
     }
 

@@ -1,3 +1,5 @@
+using StrengthPlanner.Domain.Algorithms;
+
 namespace StrengthPlanner.Domain.Entities;
 
 /// <summary>
@@ -24,6 +26,15 @@ public class ExercisePlan
     // volumena. Sidro oko koga se predlog pomera i mera koliko je pomeren — zato se
     // upisuje samo kada se propis stvarno menja (generisanje bloka, deload).
     public int PrescribedSets { get; set; }
+
+    /// <summary>
+    /// Najviše serija do kojih balansiranje sme da podigne ovu vežbu, onako kako je važilo kad je blok napravljen.
+    ///
+    /// Pamti se uz plan, jer se predlog računa ponovo posle svakog završenog treninga: sa granicom pročitanom iz
+    /// pravila, njena promena bi prekrojila blok koji je u toku. Zatečeni planovi imaju 6, koliko je tada važilo za
+    /// svaku vežbu.
+    /// </summary>
+    public int MaxSets { get; set; } = WeeklySetAllocation.MaxSetsPerExercise;
 
     public int RepRangeMin { get; set; }
     public int RepRangeMax { get; set; }
