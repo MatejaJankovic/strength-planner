@@ -1271,7 +1271,7 @@ deleted set, rest-timer changes, a cap on session length, a manual deload, and r
 | Sign-out after one hour without use, on the phone; the server ends a login after four hours without a refresh (this replaces the 30 days of round 21) | #174 |
 | Data accuracy: number fields, false personal records, a mistaken start, plan date and load bounds, exercise names | #175 to #179 |
 | The workout screen: one component per exercise, typed weight, last time and a target per set, compact cards, a swap for today, a summary | #180 to #186 |
-| Start and end of a plan, own exercises, exercises done for time | #187 to #193 |
+| Start and end of a plan, own exercises, exercises done for time, the trend menu | #187 to #193 |
 | Serbian formats, texts and errors, titles and contrast, explanations in place | #194 to #198 |
 | The training model: measured first (#199), then isolations at 8-12 and at most 4 or 5 sets (#200), two compounds for the advanced lifter and the deadlift at four sets (#201), the lifter's own template followed by default (#202) | #199 to #202 |
 | A flaky mail test | #203 |
@@ -1284,9 +1284,10 @@ now, for every exercise, and the special case is gone.
 
 Decisions worth keeping:
 
-- **A load derived from a maximum is rounded down; a load that was earned stands next to it.** What was lifted between two steps, a
-  step progression just gave, and a load waiting for a skipped workout survive the rounding (`NextWeekLoad.StandingLoad`), unless
-  the next week asks for more reps or more reserve, or the lifter has typed a newer maximum.
+- **A load derived from a maximum is rounded down; a load that was earned stands next to it.** Three loads survive
+  the rounding (`NextWeekLoad.StandingLoad`): one lifted between two steps, while the maximum allows it; a step progression just
+  gave, unless the next week asks for more reps or more reserve or the step came from a narrow range (5x5, 3-4); and a load
+  waiting for a skipped workout, on the same condition, unless the lifter has typed a newer maximum.
 - **A set limit is written on the plan, not read from the rule**, so a running block keeps the one it was made with. Null means
   no limit; the first version wrote six into old rows, and that is not the same thing.
 - **A choice is remembered, not inferred.** Whether the lifter had chosen a set allocation was guessed from the value being equal
