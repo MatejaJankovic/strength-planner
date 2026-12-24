@@ -9,13 +9,13 @@ engleskom.
 - **Pravila za polja.** Server uz „Model validation failed.“ šalje i pojedinačne poruke sa imenima iz koda, na primer
   „WeightKg must be between 0 and 1000.“ Ekran ih je ispisivao umesto prevedenog naslova. Sada piše „Uneti podaci nisu
   ispravni.“ Forme ista pravila proveravaju pre slanja i kažu ih svojim rečima, pa se ovo vidi samo kad se dve strane
-  raziđu, kao kod imena od samih razmaka (ispod).
+  raziđu.
 - **Kratki odgovori okvira**, kao „Not Found“ i „Bad Request“, imaju srpski tekst.
 
 Uz to:
 
-- Ime i lozinka od samih razmaka staju na svom pitanju u registraciji. Ranije su prolazili formu, a server ih je odbijao
-  tek na kraju, posle svih osam ekrana.
+- Ime i nova lozinka od samih razmaka staju uz svoje polje, u registraciji, promeni i obnovi lozinke. Ranije su prolazili
+  formu, a server ih je odbijao: u registraciji tek posle svih sedam pitanja.
 - Dve istovremene registracije iste adrese, kad slanje pošte nije podešeno, dobijaju istu opštu poruku kao i svaka druga
   zauzeta adresa. Ranije je u tom trenutku pisalo da je adresa zauzeta, što registracija inače ne otkriva.
 - „Sačekaj 21 sekundi“ je sada „Sačekaj 21 s“, bez padeža koji zavisi od broja.

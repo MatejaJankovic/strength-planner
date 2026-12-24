@@ -47,11 +47,14 @@
           autocomplete="new-password"
           [attr.placeholder]="'Bar ' + passwordMinLength + ' karaktera'"
         />
-        @if (
-          passwordForm.controls.newPassword.touched &&
-          passwordForm.controls.newPassword.hasError('minlength')
-        ) {
-          <p class="field__error">Lozinka mora imati bar {{ passwordMinLength }} karaktera.</p>
+        @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid) {
+          <p class="field__error">
+            @if (passwordForm.controls.newPassword.hasError('required')) {
+              Unesi lozinku.
+            } @else if (passwordForm.controls.newPassword.hasError('minlength')) {
+              Lozinka mora imati bar {{ passwordMinLength }} karaktera.
+            }
+          </p>
         }
       </div>
 

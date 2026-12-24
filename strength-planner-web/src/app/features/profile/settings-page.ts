@@ -24,6 +24,7 @@ import { EmailAddress } from '../../shared/components/email-address/email-addres
 import { PasskeyCard } from './passkey-card';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
 import { ThemePicker } from '../../shared/components/theme-picker/theme-picker';
+import { notBlank } from '../../shared/not-blank';
 
 /** Mora da prati DataExportController.FileName na serveru. */
 const EXPORT_FILE_NAME = 'strength-planner-podaci.json';
@@ -102,7 +103,7 @@ export class SettingsPage {
       newPassword: [
         '',
         [
-          Validators.required,
+          notBlank,
           Validators.minLength(PASSWORD_MIN_LENGTH),
           Validators.maxLength(PASSWORD_MAX_LENGTH),
         ],

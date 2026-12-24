@@ -11,6 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../../core/models/auth.models';
+import { notBlank } from '../../shared/not-blank';
 import { mailLinkFromAddress } from './mail-link';
 
 /** Otvara se linkom iz poruke; nova lozinka se šalje zajedno sa vrednostima iz linka. */
@@ -35,7 +36,7 @@ export class ResetPassword {
       newPassword: [
         '',
         [
-          Validators.required,
+          notBlank,
           Validators.minLength(PASSWORD_MIN_LENGTH),
           Validators.maxLength(PASSWORD_MAX_LENGTH),
         ],
