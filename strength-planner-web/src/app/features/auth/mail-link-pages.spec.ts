@@ -109,6 +109,15 @@ describe('Ekrani za poštu', () => {
     expect(text(fixture)).toContain('Lozinke se ne poklapaju');
   });
 
+  it('nova lozinka od samih razmaka se ne šalje', () => {
+    const fixture = open(ResetPassword);
+    type(fixture, '#rp-new', ' '.repeat(12));
+    type(fixture, '#rp-confirm', ' '.repeat(12));
+    press(fixture);
+
+    expect(text(fixture)).toContain('Unesi lozinku.');
+  });
+
   it('odbijen link prikazuje poruku servera', () => {
     const fixture = open(ResetPassword);
     type(fixture, '#rp-new', 'nova-duga-lozinka');
@@ -236,7 +245,7 @@ describe('Ekrani za poštu', () => {
     press(fixture);
 
     post('/auth/forgot-password').flush(
-      { errors: ['Previše pokušaja. Sačekaj 60 sekundi pa probaj ponovo.'] },
+      { errors: ['Previše pokušaja. Sačekaj 60 s, pa probaj ponovo.'] },
       { status: 429, statusText: 'Too Many Requests' },
     );
     fixture.detectChanges();

@@ -125,7 +125,7 @@ public class AuthService : IAuthService
         if (!result.Succeeded)
         {
             // Dve istovremene registracije iste adrese: druga stiže dovde i mora da dobije isti odgovor.
-            if (_mail.Enabled && result.Errors.All(IsTakenAddress))
+            if (result.Errors.All(IsTakenAddress))
                 return AnswerForATakenAddress(dto);
 
             throw new AuthException(result.Errors.Select(e => e.Description));

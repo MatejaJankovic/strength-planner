@@ -61,6 +61,22 @@ describe('RegisterWizard — zamka za automate', () => {
     return fixture.nativeElement.querySelector('input[formcontrolname="website"]');
   }
 
+  /** Server odbija prazno ime tek na kraju, i to ne kaže koje: zato staje na svom pitanju. */
+  it('ime i lozinka od samih razmaka ne prolaze svoje pitanje', () => {
+    component().form.controls.displayName.setValue('   ');
+    component().next();
+    fixture.detectChanges();
+    expect(trap()).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Unesi ime.');
+
+    goToCredentials();
+    component().form.patchValue({ email: 'lifter@example.test', password: ' '.repeat(12) });
+    component().next();
+    fixture.detectChanges();
+    expect(trap()).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Unesi lozinku.');
+  });
+
   it('zamka postoji na koraku sa emailom', () => {
     goToCredentials();
 

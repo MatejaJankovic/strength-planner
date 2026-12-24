@@ -19,8 +19,16 @@ describe('extractErrorMessage', () => {
     ['Mesocycle generation failed.', 400, 'Blok nije mogao da se napravi.'],
     ['Unauthorized.', 401, 'Nisi prijavljen ili je prijava istekla.'],
     ['Unexpected server error.', 500, 'Greška na serveru. Pokušaj ponovo.'],
+    ['Not Found', 404, 'Traženo ne postoji ili više nije dostupno.'],
+    ['Bad Request', 400, 'Zahtev nije ispravan.'],
   ])('prevodi opšti naslov "%s" na srpski', (title, status, expected) => {
     expect(extractErrorMessage(problem(title, status), 'rezerva')).toBe(expected);
+  });
+
+  it('pravila za polja ne ispisuje, jer su na engleskom i sa imenima iz koda', () => {
+    const error = { title: 'Model validation failed.', errors: { WeightKg: ['WeightKg must be between 0 and 1000.'] } };
+
+    expect(extractErrorMessage(new HttpErrorResponse({ status: 400, error }), 'rezerva')).toBe('Uneti podaci nisu ispravni.');
   });
 
   it('ostavlja naslov koji nije opšti kakav jeste', () => {
@@ -36,10 +44,10 @@ describe('extractErrorMessage', () => {
     ).toBe('Poruka.');
     expect(
       extractErrorMessage(
-        new HttpErrorResponse({ status: 400, error: { title: 'Model validation failed.', errors: { a: ['Greška polja.'] } } }),
+        new HttpErrorResponse({ status: 400, error: { title: 'Validation failed.', errors: ['Greška.'] } }),
         'rezerva',
       ),
-    ).toBe('Greška polja.');
+    ).toBe('Greška.');
   });
 
   it.each([

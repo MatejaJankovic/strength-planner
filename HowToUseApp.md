@@ -1430,7 +1430,7 @@ neće stići, a ekran to namerno ne kaže. Link važi 24 sata; posle toga zatra�
 možeš da pročitaš ni staru ni novu adresu, a znaš lozinku, prijavljen si i možeš da zatražiš promenu na adresu
 koju čitaš.
 
-**„Previše pokušaja. Sačekaj … sekundi pa probaj ponovo."**
+**„Previše pokušaja. Sačekaj … s, pa probaj ponovo."**
 Registracija je ograničena na **5 pokušaja po satu** sa iste adrese, prijava, promena lozinke,
 potvrda adrese, nova lozinka i potvrda nove adrese na **20 u minuti**, a zahtevi za poruku (link za lozinku,
 ponovno slanje potvrde i promena adrese) na **5 u 15 minuta**. Sačekaj koliko poruka kaže i pokušaj ponovo.

@@ -16,7 +16,17 @@ const GENERIC_TITLES: Readonly<Record<string, string>> = {
     'Radnja nije moguća u trenutnom stanju. Osveži ekran i pokušaj ponovo.',
   'Unauthorized.': 'Nisi prijavljen ili je prijava istekla.',
   'Unexpected server error.': 'Greška na serveru. Pokušaj ponovo.',
+  // Naslovi samog okvira, kad kontroler odbije zahtev bez svoje poruke.
+  'Bad Request': 'Zahtev nije ispravan.',
+  'Not Found': 'Traženo ne postoji ili više nije dostupno.',
+  Unauthorized: 'Nisi prijavljen ili je prijava istekla.',
+  Forbidden: 'Nemaš pristup ovom sadržaju.',
+  Conflict: 'Radnja nije moguća u trenutnom stanju. Osveži ekran i pokušaj ponovo.',
+  'Unsupported Media Type': 'Zahtev nije ispravan.',
 };
+
+/** Uz ovaj naslov stižu poruke pravila za polja, na engleskom i sa imenima iz koda („WeightKg must be…“). */
+const FIELD_RULES_TITLE = 'Model validation failed.';
 
 /**
  * Pulls a human-readable message out of an HTTP error, tolerating the several
@@ -52,7 +62,7 @@ export function extractErrorMessage(error: unknown, fallback: string): string {
       return record['message'];
     }
 
-    const fromErrors = collectMessages(record['errors']);
+    const fromErrors = record['title'] === FIELD_RULES_TITLE ? [] : collectMessages(record['errors']);
     if (fromErrors.length) {
       return fromErrors.join(' ');
     }

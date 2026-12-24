@@ -26,6 +26,7 @@ import {
 import { ChoiceList, ChoiceOption } from '../../shared/components/choice-list/choice-list';
 import { MeasureInput } from '../../shared/components/measure-input/measure-input';
 import { WizardShell } from '../../shared/components/wizard-shell/wizard-shell';
+import { notBlank } from '../../shared/not-blank';
 
 /** Koraci, redom. Vrednosti se nigde ne upisuju, pa smeju da se premeštaju. */
 enum Step {
@@ -165,13 +166,13 @@ export class RegisterWizard {
   protected readonly form = this.fb.nonNullable.group({
     displayName: [
       '',
-      [Validators.required, Validators.maxLength(DISPLAY_NAME_MAX_LENGTH)],
+      [notBlank, Validators.maxLength(DISPLAY_NAME_MAX_LENGTH)],
     ],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(EMAIL_MAX_LENGTH)]],
     password: [
       '',
       [
-        Validators.required,
+        notBlank,
         Validators.minLength(PASSWORD_MIN_LENGTH),
         Validators.maxLength(PASSWORD_MAX_LENGTH),
       ],
