@@ -57,6 +57,7 @@ public sealed class BlockEditService : IBlockEditService
                 exercise.Name,
                 exercise.Equipment,
                 exercise.IsCustom,
+                exercise.Type,
                 exercise.BodyweightShare
             })
             .ToListAsync(cancellationToken);
@@ -82,7 +83,7 @@ public sealed class BlockEditService : IBlockEditService
         return new AddableExercisesDto
         {
             Exercises = exercises
-                .Where(exercise => !inSession.Contains(exercise.Id) && IsLoadable(exercise.Equipment, exercise.BodyweightShare))
+                .Where(exercise => !inSession.Contains(exercise.Id) && CanBePrescribed(exercise.Type, exercise.Equipment, exercise.BodyweightShare))
                 .OrderBy(exercise => exercise.Name, StringComparer.Ordinal)
                 .Select(exercise => new AddableExerciseDto
                 {
@@ -128,7 +129,7 @@ public sealed class BlockEditService : IBlockEditService
             throw new TrainingLogException(TrainingLogErrorType.Validation, "Vežba ne postoji.");
         }
 
-        if (!IsLoadable(exercise.Equipment, exercise.BodyweightShare))
+        if (!CanBePrescribed(exercise.Type, exercise.Equipment, exercise.BodyweightShare))
         {
             throw new TrainingLogException(
                 TrainingLogErrorType.Validation,
@@ -181,6 +182,8 @@ public sealed class BlockEditService : IBlockEditService
                 RepRangeMax = prescribed.Week.RepRangeMax,
                 BaseRepRangeMin = prescribed.BaseRepRangeMin,
                 BaseRepRangeMax = prescribed.BaseRepRangeMax,
+                SecondsMin = prescribed.Hold?.SecondsMin,
+                SecondsMax = prescribed.Hold?.SecondsMax,
                 TargetRir = prescribed.Week.TargetRir,
                 TargetWeightKg = null
             });
@@ -422,11 +425,13 @@ public sealed class BlockEditService : IBlockEditService
     }
 
     /// <summary>
-    /// Isto pravilo kao kod zamene: vežba bez opterećenja (na primer plank) nema šta da se propiše.
+    /// Isto pravilo kao kod zamene: vežba u ponavljanjima bez opterećenja nema šta da se propiše, a vežba na
+    /// vreme ima trajanje.
     /// </summary>
-    private static bool IsLoadable(string equipment, decimal bodyweightShare)
+    private static bool CanBePrescribed(ExerciseType type, string equipment, decimal bodyweightShare)
     {
-        return !(string.Equals(equipment, "Bodyweight", StringComparison.OrdinalIgnoreCase) && bodyweightShare == 0m);
+        return type == ExerciseType.Timed
+               || !(string.Equals(equipment, "Bodyweight", StringComparison.OrdinalIgnoreCase) && bodyweightShare == 0m);
     }
 
     private sealed record EditContext(

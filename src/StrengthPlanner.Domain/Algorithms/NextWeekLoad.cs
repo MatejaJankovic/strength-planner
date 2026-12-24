@@ -6,6 +6,27 @@ namespace StrengthPlanner.Domain.Algorithms;
 /// <param name="TargetRir">Reps the lifter should leave in reserve.</param>
 public sealed record LoadPrescription(int RepRangeMin, int RepRangeMax, int TargetRir)
 {
+    /// <summary>Floor of the rep range.</summary>
+    public int RepRangeMin { get; } = RequireRepetitions(RepRangeMin);
+
+    /// <summary>
+    /// The rules of load read repetitions, and an exercise done for time has none: its rep range is zero, which
+    /// they would read as the heaviest range there is. A caller that forgot the case fails here instead of
+    /// prescribing a load from it.
+    /// </summary>
+    internal static int RequireRepetitions(int repRangeMin)
+    {
+        if (repRangeMin < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(repRangeMin),
+                repRangeMin,
+                "A load can only be worked out from a rep range.");
+        }
+
+        return repRangeMin;
+    }
+
     /// <summary>Whether another week asks for exactly the same thing.</summary>
     public bool Matches(LoadPrescription other)
     {

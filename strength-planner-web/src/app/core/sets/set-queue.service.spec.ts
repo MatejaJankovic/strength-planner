@@ -56,6 +56,7 @@ describe('SetQueue', () => {
       bodyweightLoadKg: 0,
       weightKg: 100,
       reps: 8,
+      seconds: null,
       rir: 2,
       isFailure: false,
       ...overrides,
@@ -95,7 +96,7 @@ describe('SetQueue', () => {
 
     expect(request.request.url).toContain('/exercise-plans/p1/sets');
     expect(request.request.body).toEqual({
-      weightKg: 100, reps: 8, rir: 2, isFailure: false, id: set.id, exerciseId: 'e1', ageSeconds: 0,
+      weightKg: 100, reps: 8, seconds: null, rir: 2, isFailure: false, id: set.id, exerciseId: 'e1', ageSeconds: 0,
     });
     expect(stored()).toEqual([`${SET_QUEUE_PREFIX}lifter.${set.id}`]);
 
@@ -317,7 +318,7 @@ describe('SetQueue', () => {
     del(set.id).flush({}, { status: 409, statusText: 'Conflict' });
     await settle();
 
-    queue.edit(set.id, { weightKg: 105, reps: 6, rir: 1, isFailure: false });
+    queue.edit(set.id, { weightKg: 105, reps: 6, seconds: null, rir: 1, isFailure: false });
 
     http.expectNone((candidate) => candidate.method === 'DELETE');
     await answer(put(set.id), { id: set.id });
@@ -327,11 +328,11 @@ describe('SetQueue', () => {
   it('brings the server up to date with a change made while the set was on its way', async () => {
     const set = queue.add(newSet())!;
     const request = post();
-    queue.edit(set.id, { weightKg: 105, reps: 6, rir: 1, isFailure: false });
+    queue.edit(set.id, { weightKg: 105, reps: 6, seconds: null, rir: 1, isFailure: false });
 
     await answer(request);
     const change = put(set.id);
-    expect(change.request.body).toEqual({ weightKg: 105, reps: 6, rir: 1, isFailure: false });
+    expect(change.request.body).toEqual({ weightKg: 105, reps: 6, seconds: null, rir: 1, isFailure: false });
     // The server may answer with other values than it was sent (it can set the failure flag itself).
     await answer(change, { id: set.id, isFailure: true });
 
@@ -342,10 +343,10 @@ describe('SetQueue', () => {
   it('sends the newest change when the set changes again during the update', async () => {
     const set = queue.add(newSet())!;
     const request = post();
-    queue.edit(set.id, { weightKg: 105, reps: 6, rir: 1, isFailure: false });
+    queue.edit(set.id, { weightKg: 105, reps: 6, seconds: null, rir: 1, isFailure: false });
     await answer(request);
     const first = put(set.id);
-    queue.edit(set.id, { weightKg: 110, reps: 5, rir: 0, isFailure: false });
+    queue.edit(set.id, { weightKg: 110, reps: 5, seconds: null, rir: 0, isFailure: false });
 
     await answer(first, { id: set.id });
 
@@ -360,7 +361,7 @@ describe('SetQueue', () => {
     const set = queue.add(newSet())!;
     await fail(post(), 0);
 
-    queue.edit(set.id, { weightKg: 105, reps: 8, rir: 2, isFailure: false });
+    queue.edit(set.id, { weightKg: 105, reps: 8, seconds: null, rir: 2, isFailure: false });
 
     const again = post();
     expect(again.request.body.weightKg).toBe(105);
@@ -372,7 +373,7 @@ describe('SetQueue', () => {
   it('sends a change made before the first send as part of it, with no update after', async () => {
     queue.add(newSet({ reps: 8 }));
     const waiting = queue.add(newSet({ reps: 7 }))!;
-    queue.edit(waiting.id, { weightKg: 90, reps: 12, rir: 3, isFailure: false });
+    queue.edit(waiting.id, { weightKg: 90, reps: 12, seconds: null, rir: 3, isFailure: false });
 
     await answer(post());
     const second = post();
@@ -463,7 +464,7 @@ describe('SetQueue', () => {
   it('keeps a change the server does not have yet, though it has the set', async () => {
     const set = queue.add(newSet())!;
     await fail(post(), 0);
-    queue.edit(set.id, { weightKg: 105, reps: 8, rir: 2, isFailure: false });
+    queue.edit(set.id, { weightKg: 105, reps: 8, seconds: null, rir: 2, isFailure: false });
     await fail(post(), 0);
 
     queue.reconcile('s1', new Set([set.id]));

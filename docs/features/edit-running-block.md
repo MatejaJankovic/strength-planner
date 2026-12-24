@@ -147,7 +147,7 @@ Pregled je radio agent koji samo čita; nalaz 1 sam ponovio testom pre ispravke 
   se menja menja se i kad je u toku).
 - Trening koji je već pun (12 vežbi) preskače se tiho: dodata vežba tada postoji u nekim nedeljama dana, a u
   tom ne. Ekran to ne kaže.
-- Ne nudi vežbu bez opterećenja (Plank).
+- Nije nudila vežbu bez opterećenja (Plank). Od [vežbi na vreme](timed-exercises.md) se nudi, sa trajanjem kao propisom.
 - Ne pamti uklonjenu vežbu: ako se kasnije doda, kreće od propisa bloka.
 - Dva istovremena dodavanja iste vežbe nisu zaštićena jedinstvenim ključem u bazi (kao ni zamena); transakcija
   štiti od polovične izmene, ne od trke dva zahteva.

@@ -3,6 +3,7 @@ using StrengthPlanner.Application.DTOs.Analytics;
 using StrengthPlanner.Application.Exceptions;
 using StrengthPlanner.Application.Interfaces;
 using StrengthPlanner.Domain.Algorithms;
+using StrengthPlanner.Domain.Enums;
 using StrengthPlanner.Infrastructure.Exercises;
 using StrengthPlanner.Infrastructure.Persistence;
 
@@ -24,7 +25,9 @@ public class AnalyticsService : IAnalyticsService
     {
         return await _db.OneRepMaxRecords
             .AsNoTracking()
-            .Where(record => record.UserId == userId && record.ExerciseId == exerciseId)
+            .Where(record => record.UserId == userId
+                             && record.ExerciseId == exerciseId
+                             && record.Exercise.Type != ExerciseType.Timed)
             .OrderBy(record => record.RecordedAt)
             .Select(record => new E1RmTrendPointDto
             {
@@ -50,7 +53,7 @@ public class AnalyticsService : IAnalyticsService
 
         var e1RmRecords = await _db.OneRepMaxRecords
             .AsNoTracking()
-            .Where(record => record.UserId == userId)
+            .Where(record => record.UserId == userId && record.Exercise.Type != ExerciseType.Timed)
             .Select(record => new PersonalRecordSource(
                 record.ExerciseId,
                 record.Exercise.Name,
@@ -72,7 +75,8 @@ public class AnalyticsService : IAnalyticsService
         // trenutna masa — rekord je ono što je tada podignuto.
         var weightRecords = await _db.SetLogs
             .AsNoTracking()
-            .Where(set => set.ExercisePlan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId)
+            .Where(set => set.ExercisePlan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
+                          && set.ExercisePlan.Exercise.Type != ExerciseType.Timed)
             .Select(set => new PersonalRecordSource(
                 set.ExercisePlan.ExerciseId,
                 set.ExercisePlan.Exercise.Name,

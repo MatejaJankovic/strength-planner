@@ -587,10 +587,10 @@ describe('WorkoutSession: pomagala', () => {
       expect(restTimer.running()).toBe(false);
 
       const screen = fixture.componentInstance as unknown as {
-        editSet(planId: string, set: typeof logged): void;
+        editSet(plan: unknown, set: typeof logged): void;
         submitSet(p: unknown): void;
       };
-      screen.editSet('p1', logged);
+      screen.editSet(bench, logged);
       screen.submitSet(bench);
       http
         .expectOne((request) => request.method === 'PUT' && request.url.endsWith('/sets/set-0'))
@@ -655,7 +655,7 @@ describe('WorkoutSession: pomagala', () => {
       request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets');
     type Screen = {
       submitSet(p: unknown): void;
-      editSet(planId: string, set: unknown): void;
+      editSet(plan: unknown, set: unknown): void;
       deleteSet(planId: string, set: unknown): void;
       finishCorrection(): void;
       correcting(): boolean;
@@ -766,7 +766,7 @@ describe('WorkoutSession: pomagala', () => {
       await logWithoutConnection(bench);
       clock.mockReturnValue(1_060_000);
 
-      screen().editSet('p1', logs()[0]);
+      screen().editSet(bench, logs()[0]);
       screen().submitSet(bench);
       screen().submitSet(bench);
 
@@ -1021,6 +1021,74 @@ describe('WorkoutSession: pomagala', () => {
    * Izveštaj o testiranju: trening sa šest vežbi bio je preko šest ekrana na telefonu. Otvorena je samo
    * tekuća vežba (`current-exercise.ts`), a ostale su red sa nazivom i serijama.
    */
+  it('serija vežbe na vreme se šalje, ispravlja i pokazuje u sekundama', async () => {
+    const plank = plan({
+      exerciseName: 'Plank', exerciseType: 'Timed', equipment: 'Bodyweight', targetWeightKg: null,
+      repRangeMin: 0, repRangeMax: 0, targetRir: 0, secondsMin: 30, secondsMax: 60,
+    });
+    open(session('InProgress', [plank]));
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('[aria-label="Duže trajanje"]')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.entry__add')!.click();
+
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url.endsWith('/exercise-plans/p1/sets'));
+    expect(sent.request.body).toMatchObject({ weightKg: 0, reps: 0, seconds: 35, rir: 0, isFailure: false });
+    const stored = {
+      id: sent.request.body.id, exercisePlanId: 'p1', setNumber: 1, weightKg: 0, reps: 0, seconds: 35, rir: 0,
+      isFailure: false, bodyweightLoadKg: 0, performedAt: '2026-12-23T10:00:00Z',
+    };
+    sent.flush(stored);
+    await fixture.whenStable();
+    expect(text()).toContain('35 s');
+
+    root.querySelector<HTMLButtonElement>('[aria-label="Izmeni seriju"]')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('[aria-label="Kraće trajanje"]')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.entry__add')!.click();
+    const edited = http.expectOne((request) => request.method === 'PUT' && request.url.endsWith(`/sets/${stored.id}`));
+    expect(edited.request.body).toMatchObject({ reps: 0, seconds: 30 });
+    edited.flush({ ...stored, seconds: 30 });
+  });
+
+  /**
+   * Stara verzija aplikacije je mogla da pošalje seriju planka u ponavljanjima, a server je odbija. Ispravka mora da
+   * krene u jedinici plana, inače bi server odbio i nju i svaku sledeću seriju na kartici.
+   */
+  it('serija zatečena u ponavljanjima ispravlja se u sekunde', () => {
+    const old = {
+      id: 'set-0', exercisePlanId: 'p1', setNumber: 1, weightKg: 0, reps: 45, rir: 2, isFailure: false, bodyweightLoadKg: 0,
+      performedAt: '2026-12-23T10:00:00Z',
+    };
+    open(session('InProgress', [plan({
+      exerciseType: 'Timed', targetWeightKg: null, repRangeMin: 0, repRangeMax: 0, targetRir: 0, secondsMin: 30, secondsMax: 60,
+      setLogs: [old],
+    })]));
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('[aria-label="Izmeni seriju"]')!.click();
+    fixture.detectChanges();
+    const field = root.querySelector<HTMLInputElement>('.reps__input')!;
+    expect(field.value).toBe('30');
+    field.value = '45';
+    field.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.entry__add')!.click();
+
+    const sent = http.expectOne((request) => request.method === 'PUT' && request.url.endsWith('/sets/set-0'));
+    expect(sent.request.body).toMatchObject({ reps: 0, seconds: 45, rir: 0, isFailure: false });
+    sent.flush({ ...old, reps: 0, seconds: 45, rir: 0 });
+  });
+
+  it('u bloku održavanja izdržaj nema savet za napredak', () => {
+    const plank = plan({ exerciseType: 'Timed', repRangeMin: 0, repRangeMax: 0, targetRir: 0, secondsMin: 30, secondsMax: 60 });
+    open(session('InProgress', [plank], { asksForMore: true }));
+    expect(text()).toContain('Napreduj kroz trajanje');
+
+    open(session('InProgress', [plank], { asksForMore: false }));
+    expect(text()).not.toContain('Napreduj kroz trajanje');
+  });
+
   describe('sažete kartice', () => {
     const exercise = (id: string, exerciseName: string, extra: Record<string, unknown> = {}) =>
       plan({ id, exerciseId: `e-${id}`, exerciseName, targetSets: 1, prescribedSets: 1, ...extra });
@@ -1146,7 +1214,7 @@ describe('WorkoutSession: pomagala', () => {
     it('otvaranje druge vežbe prekida izmenu serije na prvoj', () => {
       const bench = plan({ setLogs: [logged('p1')] });
       open(session('InProgress', [bench, exercise('p2', 'Row')]));
-      (fixture.componentInstance as unknown as { editSet(planId: string, set: unknown): void }).editSet('p1', logged('p1'));
+      (fixture.componentInstance as unknown as { editSet(plan: unknown, set: unknown): void }).editSet(bench, logged('p1'));
       expect(card(0).textContent).toContain('Sačuvaj izmenu');
 
       expandCard(fixture, 1);

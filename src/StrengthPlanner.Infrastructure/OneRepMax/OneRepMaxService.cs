@@ -44,6 +44,8 @@ public class OneRepMaxService : IOneRepMaxService
             throw new TrainingLogException(TrainingLogErrorType.NotFound, "Exercise was not found.");
         }
 
+        RequireRepetitions(exercise);
+
         // Vežba sa telesnom masom ne prima ručni maksimum. Njen 1RM je ukupno opterećenje
         // (telo + dodato), pa uneto „100" ne znači ništa određeno: ni 100 kg na pojasu, ni
         // 100 kg ukupno. Procena iz odrađenih serija je jedini unos koji zna svoju jedinicu.
@@ -101,6 +103,8 @@ public class OneRepMaxService : IOneRepMaxService
         {
             throw new TrainingLogException(TrainingLogErrorType.NotFound, "Exercise was not found.");
         }
+
+        RequireRepetitions(exercise);
 
         // Telo je opterećenje, pa test-serija zgiba sa 0 dodatih ima šta da kaže. Snimak
         // mase se uzima SADA, isto kao kod upisane serije.
@@ -194,7 +198,8 @@ public class OneRepMaxService : IOneRepMaxService
     {
         var records = await _db.OneRepMaxRecords
             .AsNoTracking()
-            .Where(record => record.UserId == userId)
+            // Zapisi vežbe koja je u međuvremenu postala vežba na vreme ostaju u bazi, ali nisu maksimumi.
+            .Where(record => record.UserId == userId && record.Exercise.Type != ExerciseType.Timed)
             .Select(record => new OneRepMaxProjection(
                 record.Id,
                 record.ExerciseId,
@@ -284,6 +289,7 @@ public class OneRepMaxService : IOneRepMaxService
         var candidates = await _db.ExercisePlans
             .AsNoTracking()
             .Where(plan => plan.ExerciseId == exerciseId
+                           && plan.Exercise.Type != ExerciseType.Timed
                            && plan.TargetWeightKg != null
                            && plan.WorkoutSession.TrainingWeek.WeekNumber == GeneratedTarget.StoredWeek
                            && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
@@ -348,6 +354,17 @@ public class OneRepMaxService : IOneRepMaxService
                 .ExecuteUpdateAsync(
                     setters => setters.SetProperty(item => item.TargetWeightKg, target),
                     cancellationToken);
+        }
+    }
+
+    /// <summary>An exercise done for time has no one-rep max, typed or estimated.</summary>
+    private static void RequireRepetitions(Exercise exercise)
+    {
+        if (exercise.Type == ExerciseType.Timed)
+        {
+            throw new TrainingLogException(
+                TrainingLogErrorType.Validation,
+                "An exercise done for time has no one-rep max.");
         }
     }
 

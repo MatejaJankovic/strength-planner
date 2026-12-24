@@ -13,6 +13,7 @@ import { OneRepMaxService } from '../../core/api/one-rep-max.service';
 import { REGISTRATION_STEP_COUNT } from '../../core/models/auth.models';
 import { ExerciseDto } from '../../core/models/training.models';
 import { WizardShell } from '../../shared/components/wizard-shell/wizard-shell';
+import { TIMED } from '../../shared/amount-label';
 import { ExerciseWithoutMax, exercisesWithoutMax } from '../../shared/exercises-without-max';
 import { staleMaxAgeWeeks, weeksLabel } from '../../shared/stale-max-age';
 import { commitNumber } from '../../shared/number-field';
@@ -209,7 +210,7 @@ export class OneRepMaxSetup {
     // treba da nadje red koji mu objasni zasto se maksimum ne unosi. Kad bi ih spisak
     // precutao, ne bi bilo ni pitanja ni odgovora - samo vezba koje nema.
     return this.exercises()
-      .filter((exercise) => !shown.has(exercise.id) && !exercise.isArchived)
+      .filter((exercise) => !shown.has(exercise.id) && !exercise.isArchived && exercise.type !== TIMED)
       .sort((a, b) => a.name.localeCompare(b.name));
   });
 

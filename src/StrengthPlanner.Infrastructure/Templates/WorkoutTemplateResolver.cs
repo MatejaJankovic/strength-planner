@@ -81,7 +81,10 @@ public class WorkoutTemplateResolver : IWorkoutTemplateResolver
                         exercise.Exercise,
                         exercise.Sets,
                         exercise.RepRangeMin,
-                        exercise.RepRangeMax))
+                        exercise.RepRangeMax,
+                        exercise is { SecondsMin: { } secondsMin, SecondsMax: { } secondsMax }
+                            ? new HoldRange(secondsMin, secondsMax)
+                            : null))
                     .ToList()))
             .ToList();
 

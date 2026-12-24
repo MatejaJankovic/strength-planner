@@ -1,7 +1,7 @@
 <header class="feature-header">
   <p class="eyebrow">Šabloni</p>
   <h1>Moji šabloni</h1>
-  <p>Sam biraš dane, vežbe, serije i ponavljanja.</p>
+  <p>Sam biraš dane, vežbe, serije i ponavljanja, ili trajanje kad je vežba na vreme.</p>
 </header>
 
 @if (loading()) {
@@ -57,7 +57,7 @@
                       <li class="tday__exercise">
                         <span class="user-text">{{ exercise.exerciseName }}</span>
                         <span class="numeric">
-                          {{ exercise.sets }}×{{ repRange(exercise.repRangeMin, exercise.repRangeMax) }}
+                          {{ exercise.sets }}×{{ prescription(exercise) }}
                         </span>
                       </li>
                     }
@@ -268,46 +268,47 @@
                   />
                 </div>
 
+                @let range = rangeOf(exercise);
                 <div class="field field--reps">
-                  <span class="field__label">Ponavljanja</span>
+                  <span class="field__label">{{ range.label }}</span>
                   <div class="reprange">
                     <label class="sr-only" [attr.for]="'rmin-' + dayIndex + '-' + exerciseIndex">
-                      Ponavljanja od
+                      {{ range.label }} od
                     </label>
                     <input
                       class="control numeric"
                       type="number"
                       inputmode="numeric"
                       [attr.id]="'rmin-' + dayIndex + '-' + exerciseIndex"
-                      [min]="limits.minReps"
-                      [max]="maxRepsFor(exercise.exerciseId)"
-                      [value]="exercise.repRangeMin"
+                      [min]="range.min"
+                      [max]="range.max"
+                      [value]="range.from.value"
                       [attr.aria-invalid]="isInverted(exercise)"
                       [attr.aria-describedby]="isInverted(exercise) ? 'rinv-' + dayIndex + '-' + exerciseIndex : null"
-                      (change)="setExerciseNumber(dayIndex, exerciseIndex, 'repRangeMin', $any($event.target).value, $any($event.target))"
+                      (change)="setExerciseNumber(dayIndex, exerciseIndex, range.from.field, $any($event.target).value, $any($event.target))"
                     />
 
                     <span class="reprange__dash" aria-hidden="true">-</span>
 
                     <label class="sr-only" [attr.for]="'rmax-' + dayIndex + '-' + exerciseIndex">
-                      Ponavljanja do
+                      {{ range.label }} do
                     </label>
                     <input
                       class="control numeric"
                       type="number"
                       inputmode="numeric"
                       [attr.id]="'rmax-' + dayIndex + '-' + exerciseIndex"
-                      [min]="limits.minReps"
-                      [max]="maxRepsFor(exercise.exerciseId)"
-                      [value]="exercise.repRangeMax"
+                      [min]="range.min"
+                      [max]="range.max"
+                      [value]="range.to.value"
                       [attr.aria-invalid]="isInverted(exercise)"
                       [attr.aria-describedby]="isInverted(exercise) ? 'rinv-' + dayIndex + '-' + exerciseIndex : null"
-                      (change)="setExerciseNumber(dayIndex, exerciseIndex, 'repRangeMax', $any($event.target).value, $any($event.target))"
+                      (change)="setExerciseNumber(dayIndex, exerciseIndex, range.to.field, $any($event.target).value, $any($event.target))"
                     />
                   </div>
                   @if (isInverted(exercise)) {
                     <p class="field__error" [attr.id]="'rinv-' + dayIndex + '-' + exerciseIndex" role="alert">
-                      „Od“ ({{ exercise.repRangeMin }}) je veće od „do“ ({{ exercise.repRangeMax }}).
+                      „Od“ ({{ range.from.value }}) je veće od „do“ ({{ range.to.value }}).
                     </p>
                   }
                 </div>

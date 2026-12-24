@@ -11,7 +11,11 @@ namespace StrengthPlanner.Domain.Algorithms;
 /// from. The parameter exists so both sides can share <b>one</b> definition of the signal:
 /// they had two, and the two disagreed by two whole RIR points on the same three sets.
 /// </param>
-public sealed record RirSample(WorkingSet Set, int RepRangeMin, int TargetRir, decimal Weight = 1m);
+public sealed record RirSample(WorkingSet Set, int RepRangeMin, int TargetRir, decimal Weight = 1m)
+{
+    /// <summary>Floor of the prescribed rep range. A set done for time has none and no reserve to read.</summary>
+    public int RepRangeMin { get; } = LoadPrescription.RequireRepetitions(RepRangeMin);
+}
 
 /// <summary>
 /// Scores accumulated fatigue from one completed training week and decides whether the

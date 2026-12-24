@@ -71,7 +71,7 @@ public class DataExportServiceTests : IDisposable
         {
             Id = Id<WorkoutSession>(), TrainingWeekId = week.Id, DayLabel = "A", Note = $"{mark}-note"
         };
-        var plan = new ExercisePlan { Id = Id<ExercisePlan>(), WorkoutSessionId = session.Id, ExerciseId = exercise.Id };
+        var plan = new ExercisePlan { Id = Id<ExercisePlan>(), WorkoutSessionId = session.Id, ExerciseId = exercise.Id, RepRangeMin = 5, RepRangeMax = 8 };
         db.AddRange(mesocycle, week, session, plan);
         db.Add(new SetLog { Id = Id<SetLog>(), ExercisePlanId = plan.Id, SetNumber = 1, WeightKg = 100, Reps = 5 });
 
@@ -91,7 +91,7 @@ public class DataExportServiceTests : IDisposable
         var template = new UserWorkoutTemplate { Id = Id<UserWorkoutTemplate>(), UserId = userId, Name = $"{mark}-template" };
         var day = new UserWorkoutTemplateDay { Id = Id<UserWorkoutTemplateDay>(), UserWorkoutTemplateId = template.Id, Name = "A" };
         db.AddRange(template, day);
-        db.Add(new UserWorkoutTemplateExercise { Id = Id<UserWorkoutTemplateExercise>(), UserWorkoutTemplateDayId = day.Id, ExerciseId = exercise.Id, Sets = 3 });
+        db.Add(new UserWorkoutTemplateExercise { Id = Id<UserWorkoutTemplateExercise>(), UserWorkoutTemplateDayId = day.Id, ExerciseId = exercise.Id, Sets = 3, RepRangeMin = 8, RepRangeMax = 12 });
 
         db.SaveChanges();
         return ids;

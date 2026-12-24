@@ -97,6 +97,7 @@ export class ExerciseCatalog {
   protected readonly typeOptions = [
     { value: 'Compound', label: 'Složena' },
     { value: 'Isolation', label: 'Izolaciona' },
+    { value: 'Timed', label: 'Na vreme' },
   ];
 
   private readonly allEquipment = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight'];

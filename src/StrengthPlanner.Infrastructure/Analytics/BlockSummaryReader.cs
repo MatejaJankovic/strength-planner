@@ -56,6 +56,7 @@ internal static class BlockSummaryReader
                 set.ExercisePlan.WorkoutSession.TrainingWeek.WeekNumber,
                 set.ExercisePlan.WorkoutSession.TrainingWeek.IsDeload,
                 set.PerformedAt,
+                set.ExercisePlan.Exercise.Type == ExerciseType.Timed,
                 new LoggedSet(set.WeightKg, set.Reps, set.Rir, set.IsFailure, set.BodyweightLoadKg)))
             .ToListAsync(cancellationToken);
 
@@ -73,7 +74,8 @@ internal static class BlockSummaryReader
             TonnageKg = sets.Sum(set => set.Log.TotalLoadKg * set.Log.Reps)
         };
 
-        var training = sets.Where(set => !set.IsDeload).ToList();
+        // Vežba na vreme ulazi u broj serija, a ne u promenu snage, rekorde ni u broj vežbi koje se ne porede.
+        var training = sets.Where(set => !set.IsDeload && !set.IsTimed).ToList();
 
         var progress = training
             // Serije upisane pre nego što je telesna masa ušla u račun nose 0, pa se sa novijima ne porede: razlika
@@ -134,6 +136,7 @@ internal static class BlockSummaryReader
         {
             WeightKg = log.WeightKg,
             Reps = log.Reps,
+            Seconds = null,
             Rir = log.Rir,
             IsFailure = log.IsFailure,
             BodyweightLoadKg = log.BodyweightLoadKg
@@ -222,5 +225,6 @@ internal static class BlockSummaryReader
         int WeekNumber,
         bool IsDeload,
         DateTime PerformedAt,
+        bool IsTimed,
         LoggedSet Log);
 }

@@ -163,6 +163,22 @@ public static class TrainingConstants
     /// <summary>Najviše serija po vežbi koje šablon sme da propiše.</summary>
     public const int MaxTemplateSets = 10;
 
+    /// <summary>
+    /// Seconds an exercise done for time is prescribed when the lifter's template does not say otherwise. An
+    /// estimate, not a measurement: neither the handbook nor a study gives a range for holds, and these are the
+    /// numbers a plank is usually written with.
+    /// </summary>
+    public const int HoldSecondsMin = 30;
+
+    /// <inheritdoc cref="HoldSecondsMin"/>
+    public const int HoldSecondsMax = 60;
+
+    /// <summary>The shortest hold a template may prescribe.</summary>
+    public const int MinHoldSeconds = 5;
+
+    /// <summary>The longest hold that can be prescribed or logged: ten minutes, past any set of a workout.</summary>
+    public const int MaxHoldSeconds = 600;
+
     /// <summary>Koliko ličnih šablona jedan nalog sme da drži.</summary>
     public const int MaxTemplatesPerUser = 20;
 

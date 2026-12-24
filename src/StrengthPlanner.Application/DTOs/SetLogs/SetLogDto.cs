@@ -7,6 +7,13 @@ public class SetLogDto
     public int SetNumber { get; set; }
     public decimal WeightKg { get; set; }
     public int Reps { get; set; }
+
+    /// <summary>
+    /// Trajanje serije u sekundama, ili null za seriju u ponavljanjima. <c>required</c>: polje koje jedno od mesta
+    /// što sastavljaju ovaj oblik zaboravi bi seriju na vreme prikazalo kao nula ponavljanja.
+    /// </summary>
+    public required int? Seconds { get; set; }
+
     public int Rir { get; set; }
 
     /// <summary>Serija izvučena do otkaza (RIR je tada uvek 0).</summary>

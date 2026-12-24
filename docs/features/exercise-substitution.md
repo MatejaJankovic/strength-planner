@@ -24,7 +24,8 @@ povlači nove maksimume i nov raspored.
   - za složenu vežbu, isti odgovor na `SuitsLowReps`. Iskorak na mestu čučnja bi u bloku snage
     nasledio 3-6, a to je runda 14 uklonila.
 
-  Izdržaj bez opterećenja (Plank) se ne nudi, jer ga plan ne može ni propisati ni voditi.
+  Izdržaj bez opterećenja (Plank) se ne nudi, jer ga plan ne može ni propisati ni voditi. (Od
+  [vežbi na vreme](timed-exercises.md) takve vežbe se menjaju međusobno.)
 - **Gde se menja.** U izabranom treningu i u svakom treningu istog dana bloka do kraja, koji još
   čeka (`Planned`). Izuzetak je izabrani trening, ako je započet a na vežbi nema serije.
   Odrađeni, započeti i preskočeni treninzi, kao i raniji treninzi istog dana, ostaju sa vežbom

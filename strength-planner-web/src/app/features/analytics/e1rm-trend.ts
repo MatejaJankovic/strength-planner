@@ -5,6 +5,7 @@ import { AnalyticsService } from '../../core/api/analytics.service';
 import { ExerciseService } from '../../core/api/exercise.service';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { E1rmPointDto } from '../../core/models/analytics.models';
+import { TIMED } from '../../shared/amount-label';
 import { LineChart } from '../../shared/components/line-chart/line-chart';
 
 type TrendState =
@@ -22,7 +23,10 @@ export class E1rmTrend {
   private readonly exerciseService = inject(ExerciseService);
   private readonly analyticsService = inject(AnalyticsService);
 
-  protected readonly exercises = this.exerciseService.exercises;
+  /** Bez vežbi na vreme: one nemaju maksimum, pa ni trend. */
+  protected readonly exercises = computed(() =>
+    this.exerciseService.exercises().filter((exercise) => exercise.type !== TIMED),
+  );
   protected readonly loadingExercises = signal(true);
   protected readonly exercisesError = signal<string | null>(null);
   protected readonly selectedId = signal<string>('');
@@ -81,8 +85,9 @@ export class E1rmTrend {
     this.exercisesError.set(null);
 
     this.exerciseService.load().subscribe({
-      next: (exercises) => {
+      next: () => {
         this.loadingExercises.set(false);
+        const exercises = this.exercises();
         if (exercises.length > 0 && !this.selectedId()) {
           this.selectedId.set(exercises[0].id);
         }

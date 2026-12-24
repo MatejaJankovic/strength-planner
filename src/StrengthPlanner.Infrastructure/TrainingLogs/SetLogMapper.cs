@@ -25,6 +25,7 @@ public static class SetLogMapper
             SetNumber = setLog.SetNumber,
             WeightKg = setLog.WeightKg,
             Reps = setLog.Reps,
+            Seconds = setLog.Seconds,
             Rir = setLog.Rir,
             IsFailure = setLog.IsFailure,
             BodyweightLoadKg = setLog.BodyweightLoadKg,

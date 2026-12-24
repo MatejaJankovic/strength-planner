@@ -28,6 +28,10 @@ public class LastSetDto
 {
     public decimal WeightKg { get; set; }
     public int Reps { get; set; }
+
+    /// <summary>How long the set was held, in seconds; null for a set of repetitions.</summary>
+    public required int? Seconds { get; set; }
+
     public int Rir { get; set; }
     public bool IsFailure { get; set; }
 

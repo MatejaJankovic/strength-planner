@@ -408,7 +408,9 @@ Biraš sve sam:
   ugrađenom šablonu: složena 8–12, izolacija 10–20.
   Ako u oba polja upišeš **isti broj**, dobijaćeš tačno toliko ponavljanja — 5×5 je program,
   pa se i propisuje kao 5, ne kao 5–6. Periodizacija taj broj pomera kroz blok
-  (5 → 8 u nedelji volumena, 3 u nedelji intenziteta), ali ga ne razvlači u opseg.
+  (5 → 8 u nedelji volumena, 3 u nedelji intenziteta), ali ga ne razvlači u opseg;
+- **trajanje u sekundama** umesto ponavljanja, kad je vežba **na vreme** (plank): od 5 do 600 s, a nova kreće od
+  30–60 s. Trajanje se kroz blok ne menja, menjaju se samo serije.
 
 **Ne moraš da kreneš od praznog.** Na istom ekranu, pod **„Kreni od ugrađenog šablona"**, izaberi šablon i cilj, pa
 **„Kopiraj i izmeni"**. U editoru se otvara ono što bi ti blok sa tim ciljem propisao na tvom sadašnjem nivou: iste vežbe,
@@ -581,7 +583,7 @@ brojevi za vežbu sa bučicama govore o jednoj strani, dosledno.
 **0 kg kod vežbe koja se opterećuje spolja** aplikacija označava kao grešku (kod šipke dodaje i
 da i prazna šipka ima težinu — olimpijska oko 20 kg). Serija upisana na nuli ne daje ni procenu maksimuma ni tonažu, a iz nje se ne može
 izvesti ni predlog za sledeći put. Vežbe koje nosi sopstvena masa su izuzete — tamo 0 znači
-„sopstvenom masom", što je tačan unos, a plank se i loguje na nuli.
+„sopstvenom masom", što je tačan unos, a vežba na vreme (plank) se obično i radi na nuli.
 
 Kod vežbi koje diže sopstvena masa polje se zove **„Dodatno opterećenje"** i u njega ide
 samo ono što si stavio na sebe (pojas, traka) — **0 znači sopstvenom masom**. Ispod polja
@@ -597,6 +599,12 @@ Za svaku odrađenu seriju:
 4. Ako je serija išla **do otkaza**, čekiraj **„Serija do otkaza"**. RIR se tada
    automatski tretira kao 0, a ispod se pojavi objašnjenje šta to znači za sledeći trening.
 5. **Dodaj seriju**.
+
+**Vežbe na vreme** (plank, ili tvoja vežba tog tipa) umesto ponavljanja traže **trajanje u sekundama** (1–600, dugmad
+idu po 5). RIR-a, otkaza ni predloga težine nema: iz izdržaja se ne računa maksimum. Napreduješ kroz trajanje, a kad
+sve serije stignu do gornje granice, dodaš opterećenje ili izabereš težu varijantu (u bloku održavanja i u deload-u taj
+savet se ne prikazuje). Težina koju si koristio čeka te i sledeći put, i kad između preskočiš nedelju. Posle deload-a
+te čeka težina koja je bila u planu, i kad si u njemu držao manje. U spisku piše `45 s`, a sa tegom `24 kg × 45 s`.
 
 Serija se odmah pojavljuje u spisku ispod (`80 kg × 10 · RIR 1`). Sledeća serija nasleđuje
 težinu, ponavljanja i RIR prethodne — otkaz se **ne** nasleđuje, jer je izuzetak, ne
@@ -660,23 +668,26 @@ telefonu i šalju se kad je sledeći put otvoriš sa vezom.
 > - **„Do kraja bloka"**: vežba se menja u tom treningu i u svakom sledećem treningu istog dana.
 >
 > Opseg, rezerva i serije ostaju, a težina se računa iz maksimuma
-> nove vežbe; ako maksimuma nema, unesi ga ili prvi put upiši težinu po osećaju. Odrađeni,
+> nove vežbe; ako maksimuma nema, unesi ga ili prvi put upiši težinu po osećaju. Vežba na vreme se menja
+> samo drugom vežbom na vreme: trajanje i serije ostaju, a opterećenje biraš ponovo. Odrađeni,
 > započeti i preskočeni treninzi ostaju sa vežbom koju su imali (preskočen trening je zadržava i
 > kad ga vratiš na plan), a zamena nije moguća kad na vežbi već postoji upisana serija. Trening
 > koji novu vežbu već ima zadržava staru, da je ne bi imao dvaput.
 >
 > **Dodavanje i uklanjanje vežbe.** Dugme **„Dodaj vežbu"** na dnu ekrana treninga nudi vežbe koje se
-> rade sa opterećenjem, a još nisu u tom danu, sa mišićem koji direktno rade; **„Ukloni vežbu"** je u
+> rade sa opterećenjem ili na vreme, a još nisu u tom danu, sa mišićem koji direktno rade; **„Ukloni vežbu"** je u
 > meniju sa tri tačke na kartici. Oba važe za taj dan **do kraja bloka**: u ovom treningu i u svakom sledećem treningu
 > istog dana koji još čeka. Odrađeni i preskočeni treninzi, kao i ostali započeti, ostaju kakvi su bili (trening iz koga menjaš menja
 > se i kad je u toku), a vežba na kojoj
 > već postoji upisana serija ne uklanja se. Dodata vežba ide na kraj dana i dobija ono što bi joj blok
 > propisao da je od početka bila u šablonu: opseg i rezervu prema tipu (složena ili izolaciona) i prema
-> nedelji, broj serija prema tvom nivou, a težina se računa iz maksimuma, kao kod zamene. Kad blok cilja
+> nedelji, broj serija prema tvom nivou, a težina se računa iz maksimuma, kao kod zamene. Vežba na vreme
+> (plank) dobija 30–60 s i broj serija, bez predložene težine, osim ako si je u ovom bloku već radio istog
+> dana: tada te čeka težina koju si poslednji put koristio. Kad blok cilja
 > zonu volumena, serije ostalih vežbi se ponovo raspoređuju, pa dodata vežba i susedne mogu da dobiju
 > više ili manje serija nego što propis kaže, kao i svaka druga. Dan sme da ima najviše 12 vežbi i mora da
 > zadrži bar jednu. Uklonjena vežba se ne pamti: ako je kasnije dodaš, kreće od propisa bloka, a ne od
-> onoga što si u njoj već radio.
+> onoga što si u njoj već radio (izuzetak je težina vežbe na vreme, kao što piše iznad).
 >
 > **Blok koji je već imao rasterećenje zbog umora ne prima nove vežbe.** Posle takvog rasterećenja
 > nedelje više ne prate raspored bloka (planirana nedelja rasterećenja se oslobađa i preuzima fazu
@@ -810,12 +821,13 @@ Za svaku vežbu piše:
 - **nije odrađeno** — vežba nema nijednu seriju.
 
 - **e1RM** — procenjeni maksimum iz najbolje serije tog dana. Vežba čije su sve serije bile
-  daleko od otkaza (RIR 4 ili 5) ili duže od 12 ponavljanja nema ovu oznaku.
+  daleko od otkaza (RIR 4 ili 5) ili duže od 12 ponavljanja nema ovu oznaku, kao ni vežba na vreme.
 - **PR** — oznaka ako je to novi lični rekord.
 - **Sledeće** — opterećenje predloženo za istu vežbu u narednoj nedelji, sa razlikom prema
   težini koju si podigao (a za vežbu bez ijedne serije — prema onoj koja je bila planirana):
   `102.5 kg ↑ +2.5` kad raste, `90 kg ↓ −10` pred deload, bez strelice kad se zadržava. Ako u bloku nema naredne nedelje, oznake nema — sledeći blok
-  svoje težine izvodi iz procene maksimuma.
+  svoje težine izvodi iz procene maksimuma. Vežba na vreme je nema ni posle deload-a u kome težina nije bila planirana;
+  tada je vidiš kad otvoriš sledeći trening.
 
 Rekord i strelica nadole mogu da stoje na istoj vežbi. Rekord je jedna, najbolja serija, a predlog je ceo
 trening i ono što traži sledeća nedelja. Kad je razlog poznat, piše ispod: serije su imale manje ponavljanja ili
@@ -834,7 +846,8 @@ na cilju.
 
 **„Nedelja N je pretvorena u deload."** — sistem je iz upravo završene nedelje izmerio
 dovoljno umora da rasterećenje pomeri unapred. Serije su prepolovljene, opterećenje spušteno
-na 90% onoga što si stvarno koristio, a ciljni RIR podignut za dva. Ako je blok već imao planirani deload, on otpada —
+na 90% onoga što si stvarno koristio, a ciljni RIR podignut za dva. Vežbi na vreme se prepolovljuju samo
+serije, a trajanje i težina ostaju. Ako je blok već imao planirani deload, on otpada —
 mezociklus nosi jedno rasterećenje. Zato se deload unapred povlači **najviše jednom po bloku**.
 Ako umor stigne i posle njega, blok ide do kraja bez drugog deload-a, a sledeći blok kreće
 od novog propisa.
@@ -912,7 +925,8 @@ vrednosti.
 
 Boja trake govori da li si ispod, u zoni ili iznad. **Ne broji se svaka serija isto**:
 serija sa RIR 0–3 (ili do otkaza) ulazi cela, RIR 4 ulazi upola, a serija dalja od otkaza
-donosi zamor ali ne i volumen. Granice se **uče iz tvojih podataka** — posle svake završene
+donosi zamor ali ne i volumen. Serija na vreme (plank) ulazi cela:
+računa se u to koliko je volumena nedelja imala, a o naporu i snazi ne govori ništa. Granice se **uče iz tvojih podataka** — posle svake završene
 nedelje pomeraju se najviše za jednu seriju, i najviše 50% od podrazumevane vrednosti.
 Dugme **„Vrati podrazumevane granice"** poništava naučeno.
 
@@ -968,6 +982,7 @@ lagana nedelja je značila i teže tegove i više serija, iz istog podatka.
 **Nedeljna tonaža.** Zbir `težina × ponavljanja` po nedeljama, sa označenim deload
 nedeljama. Vežbe koje diže sopstvena masa ulaze sa **ukupnim** opterećenjem (telo + dodato),
 ne samo sa onim što je dodato — inače bi trening od četrdeset zgibova sabirao nulu.
+Vežbe na vreme u tonažu ne ulaze.
 
 > **Kretanje tonaže kroz blok prati model, ne samo napredak.** U linearnom bloku serije rastu
 > ka kraju, pa tonaža raste i bez toga da si jači; u obrnutom je prva faza teška i kratka, a
@@ -1108,9 +1123,9 @@ promeni ga ovde (0.5, 1, 1.25, 2, 2.5, 5 ili 10 kg). Izmenjene vežbe nose oznak
 podešavanja** — pogrešan korak znači da ti sistem predlaže težine koje ne možeš da složiš.
 
 **Sopstvene vežbe** nose oznaku „tvoja". Dugme **„+"** u zaglavlju otvara formu za novu:
-naziv, tip (složena / izolaciona), oprema, primarna mišićna grupa i opciono sekundarne
+naziv, tip (složena / izolaciona / na vreme), oprema, primarna mišićna grupa i opciono sekundarne
 (svaka se u volumenu broji kao pola serije). Vežba ulazi u analitiku volumena i može joj se
-dodeliti 1RM.
+dodeliti 1RM, osim kad je na vreme.
 
 Na svojoj vežbi imaš i dva dugmeta:
 
@@ -1118,7 +1133,7 @@ Na svojoj vežbi imaš i dva dugmeta:
   stare serije se u volumenu broje mišićima koje sada izabereš. Ako promeniš mišiće, serije u treninzima koji čekaju se
   ponovo raspoređuju, osim kad blok prati tvoj šablon. Granice volumena koje je sistem do tada naučio se ne računaju
   ponovo. **Tip** možeš da ispraviš samo dok vežba nije ni u jednom planu ili šablonu, jer su po njemu propisana
-  ponavljanja; isto važi za prelazak na vežbu bez tereta („Bodyweight") i sa nje. Za drugi tip napravi novu vežbu.
+  ponavljanja ili trajanje; isto važi za prelazak na vežbu bez tereta („Bodyweight") i sa nje. Za drugi tip napravi novu vežbu.
 - **„Arhiviraj"** sklanja vežbu iz ponude: više se ne nudi za dodavanje u trening, zamenu, šablon ni nov maksimum. Ništa se
   ne briše. Odrađeni treninzi i analitika je i dalje pokazuju, a plan i šablon u kojima već jeste je zadržavaju dok je sam
   ne ukloniš. Arhivirane stoje na dnu istog ekrana, sa dugmetom **„Vrati"**. Naziv arhivirane vežbe ostaje zauzet.
@@ -1212,8 +1227,13 @@ lek finiji korak na ekranu „Vežbe" ili opseg umesto fiksnog broja.
 **ukupnim** opterećenjem, a prikazuje se i unosi ono što je *dodato*. Zato zgib sa +10 kg
 uz korekciju od 4.9% ne dobija 0.5 kg nego 4.4 kg: procenat se meri na celom poslu, ne na
 pojasu. Kada pravilo traži manje od tvog tela, predlog stane na sopstvenoj masi — dalje se
-napreduje ponavljanjima. Plank nema udeo (izdržaj nema ponavljanje čije bi se opterećenje
-merilo) i ne koristi ga nijedan ugrađen šablon.
+napreduje ponavljanjima. Plank nema udeo, jer se radi na vreme, i ne koristi ga nijedan ugrađen šablon.
+
+**Vežba na vreme ne govori ništa o snazi.** Epley važi za ponavljanja, pa serija u sekundama ne ulazi u procenu
+maksimuma, rekorde ni ocenu umora. Broji se samo kao cela serija nedeljnog volumena za svoj mišić. Granice volumena iz
+nje ne čitaju ni napor ni snagu, ali je broje: ako isti mišić treniraš i ponavljanjima, izdržaji pomeraju volumen na
+kome se te serije ocenjuju. Mišić koji treniraju samo izdržaji ne pomera svoje granice. Broj serija ide po istom pravilu kao i drugde (talas kroz blok, polovina u deload-u), a propisanih 30–60 s je
+polazna procena, ista za svaki cilj, koju menjaš u svom šablonu.
 
 **Korekcija po RIR-u.** Sledeće opterećenje se koriguje za onoliko koliko po Epley-u vredi
 razlika između prosečnog i ciljnog RIR-a, ograničeno na **±10%**:

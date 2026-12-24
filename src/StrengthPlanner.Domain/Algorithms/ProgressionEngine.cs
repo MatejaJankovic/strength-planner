@@ -75,6 +75,7 @@ public sealed class ProgressionEngine
         bool stepAtTopOfRange = true)
     {
         ArgumentNullException.ThrowIfNull(workingSets);
+        LoadPrescription.RequireRepetitions(repRangeMin);
 
         if (workingSets.Count == 0)
         {
@@ -89,7 +90,7 @@ public sealed class ProgressionEngine
         // je zgib sa +10 kg "rastao" za 0.3 kg umesto za 2.7.
         var usedTotalKg = usedWeightKg + bodyweightLoadKg;
 
-        // Nema šta da se skalira: ni tela, ni tegova (npr. plank upisan sa 0 kg). Napredak
+        // Nema šta da se skalira: ni tela, ni tegova (npr. sklek na nuli bez telesne mase). Napredak
         // ide kroz ponavljanja, a ne kroz "+1 kg" na vežbi koja se ne opterećuje.
         if (usedTotalKg <= 0)
         {

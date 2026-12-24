@@ -6,15 +6,15 @@ namespace StrengthPlanner.Domain.Algorithms;
 /// What an exercise needs to know about itself to decide whether it can stand in for another.
 /// </summary>
 /// <param name="ExerciseId">The exercise.</param>
-/// <param name="Type">Compound or isolation.</param>
+/// <param name="Type">Compound, isolation, or done for time.</param>
 /// <param name="SuitsLowReps">Whether a compound takes the strength range.</param>
 /// <param name="PrimaryMuscleGroupIds">
 /// The muscles with a full share. A system exercise has exactly one; a lifter's own exercise may
 /// have several.
 /// </param>
 /// <param name="IsLoadable">
-/// Whether the exercise carries a load the plan can prescribe: false for a hold such as the
-/// plank, which carries bodyweight equipment with no bodyweight share.
+/// Whether the exercise carries a load the plan can prescribe: false for bodyweight equipment with
+/// no bodyweight share. An exercise done for time does not need one, its seconds are prescribed.
 /// </param>
 public sealed record SubstitutionProfile(
     Guid ExerciseId,
@@ -37,11 +37,12 @@ public sealed record SubstitutionProfile(
 /// slot would stop doing what the template put it there for. Compared as a set, so a lifter's
 /// own exercise with two primaries matches only one that has the same two;</item>
 /// <item>the same type, or an isolation would take a compound's place in the session's
-/// compound budget (<see cref="SessionComposition"/>);</item>
+/// compound budget (<see cref="SessionComposition"/>), and an exercise done for time would inherit
+/// repetitions, or one done for repetitions seconds;</item>
 /// <item>for a compound, the same answer to <c>SuitsLowReps</c>, or a split squat would inherit
 /// a back squat's 3-6 in a strength block - the case round 14 removed.</item>
 /// </list>
-/// A hold without load is never offered: the plan could not prescribe or progress it.
+/// An exercise done for repetitions without load is never offered: the plan could not progress it.
 /// </summary>
 public static class ExerciseSubstitution
 {
@@ -52,10 +53,10 @@ public static class ExerciseSubstitution
         ArgumentNullException.ThrowIfNull(candidate);
 
         return candidate.ExerciseId != current.ExerciseId
-               && candidate.IsLoadable
+               && (candidate.IsLoadable || candidate.Type == ExerciseType.Timed)
                && current.PrimaryMuscleGroupIds.Count > 0
                && current.PrimaryMuscleGroupIds.ToHashSet().SetEquals(candidate.PrimaryMuscleGroupIds)
                && candidate.Type == current.Type
-               && (current.Type == ExerciseType.Isolation || candidate.SuitsLowReps == current.SuitsLowReps);
+               && (current.Type != ExerciseType.Compound || candidate.SuitsLowReps == current.SuitsLowReps);
     }
 }

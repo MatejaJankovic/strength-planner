@@ -13,6 +13,12 @@ public class SetLog
     public int SetNumber { get; set; }
     public decimal WeightKg { get; set; }
     public int Reps { get; set; }
+
+    // Trajanje, za seriju na vreme; null za seriju u ponavljanjima. Zasebno polje, a ne ponavljanja u drugoj
+    // jedinici: uz sekunde su ponavljanja nula, pa tonaža i procena maksimuma takvu seriju preskaču i tamo gde
+    // na nju niko nije mislio, a serija planka upisana pre ove izmene i dalje piše da je u ponavljanjima.
+    public int? Seconds { get; set; }
+
     public int Rir { get; set; } // stvarni RIR koji je korisnik uneo; kod otkaza uvek 0
     public DateTime PerformedAt { get; set; }
 

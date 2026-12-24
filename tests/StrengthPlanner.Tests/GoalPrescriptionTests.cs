@@ -261,7 +261,7 @@ public class GoalPrescriptionTests
     [Fact]
     public void ForABuiltInTemplate_TheTwoReadingsOfAMainLiftAgree()
     {
-        foreach (var exercise in ExerciseCatalog.Exercises)
+        foreach (var exercise in ExerciseCatalog.Exercises.Where(exercise => exercise.Type != ExerciseType.Timed))
         {
             var prescription = GoalPrescriptions.ForExercise(Goal.Strength, exercise.Type, exercise.SuitsLowReps);
 

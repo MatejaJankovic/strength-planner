@@ -59,6 +59,8 @@ public static class GoalPrescriptions
     /// </summary>
     public static GoalPrescription ForExercise(Goal goal, ExerciseType type, bool suitsLowReps)
     {
+        RequireRepetitions(type);
+
         var goalPrescription = ForGoal(goal);
 
         if (type == ExerciseType.Isolation)
@@ -120,7 +122,22 @@ public static class GoalPrescriptions
     /// </summary>
     public static int MaxTemplateReps(ExerciseType type)
     {
+        RequireRepetitions(type);
+
         return type == ExerciseType.Isolation ? TrainingConstants.IsolationMaxReps : TrainingConstants.EpleyRepCap;
+    }
+
+    /// <summary>
+    /// An exercise done for time has no rep range. Asked for one, this throws instead of answering with a
+    /// compound's: a caller that forgot the case would otherwise prescribe 8-12 repetitions of a plank and
+    /// nothing would say so. Its prescription comes from <see cref="ExercisePrescriptions.For"/>.
+    /// </summary>
+    private static void RequireRepetitions(ExerciseType type)
+    {
+        if (type == ExerciseType.Timed)
+        {
+            throw new ArgumentException("An exercise done for time has no rep range.", nameof(type));
+        }
     }
 
     /// <summary>

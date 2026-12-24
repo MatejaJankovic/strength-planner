@@ -136,7 +136,7 @@ public class CustomTemplateTests
         Assert.True(clamped.RepRangeMax <= Periodization.IsolationMaxReps);
         Assert.NotEqual(24, clamped.RepRangeMax);
 
-        foreach (var type in Enum.GetValues<ExerciseType>())
+        foreach (var type in Enum.GetValues<ExerciseType>().Where(type => type != ExerciseType.Timed))
         {
             var maxReps = GoalPrescriptions.MaxTemplateReps(type);
             var withinBounds = Periodization.ForWeek(

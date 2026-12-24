@@ -271,6 +271,12 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                         .HasPrecision(6, 2)
                         .HasColumnType("numeric(6,2)");
 
+                    b.Property<int?>("SecondsMax")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SecondsMin")
+                        .HasColumnType("integer");
+
                     b.Property<int>("TargetRir")
                         .HasColumnType("integer");
 
@@ -292,7 +298,10 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WorkoutSessionId");
 
-                    b.ToTable("ExercisePlans");
+                    b.ToTable("ExercisePlans", t =>
+                        {
+                            t.HasCheckConstraint("CK_ExercisePlans_RepsOrSeconds", "(\"SecondsMin\" IS NULL AND \"SecondsMax\" IS NULL AND \"RepRangeMin\" > 0) OR (\"SecondsMin\" IS NOT NULL AND \"SecondsMax\" IS NOT NULL AND \"SecondsMin\" > 0 AND \"SecondsMax\" >= \"SecondsMin\" AND \"RepRangeMin\" = 0 AND \"RepRangeMax\" = 0 AND \"BaseRepRangeMin\" = 0 AND \"BaseRepRangeMax\" = 0 AND \"TargetRir\" = 0)");
+                        });
                 });
 
             modelBuilder.Entity("StrengthPlanner.Domain.Entities.Macrocycle", b =>
@@ -546,6 +555,9 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                     b.Property<int>("Rir")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("Seconds")
+                        .HasColumnType("integer");
+
                     b.Property<int>("SetNumber")
                         .HasColumnType("integer");
 
@@ -560,6 +572,8 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("SetLogs", t =>
                         {
                             t.HasCheckConstraint("CK_SetLogs_FailureHasNoRir", "NOT \"IsFailure\" OR \"Rir\" = 0");
+
+                            t.HasCheckConstraint("CK_SetLogs_RepsOrSeconds", "(\"Seconds\" IS NULL AND \"Reps\" > 0) OR (\"Seconds\" IS NOT NULL AND \"Seconds\" BETWEEN 1 AND 600 AND \"Reps\" = 0 AND \"Rir\" = 0 AND NOT \"IsFailure\")");
                         });
                 });
 
@@ -752,6 +766,12 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                     b.Property<int>("RepRangeMin")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("SecondsMax")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SecondsMin")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Sets")
                         .HasColumnType("integer");
 
@@ -764,7 +784,10 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserWorkoutTemplateDayId");
 
-                    b.ToTable("UserWorkoutTemplateExercises");
+                    b.ToTable("UserWorkoutTemplateExercises", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserWorkoutTemplateExercises_RepsOrSeconds", "(\"SecondsMin\" IS NULL AND \"SecondsMax\" IS NULL AND \"RepRangeMin\" > 0) OR (\"SecondsMin\" IS NOT NULL AND \"SecondsMax\" IS NOT NULL AND \"SecondsMin\" > 0 AND \"SecondsMax\" >= \"SecondsMin\" AND \"RepRangeMin\" = 0 AND \"RepRangeMax\" = 0)");
+                        });
                 });
 
             modelBuilder.Entity("StrengthPlanner.Domain.Entities.VolumeLandmark", b =>

@@ -204,10 +204,10 @@ public static class ExerciseCatalog
         new("Skull Crusher", ExerciseType.Isolation, "Barbell",
             [new("Triceps", 1.0m)]),
 
-        // Plank je izdržaj, a ne ponavljanja: ostaje u katalogu zbog starih planova i ličnih
-        // šablona, ali ga ugrađeni šabloni više ne koriste (vidi WorkoutTemplateCatalog).
-        // Udeo telesne mase mu je 0, pa ne dobija ni procenu maksimuma ni predlog težine.
-        new("Plank", ExerciseType.Isolation, "Bodyweight",
+        // Plank je izdržaj, pa se propisuje i upisuje u sekundama. Ugrađeni šabloni ga ne koriste
+        // (vidi WorkoutTemplateCatalog); dodaje se u blok, menja sa drugom vežbom na vreme i stoji u
+        // ličnim šablonima.
+        new("Plank", ExerciseType.Timed, "Bodyweight",
             [new("Abs", 1.0m)]),
         new("Cable Crunch", ExerciseType.Isolation, "Cable",
             [new("Abs", 1.0m)]),

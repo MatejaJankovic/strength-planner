@@ -20,7 +20,7 @@ import {
 } from '../../core/models/training.models';
 import { BlockSummary } from '../../shared/components/block-summary/block-summary';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
-import { repRangeLabel } from '../../shared/rep-range-label';
+import { prescriptionLabel } from '../../shared/amount-label';
 import { Loading } from '../../shared/components/loading/loading';
 import { templateDaysFor } from './template-days';
 import { calendarDay, dayLabel } from '../../shared/day-label';
@@ -50,10 +50,8 @@ const MAX_BLOCKS = 6;
   styleUrl: './plan-home.scss',
 })
 export class PlanHome {
-  /** Propisana ponavljanja: `8-12`, ili samo `5` kada je propisan tacan broj. */
-  protected repRange(repRangeMin: number, repRangeMax: number): string {
-    return repRangeLabel(repRangeMin, repRangeMax);
-  }
+  /** Propis jedne serije: `8–12`, samo `5` kad je propisan tačan broj, ili `30–60 s` kad je vežba na vreme. */
+  protected readonly prescription = prescriptionLabel;
 
   private readonly macrocycleService = inject(MacrocycleService);
   private readonly mesocycleService = inject(MesocycleService);

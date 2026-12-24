@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ExercisePlanDto, LastPerformanceDto, SetLogDto } from '../../core/models/training.models';
 import { ExerciseCard } from './exercise-card';
+import { SetDraft, initialDraft } from './set-draft';
 
 /** „Prošli put“ i cilj po seriji na kartici vežbe (izveštaj o testiranju). */
 describe('ExerciseCard: prošli put', () => {
@@ -455,5 +457,137 @@ describe('ExerciseCard: sažeta kartica i meni', () => {
     } finally {
       elsewhere.remove();
     }
+  });
+});
+
+/** Vežba na vreme: unos u sekundama, bez rezerve, otkaza i svega što bi obećalo sledeću težinu. */
+describe('ExerciseCard: vežba na vreme', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  });
+
+  const plank = {
+    id: 'p1', exerciseId: 'e1', exerciseName: 'Plank', order: 1, targetSets: 3, prescribedSets: 3,
+    repRangeMin: 0, repRangeMax: 0, secondsMin: 30, secondsMax: 60, targetRir: 0, targetWeightKg: null as number | null,
+    weightStepKg: 1, equipment: 'Bodyweight', exerciseType: 'Timed', isBodyweight: false, bodyweightLoadKg: 0,
+    setLogs: [] as SetLogDto[], exerciseNote: null, lastPerformance: null as LastPerformanceDto | null,
+  };
+  const set = (seconds: number, weightKg = 0): SetLogDto => ({
+    id: `s${seconds}`, exercisePlanId: 'p1', setNumber: 1, weightKg, reps: 0, seconds, rir: 0, isFailure: false,
+    bodyweightLoadKg: 0, performedAt: '2026-12-17T18:00:00Z',
+  });
+
+  function render(planDto: ExercisePlanDto, inputs: Record<string, unknown> = {}) {
+    const fixture = TestBed.createComponent(ExerciseCard);
+    const changes: Partial<SetDraft>[] = [];
+    fixture.componentRef.setInput('plan', planDto);
+    fixture.componentRef.setInput('draft', initialDraft(planDto));
+    fixture.componentRef.setInput('status', 'InProgress');
+    fixture.componentRef.setInput('canEnterSets', true);
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.componentInstance.draftChange.subscribe((change) => changes.push(change));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const text = () => (root.textContent ?? '').replace(/\s+/g, ' ');
+    const press = (label: string) => {
+      root.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click();
+      return changes.at(-1);
+    };
+    return { fixture, root, text, press, changes };
+  }
+
+  it('traži trajanje, a rezervu, otkaz i maksimum ne pominje', () => {
+    const { root, text } = render(plank);
+
+    expect(text()).toContain('30–60 s');
+    expect(text()).toContain('Dodatno opterećenje');
+    expect(text()).toContain('Trajanje (s) · cilj 60');
+    expect(text()).toContain('Kad sve serije stignu do 60 s');
+    expect(text()).not.toMatch(/RIR|otkaz|1RM|Ponavljanja|ponavljanja/);
+    expect(root.querySelector<HTMLInputElement>('.reps__input')!.value).toBe('30');
+    expect(root.querySelector<HTMLButtonElement>('.entry__add')!.disabled).toBe(false);
+  });
+
+  it('dugmad idu na sledećih pet sekundi, u granicama koje server prima', () => {
+    const at = (seconds: number) => render(plank, { draft: { ...initialDraft(plank), seconds } });
+
+    expect(at(45).press('Duže trajanje')).toEqual({ seconds: 50 });
+    expect(at(47).press('Duže trajanje')).toEqual({ seconds: 50 });
+    expect(at(47).press('Kraće trajanje')).toEqual({ seconds: 45 });
+    expect(at(5).press('Kraće trajanje')).toEqual({ seconds: 1 });
+    expect(at(600).press('Duže trajanje')).toEqual({ seconds: 600 });
+    expect(at(1).root.querySelector<HTMLButtonElement>('[aria-label="Kraće trajanje"]')!.disabled).toBe(true);
+  });
+
+  it('otkucano trajanje se svodi u granice, a prazno polje ne menja ništa', () => {
+    const { root, changes } = render(plank);
+    const field = root.querySelector<HTMLInputElement>('.reps__input')!;
+    const type = (value: string) => {
+      field.value = value;
+      field.dispatchEvent(new Event('change'));
+      return [changes.at(-1), field.value];
+    };
+
+    expect(type('900')).toEqual([{ seconds: 600 }, '600']);
+    expect(type('')).toEqual([{ seconds: 30 }, '30']);
+  });
+
+  it('serije, propis i prošli put pišu sekunde, a težinu samo kad je ima', () => {
+    const last = { performedAt: '2026-12-10T18:00:00Z', sets: [set(45), set(40)], commonLoadKg: 0, targetReps: null };
+    const { root, text } = render({ ...plank, setLogs: [set(50, 10)], lastPerformance: last });
+
+    expect(text()).toContain('Prošli put: 45 s, 40 s');
+    expect(root.querySelector('.set')!.textContent).toContain('10 kg × 50 s');
+    expect(root.querySelector('.set')!.textContent).not.toContain('RIR');
+
+    expect(render(plank, { expanded: false }).text()).toContain('3 × 30–60 s');
+    expect(render({ ...plank, targetWeightKg: 0 }, { expanded: false }).text()).not.toContain('kg');
+    expect(render({ ...plank, targetWeightKg: 10 }, { expanded: false }).text()).toContain('3 × 30–60 s · 10 kg');
+  });
+
+  it('nula na spravi nije upozorenje, a u deloadu nema saveta za napredak', () => {
+    const { text } = render({ ...plank, equipment: 'Machine' }, { isDeload: true, asksForMore: false });
+
+    expect(text()).not.toContain('ne daje ni procenu');
+    expect(text()).not.toContain('Napreduj kroz trajanje');
+  });
+
+  it('prenetoj težini piše odakle je, a nuli ne', () => {
+    const carried = { ...plank, targetWeightIsEstimate: true, targetWeightIsCarried: true };
+
+    const loaded = render({ ...carried, targetWeightKg: 24 }).text();
+    expect(loaded).toContain('Težina je preneta iz ranije nedelje ovog bloka.');
+    expect(loaded).not.toContain('Predlog je');
+
+    expect(render({ ...carried, targetWeightKg: 0 }).text()).not.toContain('Težina je preneta');
+  });
+
+  it('zamena kaže da ostaju trajanje i serije, a ne opseg i maksimum', () => {
+    const { fixture, text } = render(plank);
+    fixture.componentInstance.swapOpenChange.subscribe((open) => fixture.componentRef.setInput('swapOpen', open));
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.card__more')!.click();
+    fixture.detectChanges();
+    Array.from(document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-item'))
+      .find((item) => (item.textContent ?? '').includes('Zameni vežbu'))!.click();
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne((request) => request.url.endsWith('/sessions/plans/p1/alternatives'))
+      .flush([{ exerciseId: 'e2', name: 'Bočni plank', equipment: 'Bodyweight', isCustom: true }]);
+    fixture.detectChanges();
+
+    expect(text()).toContain('Trajanje i serije ostaju, a opterećenje biraš ponovo.');
+    expect(text()).not.toContain('maksimuma nove vežbe');
+  });
+
+  /** Trening započet pre nego što je vežba postala na vreme: jedinicu određuje propis, a obećanja nema ni tada. */
+  it('propis u ponavljanjima na vežbi na vreme i dalje traži ponavljanja, bez saveta o sledećoj težini', () => {
+    const inReps = { ...plank, repRangeMin: 10, repRangeMax: 20, secondsMin: null, secondsMax: null, targetRir: 1 };
+    const { text } = render(inReps, { draft: { weightKg: 2, reps: 20, seconds: null, rir: 0, isFailure: true } });
+
+    expect(text()).toContain('Ponavljanja · cilj');
+    expect(text()).toContain('RIR');
+    expect(text()).not.toMatch(/sledeći put|1RM|Korak od/);
   });
 });

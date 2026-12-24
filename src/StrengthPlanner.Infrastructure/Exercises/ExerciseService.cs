@@ -432,7 +432,7 @@ public class ExerciseService : IExerciseService
         {
             throw new TrainingLogException(
                 TrainingLogErrorType.Validation,
-                "Exercise type must be 'Compound' or 'Isolation'.");
+                "Exercise type must be 'Compound', 'Isolation' or 'Timed'.");
         }
 
         if (request.Muscles.Count == 0)

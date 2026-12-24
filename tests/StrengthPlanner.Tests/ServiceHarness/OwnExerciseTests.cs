@@ -311,7 +311,9 @@ public class OwnExerciseTests
                                     Id = Guid.NewGuid(),
                                     ExerciseId = where == "swap" ? other.Id : exerciseId,
                                     ReplacedExerciseId = where == "swap" ? exerciseId : null,
-                                    Order = 1
+                                    Order = 1,
+                                    RepRangeMin = 8,
+                                    RepRangeMax = 12
                                 }
                             ]
                         }

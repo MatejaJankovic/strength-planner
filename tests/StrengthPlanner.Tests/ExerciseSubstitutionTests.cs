@@ -46,11 +46,29 @@ public class ExerciseSubstitutionTests
         Assert.False(Can("Leg Curl", "Leg Extension"));
     }
 
+    /// <summary>Zamena preuzima propis mesta: vežba na vreme bi dobila ponavljanja, a druga vežba sekunde.</summary>
     [Fact]
-    public void AHoldWithoutLoad_IsNeverOffered()
+    public void AnExerciseDoneForTime_AndOneDoneForRepetitions_DoNotReplaceEachOther()
     {
         Assert.False(Can("Cable Crunch", "Plank"));
+        Assert.False(Can("Plank", "Cable Crunch"));
         Assert.True(Can("Cable Crunch", "Machine Crunch"));
+    }
+
+    /// <summary>
+    /// Vežba na vreme se zamenjuje drugom takvom i bez opterećenja, jer se propisuje trajanje. Vežba u ponavljanjima
+    /// bez opterećenja nema šta da se propiše.
+    /// </summary>
+    [Theory]
+    [InlineData(ExerciseType.Timed, true)]
+    [InlineData(ExerciseType.Isolation, false)]
+    public void AnExerciseWithoutLoad_IsOffered_OnlyWhenItIsDoneForTime(ExerciseType type, bool offered)
+    {
+        var abs = Guid.NewGuid();
+        var current = new SubstitutionProfile(Guid.NewGuid(), type, false, [abs], true);
+        var unloaded = new SubstitutionProfile(Guid.NewGuid(), type, true, [abs], false);
+
+        Assert.Equal(offered, ExerciseSubstitution.CanReplace(current, unloaded));
     }
 
     /// <summary>

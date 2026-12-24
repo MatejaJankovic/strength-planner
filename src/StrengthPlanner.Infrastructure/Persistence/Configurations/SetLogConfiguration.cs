@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Entities;
 
 namespace StrengthPlanner.Infrastructure.Persistence.Configurations;
@@ -23,5 +24,14 @@ public class SetLogConfiguration : IEntityTypeConfiguration<SetLog>
         builder.ToTable(table => table.HasCheckConstraint(
             "CK_SetLogs_FailureHasNoRir",
             "NOT \"IsFailure\" OR \"Rir\" = 0"));
+
+        // Serija je ili u ponavljanjima ili u sekundama. Seriju na vreme procena maksimuma i tonaža preskaču zato
+        // što su joj ponavljanja nula, pa mešan red ne sme da postoji. IS NOT NULL nije suvišno: poređenje sa NULL
+        // daje NULL, a CHECK takav red propušta.
+        builder.ToTable(table => table.HasCheckConstraint(
+            "CK_SetLogs_RepsOrSeconds",
+            "(\"Seconds\" IS NULL AND \"Reps\" > 0) OR "
+            + $"(\"Seconds\" IS NOT NULL AND \"Seconds\" BETWEEN 1 AND {TrainingConstants.MaxHoldSeconds} "
+            + "AND \"Reps\" = 0 AND \"Rir\" = 0 AND NOT \"IsFailure\")"));
     }
 }

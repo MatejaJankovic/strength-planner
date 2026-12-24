@@ -101,14 +101,23 @@ export const TEMPLATE_LIMITS = {
   /** Dno opsega koji nova vežba dobija, kao u ugrađenom šablonu. */
   isolationMinReps: 10,
   compoundMinReps: 8,
+  /** Trajanje serije vežbe na vreme, u sekundama. */
+  minSeconds: 5,
+  maxSeconds: 600,
+  /** Opseg koji nova vežba na vreme dobija, kao u bloku bez šablona. */
+  holdMinSeconds: 30,
+  holdMaxSeconds: 60,
 } as const;
 
 export interface CustomTemplateExerciseDto {
   exerciseId: string;
   exerciseName: string;
   sets: number;
+  /** Oba 0 kad je vežba na vreme; tada je propis u `secondsMin` i `secondsMax`, inače su oni null. */
   repRangeMin: number;
   repRangeMax: number;
+  secondsMin: number | null;
+  secondsMax: number | null;
 }
 
 export interface CustomTemplateDayDto {
@@ -126,8 +135,11 @@ export interface CustomTemplateDto {
 export interface SaveCustomTemplateExerciseDto {
   exerciseId: string;
   sets: number;
+  /** Oba 0 kad je vežba na vreme; tada je propis u `secondsMin` i `secondsMax`, inače su oni null. */
   repRangeMin: number;
   repRangeMax: number;
+  secondsMin: number | null;
+  secondsMax: number | null;
 }
 
 export interface SaveCustomTemplateDayDto {
@@ -196,6 +208,8 @@ export interface WorkoutSessionDto {
   weekNumber: number;
   isDeload: boolean;
   isAutoDeload: boolean;
+  /** Nedelja traži više od prošle: nije deload ni blok održavanja. Stiže samo uz jedan otvoren trening. */
+  asksForMore?: boolean;
   dayLabel: string;
   /** Dan koji je plan dao treningu. */
   date?: string | null;
@@ -241,6 +255,9 @@ export interface ExercisePlanDto {
   prescribedSets: number;
   repRangeMin: number;
   repRangeMax: number;
+  /** Propisano trajanje serije u sekundama. Kad stoji, opseg ponavljanja i RIR su 0. */
+  secondsMin?: number | null;
+  secondsMax?: number | null;
   targetRir: number;
   targetWeightKg?: number | null;
   /** Cilj je izračunat pri čitanju, a ne iz odrađenih serija istog dana prethodne nedelje. */
@@ -252,7 +269,7 @@ export interface ExercisePlanDto {
   weightStepKg: number;
   /** Sprava: "Barbell", "Dumbbell", "Machine", "Cable", "Bodyweight". */
   equipment?: string;
-  /** "Compound" ili "Isolation"; ekran ga čita da zagrevanje i ploče predlaže samo uz složenu vežbu. */
+  /** "Compound", "Isolation" ili "Timed"; ekran ga čita da zagrevanje i ploče predlaže samo uz složenu vežbu. */
   exerciseType?: string;
   /** Korisnikova beleška uz vežbu (podešavanje sprave...); prikazuje se pri svakom treningu te vežbe. */
   exerciseNote?: string | null;
@@ -281,6 +298,8 @@ export interface LastPerformanceDto {
 export interface LastSetDto {
   weightKg: number;
   reps: number;
+  /** Trajanje u sekundama kad je serija na vreme; ponavljanja su tada 0. */
+  seconds?: number | null;
   rir: number;
   isFailure: boolean;
   bodyweightLoadKg: number;
@@ -292,6 +311,8 @@ export interface SetLogDto {
   setNumber: number;
   weightKg: number;
   reps: number;
+  /** Trajanje u sekundama kad je serija na vreme; ponavljanja su tada 0. */
+  seconds?: number | null;
   rir: number;
   /** Serija izvucena do otkaza; RIR je tada uvek 0. */
   isFailure: boolean;
@@ -303,6 +324,8 @@ export interface SetLogDto {
 export interface AddSetLogRequest {
   weightKg: number;
   reps: number;
+  /** Trajanje u sekundama kad je serija na vreme; ponavljanja su tada 0. */
+  seconds: number | null;
   rir: number;
   isFailure: boolean;
   /** Id serije koji bira telefon: ponovljeno slanje nalazi seriju umesto da doda drugu. */
@@ -386,6 +409,8 @@ export interface CompletedExerciseSummaryDto {
   exercisePlanId: string;
   exerciseId: string;
   exerciseName: string;
+  /** Vezba na vreme: nema procenu ni racunat predlog, a tezina se prenosi. */
+  isTimed?: boolean;
   e1Rm?: number | null;
   isPr: boolean;
   /** Upisane serije; 0 znaci da vezba nije odradjena. */

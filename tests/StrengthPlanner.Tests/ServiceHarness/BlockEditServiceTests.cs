@@ -27,6 +27,7 @@ public class BlockEditServiceTests
     private static readonly Guid Pushdown = Guid.NewGuid();
     private static readonly Guid CableFly = Guid.NewGuid();
     private static readonly Guid Plank = Guid.NewGuid();
+    private static readonly Guid SitUp = Guid.NewGuid();
 
     // ---- dodavanje -----------------------------------------------------------------------
 
@@ -232,7 +233,7 @@ public class BlockEditServiceTests
     }
 
     [Fact]
-    public async Task OnlyLoadableExercisesNotYetInTheSession_AreOffered()
+    public async Task OnlyExercisesThePlanCanPrescribe_NotYetInTheSession_AreOffered()
     {
         using var database = new SqliteDatabase();
         await SeedAsync(database, SetAllocation.FollowTemplate);
@@ -241,10 +242,10 @@ public class BlockEditServiceTests
         var offered = await Service(context)
             .GetAddableAsync(database.UserId, await SessionId(context, "Day A", 2));
 
-        // Bench i Pushdown su već u danu, a plank nema opterećenje koje bi plan mogao da propiše.
+        // Bench i Pushdown su već u danu, a trbušnjak bez opterećenja nema šta da se propiše. Plank ima trajanje.
         Assert.Null(offered.Unavailable);
-        Assert.Equal(["Cable Fly"], offered.Exercises.Select(exercise => exercise.Name));
-        Assert.Equal(["Chest"], offered.Exercises.Single().PrimaryMuscles);
+        Assert.Equal(["Cable Fly", "Plank"], offered.Exercises.Select(exercise => exercise.Name));
+        Assert.Equal(["Chest"], offered.Exercises[0].PrimaryMuscles);
     }
 
     [Theory]
@@ -294,9 +295,57 @@ public class BlockEditServiceTests
         await using var context = database.NewContext();
         var sessionId = await SessionId(context, "Day A", 2);
         var error = await Assert.ThrowsAsync<TrainingLogException>(() =>
-            Service(context).AddExerciseAsync(database.UserId, sessionId, Plank));
+            Service(context).AddExerciseAsync(database.UserId, sessionId, SitUp));
 
         Assert.Equal(TrainingLogErrorType.Validation, error.ErrorType);
+        Assert.DoesNotContain(
+            (await Service(context).GetAddableAsync(database.UserId, sessionId)).Exercises,
+            exercise => exercise.ExerciseId == SitUp);
+    }
+
+    /// <summary>
+    /// Vežba na vreme se dodaje i bez opterećenja: propisuje se trajanje, isto svake nedelje, a periodizacija i
+    /// rasterećenje joj pomeraju samo serije.
+    /// </summary>
+    [Fact]
+    public async Task AnExerciseDoneForTime_IsAdded_WithSecondsInEveryWeekThatWaits()
+    {
+        using var database = new SqliteDatabase();
+        await SeedAsync(database, SetAllocation.FollowTemplate);
+
+        await using var context = database.NewContext();
+        var sessionId = await SessionId(context, "Day A", 2);
+        Assert.Contains(
+            (await Service(context).GetAddableAsync(database.UserId, sessionId)).Exercises,
+            exercise => exercise.ExerciseId == Plank);
+
+        await Service(context).AddExerciseAsync(database.UserId, sessionId, Plank);
+
+        await using var read = database.NewContext();
+        var plans = await read.ExercisePlans
+            .Where(plan => plan.ExerciseId == Plank)
+            .OrderBy(plan => plan.WorkoutSession.TrainingWeek.WeekNumber)
+            .Select(plan => new
+            {
+                plan.WorkoutSession.TrainingWeek.WeekNumber,
+                plan.TargetSets,
+                Seconds = new[] { plan.SecondsMin, plan.SecondsMax },
+                Repetitions = plan.RepRangeMin + plan.RepRangeMax + plan.BaseRepRangeMin + plan.BaseRepRangeMax + plan.TargetRir,
+                plan.TargetWeightKg
+            })
+            .ToListAsync();
+
+        Assert.True(plans.Count > 1);
+        Assert.All(plans, plan =>
+        {
+            Assert.Equal([30, 60], plan.Seconds);
+            Assert.Equal(0, plan.Repetitions);
+            Assert.Null(plan.TargetWeightKg);
+            Assert.Equal(
+                Periodization.ForTimedWeek(
+                    Model, Level, plan.WeekNumber, ExperienceProgramming.StartingSetsPerExercise(Level)).Sets,
+                plan.TargetSets);
+        });
     }
 
     [Fact]
@@ -683,7 +732,7 @@ public class BlockEditServiceTests
         var sessionId = await SessionId(context, "Day A", 2);
 
         var offered = await service.GetAddableAsync(database.UserId, sessionId);
-        Assert.Empty(offered.Exercises);
+        Assert.Equal([Plank], offered.Exercises.Select(exercise => exercise.ExerciseId));
 
         var error = await Assert.ThrowsAsync<TrainingLogException>(() =>
             service.AddExerciseAsync(database.UserId, sessionId, Bench));
@@ -886,15 +935,19 @@ public class BlockEditServiceTests
             new VolumeLandmark { Id = Guid.NewGuid(), MuscleGroupId = Triceps, Mev = 4, Mav = 8, Mrv = 12 },
             new VolumeLandmark { Id = Guid.NewGuid(), MuscleGroupId = Core, Mev = 4, Mav = 8, Mrv = 12 });
 
-        var plank = NewExercise(Plank, "Plank", ExerciseType.Isolation, Core);
+        var plank = NewExercise(Plank, "Plank", ExerciseType.Timed, Core);
         plank.Equipment = "Bodyweight";
         plank.BodyweightShare = 0m;
+        var sitUp = NewExercise(SitUp, "Sit-up", ExerciseType.Isolation, Core);
+        sitUp.Equipment = "Bodyweight";
+        sitUp.BodyweightShare = 0m;
 
         db.Exercises.AddRange(
             NewExercise(Bench, "Bench Press", ExerciseType.Compound, Chest),
             NewExercise(Pushdown, "Pushdown", ExerciseType.Isolation, Triceps),
             NewExercise(CableFly, "Cable Fly", ExerciseType.Isolation, Chest),
-            plank);
+            plank,
+            sitUp);
     }
 
     private static Mesocycle NewMesocycle(Guid userId, SetAllocation allocation, Goal goal)

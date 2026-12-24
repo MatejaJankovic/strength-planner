@@ -108,8 +108,10 @@
             [value]="plan().setLogs.length + ' / ' + plan().targetSets"
             [tone]="setsTone()"
           />
-          <app-stat-chip label="Opseg" [value]="repRange()" />
-          <app-stat-chip label="RIR cilj" [value]="plan().targetRir" />
+          <app-stat-chip [label]="inSeconds() ? 'Trajanje' : 'Opseg'" [value]="prescription()" />
+          @if (!inSeconds()) {
+            <app-stat-chip label="RIR cilj" [value]="plan().targetRir" />
+          }
         </div>
         @if (plan().targetSets !== plan().prescribedSets && volumeReasonOpen()) {
           <p class="card__hint card__hint--volume" [id]="bodyId + '-why'">
@@ -152,7 +154,7 @@
         }
       } @else {
         <app-weight-stepper
-          [label]="plan().isBodyweight ? 'Dodatno opterećenje' : 'Težina serije'"
+          [label]="plan().isBodyweight || isTimed() ? 'Dodatno opterećenje' : 'Težina serije'"
           [value]="draft().weightKg"
           [step]="plan().weightStepKg"
           [disabled]="!canEnterSets()"
@@ -168,6 +170,8 @@
               0 znači sopstvenom masom.
             </span>
           </p>
+        } @else if (isTimed()) {
+          <p class="card__hint">0 znači bez dodatnog opterećenja.</p>
         } @else if (plan().targetWeightKg == null) {
           <p class="card__hint">Nema 1RM za ovu vežbu - unesi težinu po osećaju.</p>
         }
@@ -200,10 +204,17 @@
           }
         }
 
-        @if (repTarget() > plan().repRangeMax) {
+        @if (inSeconds() && asksForMore()) {
+          <p class="card__hint">
+            Napreduj kroz trajanje. Kad sve serije stignu do {{ plan().secondsMax }}&nbsp;s, dodaj opterećenje ili izaberi
+            težu varijantu.
+          </p>
+        }
+
+        @if (!isTimed() && repTarget() > plan().repRangeMax) {
           <p class="card__hint">
             Korak od {{ plan().weightStepKg | number: '1.0-2' }} kg je {{ stepSharePercent() }}% ove
-            težine - više nego što opseg {{ repRange() }} može da upije. Težina ostaje dok sve
+            težine - više nego što opseg {{ prescription() }} može da upije. Težina ostaje dok sve
             serije ne stignu do {{ repTarget() }} ponavljanja uz RIR {{ plan().targetRir }} (ili
             manje, uz više rezerve), pa onda ide korak.
           </p>
@@ -220,10 +231,12 @@
           </p>
         }
 
-        @if (plan().targetWeightIsEstimate) {
+        @if (plan().targetWeightIsEstimate && !(isTimed() && plan().targetWeightKg === 0)) {
           <p class="card__hint card__hint--estimate">
             <mat-icon aria-hidden="true">calculate</mat-icon>
-            @if (plan().targetWeightIsCarried) {
+            @if (isTimed()) {
+              <span>Težina je preneta iz ranije nedelje ovog bloka.</span>
+            } @else if (plan().targetWeightIsCarried) {
               <span>
                 Predlog je prenet sa poslednje težine ove vežbe u bloku, jer prethodni trening ovog
                 dana nije odrađen. Kad bude, cilj dolazi iz onoga što si stvarno digao.
@@ -242,16 +255,20 @@
         <div class="entry">
           <div class="entry__field">
             <span class="entry__label">
-              Ponavljanja &middot;
-              {{ isCalibrationSet() ? 'do otkaza' : 'cilj ' + (nextSetTarget() ?? repTarget()) }}
+              @if (inSeconds()) {
+                Trajanje (s) &middot; cilj {{ plan().secondsMax }}
+              } @else {
+                Ponavljanja &middot;
+                {{ isCalibrationSet() ? 'do otkaza' : 'cilj ' + (nextSetTarget() ?? repTarget()) }}
+              }
             </span>
             <div class="reps">
               <button
                 class="reps__btn"
                 type="button"
-                aria-label="Manje ponavljanja"
-                [disabled]="draft().reps <= 1"
-                (click)="stepReps(-1)"
+                [attr.aria-label]="inSeconds() ? 'Kraće trajanje' : 'Manje ponavljanja'"
+                [disabled]="amount() <= amountMin()"
+                (click)="stepAmount(-1)"
               >
                 −
               </button>
@@ -259,99 +276,101 @@
                 class="reps__input numeric"
                 type="number"
                 inputmode="numeric"
-                min="1"
-                max="100"
-                [value]="draft().reps"
-                [attr.aria-label]="'Ponavljanja za ' + plan().exerciseName"
-                (change)="setReps($any($event.target).value, $any($event.target))"
+                [min]="amountMin()"
+                [max]="amountMax()"
+                [value]="amount()"
+                [attr.aria-label]="amountName() + ' za ' + plan().exerciseName"
+                (change)="setAmount($any($event.target).value, $any($event.target))"
               />
               <button
                 class="reps__btn"
                 type="button"
-                aria-label="Više ponavljanja"
-                (click)="stepReps(1)"
+                [attr.aria-label]="inSeconds() ? 'Duže trajanje' : 'Više ponavljanja'"
+                (click)="stepAmount(1)"
               >
                 +
               </button>
             </div>
           </div>
 
-          <div class="entry__field">
-            <span class="entry__label">RIR</span>
-            <div
-              class="rir"
-              role="group"
-              [attr.aria-label]="'RIR za ' + plan().exerciseName"
-              [attr.aria-describedby]="draft().isFailure ? 'failure-' + plan().id : null"
-            >
-              @for (value of rirOptions; track value) {
-                <button
-                  class="rir__btn numeric"
-                  type="button"
-                  [disabled]="draft().isFailure"
-                  [class.is-active]="!draft().isFailure && draft().rir === value"
-                  [attr.aria-pressed]="!draft().isFailure && draft().rir === value"
-                  (click)="setRir(value)"
-                >
-                  {{ value }}
-                </button>
+          @if (!inSeconds()) {
+            <div class="entry__field">
+              <span class="entry__label">RIR</span>
+              <div
+                class="rir"
+                role="group"
+                [attr.aria-label]="'RIR za ' + plan().exerciseName"
+                [attr.aria-describedby]="draft().isFailure ? 'failure-' + plan().id : null"
+              >
+                @for (value of rirOptions; track value) {
+                  <button
+                    class="rir__btn numeric"
+                    type="button"
+                    [disabled]="draft().isFailure"
+                    [class.is-active]="!draft().isFailure && draft().rir === value"
+                    [attr.aria-pressed]="!draft().isFailure && draft().rir === value"
+                    (click)="setRir(value)"
+                  >
+                    {{ value }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="entry__field entry__field--wide">
+              <button
+                class="failure"
+                type="button"
+                [attr.id]="'failure-' + plan().id"
+                [class.is-active]="draft().isFailure"
+                [attr.aria-pressed]="draft().isFailure"
+                (click)="toggleFailure()"
+              >
+                <mat-icon aria-hidden="true">
+                  {{ draft().isFailure ? 'check_box' : 'check_box_outline_blank' }}
+                </mat-icon>
+                <span>Serija do otkaza</span>
+              </button>
+              @if (feedback(); as feedback) {
+                <p class="entry__hint" role="status" aria-live="polite">
+                  @switch (feedback) {
+                    @case ('failure-below-range') {
+                      Promašeno {{ plan().repRangeMin - draft().reps }} ponavljanja do donje granice
+                      opsega - ako je cela vežba takva, sledeći put predlažemo osetno manje
+                      opterećenje.
+                    }
+                    @case ('failure-at-top') {
+                      Otkaz na vrhu opsega - ako sve serije stignu do vrha, sledeći put ide korak
+                      više.
+                    }
+                    @case ('at-top-step-not-earned') {
+                      Vrh opsega, ali korak težine je ovde prevelik - težina ostaje dok sve serije ne
+                      stignu do {{ repTarget() }} ponavljanja uz RIR {{ plan().targetRir }}.
+                    }
+                    @case ('at-top-narrow') {
+                      Vrh propisanih ponavljanja - ovde korak ide samo ako ostane rezerve, pa proveri
+                      predlog u rezimeu.
+                    }
+                    @case ('failure-at-top-narrow') {
+                      Otkaz na vrhu propisanih ponavljanja - to je teže od plana; ako su sve serije
+                      takve, opterećenje se zadržava.
+                    }
+                    @case ('failure-in-range') {
+                      Otkaz unutar opsega - RIR je 0.
+                    }
+                    @case ('below-range-no-reserve') {
+                      Ispod donje granice bez rezerve - računa se kao otkaz; ako je cela vežba takva,
+                      sledeći put ne predlažemo veće opterećenje.
+                    }
+                    @case ('below-range-with-reserve') {
+                      Ispod donje granice opsega - i sa rezervom je to manje nego što propis traži;
+                      ako je cela vežba takva, sledeći put ne predlažemo veće opterećenje.
+                    }
+                  }
+                </p>
               }
             </div>
-          </div>
-
-          <div class="entry__field entry__field--wide">
-            <button
-              class="failure"
-              type="button"
-              [attr.id]="'failure-' + plan().id"
-              [class.is-active]="draft().isFailure"
-              [attr.aria-pressed]="draft().isFailure"
-              (click)="toggleFailure()"
-            >
-              <mat-icon aria-hidden="true">
-                {{ draft().isFailure ? 'check_box' : 'check_box_outline_blank' }}
-              </mat-icon>
-              <span>Serija do otkaza</span>
-            </button>
-            @if (feedback(); as feedback) {
-              <p class="entry__hint" role="status" aria-live="polite">
-                @switch (feedback) {
-                  @case ('failure-below-range') {
-                    Promašeno {{ plan().repRangeMin - draft().reps }} ponavljanja do donje granice
-                    opsega - ako je cela vežba takva, sledeći put predlažemo osetno manje
-                    opterećenje.
-                  }
-                  @case ('failure-at-top') {
-                    Otkaz na vrhu opsega - ako sve serije stignu do vrha, sledeći put ide korak
-                    više.
-                  }
-                  @case ('at-top-step-not-earned') {
-                    Vrh opsega, ali korak težine je ovde prevelik - težina ostaje dok sve serije ne
-                    stignu do {{ repTarget() }} ponavljanja uz RIR {{ plan().targetRir }}.
-                  }
-                  @case ('at-top-narrow') {
-                    Vrh propisanih ponavljanja - ovde korak ide samo ako ostane rezerve, pa proveri
-                    predlog u rezimeu.
-                  }
-                  @case ('failure-at-top-narrow') {
-                    Otkaz na vrhu propisanih ponavljanja - to je teže od plana; ako su sve serije
-                    takve, opterećenje se zadržava.
-                  }
-                  @case ('failure-in-range') {
-                    Otkaz unutar opsega - RIR je 0.
-                  }
-                  @case ('below-range-no-reserve') {
-                    Ispod donje granice bez rezerve - računa se kao otkaz; ako je cela vežba takva,
-                    sledeći put ne predlažemo veće opterećenje.
-                  }
-                  @case ('below-range-with-reserve') {
-                    Ispod donje granice opsega - i sa rezervom je to manje nego što propis traži;
-                    ako je cela vežba takva, sledeći put ne predlažemo veće opterećenje.
-                  }
-                }
-              </p>
-            }
-          </div>
+          }
 
           <div class="entry__actions">
             <button
@@ -376,10 +395,10 @@
           @for (set of plan().setLogs; track set.id) {
             <li class="set" [class.is-editing]="editingId() === set.id">
               <span class="set__index numeric">{{ set.setNumber }}</span>
-              <span class="set__value numeric">{{ setLoad(set) }} × {{ set.reps }}</span>
+              <span class="set__value numeric">{{ setLabel(set) }}</span>
               @if (set.isFailure) {
                 <span class="set__rir set__rir--failure">otkaz</span>
-              } @else {
+              } @else if (set.seconds == null) {
                 <span class="set__rir numeric">RIR {{ set.rir }}</span>
               }
               @if (canEnterSets()) {
@@ -452,8 +471,7 @@
               } @else if (offersThisSessionOnly()) {
                 <p class="card__hint">
                   Samo za ovaj trening: ostali treninzi bloka i deload zadržavaju vežbu bloka. Do
-                  kraja bloka: menja se u ovom i u svakom sledećem treningu ovog dana. Opseg,
-                  rezerva i serije ostaju; težina se računa iz maksimuma nove vežbe.
+                  kraja bloka: menja se u ovom i u svakom sledećem treningu ovog dana. {{ swapKeeps() }}
                 </p>
                 <button
                   class="cta"
@@ -480,8 +498,7 @@
               } @else {
                 <p class="card__hint">
                   Vežba se menja u ovom i u svakom sledećem treningu ovog dana, do kraja bloka.
-                  Opseg, rezerva i serije ostaju; težina se računa iz maksimuma nove vežbe. Samo za
-                  jedan trening menja se dok trening traje.
+                  {{ swapKeeps() }} Samo za jedan trening menja se dok trening traje.
                 </p>
                 <button
                   class="cta"

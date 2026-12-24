@@ -579,6 +579,21 @@ describe('ExerciseCatalog', () => {
       expect(document.activeElement).toBe(button('Vrati vežbu Hack Squat'));
     });
 
+    it('sopstvena vežba može da bude na vreme', async () => {
+      await open(LEG);
+      await press('Izmeni vežbu Hack Squat');
+      field<HTMLSelectElement>('ex-type').value = 'Timed';
+      field('ex-type').dispatchEvent(new Event('change'));
+      await settle();
+      await press('Sačuvaj izmene');
+
+      const sent = http.expectOne((item) => item.method === 'PUT');
+      expect(sent.request.body.type).toBe('Timed');
+      sent.flush({ ...LEG, type: 'Timed' });
+      await settle();
+      http.match((item) => item.url.endsWith('/exercises')).forEach((item) => item.flush([BACK_SQUAT, LEG]));
+    });
+
     it('vežba koja je u međuvremenu ušla u plan dobija zaključan tip i razlog, a ostalo otkucano ostaje', async () => {
       await open(LEG);
       await press('Izmeni vežbu Hack Squat');
