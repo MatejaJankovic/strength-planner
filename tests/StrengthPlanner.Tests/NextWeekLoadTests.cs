@@ -158,6 +158,27 @@ public class NextWeekLoadTests
     }
 
     /// <summary>
+    /// Vežba je preskočena u odrađenom treningu, pa planirana težina čeka sledeću nedelju, dok maksimum njeno dno dozvoljava:
+    /// 16 kg za 8 ponavljanja traži 20,3. Kad je vežbač u međuvremenu uneo 15, ostaje ono što taj maksimum daje.
+    /// </summary>
+    [Theory]
+    [InlineData(20.53, 16)]
+    [InlineData(15, 10)]
+    public void AnUnliftedPlannedLoad_WaitsOnlyWhileTheMaximumAllowsIt(decimal maximumKg, decimal expectedKg)
+    {
+        var load = NextWeekLoad.For(
+            referenceWeightKg: 16m,
+            progressionWeightKg: null,
+            current: new LoadPrescription(8, 12, 2),
+            next: new LoadPrescription(8, 12, 1),
+            nextIsDeload: false,
+            oneRepMaxKg: maximumKg,
+            weightStepKg: 2m);
+
+        Assert.Equal(expectedKg, load);
+    }
+
+    /// <summary>
     /// 5x5 nosi korak rezervom, a ona ništa ne govori o drugom propisu: 60 kg x 5 uz RIR 2 zarađuje 62,5, a sledeća nedelja
     /// obrnutog bloka traži 6 uz RIR 1. Isto i 3-4 pa 3-6: 20 kg x 4 bi sa 22 imalo manje od tri ponavljanja.
     /// </summary>

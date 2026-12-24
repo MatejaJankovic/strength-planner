@@ -97,14 +97,45 @@ public class UnfinishedWeekLoadTests
         Assert.Equal((36m, false), shown);
     }
 
-    /// <summary>Opseg preko Epley granice: maksimum potiče iz stare, lakše serije, pa govori ranija težina.</summary>
+    /// <summary>
+    /// Vežba je u ovaj dan došla tek sa deload-om, a do sada je rađena samo drugog dana na 3-5. Nema trenažnog propisa ovog dana,
+    /// pa težinu daje maksimum za sam deload: 58,33 kg za 10 uz RIR 4 je 39,8, dakle 38.
+    /// </summary>
     [Fact]
-    public async Task ALongRange_ReadsTheEarlierLoad()
+    public async Task ADeloadOfAnExerciseNewToTheDay_ReadsTheMaximum()
     {
         var shown = await OpenAsync(new Case(
-            Planned: 20m, Lifted: (20m, 18, 1), WaitingKg: 20m, Skipped: (10, 20, 1), Opened: (10, 20, 1), OlderEstimateKg: 22m));
+            Planned: 50m, Lifted: (50m, 3, 2), WaitingKg: 50m, Skipped: (3, 5, 2), Opened: (10, 12, 4), Deload: true, EarlierDay: "Day B"));
+
+        Assert.Equal((38m, false), shown);
+    }
+
+    /// <summary>
+    /// Opseg preko Epley granice: maksimum potiče iz stare, lakše serije, pa govori ranija težina - i kad je trening odrađen, a
+    /// sledećoj nedelji nije upisana.
+    /// </summary>
+    [Theory]
+    [InlineData(20)]
+    [InlineData(null)]
+    public async Task ALongRange_ReadsTheEarlierLoad(int? waitingKg)
+    {
+        var shown = await OpenAsync(new Case(
+            Planned: 20m, Lifted: (20m, 18, 1), WaitingKg: waitingKg, Skipped: (10, 20, 1), Opened: (10, 20, 1), OlderEstimateKg: 22m));
 
         Assert.Equal((20m, true), shown);
+    }
+
+    /// <summary>
+    /// U bloku još ništa nije podignuto, pa težinu zamenjene vežbe nije upisala progresija nego generator, iz maksimuma koji je
+    /// tada važio. Čita se maksimum: 12 kg za 8 uz RIR 1 daje 8.
+    /// </summary>
+    [Fact]
+    public async Task BeforeAnythingIsLifted_TheMaximumDecides()
+    {
+        var shown = await OpenAsync(new Case(
+            Planned: null, Lifted: null, WaitingKg: 16m, Skipped: Week, Opened: Week, Swapped: true, TypedMaximumKg: 12m));
+
+        Assert.Equal((8m, false), shown);
     }
 
     /// <summary>
@@ -122,6 +153,13 @@ public class UnfinishedWeekLoadTests
         {
             var opened = await db.WorkoutSessions.SingleAsync(session => session.Id == ids.Opened);
             opened.Status = SessionStatus.InProgress;
+
+            // Druga vežba je odrađena, jer se trening bez ijedne serije računa kao preskočen.
+            var other = Plan(await db.Exercises.Where(item => item.Name == "Cable Lateral Raise").Select(item => item.Id).SingleAsync(), Week, 10m);
+            other.WorkoutSessionId = opened.Id;
+            other.Order = 2;
+            other.SetLogs.Add(new SetLog { Id = Guid.NewGuid(), SetNumber = 1, WeightKg = 10m, Reps = 10, Rir = 1, PerformedAt = DateTime.UtcNow });
+            db.ExercisePlans.Add(other);
             await db.SaveChangesAsync();
         }
 
@@ -139,8 +177,8 @@ public class UnfinishedWeekLoadTests
     }
 
     private sealed record Case(
-        decimal Planned,
-        (decimal Kg, int Reps, int Rir) Lifted,
+        decimal? Planned,
+        (decimal Kg, int Reps, int Rir)? Lifted,
         decimal? WaitingKg,
         (int Min, int Max, int Rir) Skipped,
         (int Min, int Max, int Rir) Opened,
@@ -149,7 +187,8 @@ public class UnfinishedWeekLoadTests
         decimal? TypedMaximumKg = null,
         decimal? OlderEstimateKg = null,
         decimal? OtherDayKg = null,
-        bool AddWeekFour = false);
+        bool AddWeekFour = false,
+        string EarlierDay = "Day A");
 
     private static async Task<(decimal? Kg, bool IsCarried)> OpenAsync(Case setup)
     {
@@ -162,7 +201,7 @@ public class UnfinishedWeekLoadTests
         await using var db = database.NewContext();
         var session = await SessionCompletionTests.NewService(db)
             .GetByIdAsync(database.UserId, sessionId, CancellationToken.None);
-        var plan = Assert.Single(session.ExercisePlans);
+        var plan = session.ExercisePlans.Single(item => item.ExerciseName == "Lateral Raise");
 
         return (plan.TargetWeightKg, plan.TargetWeightIsCarried);
     }
@@ -179,17 +218,21 @@ public class UnfinishedWeekLoadTests
         db.MuscleGroups.Add(new MuscleGroup { Id = muscle, Name = "Side Delts" });
         db.Exercises.AddRange(Isolation(raise, "Lateral Raise"), Isolation(cable, "Cable Lateral Raise"));
 
-        var first = Session("Day A", SessionStatus.Completed, Plan(raise, Week, setup.Planned));
+        var first = Session(
+            setup.EarlierDay, setup.Lifted is null ? SessionStatus.Skipped : SessionStatus.Completed, Plan(raise, setup.Skipped, setup.Planned));
         first.Id = firstSession;
-        first.ExercisePlans.Single().SetLogs.Add(new SetLog
+        if (setup.Lifted is { } set)
         {
-            Id = Guid.NewGuid(),
-            SetNumber = 1,
-            WeightKg = setup.Lifted.Kg,
-            Reps = setup.Lifted.Reps,
-            Rir = setup.Lifted.Rir,
-            PerformedAt = liftedAt
-        });
+            first.ExercisePlans.Single().SetLogs.Add(new SetLog
+            {
+                Id = Guid.NewGuid(),
+                SetNumber = 1,
+                WeightKg = set.Kg,
+                Reps = set.Reps,
+                Rir = set.Rir,
+                PerformedAt = liftedAt
+            });
+        }
 
         var skippedPlan = Plan(raise, setup.Skipped, setup.WaitingKg);
         if (setup.Swapped)
@@ -198,7 +241,7 @@ public class UnfinishedWeekLoadTests
             (skippedPlan.ReplacedExerciseId, skippedPlan.ReplacedTargetWeightKg) = (raise, setup.WaitingKg);
         }
 
-        var skipped = Session("Day A", setup.Swapped ? SessionStatus.Completed : SessionStatus.Skipped, skippedPlan);
+        var skipped = Session(setup.EarlierDay, setup.Swapped ? SessionStatus.Completed : SessionStatus.Skipped, skippedPlan);
         var opened = Session("Day A", SessionStatus.Planned, Plan(raise, setup.Opened, null));
         var weekFour = Session("Day A", SessionStatus.Planned, Plan(raise, setup.Opened, null));
 
@@ -231,10 +274,10 @@ public class UnfinishedWeekLoadTests
         });
 
         // Procena iz odrađenog treninga, kakvu upisuje njegov završetak: samo iz serije do 12 ponavljanja.
-        if (setup.Lifted.Reps <= 12)
+        if (setup.Lifted is { Reps: <= 12 } lifted)
         {
             AddRecord(
-                Math.Round(setup.Lifted.Kg * (30 + setup.Lifted.Reps + setup.Lifted.Rir) / 30m, 2),
+                Math.Round(lifted.Kg * (30 + lifted.Reps + lifted.Rir) / 30m, 2),
                 OneRepMaxSource.Estimated,
                 liftedAt.AddMinutes(30),
                 firstSession);
