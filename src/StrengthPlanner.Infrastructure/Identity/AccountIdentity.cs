@@ -40,6 +40,7 @@ public static class AccountIdentity
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>()
+            .AddErrorDescriber<SerbianIdentityErrors>()
             .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenOptions.ProviderName)
             .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenOptions.ProviderName)
             .AddTokenProvider<EmailChangeTokenProvider>(EmailChangeTokenOptions.ProviderName);

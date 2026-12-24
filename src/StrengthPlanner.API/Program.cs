@@ -190,7 +190,7 @@ builder.Services.AddRateLimiter(options =>
         context.HttpContext.Response.Headers.RetryAfter = retryAfterSeconds.ToString();
 
         await context.HttpContext.Response.WriteAsJsonAsync(
-            new { errors = new[] { $"Previše pokušaja. Sačekaj {retryAfterSeconds} sekundi pa probaj ponovo." } },
+            new { errors = new[] { $"Previše pokušaja. Sačekaj {retryAfterSeconds} s, pa probaj ponovo." } },
             cancellationToken);
     };
 });

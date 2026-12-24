@@ -1,5 +1,5 @@
 @if (items().length > 0) {
-  <section class="status" [class.status--refused]="refused() > 0" aria-label="Serije koje čekaju slanje">
+  <section class="status" [class.status--refused]="refused() > 0" aria-label="Neposlate serije">
     <div class="status__row">
       <mat-icon aria-hidden="true">{{ refused() > 0 ? 'error_outline' : 'cloud_off' }}</mat-icon>
       <p class="status__text" role="status">

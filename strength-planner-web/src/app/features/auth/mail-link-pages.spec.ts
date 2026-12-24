@@ -236,7 +236,7 @@ describe('Ekrani za poštu', () => {
     press(fixture);
 
     post('/auth/forgot-password').flush(
-      { errors: ['Previše pokušaja. Sačekaj 60 sekundi pa probaj ponovo.'] },
+      { errors: ['Previše pokušaja. Sačekaj 60 s, pa probaj ponovo.'] },
       { status: 429, statusText: 'Too Many Requests' },
     );
     fixture.detectChanges();
