@@ -252,6 +252,9 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ExerciseId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("MaxSets")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 

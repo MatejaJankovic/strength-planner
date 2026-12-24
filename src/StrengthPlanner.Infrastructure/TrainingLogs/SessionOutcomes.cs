@@ -66,12 +66,16 @@ public sealed class SessionOutcomes
     /// The summaries are not final: the week may still become a deload and the sets may still
     /// be rebalanced, and either rewrites the target on the very same tracked entities. Call
     /// <see cref="SessionOutcome.Settle"/> once nothing can change it any more.
+    ///
+    /// <paramref name="isCorrection"/> is true when a finished session is computed again from corrected sets: what the
+    /// first finish handed to the next week is then taken back where nothing is left to hand over.
     /// </summary>
     public async Task<SessionOutcome> ApplyAsync(
         Guid userId,
         WorkoutSession session,
         IReadOnlyList<ExercisePlan> nextPlans,
         DateTime now,
+        bool isCorrection,
         CancellationToken cancellationToken)
     {
         var exerciseIds = ExerciseIdsOf(session);
@@ -146,7 +150,7 @@ public sealed class SessionOutcomes
 
             if (plan.Exercise.Type == ExerciseType.Timed)
             {
-                CarryHoldLoad(plan, logs, nextPlan, session.TrainingWeek.IsDeload, summary);
+                CarryHoldLoad(plan, logs, nextPlan, session.TrainingWeek.IsDeload, isCorrection, summary);
                 summaries.Add(summary);
                 continue;
             }
@@ -283,9 +287,18 @@ public sealed class SessionOutcomes
                     weightStepKg,
                     nextBodyweightLoadKg);
 
-                // Null znači da o vežbi nema nijednog podatka; zatečeni cilj se tada ne
-                // prepisuje praznom vrednošću.
-                if (nextWeight is not null)
+                // Kad vežba nije ni planirana ni rađena sa težinom, sledeća nedelja ostaje neupisana: ekran je računa pri
+                // otvaranju, i tada zna i za težinu koja od ranije čeka. Ispravka tu težinu i briše, jer su serije iz kojih
+                // je izašla obrisane. Prvi završetak je ne dira: ako tamo nešto stoji, upisala ga je kasnija nedelja koja
+                // je odrađena preko reda.
+                if (referenceWeightKg is null)
+                {
+                    if (isCorrection)
+                    {
+                        nextPlan.TargetWeightKg = null;
+                    }
+                }
+                else if (nextWeight is not null)
                 {
                     nextPlan.TargetWeightKg = nextWeight;
                 }
@@ -312,6 +325,7 @@ public sealed class SessionOutcomes
         IReadOnlyCollection<SetLog> logs,
         ExercisePlan? nextPlan,
         bool isDeload,
+        bool isCorrection,
         CompletedExerciseSummaryDto summary)
     {
         var heaviestKg = logs.Count == 0 ? (decimal?)null : logs.Max(set => set.WeightKg);
@@ -320,7 +334,13 @@ public sealed class SessionOutcomes
         summary.UsedWeightKg = heaviestKg ?? plan.TargetWeightKg;
 
         var carriedKg = HeldLoad(plan.TargetWeightKg, heaviestKg, isDeload);
-        if (nextPlan is not null && plan.SecondsMin is not null && carriedKg is not null)
+        if (nextPlan is null || plan.SecondsMin is null)
+        {
+            return;
+        }
+
+        // Ispravka koja je obrisala serije povlači i težinu koja je iz njih otišla dalje. Rasterećenje je nije ni upisalo.
+        if (carriedKg is not null || (isCorrection && !isDeload))
         {
             nextPlan.TargetWeightKg = carriedKg;
         }

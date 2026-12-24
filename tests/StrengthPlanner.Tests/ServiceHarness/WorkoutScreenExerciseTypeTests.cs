@@ -1,7 +1,9 @@
+using Microsoft.EntityFrameworkCore;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Domain.Enums;
 using StrengthPlanner.Infrastructure.Analytics;
 using StrengthPlanner.Infrastructure.Mesocycles;
+using StrengthPlanner.Infrastructure.Persistence;
 using StrengthPlanner.Infrastructure.TrainingLogs;
 
 namespace StrengthPlanner.Tests.ServiceHarness;

@@ -428,6 +428,23 @@ public class WeeklySetAllocationTests
         Assert.Equal(4, sets[bench.Id]);
     }
 
+    /// <summary>
+    /// Granica vežbe je ona sa kojom je njen blok napravljen: balansiranje staje na njoj, a propis iznad nje ostaje.
+    /// </summary>
+    [Theory]
+    [InlineData(4, 4, 4)]
+    [InlineData(3, 4, 4)]
+    [InlineData(4, null, 6)]
+    [InlineData(5, 4, 5)]
+    public void Allocate_StopsAtTheLimitThePlanCarries(int prescribedSets, int? maxSets, int expected)
+    {
+        var raise = Isolations(1, prescribedSets, Chest)[0] with { MaxSets = maxSets };
+
+        var sets = WeeklySetAllocation.Allocate([raise], [Target(Chest, mav: 40, mrv: 60)]);
+
+        Assert.Equal(expected, sets[raise.Id]);
+    }
+
     // --- helpers --------------------------------------------------------------
 
     private static ExerciseSetSlot MainLift(int index, int prescribedSets, Guid muscleGroupId)

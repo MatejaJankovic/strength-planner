@@ -96,11 +96,11 @@ export const TEMPLATE_LIMITS = {
   minReps: 3,
   /** Složena vežba: iznad 12 ponavljanja se iz serije ne procenjuje maksimum. */
   maxReps: 12,
-  /** Izolacija ima svoj opseg, 10-20, pa sme i do 20. */
+  /** Izolacija sme i do 20, iako u ugrađenom šablonu nosi 8-12 kao i složena. */
   maxIsolationReps: 20,
-  /** Dno opsega koji nova vežba dobija, kao u ugrađenom šablonu. */
-  isolationMinReps: 10,
-  compoundMinReps: 8,
+  /** Opseg koji nova vežba dobija, kao u ugrađenom šablonu. */
+  startMinReps: 8,
+  startMaxReps: 12,
   /** Trajanje serije vežbe na vreme, u sekundama. */
   minSeconds: 5,
   maxSeconds: 600,

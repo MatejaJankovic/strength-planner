@@ -52,7 +52,7 @@ public static class NextWeekLoad
 {
     /// <summary>
     /// Load for the next week, or null when nothing is known about the exercise at all.
-    /// A null result leaves the stored target untouched rather than erasing it.
+    /// What a null does to a target already stored is the caller's decision.
     /// </summary>
     /// <param name="referenceWeightKg">
     /// Heaviest load lifted this session (<see cref="WorkingLoad.ReferenceWeightKg"/>), or the
@@ -98,7 +98,7 @@ public static class NextWeekLoad
                 ? referenceWeightKg.Value + bodyweightLoadKg
                 : oneRepMaxKg is null
                     ? (decimal?)null
-                    : BodyweightLoad.AddedTarget(
+                    : BodyweightLoad.AddedTargetWithin(
                           calculator.WorkingLoadFor(oneRepMaxKg.Value, current.RepRangeMin, current.TargetRir),
                           bodyweightLoadKg,
                           weightStepKg)
@@ -120,26 +120,34 @@ public static class NextWeekLoad
         // nedelja koja pada sa 12 na 5 ponavljanja mora da bude teža. Težina se izvodi iz
         // procene maksimuma i propisa te nedelje, isto kao pri generisanju prve nedelje.
         //
-        // Osim kad opseg ide preko Epley granice (izolacija, 10-20): serije tamo većinom ne
-        // upisuju procenu, pa maksimum na zapisu potiče iz neke ranije, lakše serije do 12.
-        // Izmereno u review-u: 10 kg x 20 u linearnom bloku, pa sledeće nedelje 8 kg - iz
-        // procene od 11.2 kg, a progresija je tražila 12. Tada govori sama težina treninga.
-        var maximumSpeaksForThisRange = current.RepRangeMax <= TrainingConstants.EpleyRepCap;
-        if (oneRepMaxKg is not null && maximumSpeaksForThisRange)
-        {
-            return WorkingLoadOrNull(calculator, oneRepMaxKg, next, weightStepKg, bodyweightLoadKg);
-        }
-
-        // Bez procene maksimuma se ona izvodi iz same težine: ono što je planirano (ili
-        // odrađeno) za tekući propis nosi svoj implicitni maksimum, pa se iz njega dobija
-        // težina za novi propis. Nošenje neizmenjene težine u drugi rep-opseg je jedino što
-        // je sigurno pogrešno.
+        // Osim kad opseg ide preko Epley granice (izolacija ličnog šablona ili starijeg bloka, 10-20): serije tamo većinom
+        // ne upisuju procenu, pa maksimum na zapisu potiče iz neke ranije, lakše serije do 12. Izmereno u review-u: 10 kg
+        // x 20 u linearnom bloku, pa sledeće nedelje 8 kg - iz procene od 11.2 kg, a progresija je tražila 12. Tada govori
+        // sama težina treninga.
         var known = progressionWeightKg ?? referenceWeightKg;
+        var fromMaximum = WorkingLoadOrNull(calculator, oneRepMaxKg, next, weightStepKg, bodyweightLoadKg);
+
         if (known is null)
         {
-            return WorkingLoadOrNull(calculator, oneRepMaxKg, next, weightStepKg, bodyweightLoadKg);
+            return fromMaximum;
         }
 
+        if (fromMaximum is not null && current.RepRangeMax <= TrainingConstants.EpleyRepCap)
+        {
+            return Math.Max(
+                fromMaximum.Value,
+                StandingLoad(
+                    calculator,
+                    referenceWeightKg,
+                    progressionWeightKg,
+                    current,
+                    next,
+                    oneRepMaxKg!.Value,
+                    bodyweightLoadKg));
+        }
+
+        // Ono što je planirano (ili odrađeno) za tekući propis nosi svoj implicitni maksimum, pa se iz njega dobija
+        // težina za novi propis. Nošenje neizmenjene težine u drugi rep-opseg je jedino što je sigurno pogrešno.
         var impliedOneRepMax = calculator.ImpliedOneRepMax(
             known.Value + bodyweightLoadKg,
             current.RepRangeMin,
@@ -149,6 +157,58 @@ public static class NextWeekLoad
             calculator.WorkingLoadFor(impliedOneRepMax, next.RepRangeMin, next.TargetRir),
             bodyweightLoadKg,
             weightStepKg);
+    }
+
+    /// <summary>
+    /// The load that stands although rounding the maximum down gives less, or zero when none does:
+    ///
+    /// <list type="bullet">
+    /// <item>What was lifted, where the maximum allows it for the next prescription. Only a load between two steps gets
+    /// here (32.5 kg on a machine that moves by 5): rounded down it would fall after a session done as asked.</item>
+    /// <item>A step that progression just gave, while the next week asks for no more reps and no larger reserve. In a wide
+    /// range the step is given only when the floor stays within reach (<see cref="StepAbsorption"/>). In an inverse block
+    /// the floor rises: 12 kg x 10 in 6-10 earns 14, and 14 kg is six reps to failure in 8-12. A narrow range (5 x 5,
+    /// 3-4) carries its step on the reserve instead, which says nothing about another prescription.</item>
+    /// <item>A planned load nobody lifted, on the same condition and if the maximum still allows its floor. Progression
+    /// gave it, but a maximum typed since then may have taken it back.</item>
+    /// </list>
+    /// </summary>
+    private static decimal StandingLoad(
+        E1RmCalculator calculator,
+        decimal? referenceWeightKg,
+        decimal? progressionWeightKg,
+        LoadPrescription current,
+        LoadPrescription next,
+        decimal oneRepMaxKg,
+        decimal bodyweightLoadKg)
+    {
+        var standing = 0m;
+
+        if (referenceWeightKg is { } reference
+            && reference + bodyweightLoadKg
+            <= calculator.WorkingLoadFor(oneRepMaxKg, next.RepRangeMin, next.TargetRir) + TrainingConstants.LoadRoundingToleranceKg)
+        {
+            standing = reference;
+        }
+
+        if (next.RepRangeMin > current.RepRangeMin
+            || next.RepRangeMin + next.TargetRir > current.RepRangeMin + current.TargetRir)
+        {
+            return standing;
+        }
+
+        var earned = progressionWeightKg is null
+            ? AllowsTheFloor(referenceWeightKg) ? referenceWeightKg : null
+            : progressionWeightKg > referenceWeightKg
+              && !StepAbsorption.IsNarrow(current.RepRangeMin, current.RepRangeMax, current.TargetRir)
+                ? progressionWeightKg
+                : null;
+
+        return Math.Max(standing, earned ?? 0m);
+
+        bool AllowsTheFloor(decimal? loadKg) => loadKg is not null
+            && calculator.ImpliedOneRepMax(loadKg.Value + bodyweightLoadKg, next.RepRangeMin)
+            <= oneRepMaxKg + TrainingConstants.LoadRoundingToleranceKg;
     }
 
     /// <summary>
@@ -275,7 +335,7 @@ public static class NextWeekLoad
     {
         return oneRepMaxKg is null
             ? null
-            : BodyweightLoad.AddedTarget(
+            : BodyweightLoad.AddedTargetWithin(
                 calculator.WorkingLoadFor(
                     oneRepMaxKg.Value,
                     prescription.RepRangeMin,

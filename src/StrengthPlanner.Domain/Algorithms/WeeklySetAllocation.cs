@@ -29,12 +29,18 @@ public sealed record MuscleLoad(Guid MuscleGroupId, decimal Contribution);
 /// press at 2 sets on a Push day whose dumbbell flyes kept 5, because one bench set relieves
 /// chest and triceps at once.
 /// </param>
+/// <param name="MaxSets">
+/// Most sets this exercise may be raised to (<see cref="GoalPrescriptions.MaxSetsPerWorkout"/>), as its block was
+/// generated with, or null for <see cref="WeeklySetAllocation.MaxSetsPerExercise"/>. A prescription above it stands:
+/// balancing only stops adding.
+/// </param>
 public sealed record ExerciseSetSlot(
     Guid Id,
     Guid SessionId,
     int PrescribedSets,
     IReadOnlyList<MuscleLoad> Muscles,
-    bool IsMainLift = false);
+    bool IsMainLift = false,
+    int? MaxSets = null);
 
 /// <summary>Where one muscle group's week should land, and where it must not go.</summary>
 /// <param name="MuscleGroupId">The muscle group these limits belong to.</param>
@@ -406,7 +412,9 @@ public static class WeeklySetAllocation
             Math.Max(MinSetsPerExercise, slot.PrescribedSets - MaxDriftFromPrescription));
         var upper = Math.Max(
             slot.PrescribedSets,
-            Math.Min(MaxSetsPerExercise, slot.PrescribedSets + MaxDriftFromPrescription));
+            Math.Min(
+                Math.Min(MaxSetsPerExercise, slot.MaxSets ?? MaxSetsPerExercise),
+                slot.PrescribedSets + MaxDriftFromPrescription));
 
         return (lower, upper);
     }

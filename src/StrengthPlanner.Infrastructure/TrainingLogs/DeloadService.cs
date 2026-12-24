@@ -243,6 +243,7 @@ public sealed class DeloadService
                 plan.WorkoutSession.DayLabel,
                 plan.ExerciseId,
                 plan.PrescribedSets,
+                plan.MaxSets,
                 plan.BaseRepRangeMax,
                 plan.Order,
                 plan.WorkoutSession.TrainingWeek.WeekNumber
@@ -257,7 +258,11 @@ public sealed class DeloadService
         // vežbu kojoj tamo nema mesta izvodi se iz propisa: osnovni opseg ide uz broj serija, jer
         // kada Epley granica pojede pomeraj ponavljanja, nedelja ga nosi kao seriju — pa se ista
         // brojka razlaže drugačije za hipertrofijsku nego za vežbu snage.
+        //
+        // Nedelja koju je granica vežbe možda skratila ne kaže svoj polazni broj (4 može da bude i 5 bez granice), pa se
+        // preskače; ispod tada ostaje broj koji propisuje nivo.
         var derivedBaseSets = reference
+            .Where(item => item.MaxSets is null || item.PrescribedSets < item.MaxSets)
             .GroupBy(item => (item.DayLabel, item.ExerciseId))
             .ToDictionary(
                 group => group.Key,
@@ -311,7 +316,7 @@ public sealed class DeloadService
             // Osnovni opseg se čita iz samog plana, ne iz cilja: vežba iz ličnog šablona
             // nosi opseg koji je korisnik uneo, pa bi opseg cilja ovde tiho prepisao njegov
             // unos. Za ugrađen šablon su te dve vrednosti iste, pa se ponaša kao i ranije.
-            var prescription = Periodization.ForWeek(
+            var prescription = ExercisePrescriptions.Capped(Periodization.ForWeek(
                 model,
                 autoDeloadWeekNumber,
                 plan.BaseRepRangeMin,
@@ -320,7 +325,7 @@ public sealed class DeloadService
                 // deload, pa nosi RIR deload-a (cilj + DeloadRirShift). Propisati nedelju
                 // iz njega znacilo bi trenaznu nedelju dve rezerve laksu od plana.
                 goal.TargetRir,
-                baseSets);
+                baseSets), plan.MaxSets);
 
             // Nedelja dobija nov propis, pa se sidro pomera zajedno sa predlogom;
             // balansiranje volumena posle ovoga kreće od nove vrednosti.

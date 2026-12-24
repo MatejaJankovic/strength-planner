@@ -398,7 +398,7 @@ public class SessionCompletionTests
         Assert.False(next.IsDeload);
     }
 
-    private static SessionRevisionService NewRevisionService(AppDbContext context)
+    internal static SessionRevisionService NewRevisionService(AppDbContext context)
     {
         var landmarks = new VolumeLandmarkService(context);
         return new SessionRevisionService(
@@ -719,6 +719,7 @@ public class SessionCompletionTests
             session,
             nextPlans,
             DateTime.UtcNow,
+            isCorrection: false,
             CancellationToken.None);
 
         var squat = outcome.Summaries.Single(summary => summary.ExerciseId == seed.Squat);

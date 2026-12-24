@@ -328,18 +328,18 @@ describe('CustomTemplates - editor ličnog šablona', () => {
   });
 
   /**
-   * Izolacija ima svoj opseg, 10-20, i sme do 20; složena vežba ostaje do 12, jer iznad
+   * Obe kreću od 8-12. Izolacija sme do 20, a složena vežba ostaje do 12, jer iznad
    * toga iz serije nema procene maksimuma. Server odbija isto, pa ovo samo sprečava da
    * korisnik to sazna tek na čuvanju.
    */
-  it('izolacija kreće od 10-20 i sme do 20, složena vežba do 12', () => {
+  it('izolacija kreće od 8-12 i sme do 20, složena vežba do 12', () => {
     const instance = component();
     instance.startNew();
     instance.addExercise(0, 'ex-raise');
     instance.addExercise(0, 'ex-squat');
 
     const [raise, squat] = instance.days()[0].exercises;
-    expect([raise.repRangeMin, raise.repRangeMax]).toEqual([10, 20]);
+    expect([raise.repRangeMin, raise.repRangeMax]).toEqual([8, 12]);
     expect([squat.repRangeMin, squat.repRangeMax]).toEqual([8, 12]);
 
     instance.setExerciseNumber(0, 0, 'repRangeMax', '25');

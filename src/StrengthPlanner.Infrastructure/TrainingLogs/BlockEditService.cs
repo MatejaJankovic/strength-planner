@@ -178,6 +178,7 @@ public sealed class BlockEditService : IBlockEditService
                 Order = target.ExercisePlans.Count == 0 ? 1 : target.ExercisePlans.Max(plan => plan.Order) + 1,
                 TargetSets = prescribed.Week.Sets,
                 PrescribedSets = prescribed.Week.Sets,
+                MaxSets = prescribed.MaxSets,
                 RepRangeMin = prescribed.Week.RepRangeMin,
                 RepRangeMax = prescribed.Week.RepRangeMax,
                 BaseRepRangeMin = prescribed.BaseRepRangeMin,

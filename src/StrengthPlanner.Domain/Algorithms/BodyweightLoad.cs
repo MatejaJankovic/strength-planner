@@ -53,6 +53,26 @@ public static class BodyweightLoad
     }
 
     /// <summary>
+    /// The added load to propose from an estimated maximum: the heaviest one the rack has whose total does not pass
+    /// <paramref name="rawTotalKg"/>.
+    ///
+    /// Rounded <b>down</b>, unlike a correction of a load that was lifted. The raw number is the most the estimate allows
+    /// at the floor of the range with the target reserve, and rounding it up spends that reserve before the first set. On
+    /// a bar it is under one rep; on a dumbbell it is the whole prescription - 8 kg for two weeks of twelve reps read as
+    /// 9 kg, became 10, and left four reps of 8-12 (measured in the review of #200).
+    ///
+    /// An external load never becomes an empty bar: where even one step is more than the estimate allows, it is one step.
+    /// </summary>
+    public static decimal AddedTargetWithin(decimal rawTotalKg, decimal portionKg, decimal stepKg)
+    {
+        // Procena se čuva na dve decimale, pa težina od 16 kg pročitana iz nje ume da ispadne 15.9975: bez tolerancije
+        // bi zaokruživanje naniže skinulo ceo korak sa težine koja je tačno na mreži.
+        var added = WeightMath.FloorToStep(rawTotalKg - portionKg + TrainingConstants.LoadRoundingToleranceKg, stepKg);
+
+        return Math.Max(portionKg > 0 || rawTotalKg <= 0 ? 0m : stepKg, added);
+    }
+
+    /// <summary>
     /// True when the wanted total is lighter than the body itself, so the proposal is body
     /// mass alone.
     /// </summary>

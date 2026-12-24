@@ -51,7 +51,7 @@ public class MaintenanceGoalTests
     [Theory]
     [InlineData(ExerciseType.Compound, true, 6, 10)]
     [InlineData(ExerciseType.Compound, false, 6, 10)]
-    [InlineData(ExerciseType.Isolation, true, 10, 20)]
+    [InlineData(ExerciseType.Isolation, true, 8, 12)]
     public void EveryExercise_CarriesTheBlocksReserve_AndCompoundsItsRange(
         ExerciseType type,
         bool suitsLowReps,
@@ -85,11 +85,11 @@ public class MaintenanceGoalTests
 
     /// <summary>
     /// Nedelja bloka održavanja posle balansiranja, na prvom nedeljnom propisu svakog ugrađenog šablona na svakom
-    /// nivou (mišići sa MEV-om nula nisu računati: za njih svaka serija je "iznad"). Zapisano tačno: 182 od 274
-    /// mišića koje šablon trenira stoji tačno na MEV-u, 28 ispod (šablon nema dovoljno posla za taj mišić, isto kao u
+    /// nivou (mišići sa MEV-om nula nisu računati: za njih svaka serija je "iznad"). Zapisano tačno: 176 od 274
+    /// mišića koje šablon trenira stoji tačno na MEV-u, 34 ispod (šablon nema dovoljno posla za taj mišić uz najviše 5 serija po izolaciji, isto kao u
     /// rastućem bloku), 64 iznad, od toga 21 za više od dve serije; još 23 para šablon-mišić uopšte nema vežbu. Razlog iznad je najmanji broj serija po
     /// vežbi (dve): vežba se ne ukida, pa mišić sa mnogo vežbi ili velikim sporednim udelom ne može da siđe na MEV.
-    /// Prosek je 7.1 serija po mišiću naspram 10.8 u hipertrofiji (66%).
+    /// Prosek je 7.0 serija po mišiću naspram 10.4 u hipertrofiji (67%).
     /// </summary>
     [Fact]
     public void AMaintenanceWeek_LandsOnMev_WhereTheTemplateCanReachIt()
@@ -149,11 +149,11 @@ public class MaintenanceGoalTests
         }
 
         Assert.Equal(
-            (Trained: 274, AtMev: 182, Below: 28, Above: 64, AboveByMoreThanTwo: 21, Untrained: 23),
+            (Trained: 274, AtMev: 176, Below: 34, Above: 64, AboveByMoreThanTwo: 21, Untrained: 23),
             (trained, atMev, below, above, aboveByMoreThanTwo, untrained));
         Assert.True(maintenanceSets < hypertrophySets);
-        Assert.Equal(7.1m, Math.Round(maintenanceSets / trained, 1));
-        Assert.Equal(10.8m, Math.Round(hypertrophySets / trained, 1));
+        Assert.Equal(7.0m, Math.Round(maintenanceSets / trained, 1));
+        Assert.Equal(10.4m, Math.Round(hypertrophySets / trained, 1));
     }
 
     // ---- plan i raspored ----------------------------------------------------------------------------------------

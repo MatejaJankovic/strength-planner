@@ -145,7 +145,7 @@ Cena opsega 8–12 je poznata i prihvaćena: korak od 2 kg staje u opseg tek od 
 ono što je uvedeno u #85: cilj ponavljanja na kartici ide preko 12 dok korak ne bude zarađen, pa laka bučica ne skače na
 težinu koju vežbač ne može da izvede. Zauzvrat se iz svake takve serije do 12 ponavljanja ponovo čita procena maksimuma.
 
-Pravila se menjaju u sledećoj grani.
+Pravila su promenjena u [Izolacije: manje serija i ponavljanja](isolation-sets-and-reps.md) (#200).
 
 ## Šta merenje ne pokazuje
 

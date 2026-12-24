@@ -445,7 +445,8 @@ public class SessionService : ISessionService
         // završi njen poslednji trening, i odgovor iz tog treninga mora da bude u bazi do tada.
         session.PerceivedFatigue = perceivedFatigue;
 
-        var outcome = await _outcomes.ApplyAsync(userId, session, nextPlans, now, cancellationToken);
+        var outcome = await _outcomes.ApplyAsync(
+            userId, session, nextPlans, now, isCorrection: false, cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -672,10 +673,16 @@ public class SessionService : ISessionService
     /// maksimuma, a u nedelje do kojih vežbač nije stigao se ne upisuju brojevi koje bi
     /// progresija ionako prepisala.
     ///
-    /// Izolacija u opsegu preko 12 ponavljanja je izuzetak: njene serije većinom ne upisuju
-    /// procenu, pa je maksimum na zapisu stariji od onoga što je već digla. Za nju se predlog
-    /// prenosi sa poslednje upisane težine iste vežbe u ovom bloku, istim pravilom kojim se
-    /// prenosi i posle završenog treninga (<see cref="NextWeekLoad"/>).
+    /// Dva puta umesto toga govori poslednja upisana težina iste vežbe u ovom bloku, istim pravilom kojim se
+    /// prenosi i posle završenog treninga (<see cref="NextWeekLoad"/>):
+    ///
+    /// - izolacija u opsegu preko 12 ponavljanja: njene serije većinom ne upisuju procenu, pa je maksimum na zapisu
+    ///   stariji od onoga što je već digla;
+    /// - težina koju je progresija upisala za trening koji je preskočen, ili u kome je vežba bila zamenjena samo za taj
+    ///   put. Ona čeka, osim ako je vežbač u međuvremenu sam uneo maksimum ili test-seriju: tada važi nov podatak.
+    ///
+    /// Deload je 90% težine koju bi isti dan dobio kao trenažan, i kad je nedelja pre njega preskočena. Iz maksimuma i
+    /// njegovog RIR-a bi u bloku održavanja, gde se RIR menja samo sa 3 na 4, ostala skoro puna težina.
     /// </summary>
     private async Task<Dictionary<Guid, EstimatedTarget>> ResolveEstimatedTargetsAsync(
         Guid userId,
@@ -709,7 +716,14 @@ public class SessionService : ISessionService
         var records = await _db.OneRepMaxRecords
             .AsNoTracking()
             .Where(record => record.UserId == userId && exerciseIds.Contains(record.ExerciseId))
-            .Select(record => new { record.ExerciseId, record.ValueKg, record.Source, record.RecordedAt })
+            .Select(record => new
+            {
+                record.ExerciseId,
+                record.ValueKg,
+                record.Source,
+                record.RecordedAt,
+                record.WorkoutSessionId
+            })
             .ToListAsync(cancellationToken);
 
         // Isti izbor osnovne vrednosti koji koristi generator: najbolja u prozoru, ručni
@@ -731,32 +745,30 @@ public class SessionService : ISessionService
             .Where(entry => entry.ValueKg is not null)
             .ToDictionary(entry => entry.ExerciseId, entry => entry.ValueKg!.Value);
 
-        var carriedIds = missing
-            .Where(plan => plan.RepRangeMax > TrainingConstants.EpleyRepCap)
-            .Select(plan => plan.ExerciseId)
-            .Distinct()
-            .ToList();
-
         var week = session.TrainingWeek;
-        var earlierTargets = carriedIds.Count == 0
-            ? []
-            : await _db.ExercisePlans
-                .AsNoTracking()
-                .Where(plan => carriedIds.Contains(plan.ExerciseId)
-                               && plan.TargetWeightKg != null
-                               && plan.WorkoutSession.TrainingWeek.MesocycleId == week.MesocycleId
-                               && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
-                               && plan.WorkoutSession.TrainingWeek.WeekNumber <= week.WeekNumber
-                               && !plan.WorkoutSession.TrainingWeek.IsDeload)
-                .Select(plan => new
-                {
-                    plan.ExerciseId,
-                    plan.WorkoutSession.DayLabel,
-                    plan.WorkoutSession.TrainingWeek.WeekNumber,
-                    TargetWeightKg = plan.TargetWeightKg!.Value,
-                    Prescription = new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir)
-                })
-                .ToListAsync(cancellationToken);
+
+        // Trenažne nedelje bloka do ove. Kad je vežba zamenjena samo za jedan trening, njena težina za taj trening čeka u
+        // ReplacedTargetWeightKg.
+        var earlierPlans = await _db.ExercisePlans
+            .AsNoTracking()
+            .Where(plan => exerciseIds.Contains(plan.ReplacedExerciseId ?? plan.ExerciseId)
+                           && plan.WorkoutSessionId != session.Id
+                           && plan.WorkoutSession.TrainingWeek.MesocycleId == week.MesocycleId
+                           && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
+                           && plan.WorkoutSession.TrainingWeek.WeekNumber <= week.WeekNumber
+                           && !plan.WorkoutSession.TrainingWeek.IsDeload)
+            .Select(plan => new
+            {
+                ExerciseId = plan.ReplacedExerciseId ?? plan.ExerciseId,
+                plan.WorkoutSession.DayLabel,
+                plan.WorkoutSession.TrainingWeek.WeekNumber,
+                TargetWeightKg = plan.ReplacedExerciseId == null ? plan.TargetWeightKg : plan.ReplacedTargetWeightKg,
+                LiftedAt = plan.ReplacedExerciseId == null
+                    ? plan.SetLogs.Max(set => (DateTime?)set.PerformedAt)
+                    : null,
+                Prescription = new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir)
+            })
+            .ToListAsync(cancellationToken);
 
         foreach (var plan in missing)
         {
@@ -764,43 +776,77 @@ public class SessionService : ISessionService
             var bodyweightLoadKg = BodyweightPortionResolver.PortionFor(bodyweightPortions, plan.ExerciseId);
             var weightStepKg = WeightStepResolver.Effective(weightStepOverrides, plan.ExerciseId, plan.Exercise.WeightStepKg);
 
-            // Najbliža ranija težina: najkasnija nedelja, a u njoj isti dan pre drugog.
-            var earlier = earlierTargets
-                .Where(target => target.ExerciseId == plan.ExerciseId)
-                .OrderByDescending(target => target.WeekNumber)
-                .ThenByDescending(target => target.DayLabel == session.DayLabel)
-                .FirstOrDefault();
+            // Najkasnija nedelja, a u njoj isti dan pre drugog.
+            var ofExercise = earlierPlans
+                .Where(other => other.ExerciseId == plan.ExerciseId)
+                .OrderByDescending(other => other.WeekNumber)
+                .ThenByDescending(other => other.DayLabel == session.DayLabel)
+                .ToList();
 
-            if (plan.RepRangeMax > TrainingConstants.EpleyRepCap && earlier is not null)
+            // Maksimum koji je vežbač sam uneo posle poslednjeg podizanja ima prednost nad svakom težinom iz bloka. Samo ako
+            // ga izbor maksimuma i uzima: test-serija koju je odložio kao nepotvrđenu ne menja ništa.
+            var lastLiftedAt = ofExercise.Max(other => other.LiftedAt);
+            var maximumIsNews = oneRepMax is not null
+                                && records.Any(record => record.ExerciseId == plan.ExerciseId
+                                                         && record.WorkoutSessionId is null
+                                                         && record.ValueKg == oneRepMax
+                                                         && record.RecordedAt > (lastLiftedAt ?? DateTime.MinValue));
+
+            var trainingWeek = week.IsDeload
+                ? ofExercise.FirstOrDefault(other => other.DayLabel == session.DayLabel)?.Prescription
+                : null;
+
+            if (TrainingLoad(trainingWeek ?? SessionLoadInputs.PrescriptionOf(plan)) is not { } load)
             {
-                var carried = NextWeekLoad.For(
-                    earlier.TargetWeightKg,
-                    progressionWeightKg: null,
-                    earlier.Prescription,
-                    SessionLoadInputs.PrescriptionOf(plan),
-                    week.IsDeload,
-                    oneRepMax,
-                    weightStepKg,
-                    bodyweightLoadKg);
-
-                if (carried is not null)
-                {
-                    estimates[plan.Id] = new EstimatedTarget(carried.Value, FromMaximum: false);
-                    continue;
-                }
+                continue;
             }
 
-            var estimate = StartingLoad.FromOneRepMax(
-                _e1RmCalculator,
-                oneRepMax,
-                plan.RepRangeMin,
-                plan.TargetRir,
-                bodyweightLoadKg,
-                weightStepKg);
+            estimates[plan.Id] = trainingWeek is null
+                ? load
+                : load with { WeightKg = NextWeekLoad.DeloadLoad(load.WeightKg + bodyweightLoadKg, bodyweightLoadKg, weightStepKg) };
 
-            if (estimate is not null)
+            EstimatedTarget? TrainingLoad(LoadPrescription prescription)
             {
-                estimates[plan.Id] = new EstimatedTarget(estimate.Value, FromMaximum: true);
+                var fromMaximum = StartingLoad.FromOneRepMax(
+                    _e1RmCalculator,
+                    oneRepMax,
+                    prescription.RepRangeMin,
+                    prescription.TargetRir,
+                    bodyweightLoadKg,
+                    weightStepKg);
+                var rangeIsPastTheEstimate = prescription.RepRangeMax > TrainingConstants.EpleyRepCap;
+
+                // Drugi dan iste vežbe se čita samo uz isti propis (benč na 3-5 ne govori o benču na 8-12), osim kad ničeg
+                // drugog nema.
+                var withLoad = ofExercise.Where(other => other.TargetWeightKg is not null).ToList();
+                var earlier = withLoad.FirstOrDefault(other =>
+                                  other.DayLabel == session.DayLabel || other.Prescription.Matches(prescription))
+                              ?? withLoad.FirstOrDefault();
+
+                // Prvu nedelju je upisao generator, iz maksimuma koji je tada važio; tek od druge težinu upisuje progresija.
+                var waitsForItsWorkout = earlier is { LiftedAt: null, WeekNumber: > GeneratedTarget.StoredWeek };
+
+                if (earlier is not null && !maximumIsNews && (waitsForItsWorkout || rangeIsPastTheEstimate))
+                {
+                    var carried = NextWeekLoad.For(
+                        earlier.TargetWeightKg,
+                        progressionWeightKg: null,
+                        earlier.Prescription,
+                        prescription,
+                        nextIsDeload: false,
+                        oneRepMax,
+                        weightStepKg,
+                        bodyweightLoadKg);
+
+                    // Drugi propis i dalje može da da težinu iz maksimuma; tada ekran to i kaže.
+                    if (carried is not null
+                        && (carried != fromMaximum || rangeIsPastTheEstimate || prescription.Matches(earlier.Prescription)))
+                    {
+                        return new EstimatedTarget(carried.Value, FromMaximum: false);
+                    }
+                }
+
+                return fromMaximum is null ? null : new EstimatedTarget(fromMaximum.Value, FromMaximum: true);
             }
         }
 

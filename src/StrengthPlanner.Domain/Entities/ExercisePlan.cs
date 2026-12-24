@@ -25,6 +25,15 @@ public class ExercisePlan
     // upisuje samo kada se propis stvarno menja (generisanje bloka, deload).
     public int PrescribedSets { get; set; }
 
+    /// <summary>
+    /// Najviše serija koje ova vežba sme da nosi, onako kako je važilo kad je blok napravljen; null kad nema svoju
+    /// granicu (sve osim izolacije, i svaki plan napravljen pre nego što je granica uvedena).
+    ///
+    /// Pamti se uz plan, jer se predlog računa ponovo posle svakog završenog treninga: sa granicom pročitanom iz
+    /// pravila, njena promena bi prekrojila blok koji je u toku.
+    /// </summary>
+    public int? MaxSets { get; set; }
+
     public int RepRangeMin { get; set; }
     public int RepRangeMax { get; set; }
 

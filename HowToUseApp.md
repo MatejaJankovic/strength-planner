@@ -129,6 +129,7 @@ Ni tada svaki šablon naprednom ne daje MEV za svaki mišić. U bloku hipertrofi
 jednu složenu vežbu po treningu, a MEV mu je za grudi 12 (za svaku glavu leđa 6), dok jedan
 trening nosi najviše oko 11 serija jednog mišića:
 
+- **Full Body (3 i 4 dana):** za grudi ima samo dve izolacije po 5 serija, dakle 10;
 - **Push/Pull/Legs (3 dana):** grudi se treniraju jednom nedeljno i staju na 11; Pull dan mu
   daje jedno veslanje, pa **latovi nemaju nijednu vežbu** (gornja leđa su oko 9);
 - **Upper/Lower + Push/Pull/Legs:** Upper dan zadržava bench, a Pull dan zgib, pa **gornja leđa
@@ -136,16 +137,16 @@ trening nosi najviše oko 11 serija jednog mišića:
 - **Full Body (3 dana, 2 dana) i Legs Specialization:** gornja leđa mu ostaju ispod MEV-a ili bez
   vežbe, jer je veslanje na mestu koje napredni ne stigne;
 - gluteusi ostaju ispod MEV-a na većini šablona, a listovi i trbuh na Full Body;
-- u bloku snage Full Body (3 dana) biceps staje na 9,5 naspram MEV-a 10 u lakšim nedeljama
-  periodizovanog bloka (prva linearnog, prve dve obrnutog), a gornja leđa 3,5 do 5,5 naspram 6 u
-  jedanaest nedelja: napredni tu uzima dve složene vežbe po treningu i nijedna nije veslanje.
+- u bloku snage Full Body (3 dana) gornja leđa staju na 3,5 do 5 naspram 6, a zadnja loža na 5,5 do 6,5 naspram 7, u svakoj
+  nedelji: napredni tu uzima dve složene vežbe po treningu i nijedna nije veslanje. U lakšim nedeljama periodizovanog
+  bloka (prva linearnog, prve dve obrnutog) malo ispod su i grudi, bočni deltoid i biceps.
 
 Zbirna grupa leđa je sve ovo krila: zgib je punio celu grupu, pa je izgledalo da ima dovoljno.
-Zato **Upper/Lower x3 više nije šablon koji naprednom daje MEV za svaki mišić**: gornja leđa su u
-hipertrofiji za jednu seriju ispod (5 naspram 6) u prvoj nedelji linearnog bloka i u prve dve
-nedelje obrnutog. Isto važi za **Upper/Lower (4 dana)**, koji je uz to u bloku snage, za biceps,
-ispod MEV-a u istim nedeljama (kojima je jedna serija manje). Oba ostaju najbolji izbor za
-naprednog, ali manjak je sada vidljiv, i to je ono što podela leđa i treba da pokaže.
+Zato ni **Upper/Lower x3** ni **Upper/Lower (4 dana)** naprednom ne daju MEV za svaki mišić. U hipertrofiji su
+gornja leđa na oba malo ispod (5 do 5,5 naspram 6). U bloku snage, gde izolacija ima najviše 4 serije, ispod su
+bočni deltoid na oba (8 naspram 10), a na Upper/Lower (4 dana) i listovi (8) i biceps (7 do 9). To je svesna cena kraćih
+treninga: peta nedelja linearnog bloka snage na Upper/Lower (4 dana) ima 96 serija umesto 120. Oba ostaju najbolji
+izbor za naprednog.
 
 Koliko puta nedeljno treniraš se ovde ne unosi. To je prvo pitanje kad praviš plan, jer od njega
 zavisi šablon: šablon od tri dana *jeste* „tri treninga nedeljno".
@@ -270,9 +271,9 @@ zaista dobija, a koliko ih uđe i koje odlučuje tvoj nivo iskustva (složene ve
 
 | Cilj | Opseg ponavljanja | Ciljni RIR |
 |---|---|---|
-| **Snaga** | 3–6 za glavna dizanja, 8–12 za ostale složene vežbe, **10–20 za izolacije** | 2 |
-| **Hipertrofija** | 8–12 za složene vežbe, **10–20 za izolacije** | 1 |
-| **Održavanje** | 6–10 za složene vežbe, **10–20 za izolacije** | 3 |
+| **Snaga** | 3–6 za glavna dizanja, 8–12 za ostale složene vežbe **i za izolacije** | 2 |
+| **Hipertrofija** | 8–12 za sve vežbe | 1 |
+| **Održavanje** | 6–10 za složene vežbe, 8–12 za izolacije | 3 |
 
 > **Održavanje** je blok za period kad nemaš vremena ili energije i hoćeš samo da sačuvaš ono što
 > si izgradio. Tri stvari ga razlikuju od ostalih ciljeva.
@@ -307,10 +308,10 @@ zaista dobija, a koliko ih uđe i koje odlučuje tvoj nivo iskustva (složene ve
 > na jednoj nozi i sa nestabilnim osloncem trojka ruši tehniku, a sklek i goblet čučanj
 > nemaju gde da prime teret. Lični šablon nosi opsege koje si sam uneo.
 >
-> Izolacija u oba bloka ide **10–20**. Mišić raste slično u širokom opsegu ponavljanja kad je
-> serija blizu otkaza (Schoenfeld i sar. 2017; 2021), a i priručnik kaže da se viši opseg
-> obično koristi za izolacione vežbe. Širi opseg je i ono što lakoj bučici dozvoljava da
-> napreduje (vidi „Korak mora da stane u ono što serija može").
+> Izolacija ide **8–12** u svakom bloku, i najviše **4 serije** u bloku snage, odnosno **5** u ostalim. Mišić raste slično
+> u širokom opsegu ponavljanja kad je serija blizu otkaza (Schoenfeld i sar. 2017; 2021), pa više ponavljanja ne bi
+> donelo više rasta, a rezervu je preko 12 ponavljanja verovatno teže proceniti. Cena je da laka bučica duže čeka korak
+> (vidi „Korak mora da stane u ono što serija može"). Blok napravljen ranije zadržava svoj opseg i svoje serije.
 
 **3. Raspored kroz nedelje (periodizacija).**
 
@@ -328,8 +329,7 @@ zaista dobija, a koliko ih uđe i koje odlučuje tvoj nivo iskustva (složene ve
 > blok dobija model prethodnog. Izuzetak je održavanje: ono je uvek ravno i ekran ne nudi izbor.
 >
 > Linearan blok počinje lakši po **rezervi**, ne po ponavljanjima: kod hipertrofije opseg 8–12
-> već stoji na gornjoj granici od 12, preko koje procena maksimuma ne važi (a izolacija 10–20
-> na svojoj granici od 20). Isto zato faza
+> već stoji na gornjoj granici od 12, preko koje procena maksimuma ne važi. Isto zato faza
 > volumena obrnutog modela kod hipertrofije nosi **serije**, a ne ponavljanja; kod snage (3–6)
 > se pomeraju i ponavljanja.
 >
@@ -403,8 +403,7 @@ Biraš sve sam:
   pored naziva vežbe;
 - **broj serija** za svaku vežbu (2–10);
 - **opseg ponavljanja** za svaku vežbu (od 3 do 12 za složenu vežbu, do 20 za izolaciju;
-  donja granica ne sme biti veća od gornje). Nova vežba dobija opseg koji bi dobila i u
-  ugrađenom šablonu: složena 8–12, izolacija 10–20.
+  donja granica ne sme biti veća od gornje). Nova vežba dobija opseg 8–12.
   Ako u oba polja upišeš **isti broj**, dobijaćeš tačno toliko ponavljanja — 5×5 je program,
   pa se i propisuje kao 5, ne kao 5–6. Periodizacija taj broj pomera kroz blok
   (5 → 8 u nedelji volumena, 3 u nedelji intenziteta), ali ga ne razvlači u opseg;
@@ -441,7 +440,7 @@ konačna reč:
 
 | Radi i dalje | Šta to znači za tvoje brojeve |
 |---|---|
-| Periodizacija | tvoj opseg i serije se pomeraju kroz nedelje kao i svaki drugi (linearan model: serija manje na startu, serija više i ponavljanja manje pred kraj) |
+| Periodizacija | tvoj opseg i serije se pomeraju kroz nedelje kao i svaki drugi (linearan model: serija manje na startu, serija više i ponavljanja manje pred kraj). Izolaciju talas ne diže preko 4 serije u snazi i 5 u ostalim blokovima, ali broj koji si sam upisao ostaje i kad je veći |
 | Deload | poslednja nedelja polovi **tvoj** broj serija, vraća **tvoj** opseg ponavljanja i diže ciljni RIR za dva (osim u ravnom bloku početnika, gde je i poslednja nedelja trenažna) |
 | Ciljni volumen | predlog serija se pomera ka cilju **te nedelje** (vidi „Nedeljni volumen"), ali ostaje blizu tvog broja — osim glavnih dizanja u bloku snage (složenih vežbi kojima si dao opseg do 6), koja nedeljni cilj ne pomera s propisa te nedelje |
 | Progresija iz serija | opterećenje raste iz onoga što stvarno odradiš, isto kao inače |
@@ -572,7 +571,7 @@ Predlog težine dolazi iz tri izvora, i aplikacija kaže iz kog:
 | Šta piše | Odakle predlog |
 |---|---|
 | ništa posebno | iz onoga što si **stvarno digao** isti dan prethodne nedelje |
-| *„Predlog je prenet sa poslednje težine…"* | sa poslednje težine te vežbe u bloku, jer prethodni trening tog dana **nije odrađen** |
+| *„Predlog je prenet sa poslednje težine…"* | sa poslednje težine te vežbe u bloku, jer je na prethodnom treningu tog dana **nisi radio** (trening je preskočen, ili je vežba bila zamenjena) |
 | *„Predlog je izveden iz tvog maksimuma…"* | iz **poznatog 1RM-a**, jer za tu vežbu još nema odrađenog treninga od koga bi se računao |
 | *„Nema poznatog maksimuma za ovu vežbu"* | **nema ga** — unesi težinu po osećaju, dalje sistem računa sam |
 
@@ -893,7 +892,7 @@ maksimum uneo; ostalo se puni kad počneš da treniraš.
 pa ostale, koje ga još nemaju. Dobijaš grafik procenjenog maksimuma kroz
 vreme, poslednju vrednost i promenu od prve vrednosti na grafiku. Ako je poslednja vrednost uneta ručno, piše **„Poslednji maksimum (unet)“**. Ovo je glavna mera napretka.
 Procena postoji samo za serije **do 12 ponavljanja i sa RIR-om do 3** — dalje od otkaza
-formula nije pouzdana, pa se ne beleži. Izolacija u opsegu 10–20 zato procenu daje samo iz
+formula nije pouzdana, pa se ne beleži. Izolacija kojoj si u svom šablonu dao više ponavljanja zato procenu daje samo iz
 serija do 12; napredak na njoj se vidi u ponavljanjima na istoj težini. Grafik prikazuje svu istoriju, uključujući i starije
 naduvane vrednosti ako ih ima; plan ih ne koristi (vidi „Start novog bloka").
 
@@ -970,10 +969,10 @@ vežbač u nedelji stvarno napreduje.
 | na minimumu, a snaga raste | minimum dole (toliko je bilo dovoljno) |
 | na minimumu, a snaga pada | minimum gore |
 
-Serija preko 12 ponavljanja ne daje procenu maksimuma, pa se izolacija u opsegu 10–20
-poredi drugačije: **na istoj težini**, po ponavljanjima plus rezervi. Više ponavljanja na
-istoj težini je rast snage, i to baš onoliki koliki bi rekle dve procene. Bez toga bi bočni i
-zadnji deltoid i listovi, koje treniraju samo izolacije, prestali da uče granice.
+Serija preko 12 ponavljanja ne daje procenu maksimuma, pa se izolacija sa višim opsegom (iz tvog
+šablona, ili iz ranije napravljenog bloka) poredi drugačije: **na istoj težini**, po ponavljanjima plus rezervi. Više ponavljanja na
+istoj težini je rast snage, i to baš onoliki koliki bi rekle dve procene. Bez toga bi mišići
+koje treniraju samo takve izolacije prestali da uče granice.
 
 Blok **održavanja** ne uči ništa od ovoga: nedelja je obračunata, ali granice ostaju gde su bile
 (vidi „Održavanje" u koraku 2 pravljenja plana). Izmereno nad pravilom: nedelja na MEV-u sa umorom
@@ -1196,7 +1195,7 @@ izgledaju kako izgledaju.
 
 **Opseg prati vežbu.** U bloku snage glavna dizanja — složene vežbe koje podnose nizak opseg —
 idu na 3–6, a složene vežbe na jednoj nozi ili bez načina da se doda teret ostaju na 8–12.
-Izolacije u oba bloka idu na 10–20. Ciljni RIR je isti za sve, jer on govori koliko nedelja
+Izolacije idu na 8–12 u svakom bloku. Ciljni RIR je isti za sve, jer on govori koliko nedelja
 treba da bude teška.
 
 **Radna težina.** Progresija polazi od **najteže** težine koju si podigao u tom treningu, a
@@ -1216,13 +1215,11 @@ nikad ne spušta opterećenje.
 
 **Korak mora da stane u ono što serija može.** Povratak sa vrha na dno opsega plaća korak
 težine: iz 8–12 sa RIR-om 1 može oko 13% više, pa korak šipke od ~19 kg naviše staje i pravila
-iznad važe bez izmene. Iz 10–20, opsega izolacija, može oko 27% više, pa i bučica od 8 kg sa
-korakom od 2 kg (25%) staje u sam opseg. Lak teg u uskom opsegu je drugačiji — ista bučica u
-8–12 (lični šablon, ili blok napravljen ranije) je skok posle koga bi po Epley-u ostalo
-tri-četiri ponavljanja, pet ispod dna opsega. Tada korak dolazi tek kad ga **kapacitet**
+iznad važe bez izmene. Lak teg je drugačiji: korak od 2 kg na bučici od 8 kg je 25%, skok posle koga bi po Epley-u
+ostalo tri-četiri ponavljanja, pet ispod dna opsega. Tako je kod bučica do 14 kg, sajle do 17,5 kg i mašine do 35 kg. Tada korak dolazi tek kad ga **kapacitet**
 svake serije upija: ponavljanja plus rezerva koja je zaista ostala (za taj primer 17 uz RIR 1,
-ili 15 uz RIR 3). U 10–20 isto važi za bučicu od 6 kg: korak od 2 kg je 33%, pa dolazi posle
-23 ponavljanja uz RIR 1. Težina između dva koraka (npr. 9 kg na koraku od 2 kg) ide na sledeću
+ili 15 uz RIR 3), i kartica pokazuje baš taj cilj ponavljanja. Kome je to previše, može da izabere finiji korak na
+ekranu „Vežbe", ako mu ga stalak nudi. Težina između dva koraka (npr. 9 kg na koraku od 2 kg) ide na sledeću
 koju stalak ima, 10 kg, pa za taj manji skok dovoljno je manje ponavljanja. Do tada težina čeka i ne pada, a ekran to kaže. Kad
 korak dođe, ide na sledeću težinu koju stalak ima — ne korak i korekcija povrh njega, jer bi je
 zaokruživanje na lakom tegu pretvorilo u drugi ceo korak.
@@ -1253,8 +1250,8 @@ težina raste; teže → pada. Jedno ponavljanje rezerve vredi manje opterećenj
 | Propis | Jedan RIR vredi |
 |---|---|
 | snaga 3–6, RIR 2 | 2,7% |
-| hipertrofija 8–12, RIR 1 | 2,4% |
-| izolacija 10–20, RIR 1 | 2,2% |
+| hipertrofija i izolacije 8–12, RIR 1 | 2,4% |
+| izolacija 10–20 iz ličnog šablona, RIR 1 | 2,2% |
 
 > Priručnik kaže da je jedno ponavljanje „otprilike 2–3%" opterećenja, i tabela ostaje u tom
 > rasponu. Ravnih 3% za svaku vežbu, gornja ivica raspona, lakoj seriji izolacije je davalo
@@ -1274,8 +1271,8 @@ istu težinu. Kad se to desi posle sesije koja je bila **ispod dna opsega** i ba
 od ciljnog RIR-a — na primer 5, 4 i 4 sa RIR 1 u opsegu 8–12 — težina se spušta za **jedan
 korak**, osim kad bi tako ostala prazna ruka (bučica od 2 kg nema lakšu). Manja razlika tu
 ostavlja težinu (otkaz na 7, jedno ispod dna), pa se napreduje ponavljanjima. Sesija u opsegu
-nikad ne spušta težinu za korak, ni kad je ciljna rezerva velika: 15 ponavljanja bez rezerve u
-10–20 sa ciljem RIR 3 ostaje na istoj bučici.
+nikad ne spušta težinu za korak, ni kad je ciljna rezerva velika: 9 ponavljanja bez rezerve u
+8–12 sa ciljem RIR 3 ostaje na istoj bučici.
 
 **Procena maksimuma (e1RM).** Epley formula preko efektivnih ponavljanja
 (`ponavljanja + RIR`), samo za serije do 12 ponavljanja **i sa RIR-om do 3**. Serija sa
@@ -1301,7 +1298,9 @@ treniranosti: prvi trening sa tom vežbom odradi opreznije i spusti težinu ako 
 njega se opterećenje računa iz onoga što si digao, i vežba nestaje iz napomene. Nov unos ili
 test-serija menja maksimum i preračunava opterećenja prve nedelje u treninzima koji još nisu
 započeti (ni sa jednom upisanom serijom). Kasnije nedelje opterećenje dobijaju kad se isti dan
-prethodne nedelje završi, ili se računaju pri otvaranju iz najsvežijeg maksimuma.
+prethodne nedelje završi, ili se računaju pri otvaranju: iz najsvežijeg maksimuma, a posle preskočenog treninga istog propisa od
+težine koja je za njega već bila upisana. Ako si u međuvremenu sam uneo maksimum ili test-seriju, važi nov podatak
+(osim test-serije koju sistem još ne uzima jer je mnogo iznad ostalih).
 
 **Automatski deload.** Iz svake završene nedelje se računa ocena umora iz pet signala:
 odstupanje RIR-a, udeo serija do otkaza, pad procenjenog 1RM, volumen u odnosu na MRV i tvoj
@@ -1386,22 +1385,26 @@ pola serije, kao i u nedeljnom volumenu). Preko toga dalje serije u istom trenin
 donose merljiv rast, a oporavak troše. Ako isti mišić trenira i neki drugi dan, višak se seli
 tamo koliko taj trening može da primi; ostatak otpada, pa nedelja ostaje ispod cilja. Granica
 se drži u istom prozoru kao i ostalo balansiranje — najviše dve serije od propisa i najviše šest
-po vežbi — pa trening čiji je propis mnogo veći ostaje iznad nje: kod ugrađenih šablona najviše
-12, a lični šablon sa mnogo serija za jedan mišić u danu i više. Kod izbora „Prati moj šablon"
+po vežbi (izolacija četiri u bloku snage, pet u ostalim) — pa trening čiji je propis mnogo veći ostaje iznad nje. Kod ugrađenih šablona takvog treninga više nema, a
+kod ličnog sa mnogo serija za jedan mišić u danu ima. Kod izbora „Prati moj šablon"
 balansiranje se ne pokreće, pa ni ova granica: serije tada menjaju samo raspored kroz nedelje
 i deload.
 
 **Periodizovane nedelje.** Kad se propis menja iz nedelje u nedelju (linearan i obrnut
 model), opterećenje se ne prenosi kroz „+ jedan korak" nego se ponovo izvodi iz najsvežije
 procene 1RM-a i propisa te nedelje. Nedelja koja pada sa 10 na 5 ponavljanja mora da bude
-osetno teža, a ne ista uvećana za korak.
+osetno teža, a ne ista uvećana za korak. Tako dobijena težina se
+zaokružuje **naniže** na korak vežbe, kao i početna: iz maksimuma od 100 kg za 8 ponavljanja uz RIR 1 izlazi 76,9 kg, pa
+dobijaš 75, a ne 77,5. Zaokruživanje naviše bi potrošilo rezervu pre prve serije, a laku bučicu bi diglo za ceo korak koji
+nisi zaradio. Korak koji si zaradio na vrhu opsega ostaje, osim kad sledeća nedelja traži više ponavljanja ili veću
+rezervu, i kad je opseg uzak (5×5). Težina koju si podigao a nije na mreži koraka (32,5 kg na mašini od 5) ostaje dok je
+maksimum dozvoljava.
 
 **Granica od 12 ponavljanja pomera opseg, ne sužava ga.** Nedelja koja bi propisala više od
 12 ponavljanja se spusti nazad i **zadrži širinu** tvog opsega, a ponavljanja koja granica
 pojede dobijaš kao **jednu seriju više**. Zato faza volumena hipertrofije stoji na 8–12 sa
-šest serija, a ne na 11–12 sa pet — dupla progresija u opsegu od dva ponavljanja nema po
-čemu da raste. Za izolaciju je ta granica 20: opseg 10–20 se ispod nje pomera isto kao 8–12
-ispod 12. Izolacija iz bloka napravljenog ranije nosi 8–12 i granicu 12, kao i do sada. Donja granica od 3 ponavljanja je drugačija: ona sme da suzi opseg, jer ispod
+šest serija složene vežbe (izolacija staje na pet), a ne na 11–12 sa pet — dupla progresija u opsegu od dva ponavljanja nema po
+čemu da raste. Za opseg koji ide preko 12 (izolacija iz ličnog šablona, ili iz ranije napravljenog bloka) ta granica je 20. Donja granica od 3 ponavljanja je drugačija: ona sme da suzi opseg, jer ispod
 tri ponavljanja blok više nije ono što piše da jeste.
 
 ---
@@ -1480,17 +1483,17 @@ volumen jednog mišića pada u jedan trening, a u jednom treningu korisno staje 
 |---|---|---|
 | grudi | 16 → 11 | 16 |
 | latovi | 6 → 6 | 9 |
-| gornja leđa | 9 → 9 | 9 |
-| bočni deltoid | 15 → 15 | 16 |
-| zadnji deltoid | 6 → 6 | 8 |
-| kvadriceps | 12 → 11 | 14 |
-| biceps | 10,5 → 10,5 | 14 |
-| triceps | 12 → 11 | 12 |
+| gornja leđa | 9,5 → 9,5 | 9 |
+| bočni deltoid | 13 → 13 | 16 |
+| zadnji deltoid | 5 → 5 | 8 |
+| kvadriceps | 11 → 11 | 14 |
+| biceps | 10 → 10 | 14 |
+| triceps | 11 → 10 | 12 |
 
-Granica ovde seče samo grudi; leđa su na ceni koju propis daje, jer Pull dan srednjem nivou daje po
+Granica ovde seče grudi i, za jednu seriju, triceps; leđa su na ceni koju propis daje, jer Pull dan srednjem nivou daje po
 jedno veslanje i jedan zgib, a latovi tako nemaju dve vežbe. Kod početnika je Barbell Curl druga izolacija
 Pull dana, pa biceps ni u jednoj nedelji ne pada ispod minimuma (MEV 6); u nedeljama volumena
-granica ga spušta sa 13,5 na 10,5. Cena je trbuh: Cable Crunch je ustupio mesto drugom bočnom
+granica ga u hipertrofiji spušta sa 14 na 11. Cena je trbuh: Cable Crunch je ustupio mesto drugom bočnom
 podizanju, pa početnik na ovom šablonu nema vežbu za trbuh. Za više volumena uzmi
 šablon koji mišić trenira dva puta nedeljno (Upper/Lower, Full Body, Push/Pull/Legs x2).
 

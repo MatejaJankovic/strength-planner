@@ -79,6 +79,9 @@ Probane i odbačene, svaka sa razlogom iz merenja:
   Najbolje umetanje u Full Body (Front Squat umesto veslanja) popravlja 25 nedelja gornjih leđa na račun 4 + 4 kvadricepsa i
   gluteusa i ostavlja jedan čučanj nedeljno; nije uzeto.
 
+*(Brojevi u ovoj belešci su od pre granice serija po izolaciji, [#200](isolation-sets-and-reps.md); posle nje je manjak veći,
+a tačni brojevi stoje u `BackHeadsTests`.)*
+
 Ukupno, svi mišići, parovi nedelja-mišić ispod MEV-a:
 
 | | ispod MEV-a | latovi + gornja leđa | iznad MRV-a |

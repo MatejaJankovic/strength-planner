@@ -256,7 +256,7 @@ public class MesocycleGenerator : IMesocycleGenerator
 
                     // Propis je u jednoj funkciji (ExercisePrescriptions), jer dodavanje vežbe u blok koji već
                     // teče traži iste brojeve. Vežba iz ličnog šablona nosi svoje serije i opseg; kada ih šablon
-                    // ne kaže, opseg se izvodi iz cilja I iz tipa vežbe (izolacija ide 10-20 u oba bloka), a RIR
+                    // ne kaže, opseg se izvodi iz cilja I iz tipa vežbe (izolacija ide 8-12 u oba bloka), a RIR
                     // ostaje iz cilja. Propis se računa po vežbi, a ne po nedelji, jer izolacija nosi svoj opseg.
                     var prescribed = ExercisePrescriptions.For(
                         goal,
@@ -294,6 +294,7 @@ public class MesocycleGenerator : IMesocycleGenerator
                         // balansiranje volumena ispod pomera samo predlog.
                         TargetSets = exercisePrescription.Sets,
                         PrescribedSets = exercisePrescription.Sets,
+                        MaxSets = prescribed.MaxSets,
                         RepRangeMin = exercisePrescription.RepRangeMin,
                         RepRangeMax = exercisePrescription.RepRangeMax,
                         BaseRepRangeMin = baseRepRangeMin,

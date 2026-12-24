@@ -233,7 +233,7 @@ public class MaintenanceGoalServiceTests
 
     /// <summary>
     /// Plan sa blokom održavanja traženim kao linearan: blok se upisuje ravan, mezociklus je ravan od četiri nedelje,
-    /// vežbe nose propis održavanja (složene 6-10, izolacija 10-20, rezerva 3) i grudi dobijaju MEV od deset serija
+    /// vežbe nose propis održavanja (složene 6-10, izolacija 8-12, rezerva 3) i grudi dobijaju MEV od deset serija
     /// nedeljno umesto šesnaest koliko bi dobile u hipertrofiji.
     /// </summary>
     [Fact]
@@ -264,7 +264,7 @@ public class MaintenanceGoalServiceTests
         Assert.All(
             plans,
             plan => Assert.Equal(
-                plan.Type == ExerciseType.Isolation ? (10, 20) : (6, 10),
+                plan.Type == ExerciseType.Isolation ? (8, 12) : (6, 10),
                 (plan.RepRangeMin, plan.RepRangeMax)));
 
         Assert.Equal(10m, await WeeklyChestSetsAsync(read, block.Id));

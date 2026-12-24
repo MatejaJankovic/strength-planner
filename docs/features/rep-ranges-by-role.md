@@ -2,6 +2,9 @@
 
 **Grana:** `feature/rep-ranges-by-role`
 
+*(Od #200 izolacije ponovo nose 8–12, po izboru vlasnika: [Izolacije: manje serija i ponavljanja](isolation-sets-and-reps.md). Ostatak
+ove beleške i dalje važi za opseg preko 12, koji nose lični šabloni i ranije napravljeni blokovi.)*
+
 Šesta grana iz revizije nauke o treningu (odeljak F), nalaz F9, odluka D4.
 
 ## Problem
