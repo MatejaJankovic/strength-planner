@@ -165,6 +165,7 @@ public sealed class BlockEditService : IBlockEditService
                 context.Goal,
                 exercise.Type,
                 exercise.SuitsLowReps,
+                exercise.MaxSets,
                 context.PeriodizationModel,
                 context.ExperienceLevel,
                 target.TrainingWeek.WeekNumber);

@@ -93,7 +93,7 @@ public class BlockEditServiceTests
 
         foreach (var plan in fly)
         {
-            var expected = ExercisePrescriptions.For(BlockGoal, ExerciseType.Isolation, true, Model, Level, plan.WeekNumber);
+            var expected = ExercisePrescriptions.For(BlockGoal, ExerciseType.Isolation, true, null, Model, Level, plan.WeekNumber);
 
             Assert.Equal(3, plan.Order);
             Assert.Equal(expected.Week.Sets, plan.PrescribedSets);
@@ -126,6 +126,30 @@ public class BlockEditServiceTests
             plan.ExerciseId == CableFly && plan.WorkoutSession.TrainingWeek.WeekNumber == 1));
         Assert.False(read.ExercisePlans.Any(plan =>
             plan.ExerciseId == CableFly && plan.WorkoutSession.DayLabel == "Day B"));
+    }
+
+    /// <summary>Vežba sa svojom granicom serija (mrtvo dizanje) je donosi i kad se doda u blok koji teče.</summary>
+    [Fact]
+    public async Task AnAddedExerciseWithItsOwnSetLimit_BringsIt()
+    {
+        using var database = new SqliteDatabase();
+        await SeedAsync(database, SetAllocation.FollowTemplate);
+        var deadlift = Guid.NewGuid();
+
+        await using (var context = database.NewContext())
+        {
+            var exercise = NewExercise(deadlift, "Deadlift", ExerciseType.Compound, Chest);
+            exercise.MaxSets = 4;
+            context.Exercises.Add(exercise);
+            await context.SaveChangesAsync();
+            await Service(context).AddExerciseAsync(database.UserId, await SessionId(context, "Day A", 2), deadlift);
+        }
+
+        await using var read = database.NewContext();
+        var added = read.ExercisePlans.Where(plan => plan.ExerciseId == deadlift).ToList();
+        Assert.Equal(5, added.Count);
+        Assert.All(added, plan => Assert.Equal(4, plan.MaxSets));
+        Assert.Equal(4, added.Max(plan => plan.PrescribedSets));
     }
 
     /// <summary>
@@ -984,7 +1008,7 @@ public class BlockEditServiceTests
     /// <summary>Plan kakav bi ga generisao blok: propis te nedelje, bez opterećenja.</summary>
     private static ExercisePlan GeneratedPlan(Guid exerciseId, int order, ExerciseType type, int weekNumber)
     {
-        var prescribed = ExercisePrescriptions.For(BlockGoal, type, type == ExerciseType.Compound, Model, Level, weekNumber);
+        var prescribed = ExercisePrescriptions.For(BlockGoal, type, type == ExerciseType.Compound, null, Model, Level, weekNumber);
 
         return new ExercisePlan
         {

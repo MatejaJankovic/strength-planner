@@ -14,8 +14,9 @@ namespace StrengthPlanner.Domain.Algorithms;
 ///
 /// <list type="bullet">
 /// <item>how many exercises a session holds, and how they split between compound and
-/// isolation — <i>"2-3 složene vežbe po treningu"</i> for a beginner against
-/// <i>"do 3 složene vežbe nedeljno, pretežno izolacije"</i> for an advanced lifter;</item>
+/// isolation — <i>"2-3 složene vežbe po treningu"</i> for a beginner; the handbook's
+/// <i>"do 3 složene vežbe nedeljno, pretežno izolacije"</i> for an advanced lifter is not
+/// followed, see <see cref="MaxCompoundsPerSession"/>;</item>
 /// <item>sets per exercise — beginners run <i>"srednji volumen, ali visok intenzitet"</i>,
 /// intermediates <i>"veći volumen"</i>; the handbook's <i>"manji volumen, uz napredne
 /// tehnike"</i> for advanced lifters is not followed, see
@@ -74,42 +75,29 @@ public static class ExperienceProgramming
     };
 
     /// <summary>
-    /// Fewest compounds a strength session holds, whatever the level.
-    /// </summary>
-    public const int MinCompoundsInAStrengthSession = 2;
-
-    /// <summary>
-    /// Most compound exercises allowed in one session. This is the handbook's central
-    /// distinction: compounds carry the largest stimulus but also the most fatigue, so
-    /// the lifter who recovers best from them is the one who needs them most.
+    /// Most compound exercises allowed in one session. Compounds carry the largest stimulus but also the most fatigue,
+    /// so a beginner, who recovers best from them, gets one more than everybody else.
     ///
-    /// A strength block never goes below <see cref="MinCompoundsInAStrengthSession"/>, which
-    /// lifts only the advanced lifter's budget, from one to two. The handbook's <i>"do 3
-    /// složene vežbe nedeljno"</i> for an advanced lifter describes a hypertrophy week, where
-    /// isolation work carries the volume. Strength is specific to the lift and grows with
-    /// how often the lift is trained: frequency raises strength independently of volume
-    /// (Pelland et al. 2025), and it does so for multi-joint lifts rather than single-joint
-    /// ones (Grgic et al. 2018). Measured before this rule, an advanced lifter's Upper/Lower
-    /// strength block never rowed, and the two-day full-body block had no bench press.
+    /// The advanced lifter gets two, as many as the intermediate one, in every block. The handbook's <i>"do 3 složene
+    /// vežbe nedeljno, pretežno izolacije"</i> used to be read as one per session outside a strength block, and a day
+    /// then trained either half of the back but never both: Upper/Lower never rowed, and the upper back sat under MEV in
+    /// every hypertrophy week of it. Measured over every hypertrophy week of the built-in templates after balancing, one
+    /// compound left 292 muscle-weeks of an advanced lifter below MEV and 126 without a single set, two leave 116 and
+    /// 108, and those 108 are abs and calves alone (docs/features/advanced-two-compounds.md). In a strength block two were
+    /// already the least a session held: strength is specific to the lift and grows with how often it is trained
+    /// (Pelland et al. 2025; Grgic et al. 2018).
     ///
     /// "One more for every level" was measured and rejected: a third compound for the
     /// intermediate lifter put the Upper/Lower strength prescription at 22 sets of quads
     /// against an MRV of 20, and a lifter who keeps the template's sets gets exactly that.
     /// </summary>
-    public static int MaxCompoundsPerSession(ExperienceLevel level, Goal goal)
+    public static int MaxCompoundsPerSession(ExperienceLevel level) => level switch
     {
-        var budget = level switch
-        {
-            ExperienceLevel.Beginner => 3,
-            ExperienceLevel.Intermediate => 2,
-            ExperienceLevel.Advanced => 1,
-            _ => 2
-        };
-
-        return goal == Goal.Strength
-            ? Math.Max(budget, MinCompoundsInAStrengthSession)
-            : budget;
-    }
+        ExperienceLevel.Beginner => 3,
+        ExperienceLevel.Intermediate => 2,
+        ExperienceLevel.Advanced => 2,
+        _ => 2
+    };
 
     /// <summary>
     /// Multiplier applied to the seeded MEV/MAV/MRV values.

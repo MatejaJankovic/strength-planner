@@ -66,7 +66,8 @@ internal static class TemplateWeekSimulation
         PeriodizationModel model,
         int weekNumber)
     {
-        var slots = Slots(template, level, goal, model, weekNumber);
+        var exerciseNames = new Dictionary<Guid, string>();
+        var slots = Slots(template, level, goal, model, weekNumber, exerciseNames);
         var prescribed = PrescribedVolume(slots);
 
         // Isto kao WeeklyVolumeTargetResolver: odnos prema osnovnoj nedelji bloka.
@@ -99,7 +100,8 @@ internal static class TemplateWeekSimulation
             goal,
             slots,
             targets,
-            WeeklySetAllocation.Allocate(slots, targets));
+            WeeklySetAllocation.Allocate(slots, targets),
+            exerciseNames);
     }
 
     private static List<ExerciseSetSlot> Slots(
@@ -107,7 +109,8 @@ internal static class TemplateWeekSimulation
         ExperienceLevel level,
         Goal goal,
         PeriodizationModel model,
-        int weekNumber)
+        int weekNumber,
+        IDictionary<Guid, string>? namesBySlot = null)
     {
         var slots = new List<ExerciseSetSlot>();
 
@@ -117,8 +120,7 @@ internal static class TemplateWeekSimulation
                 SessionComposition.ForLevel(
                     template.Days[dayIndex].Exercises,
                     ExerciseCatalog.IsCompound,
-                    level,
-                    goal),
+                    level),
                 name => ExerciseCatalog.Find(name) is { } seed
                         && GoalPrescriptions.IsStrengthLift(goal, seed.Type, seed.SuitsLowReps));
 
@@ -126,10 +128,13 @@ internal static class TemplateWeekSimulation
             {
                 var exercise = ExerciseCatalog.Find(exerciseNames[exerciseIndex])!;
                 var prescribed = ExercisePrescriptions.For(
-                    goal, exercise.Type, exercise.SuitsLowReps, model, level, weekNumber);
+                    goal, exercise.Type, exercise.SuitsLowReps, exercise.MaxSets, model, level, weekNumber);
+
+                var slotId = new Guid(dayIndex + 1, (short)(exerciseIndex + 1), 0, new byte[8]);
+                namesBySlot?.Add(slotId, exercise.Name);
 
                 slots.Add(new ExerciseSetSlot(
-                    new Guid(dayIndex + 1, (short)(exerciseIndex + 1), 0, new byte[8]),
+                    slotId,
                     SessionIdOf(dayIndex),
                     prescribed.Week.Sets,
                     exercise.Muscles
@@ -171,8 +176,15 @@ internal sealed record SimulatedWeek(
     Goal Goal,
     IReadOnlyList<ExerciseSetSlot> Slots,
     IReadOnlyList<MuscleVolumeTarget> Targets,
-    IReadOnlyDictionary<Guid, int> Allocated)
+    IReadOnlyDictionary<Guid, int> Allocated,
+    IReadOnlyDictionary<Guid, string> ExerciseNames)
 {
+    /// <summary>Predložene serije vežbe, jedan broj po treningu u kome je ima.</summary>
+    public IEnumerable<int> SetsOf(string exerciseName)
+    {
+        return Slots.Where(slot => ExerciseNames[slot.Id] == exerciseName).Select(slot => Allocated[slot.Id]);
+    }
+
     public decimal Weekly(string muscle)
     {
         return WeeklySetAllocation

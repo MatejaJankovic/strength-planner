@@ -33,6 +33,10 @@ public class Exercise
     // 8–12 (GoalPrescriptions.CarriesTheGoalRange). Korisnička vežba podrazumevano podnosi.
     public bool SuitsLowReps { get; set; } = true;
 
+    // Najviše serija po treningu van bloka snage, za vežbu koja zamara više nego što gradi (mrtvo dizanje). Null znači
+    // da vežba nema svoju granicu, kao i svaka korisnička.
+    public int? MaxSets { get; set; }
+
     // Frakcioni doprinos mišićnim grupama (primarna 1.0, sekundarna 0.5).
     public ICollection<ExerciseMuscle> Muscles { get; set; } = new List<ExerciseMuscle>();
 

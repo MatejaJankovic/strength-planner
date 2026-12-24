@@ -13,11 +13,10 @@ namespace StrengthPlanner.Application.Templates;
 /// <item><b>Složene vežbe idu prve.</b> Priručnik to i traži (<i>"Složene vežbe radiš pre
 /// izolacionih vežbi, jer su zamornije"</i>), a izbor po nivou iskustva se gradi upravo
 /// na tom redosledu.</item>
-/// <item><b>Pet izolacija po danu.</b> Naprednom vežbaču pripada jedna složena vežba po
-/// treningu i <i>"pretežno izolacije"</i>; bez pet izolacija njegov trening bi ostao kraći
-/// od punog.</item>
-/// <item><b>Prva složena vežba dana se rotira.</b> Napredni vežbač zadržava samo nju, pa
-/// bi šablon koji svaki dan otvara čučnjem njemu dao nedelju bez ijednog gornjeg pokreta.</item>
+/// <item><b>Bar četiri izolacije po danu.</b> Srednji i napredni nivo uzimaju dve složene vežbe
+/// i četiri izolacije; sa manje njih bi trening ostao kraći od punog.</item>
+/// <item><b>Prve dve složene vežbe dana se rotiraju.</b> Srednji i napredni nivo zadržavaju samo
+/// njih, pa pokret koji je svuda tek treći na redu oni ne rade nijednom nedeljno.</item>
 /// </list>
 ///
 /// Šabloni sa više dana namerno nose manje složenih vežbi po treningu: pri većoj
@@ -53,8 +52,8 @@ public static class WorkoutTemplateCatalog
                 ]),
                 // Drugo bočno podizanje je dodato kad je rame podeljeno na glave (R5): bočni
                 // deltoid gradi samo ono, a sa jednim podizanjem nedeljno nije stizao do MEV-a
-                // ni na jednom nivou. Stoji posle pregiba, jer bi ispred srednjem nivou uzelo
-                // jedinu vežbu za biceps; dobija ga napredni, koji uzima pet izolacija.
+                // ni na jednom nivou. Stoji posle pregiba, jer bi ispred srednjem i naprednom nivou
+                // uzelo jedinu vežbu za biceps. Oni ga zato ne dobijaju: uzimaju četiri izolacije.
                 new("Day B",
                 [
                     "Overhead Press", "Romanian Deadlift", "Lat Pulldown",
@@ -82,7 +81,7 @@ public static class WorkoutTemplateCatalog
                     "Lateral Raise", "Seated Leg Curl", "Straight-Arm Pulldown", "Cable Fly", "Triceps Pushdown"
                 ]),
                 // Face Pull umesto Rear Delt Fly: isto radi zadnji deltoid, a daje i pola serije
-                // za leđa. Bez toga napredni u bloku snage, koji uzima samo dve složene vežbe,
+                // za leđa. Bez toga napredni u bloku snage, koji uzima dve složene vežbe,
                 // ostaje na 11 serija leđa naspram MEV-a 12, jer mrtvo dizanje leđima daje pola
                 // (F16). Vežba za leđa na mestu Leg Extension ili posle nje bi istisnula Skull
                 // Crusher, jedinu vežbu za triceps ovog dana (izmereno).
@@ -200,8 +199,7 @@ public static class WorkoutTemplateCatalog
             // Četiri treninga u sedam dana uvek imaju bar jedan par uzastopnih dana; ovde je to
             // treći i četvrti dan (RDL pa leg press) - i to je i dalje par iz pravila (mrtvo pa
             // čučanj), izabran kao najblaži: čučanj na mašini posle pregiba u kuku, a ne čučanj
-            // pa pregib, niti front squat pa čučanj. Napredni vežbač zadržava samo prvu složenu
-            // vežbu dana (čučanj, veslanje, potisak, zgib) i nije imao sukob.
+            // pa pregib, niti front squat pa čučanj.
             DayOffsets: [0, 2, 3, 5]),
         new(
             UpperLowerPushPullLegsKey,

@@ -100,7 +100,9 @@ Podela je promenila osam zabeleženih spiskova i granica. Svaki je prepisan tač
 
 - **`EveryTemplate_TrainsEveryMajorMuscleGroup`:** napredni nema nijednu vežbu za jednu glavu na četiri šablona
   (Full Body (2 dana), Legs Specialization i Upper/Lower + Push/Pull/Legs za gornja leđa, Push/Pull/Legs za latove).
-  Spisak (`AdvancedPullingGaps`) je tačan i pada kad izuzetak prestane da važi.
+  Spisak (`AdvancedPullingGaps`) je tačan i pada kad izuzetak prestane da važi. (Pao je u rundi 21: napredni sada ima dve
+  složene vežbe po treningu, pa nijedan od ova četiri para više ne postoji. Vidi
+  [advanced-two-compounds.md](advanced-two-compounds.md).)
 - **`OnlyAbsAndCalves_AreEverLeftWithoutASet`:** ista četiri para (sada se zove po istoj svrsi, a ne po trbuhu i
   listovima).
 - **`AnAdvancedHypertrophyWeek_FallsBelowMev_OnlyWhereRecorded`:** `push-pull-legs/Back` i `upper-lower-ppl/Back` postaju

@@ -177,7 +177,7 @@ Pregled je radio agent koji samo čita.
   granici (tri puta manje osetljivo na rezervu nego u hipertrofiji). Ostavljeno: volumen je ionako najmanji, pa deload tu
   daje malo, a nedelja u kojoj je sve na granici je ona kojoj treba.
 - **Izolacije nose 10-20 uz RIR 3** (od #200 8-12), pa je relativno opterećenje mišića koje treniraju samo izolacije (bočni deltoid,
-  listovi) nisko, a napredni ima jednu složenu vežbu po treningu (budžet je kao u hipertrofiji). Obrazloženje „intenzitet
+  listovi) nisko, a napredni ima jednu složenu vežbu po treningu (budžet je kao u hipertrofiji; od runde 21 dve). Obrazloženje „intenzitet
   drži" tu važi slabije; to je izbor, ne greška.
 - Promena cilja bloka na održavanje i nazad na rastući ostavlja raspored ravnim: raniji izbor se ne pamti.
 - Blok koji je već generisan ne menja cilj; postojeći blokovi se ne dodiruju.

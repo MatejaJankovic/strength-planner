@@ -59,6 +59,48 @@ public class ExerciseSubstitutionServiceTests
     }
 
     /// <summary>
+    /// Vežba sa svojom granicom serija (mrtvo dizanje) je donosi na mesto na koje dođe, a kad ode, ode i granica. Broj koji
+    /// propis nedelje već nosi ostaje, a u bloku snage granice nema.
+    /// </summary>
+    [Theory]
+    [InlineData(Goal.Hypertrophy, 3, 4, 4)]
+    [InlineData(Goal.Hypertrophy, 5, 5, 5)]
+    [InlineData(Goal.Strength, 3, null, 6)]
+    public async Task AnExerciseWithItsOwnSetLimit_BringsIt_AndTakesItAway(
+        Goal goal, int prescribedSets, int? expectedLimit, int expectedSets)
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await using (var db = database.NewContext())
+        {
+            await db.Mesocycles.ExecuteUpdateAsync(set => set.SetProperty(item => item.Goal, goal));
+            await db.Exercises
+                .Where(exercise => exercise.Id == FrontSquat)
+                .ExecuteUpdateAsync(set => set.SetProperty(exercise => exercise.MaxSets, 4));
+            await db.ExercisePlans
+                .Where(plan => plan.Id == block.WeekTwoSquat)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(plan => plan.PrescribedSets, prescribedSets)
+                    .SetProperty(plan => plan.TargetSets, 6));
+        }
+
+        Assert.Equal((expectedLimit, expectedSets), await SwapAsync(FrontSquat));
+        Assert.Equal((null, expectedSets), await SwapAsync(BackSquat));
+
+        async Task<(int? MaxSets, int TargetSets)> SwapAsync(Guid exerciseId)
+        {
+            await using (var context = database.NewContext())
+            {
+                await Service(context).SubstituteAsync(database.UserId, block.WeekTwoSquat, exerciseId);
+            }
+
+            await using var read = database.NewContext();
+            var plan = await read.ExercisePlans.SingleAsync(item => item.Id == block.WeekTwoSquat);
+            return (plan.MaxSets, plan.TargetSets);
+        }
+    }
+
+    /// <summary>
     /// Zamena gleda unapred: trening istog dana u ranijoj nedelji, koji još čeka, ostaje sa
     /// vežbom koju je blok propisao. Vežbač ga može odraditi i kasnije, ali zamena je tražena
     /// od izabranog treninga.

@@ -194,6 +194,9 @@ namespace StrengthPlanner.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsCustom")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("MaxSets")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(128)

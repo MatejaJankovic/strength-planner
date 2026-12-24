@@ -63,6 +63,7 @@ public static class DbSeeder
                 WeightStepKg = EquipmentWeightStep.ForEquipment(seed.Equipment),
                 BodyweightShare = seed.BodyweightShare,
                 SuitsLowReps = seed.SuitsLowReps,
+                MaxSets = seed.MaxSets,
                 Muscles = seed.Muscles
                     .Select(m => new ExerciseMuscle
                     {
@@ -128,6 +129,12 @@ public static class DbSeeder
             if (exercise.SuitsLowReps != seed.SuitsLowReps)
             {
                 exercise.SuitsLowReps = seed.SuitsLowReps;
+                changed = true;
+            }
+
+            if (exercise.MaxSets != seed.MaxSets)
+            {
+                exercise.MaxSets = seed.MaxSets;
                 changed = true;
             }
 

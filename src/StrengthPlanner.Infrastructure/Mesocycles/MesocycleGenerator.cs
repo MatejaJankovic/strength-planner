@@ -262,6 +262,7 @@ public class MesocycleGenerator : IMesocycleGenerator
                         goal,
                         exercise.Type,
                         exercise.SuitsLowReps,
+                        exercise.MaxSets,
                         periodizationModel,
                         experienceLevel,
                         weekNumber,

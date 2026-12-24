@@ -1,9 +1,8 @@
 import { Goal, WorkoutTemplateDto } from '../../core/models/training.models';
 
 /**
- * Dani šablona onako kako će ih blok dobiti. Blok snage ima najmanje dve složene vežbe po
- * treningu, pa se ugrađen šablon za njega skraćuje drugačije nego za hipertrofiju - prikaz
- * koji bi to prećutao obećavao bi naprednom vežbaču jednu složenu vežbu, a davao dve.
+ * Dani šablona onako kako će ih blok dobiti. Vežbe su iste za svaki cilj, ali blok snage glavna
+ * dizanja stavlja na početak treninga (Legs Specialization: leg press pre bugarskog čučnja).
  *
  * Prazan spisak se vraća kao null da se ne bi prikazao prazan okvir (rezervni šablon nema
  * dane).

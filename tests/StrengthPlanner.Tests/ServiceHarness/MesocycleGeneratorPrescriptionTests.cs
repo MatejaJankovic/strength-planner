@@ -144,6 +144,40 @@ public class MesocycleGeneratorPrescriptionTests
             .MaxAsync(plan => plan.TargetSets));
     }
 
+    /// <summary>
+    /// Mrtvo dizanje naprednog u hipertrofiji, sa balansiranjem: granica iz kataloga stiže do baze, do plana i do predloga.
+    /// Na Full Body šablonu je bez nje išlo do 6 serija. Zatečena baza je dobija pri sledećem pokretanju, kao i ostala
+    /// svojstva sistemske vežbe.
+    /// </summary>
+    [Fact]
+    public async Task TheDeadlift_StaysAtFourSets_InAHypertrophyBlock()
+    {
+        using var database = new SqliteDatabase();
+        await SeedCatalogAsync(database);
+        await using (var old = database.NewContext())
+        {
+            await old.Exercises.ExecuteUpdateAsync(set => set.SetProperty(exercise => exercise.MaxSets, (int?)null));
+        }
+
+        await SeedCatalogAsync(database);
+        await SetLevelAsync(database, ExperienceLevel.Advanced);
+        await GenerateAsync(
+            database, "full-body", Goal.Hypertrophy, PeriodizationModel.LinearRising, SetAllocation.TargetVolume);
+
+        await using var read = database.NewContext();
+        var compounds = await read.ExercisePlans
+            .Where(plan => !plan.WorkoutSession.TrainingWeek.IsDeload && plan.Exercise.Type == ExerciseType.Compound)
+            .Select(plan => new { plan.Exercise.Name, plan.MaxSets, plan.TargetSets })
+            .ToListAsync();
+        var deadlift = compounds.Where(plan => plan.Name == "Deadlift").ToList();
+
+        Assert.Equal(5, deadlift.Count);
+        Assert.All(deadlift, plan => Assert.Equal(4, plan.MaxSets));
+        Assert.Equal(4, deadlift.Max(plan => plan.TargetSets));
+        Assert.All(compounds.Where(plan => plan.Name != "Deadlift"), plan => Assert.Null(plan.MaxSets));
+        Assert.Equal(6, compounds.Max(plan => plan.TargetSets));
+    }
+
     // ---- priprema ------------------------------------------------------------------------
 
     private static async Task SeedCatalogAsync(SqliteDatabase database)

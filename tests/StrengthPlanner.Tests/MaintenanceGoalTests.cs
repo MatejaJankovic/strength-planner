@@ -149,11 +149,11 @@ public class MaintenanceGoalTests
         }
 
         Assert.Equal(
-            (Trained: 274, AtMev: 176, Below: 34, Above: 64, AboveByMoreThanTwo: 21, Untrained: 23),
+            (Trained: 275, AtMev: 179, Below: 27, Above: 69, AboveByMoreThanTwo: 23, Untrained: 22),
             (trained, atMev, below, above, aboveByMoreThanTwo, untrained));
         Assert.True(maintenanceSets < hypertrophySets);
-        Assert.Equal(7.0m, Math.Round(maintenanceSets / trained, 1));
-        Assert.Equal(10.4m, Math.Round(hypertrophySets / trained, 1));
+        Assert.Equal(7.1m, Math.Round(maintenanceSets / trained, 1));
+        Assert.Equal(10.8m, Math.Round(hypertrophySets / trained, 1));
     }
 
     // ---- plan i raspored ----------------------------------------------------------------------------------------
@@ -465,33 +465,5 @@ public class MaintenanceGoalTests
         var maintenance = GoalPrescriptions.ForGoal(Goal.Maintenance);
 
         Assert.True(CalibrationSet.ExpectedRepsAtFailure(maintenance.RepRangeMax, maintenance.TargetRir) > TrainingConstants.EpleyRepCap);
-    }
-
-    // ---- sastav dana i opšta pravila koja održavanje deli sa hipertrofijom -------------------------------------------
-
-    /// <summary>
-    /// Čarobnjak pokazuje dane hipertrofije i za održavanje (<c>TemplateService.DaysFor</c>), što je tačno samo dok
-    /// budžet složenih vežbi za održavanje stoji kao za hipertrofiju. Ovo je to što ga drži, pa pregled dana u čarobnjaku
-    /// i trening koji server sastavi ne mogu da se razilaze a da test ne pukne.
-    /// </summary>
-    [Fact]
-    public void MaintenanceComposesEveryDay_AsHypertrophyDoes()
-    {
-        foreach (var level in Enum.GetValues<ExperienceLevel>())
-        {
-            Assert.Equal(
-                ExperienceProgramming.MaxCompoundsPerSession(level, Goal.Hypertrophy),
-                ExperienceProgramming.MaxCompoundsPerSession(level, Goal.Maintenance));
-
-            foreach (var template in WorkoutTemplateCatalog.GetAll())
-            {
-                foreach (var day in template.Days)
-                {
-                    Assert.Equal(
-                        SessionComposition.ForLevel(day.Exercises, ExerciseCatalog.IsCompound, level, Goal.Hypertrophy),
-                        SessionComposition.ForLevel(day.Exercises, ExerciseCatalog.IsCompound, level, Goal.Maintenance));
-                }
-            }
-        }
     }
 }

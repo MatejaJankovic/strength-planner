@@ -174,8 +174,7 @@ public class TemplateService : ITemplateService
                     SessionComposition.ForLevel(
                         day.Exercises,
                         ExerciseCatalog.IsCompound,
-                        experienceLevel,
-                        goal),
+                        experienceLevel),
                     name => ExerciseCatalog.Find(name) is { } exercise
                             && GoalPrescriptions.IsStrengthLift(goal, exercise.Type, exercise.SuitsLowReps))
             })

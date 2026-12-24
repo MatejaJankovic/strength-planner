@@ -158,8 +158,7 @@ public class WorkoutTemplateResolver : IWorkoutTemplateResolver
                         SessionComposition.ForLevel(
                             day.Exercises.Select(name => exerciseByName[name]).ToList(),
                             exercise => exercise.Type == ExerciseType.Compound,
-                            experienceLevel,
-                            goal),
+                            experienceLevel),
                         exercise => GoalPrescriptions.IsStrengthLift(goal, exercise.Type, exercise.SuitsLowReps))
                     .Select(exercise => new ResolvedTemplateExercise(exercise, null, null, null))
                     .ToList()))

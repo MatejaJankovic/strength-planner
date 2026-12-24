@@ -46,6 +46,7 @@ public static class ExercisePrescriptions
 {
     /// <summary>
     /// The prescription of <paramref name="weekNumber"/> for an exercise of this type.
+    /// <paramref name="exerciseMaxSets"/> is the limit the exercise brings itself (<c>Exercise.MaxSets</c>).
     /// <paramref name="templateRepRangeMin"/>, <paramref name="templateRepRangeMax"/> and
     /// <paramref name="templateSets"/> are what a custom template said, or null when it said
     /// nothing, which is always the case for an exercise added to a running block.
@@ -55,6 +56,7 @@ public static class ExercisePrescriptions
         Goal goal,
         ExerciseType type,
         bool suitsLowReps,
+        int? exerciseMaxSets,
         PeriodizationModel model,
         ExperienceLevel level,
         int weekNumber,
@@ -66,7 +68,7 @@ public static class ExercisePrescriptions
         var baseSets = templateSets ?? ExperienceProgramming.StartingSetsPerExercise(level);
 
         // Granica ne dira broj koji je vežbač sam upisao u šablon: tada ona staje na njemu, a talas ga ne diže.
-        int? maxSets = GoalPrescriptions.MaxSetsPerWorkout(goal, type) is { } limit ? Math.Max(baseSets, limit) : null;
+        int? maxSets = GoalPrescriptions.MaxSetsPerWorkout(goal, type, exerciseMaxSets) is { } limit ? Math.Max(baseSets, limit) : null;
 
         if (type == ExerciseType.Timed)
         {

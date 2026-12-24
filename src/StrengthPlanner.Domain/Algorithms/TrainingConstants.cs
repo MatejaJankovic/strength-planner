@@ -83,6 +83,17 @@ public static class TrainingConstants
     public const int IsolationMaxSets = 5;
 
     /// <summary>
+    /// Most sets the deadlift carries in a workout outside a strength block.
+    ///
+    /// No other lift costs as much for what it builds: its glutes, hamstrings and upper back are trained by the hip
+    /// thrust, the leg curl and the row at a fraction of the load. Balancing does not know that, and raised it to six
+    /// sets of 8-12 at one in reserve because it alone reaches four short muscles. Measured over every hypertrophy week
+    /// of the built-in templates, four instead of six leaves no more muscle-weeks below MEV; three would leave some
+    /// (docs/features/advanced-two-compounds.md). In a strength block it is a main lift, and balancing does not move it.
+    /// </summary>
+    public const int DeadliftMaxSets = 4;
+
+    /// <summary>
     /// The divisor of the Epley formula, 1RM = w * (1 + reps / 30). Every rule that trades
     /// reps for load reads it from here, so the estimate, the working weight and the
     /// question of whether a load step fits in a rep range all use the same curve.

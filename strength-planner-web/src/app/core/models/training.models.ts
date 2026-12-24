@@ -77,7 +77,7 @@ export interface WorkoutTemplateDto {
   /** Dani za blok hipertrofije. */
   days: WorkoutTemplateDayDto[];
   /**
-   * Isti dani za blok snage: ugrađen šablon tamo daje najmanje dve složene vežbe po treningu.
+   * Isti dani za blok snage: glavna dizanja su na početku treninga.
    * Kod ličnog šablona isto što i `days`. Stariji server ga ne šalje.
    */
   strengthDays?: WorkoutTemplateDayDto[];

@@ -146,6 +146,18 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
 
                 target.ExerciseId = exerciseId;
                 target.TargetWeightKg = null;
+
+                // Složena vežba donosi svoju granicu serija (mrtvo dizanje), i odnosi je kad ode. Propis nedelje ostaje i
+                // kad je veći od nje; granica samo ne da balansiranju da ga digne. Izolacijama je ista, pa se ne dira.
+                if (exercises[exerciseId].Profile.Type == ExerciseType.Compound)
+                {
+                    target.MaxSets = GoalPrescriptions.MaxSetsPerWorkout(
+                            plan.Goal, ExerciseType.Compound, exercises[exerciseId].MaxSets) is { } limit
+                        ? Math.Max(target.PrescribedSets, limit)
+                        : null;
+                    target.TargetSets = Math.Min(target.TargetSets, target.MaxSets ?? target.TargetSets);
+                }
+
                 target.ReplacedExerciseId = null;
                 target.ReplacedTargetWeightKg = null;
             }
@@ -216,6 +228,7 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
                 candidate.WorkoutSession.TrainingWeek.WeekNumber,
                 candidate.WorkoutSession.TrainingWeek.MesocycleId,
                 candidate.WorkoutSession.TrainingWeek.Mesocycle.SetAllocation,
+                candidate.WorkoutSession.TrainingWeek.Mesocycle.Goal,
                 HasSets = candidate.SetLogs.Any()
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -258,6 +271,7 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
             plan.WeekNumber,
             plan.MesocycleId,
             plan.SetAllocation,
+            plan.Goal,
             plan.Status,
             sessionExerciseIds.ToHashSet());
     }
@@ -279,7 +293,8 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
                 exercise.IsArchived,
                 exercise.Type,
                 exercise.SuitsLowReps,
-                exercise.BodyweightShare
+                exercise.BodyweightShare,
+                exercise.MaxSets
             })
             .ToListAsync(cancellationToken);
 
@@ -308,7 +323,8 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
                 exercise.Name,
                 exercise.Equipment,
                 exercise.IsCustom,
-                exercise.IsArchived));
+                exercise.IsArchived,
+                exercise.MaxSets));
     }
 
     /// <param name="SlotExerciseId">
@@ -323,6 +339,7 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
         int WeekNumber,
         Guid MesocycleId,
         SetAllocation SetAllocation,
+        Goal Goal,
         SessionStatus Status,
         IReadOnlySet<Guid> SessionExerciseIds);
 
@@ -331,5 +348,6 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
         string Name,
         string Equipment,
         bool IsCustom,
-        bool IsArchived);
+        bool IsArchived,
+        int? MaxSets);
 }
