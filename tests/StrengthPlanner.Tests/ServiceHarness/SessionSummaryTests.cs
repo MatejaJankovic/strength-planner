@@ -303,7 +303,7 @@ public class SessionSummaryTests
 
     /// <summary>
     /// Druga nedelja traži pet serija istog propisa, a težinu preuzima iz prve, gde je računata za tri: 100 kg x 8 uz RIR 1 je i
-    /// tamo 132,65. Kad prva nije odrađena, ili je bila deload, ili je tražila drugo, računata je za pet: 135,42.
+    /// tamo 132,65. Kad prva nije odrađena, ili je bila deload, drugi dan, ili je tražila drugo, računata je za pet: 135,42.
     /// </summary>
     [Theory]
     [InlineData("", 132.65)]
@@ -311,6 +311,7 @@ public class SessionSummaryTests
     [InlineData("bez serija", 135.42)]
     [InlineData("deload", 135.42)]
     [InlineData("drugi propis", 135.42)]
+    [InlineData("drugi dan", 135.42)]
     public async Task ThePlanningValue_IsReadForTheSetsTheLoadWasWorkedOutFor(string firstWeek, decimal expectedKg)
     {
         using var database = new SqliteDatabase();
@@ -334,10 +335,9 @@ public class SessionSummaryTests
                 (await db.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[1])).RepRangeMin = 6;
             }
 
-            if (firstWeek == "preskočen")
-            {
-                (await db.WorkoutSessions.SingleAsync(session => session.Id == block.DayA[1])).Status = SessionStatus.Skipped;
-            }
+            var first = await db.WorkoutSessions.SingleAsync(session => session.Id == block.DayA[1]);
+            first.Status = firstWeek == "preskočen" ? SessionStatus.Skipped : first.Status;
+            first.DayLabel = firstWeek == "drugi dan" ? "Day B" : first.DayLabel;
 
             await db.SaveChangesAsync();
         }
@@ -348,6 +348,29 @@ public class SessionSummaryTests
         await using var read = database.NewContext();
         Assert.Equal(
             expectedKg,
+            (await read.OneRepMaxRecords.SingleAsync(record => record.Source == OneRepMaxSource.Estimated)).PlanningKg);
+    }
+
+    /// <summary>Trening odrađen preko reda ne pita kasniju nedelju: njena težina nije od nje preuzeta.</summary>
+    [Fact]
+    public async Task ALaterWeekDoneFirst_SaysNothingAboutTheEarlierLoad()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await using (var db = database.NewContext())
+        {
+            (await db.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[2])).PrescribedSets = 5;
+            await db.SaveChangesAsync();
+        }
+
+        await LogAsync(database, block.Bench[2], 0m, (100m, 8, 1));
+        await FinishAsync(database, block.DayA[2]);
+        await LogAsync(database, block.Bench[1], 0m, (100m, 8, 1));
+        await CompleteAsync(database, block.DayA[1]);
+
+        await using var read = database.NewContext();
+        Assert.Equal(
+            132.65m,
             (await read.OneRepMaxRecords.SingleAsync(record => record.Source == OneRepMaxSource.Estimated)).PlanningKg);
     }
 

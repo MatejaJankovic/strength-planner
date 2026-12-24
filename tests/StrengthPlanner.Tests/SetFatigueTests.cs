@@ -43,11 +43,12 @@ public class SetFatigueTests
         Assert.Equal(Calculator.BestEstimate(logged), Calculator.BestPlanningEstimate(logged, 4));
     }
 
-    /// <summary>Serija koja nije poslednja broji se po svom rednom broju: druga od četiri nosi 1%, ne 3%.</summary>
+    /// <summary>Serija koja nije poslednja broji se po svom rednom broju, bez zagrevanja: druga od četiri nosi 1%, ne 3%.</summary>
     [Fact]
     public void ASetInBetween_CountsByItsOwnNumber()
     {
-        LoggedSet[] logged = [new(75m, 8, 1), new(75m, 8, 1), new(75m, 7, 0), new(75m, 6, 0)];
+        LoggedSet[] logged =
+            [new(40m, 8, 3), new(50m, 8, 3), new(75m, 8, 1), new(75m, 8, 1), new(75m, 7, 0), new(75m, 6, 0)];
 
         Assert.Equal(97.5m / 0.99m, Calculator.BestPlanningEstimate(logged, 4));
     }
