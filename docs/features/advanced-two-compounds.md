@@ -10,19 +10,22 @@ balansiranje podiglo sa 4 na 6 serija, 8–12 uz jednu u rezervi.
 ## Šta je sada
 
 - **Napredni ima dve složene vežbe po treningu u svakom bloku**, isto koliko i srednji nivo. U bloku snage je to već imao.
-- **Mrtvo dizanje ima najviše 4 serije** van bloka snage (`Exercise.MaxSets`, iz kataloga). Granica važi i za talas bloka i za
-  balansiranje, a upisuje se na plan kao i granica izolacije, pa blok u toku ostaje kakav jeste.
+- **Mrtvo dizanje ima najviše 4 serije** (`Exercise.MaxSets`, iz kataloga), osim kad je glavno dizanje bloka snage. Na 8–12 iz
+  ličnog šablona je i tamo pomoćni rad, pa granica ostaje. Važi i za talas bloka i za balansiranje, a upisuje se na plan kao i
+  granica izolacije, pa blok u toku ostaje kakav jeste.
 - Broj koji je vežbač sam upisao u šablon stoji i kad je veći.
-- Pri zameni do kraja bloka granica ide sa vežbom: mrtvo dizanje je donosi na novo mesto, a kad ode, ode i ona.
+- Pri zameni do kraja bloka granica ide sa vežbom: mrtvo dizanje je donosi na novo mesto, i za propis nedelje, a kad ode, ode i
+  ona. Propis se pri vraćanju ne diže nazad. Zamena samo za jedan trening ne menja broj serija, pa granica tu ne važi.
 
 Cilj više ne utiče na to **koje** vežbe ulaze u trening, samo na redosled. Zato `MaxCompoundsPerSession` i `ForLevel` više ne
 primaju cilj.
 
 ## Izmereno
 
-Napredni, hipertrofija, sve trenažne nedelje ugrađenih šablona, posle balansiranja (parovi nedelja i mišić):
+Napredni, hipertrofija, sve trenažne nedelje ugrađenih šablona, posle balansiranja. Broje se parovi nedelja i mišić, a prve
+dve kolone se ne preklapaju, pa je ukupan manjak 418 → 224:
 
-| | Ispod MEV-a | Bez ijedne serije | Serija po treningu, prosek | Najviše |
+| | Radi se, a ispod MEV-a | Bez ijedne serije | Serija po treningu, prosek | Najviše |
 |---|---|---|---|---|
 | Jedna složena vežba | 292 | 126 | 25,2 | 31 |
 | Dve složene vežbe | **116** | **108** | 26,5 | 32 |
@@ -37,8 +40,8 @@ Granica od 3 bi ostavila zadnju ložu ispod minimuma u još 18 nedelja, a ni za 
 ## Cena
 
 - Trening je u proseku duži za oko jednu seriju, a složene serije zamaraju više od izolacija.
-- Na Full Body šablonima listovi i trbuh naprednom više ne stižu na red: uz dve složene ostaju četiri izolacije, a pre ih je
-  bilo pet. Srednji nivo je to imao i do sada.
+- Uz dve složene ostaju četiri izolacije umesto pet, pa napredni u hipertrofiji gubi listove na Full Body (2 dana), a listove i
+  trbuh na Full Body (4 dana). Na onom od tri dana ih ni do sada nije imao, kao ni srednji nivo ni na jednom.
 - Srednji i napredni sada imaju isti sastav treninga. Razlikuju ih granice volumena, prag za deload i opterećenje.
 
 ## Provera

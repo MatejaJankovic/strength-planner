@@ -145,7 +145,10 @@ U bloku snage izolacija ima najviše 4 serije, pa je ispod više njih:
   umesto 120;
 - **Full Body (3 dana):** gornja leđa 3,5 do 5 naspram 6, jer nijedna od dve složene vežbe nije veslanje, i zadnja loža 5,5
   do 6,5 naspram 7. U lakšim nedeljama periodizovanog bloka (prva linearnog, prve dve obrnutog) malo ispod su i grudi,
-  bočni deltoid i biceps.
+  bočni deltoid i biceps. Listovi i trbuh nemaju vežbu, kao ni na ostalim Full Body šablonima;
+- **Push/Pull/Legs (3 dana):** najviše manjka: grudi 11, latovi 3 do 5, kvadriceps i biceps 7 do 9, listovi 8, trbuh 4. Za
+  snagu uzmi šablon sa više dana;
+- **Upper/Lower + Push/Pull/Legs:** listovi (8); **Legs Specialization:** bočni deltoid (8).
 
 Upper/Lower, sa četiri dana ili x3, je najbolji izbor za naprednog.
 
@@ -916,9 +919,8 @@ Prednji i zadnji deltoid broje samo direktan rad (potisak iznad glave, odnosno R
 Face Pull), a minimum im je **nula**: potisci za grudi rade prednji deltoid, a veslanja zadnji,
 pa direktan rad za njih nije obavezan nego dodatak. Bočni deltoid gradi samo bočno podizanje
 (potisak iznad glave mu daje pola serije), pa ga ugrađeni šabloni imaju bar dva puta nedeljno.
-Gde u treningu nije bilo mesta, ustupili su trbuh ili listovi. Na oba Full Body šablona sada
-nijedan nivo nema vežbu za trbuh (ranije ju je dobijao samo napredni u hipertrofiji), na Full Body nijedan nivo
-nema ni vežbu za listove, a početnik na Push/Pull/Legs nema vežbu za trbuh.
+Gde u treningu nije bilo mesta, ustupili su trbuh ili listovi. Na sva tri Full Body šablona (2, 3 i 4 dana)
+nijedan nivo nema vežbu ni za trbuh ni za listove, a početnik na Push/Pull/Legs nema vežbu za trbuh.
 **Leđa se prate po glavama**: latovi (vertikalno povlačenje: zgib, Lat Pulldown, Straight-Arm
 Pulldown) i gornja leđa (veslanje; mrtvo dizanje, rumunsko i Face Pull daju pola serije). Svaka
 glava broji samo svoj direktan rad: veslanje ne puni latove, a zgib ne puni gornja leđa. Za srednji
@@ -1378,9 +1380,10 @@ podešava pomoćnim radom oko njih. Spustiti ih može samo granica oporavka — 
 granica po treningu — i to tek kad pomoćni rad za isti mišić više nema šta da da; kad glavno
 dizanje padne za celu seriju, mesto koje ostane vraća se pomoćnom radu.
 
-**Mrtvo dizanje ima najviše 4 serije** van bloka snage. Zamara više nego što gradi, a balansiranje ga je dizalo do 6, jer
-jedno puni četiri mišića. Ono što mu fali dobijaju vežbe koje isti mišić rade jeftinije. Broj koji si sam upisao u svoj
-šablon ostaje.
+**Mrtvo dizanje ima najviše 4 serije**, osim kad je glavno dizanje bloka snage. Zamara više nego što gradi, a balansiranje
+ga je dizalo do 6, jer jedno puni četiri mišića. Ono što mu fali dobijaju vežbe koje isti mišić rade jeftinije. Broj koji si
+sam upisao u svoj šablon ostaje. Kad njime zameniš drugu vežbu do kraja bloka, granica važi; kad ga uzmeš samo za jedan
+trening, ostaje broj serija vežbe koju menja, pa stani ranije ako ih je više.
 
 **Granica po treningu.** Predlog serija cilja nedelju, ali se nedelja odrađuje trening po
 trening: jedan mišić u jednom treningu dobija najviše oko **11 serija** (sekundarni mišić broji

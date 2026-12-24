@@ -309,7 +309,7 @@ public static class WorkoutTemplateCatalog
                     //
                     // Straight-Arm Pulldown tu stoji jer dan ima mesta u trajanju a nema ga u
                     // volumenu za noge — i to je provereno, ne pretpostavljeno. Izbaciti vežbu
-                    // spušta trening naprednog vežbača na četiri vežbe (traži se najmanje pet),
+                    // spušta trening srednjeg i naprednog nivoa na pet vežbi umesto šest,
                     // a zameniti je vežbom za noge gura kvadriceps preko MRV (16.5 uz MRV 16, na
                     // skali početnika). Dan je „za noge" po tome šta ga određuje, ne po tome da
                     // nijedna druga vežba ne sme da uđe.

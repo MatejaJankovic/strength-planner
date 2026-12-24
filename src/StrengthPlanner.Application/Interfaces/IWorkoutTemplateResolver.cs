@@ -15,8 +15,8 @@ public interface IWorkoutTemplateResolver
 {
     /// <summary>
     /// Sadržaj šablona za tog korisnika, ili <c>null</c> ako ključ ne postoji - odnosno ako
-    /// lični šablon pripada nekom drugom. Cilj bloka odlučuje koliko složenih vežbi ugrađen
-    /// šablon daje po treningu; lični šablon ostaje kakav je.
+    /// lični šablon pripada nekom drugom. U ugrađenom šablonu cilj bloka odlučuje o redosledu
+    /// (blok snage počinje glavnim dizanjima); lični šablon ostaje kakav je.
     /// </summary>
     Task<ResolvedTemplate?> ResolveAsync(
         Guid userId,

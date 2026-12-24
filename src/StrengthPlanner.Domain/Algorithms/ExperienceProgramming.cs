@@ -82,8 +82,8 @@ public static class ExperienceProgramming
     /// vežbe nedeljno, pretežno izolacije"</i> used to be read as one per session outside a strength block, and a day
     /// then trained either half of the back but never both: Upper/Lower never rowed, and the upper back sat under MEV in
     /// every hypertrophy week of it. Measured over every hypertrophy week of the built-in templates after balancing, one
-    /// compound left 292 muscle-weeks of an advanced lifter below MEV and 126 without a single set, two leave 116 and
-    /// 108, and those 108 are abs and calves alone (docs/features/advanced-two-compounds.md). In a strength block two were
+    /// compound left 292 muscle-weeks of an advanced lifter trained but below MEV and another 126 without a single set, two
+    /// leave 116 and another 108, and those 108 are abs and calves alone (docs/features/advanced-two-compounds.md). In a strength block two were
     /// already the least a session held: strength is specific to the lift and grows with how often it is trained
     /// (Pelland et al. 2025; Grgic et al. 2018).
     ///

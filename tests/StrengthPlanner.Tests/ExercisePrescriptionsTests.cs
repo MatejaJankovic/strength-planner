@@ -123,20 +123,21 @@ public class ExercisePrescriptionsTests
     }
 
     /// <summary>
-    /// Mrtvo dizanje nosi svoju granicu od 4 serije, van bloka snage. U bloku snage je glavno dizanje i ide sa talasom, a
-    /// broj koji je vežbač sam upisao u šablon stoji.
+    /// Mrtvo dizanje nosi svoju granicu od 4 serije. Kao glavno dizanje bloka snage je nema i ide sa talasom, a na 8-12 iz
+    /// ličnog šablona je i tamo ima. Broj koji je vežbač sam upisao u šablon stoji.
     /// </summary>
     [Theory]
-    [InlineData(Goal.Hypertrophy, null, "3 4 4 4 4", 4)]
-    [InlineData(Goal.Strength, null, "3 4 4 5 5", null)]
-    [InlineData(Goal.Hypertrophy, 6, "5 6 6 6 6", 6)]
-    public void TheDeadlift_BringsItsOwnLimit_OutsideAStrengthBlock(
-        Goal goal, int? ownSets, string expected, int? expectedLimit)
+    [InlineData(Goal.Hypertrophy, null, null, "3 4 4 4 4", 4)]
+    [InlineData(Goal.Strength, null, null, "3 4 4 5 5", null)]
+    [InlineData(Goal.Strength, 12, 4, "3 4 4 4 4", 4)]
+    [InlineData(Goal.Hypertrophy, null, 6, "5 6 6 6 6", 6)]
+    public void TheDeadlift_BringsItsOwnLimit_WhereItIsNotAMainLift(
+        Goal goal, int? ownRepRangeMax, int? ownSets, string expected, int? expectedLimit)
     {
         var deadlift = ExerciseCatalog.Find("Deadlift")!;
         var weeks = Enumerable.Range(1, 5).Select(week => ExercisePrescriptions.For(
             goal, deadlift.Type, deadlift.SuitsLowReps, deadlift.MaxSets, PeriodizationModel.LinearRising,
-            ExperienceLevel.Advanced, week, templateSets: ownSets)).ToList();
+            ExperienceLevel.Advanced, week, ownRepRangeMax - 4, ownRepRangeMax, ownSets)).ToList();
 
         Assert.Equal(expected, string.Join(' ', weeks.Select(item => item.Week.Sets)));
         Assert.All(weeks, item => Assert.Equal(expectedLimit, item.MaxSets));

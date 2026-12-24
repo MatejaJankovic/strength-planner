@@ -83,13 +83,14 @@ public static class TrainingConstants
     public const int IsolationMaxSets = 5;
 
     /// <summary>
-    /// Most sets the deadlift carries in a workout outside a strength block.
+    /// Most sets the deadlift carries in a workout where it is not a main lift, that is outside a strength block.
     ///
     /// No other lift costs as much for what it builds: its glutes, hamstrings and upper back are trained by the hip
     /// thrust, the leg curl and the row at a fraction of the load. Balancing does not know that, and raised it to six
     /// sets of 8-12 at one in reserve because it alone reaches four short muscles. Measured over every hypertrophy week
     /// of the built-in templates, four instead of six leaves no more muscle-weeks below MEV; three would leave some
-    /// (docs/features/advanced-two-compounds.md). In a strength block it is a main lift, and balancing does not move it.
+    /// (docs/features/advanced-two-compounds.md). In a strength block it is a main lift, and balancing
+    /// does not move it; at 8-12 there it is accessory work and the limit stands.
     /// </summary>
     public const int DeadliftMaxSets = 4;
 

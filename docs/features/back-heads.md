@@ -196,6 +196,7 @@ Kaskada bez prevoda izmerena je odvojeno, na novoj kopiji: tri reda pomaka za �
 
 - Opružači nisu glava, i to piše na ekranu.
 - Napredni vežbač, sa jednom složenom vežbom po treningu, i dalje na dan za povlačenje bira ili vertikalno ili
-  horizontalno: latovi na Push/Pull/Legs, gornja leđa na tri šablona. Zbirna grupa je to krila; sada se vidi.
+  horizontalno: latovi na Push/Pull/Legs, gornja leđa na tri šablona. Zbirna grupa je to krila; sada se vidi. (Rešeno u
+  rundi 21: napredni ima [dve složene vežbe](advanced-two-compounds.md).)
 - MEV i MAV po glavi nemaju izvor. Kad ga neko nađe, menja se jedan red kataloga i konstante u migraciji.
 - Stari blokovi zadržavaju stare šablone. Novi važe od sledećeg generisanog bloka.

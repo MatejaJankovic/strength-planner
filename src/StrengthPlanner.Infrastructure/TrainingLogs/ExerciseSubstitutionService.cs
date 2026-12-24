@@ -147,14 +147,16 @@ public sealed class ExerciseSubstitutionService : IExerciseSubstitutionService
                 target.ExerciseId = exerciseId;
                 target.TargetWeightKg = null;
 
-                // Složena vežba donosi svoju granicu serija (mrtvo dizanje), i odnosi je kad ode. Propis nedelje ostaje i
-                // kad je veći od nje; granica samo ne da balansiranju da ga digne. Izolacijama je ista, pa se ne dira.
+                // Složena vežba donosi svoju granicu serija (mrtvo dizanje), i odnosi je kad ode. Važi i za propis, i kad je
+                // broj otkucan u ličnom šablonu: otkucan je za vežbu koja odlazi. Izolacijama je granica ista, pa se ne dira.
                 if (exercises[exerciseId].Profile.Type == ExerciseType.Compound)
                 {
                     target.MaxSets = GoalPrescriptions.MaxSetsPerWorkout(
-                            plan.Goal, ExerciseType.Compound, exercises[exerciseId].MaxSets) is { } limit
-                        ? Math.Max(target.PrescribedSets, limit)
-                        : null;
+                        plan.Goal,
+                        ExerciseType.Compound,
+                        exercises[exerciseId].MaxSets,
+                        target.BaseRepRangeMax);
+                    target.PrescribedSets = Math.Min(target.PrescribedSets, target.MaxSets ?? target.PrescribedSets);
                     target.TargetSets = Math.Min(target.TargetSets, target.MaxSets ?? target.TargetSets);
                 }
 

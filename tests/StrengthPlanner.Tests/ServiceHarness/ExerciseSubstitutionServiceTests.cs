@@ -59,15 +59,16 @@ public class ExerciseSubstitutionServiceTests
     }
 
     /// <summary>
-    /// Vežba sa svojom granicom serija (mrtvo dizanje) je donosi na mesto na koje dođe, a kad ode, ode i granica. Broj koji
-    /// propis nedelje već nosi ostaje, a u bloku snage granice nema.
+    /// Vežba sa svojom granicom serija (mrtvo dizanje) je donosi na mesto na koje dođe, i za propis nedelje, a kad ode, ode i
+    /// granica. Kao glavno dizanje bloka snage (3-6) je nema; na 8-12 je i tamo ima.
     /// </summary>
     [Theory]
-    [InlineData(Goal.Hypertrophy, 3, 4, 4)]
-    [InlineData(Goal.Hypertrophy, 5, 5, 5)]
-    [InlineData(Goal.Strength, 3, null, 6)]
+    [InlineData(Goal.Hypertrophy, 6, 3, 4, 4, 3)]
+    [InlineData(Goal.Hypertrophy, 6, 5, 4, 4, 4)]
+    [InlineData(Goal.Strength, 12, 5, 4, 4, 4)]
+    [InlineData(Goal.Strength, 6, 5, null, 6, 5)]
     public async Task AnExerciseWithItsOwnSetLimit_BringsIt_AndTakesItAway(
-        Goal goal, int prescribedSets, int? expectedLimit, int expectedSets)
+        Goal goal, int baseRepRangeMax, int prescribedSets, int? expectedLimit, int expectedSets, int expectedPrescribed)
     {
         using var database = new SqliteDatabase();
         var block = await SeedAsync(database, SetAllocation.FollowTemplate);
@@ -81,13 +82,14 @@ public class ExerciseSubstitutionServiceTests
                 .Where(plan => plan.Id == block.WeekTwoSquat)
                 .ExecuteUpdateAsync(set => set
                     .SetProperty(plan => plan.PrescribedSets, prescribedSets)
+                    .SetProperty(plan => plan.BaseRepRangeMax, baseRepRangeMax)
                     .SetProperty(plan => plan.TargetSets, 6));
         }
 
-        Assert.Equal((expectedLimit, expectedSets), await SwapAsync(FrontSquat));
-        Assert.Equal((null, expectedSets), await SwapAsync(BackSquat));
+        Assert.Equal((expectedLimit, expectedSets, expectedPrescribed), await SwapAsync(FrontSquat));
+        Assert.Equal((null, expectedSets, expectedPrescribed), await SwapAsync(BackSquat));
 
-        async Task<(int? MaxSets, int TargetSets)> SwapAsync(Guid exerciseId)
+        async Task<(int? MaxSets, int TargetSets, int PrescribedSets)> SwapAsync(Guid exerciseId)
         {
             await using (var context = database.NewContext())
             {
@@ -96,7 +98,7 @@ public class ExerciseSubstitutionServiceTests
 
             await using var read = database.NewContext();
             var plan = await read.ExercisePlans.SingleAsync(item => item.Id == block.WeekTwoSquat);
-            return (plan.MaxSets, plan.TargetSets);
+            return (plan.MaxSets, plan.TargetSets, plan.PrescribedSets);
         }
     }
 

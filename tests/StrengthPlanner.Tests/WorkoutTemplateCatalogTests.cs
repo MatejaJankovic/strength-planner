@@ -71,16 +71,15 @@ public class WorkoutTemplateCatalogTests
     }
 
     /// <summary>
-    /// Razlog postojanja ove grane. Napredni vežbač sme samo jednu složenu vežbu po
-    /// treningu, pa mu je dan sa svega dve izolacije davao trening od tri vežbe.
+    /// Dan mora da ima dovoljno izolacija: broj složenih vežbi po treningu je ograničen, pa je dan
+    /// sa svega dve izolacije davao trening od tri ili četiri vežbe.
     /// </summary>
     [Fact]
     public void EveryDay_GivesEveryLevelAFullSession()
     {
         // Pet vežbi je donja granica punog treninga: nijedan dan ni na jednom nivou ne
-        // sme da padne ispod nje. Šabloni od pet i šest dana namerno nose četiri
-        // izolacije po danu — na toj frekvenciji je manji volumen po treningu poenta —
-        // pa napredni tamo dobija pet umesto šest vežbi.
+        // sme da padne ispod nje. Pet je pun trening početnika; srednji i napredni imaju
+        // dve složene i četiri izolacije, dakle šest.
         const int minimumFullSession = 5;
 
         foreach (var level in Enum.GetValues<ExperienceLevel>())
@@ -167,6 +166,21 @@ public class WorkoutTemplateCatalogTests
 
         var twoDay = WorkoutTemplateCatalog.GetByKey(WorkoutTemplateCatalog.FullBodyTwoDayKey)!;
         Assert.Contains("Bench Press", twoDay.Days.SelectMany(day => ForLevel(day, ExperienceLevel.Advanced)));
+    }
+
+    [Fact]
+    public void EveryTemplate_RotatesTheOpeningCompoundAcrossDays()
+    {
+        // Srednji i napredni nivo zadržavaju samo prve dve složene vežbe dana. Šablon koji svaki dan
+        // otvara istim pokretom troši na njega polovinu tih mesta.
+        foreach (var template in WorkoutTemplateCatalog.GetAll())
+        {
+            var openers = template.Days
+                .Select(day => day.Exercises.First())
+                .ToList();
+
+            Assert.Equal(openers.Count, openers.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        }
     }
 
     /// <summary>
@@ -369,7 +383,7 @@ public class WorkoutTemplateCatalogTests
     public void EveryTemplate_StaysUnderMrvForEveryMuscle(ExperienceLevel level, Goal goal)
     {
         // Plan koji već na startu stoji iznad MRV tera sistem u deload pre nego što je
-        // išta naučio o korisniku. Blok snage ima najmanje dve složene vežbe po treningu (naprednom jednu više), pa se
+        // išta naučio o korisniku. Blok snage ima drugačije opsege i granice serija, pa se
         // proverava i on.
         var breaches = Breaches(level, (sets, band) => sets > band.Mrv, "prelazi MRV", band => band.Mrv, goal: goal);
 

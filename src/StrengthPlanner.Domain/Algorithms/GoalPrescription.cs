@@ -41,8 +41,8 @@ public static class GoalPrescriptions
     /// of three lateral raises is not a test of force production, it is a way to load a
     /// shoulder joint with a weight the muscle was never the limiting factor for. The
     /// handbook puts compounds and isolations on opposite sides of exactly this line, and
-    /// an advanced lifter's strength session is one compound and five isolations - all of
-    /// which used to be prescribed at 3-6 reps, and at 3-4 in the intensity week.
+    /// most of a strength session is isolations - all of which used to be prescribed at 3-6
+    /// reps, and at 3-4 in the intensity week.
     ///
     /// So the rep range follows the exercise and the target RIR follows the block. Reserve
     /// is how hard the week is meant to be, and that is a property of the week, not of the
@@ -110,15 +110,15 @@ public static class GoalPrescriptions
     /// <summary>
     /// Most sets one exercise carries in one workout of such a block, whatever the wave through the block or volume
     /// balancing would add, or null when it has no limit. An isolation has one in every block; any other exercise only
-    /// the one it brings itself (<c>Exercise.MaxSets</c>, the deadlift), and not in a strength block, where the main
-    /// lifts are what the block is for. The limit is written on the plan when the block is generated, so a change of it
+    /// the one it brings itself (<c>Exercise.MaxSets</c>, the deadlift), and not where it is a main lift, which is what
+    /// a strength block is for. A deadlift at 8-12 in a strength block is accessory work and keeps the limit. The limit is written on the plan when the block is generated, so a change of it
     /// reaches the next block and leaves a running one alone.
     /// </summary>
-    public static int? MaxSetsPerWorkout(Goal goal, ExerciseType type, int? exerciseMaxSets)
+    public static int? MaxSetsPerWorkout(Goal goal, ExerciseType type, int? exerciseMaxSets, int baseRepRangeMax)
     {
         if (type != ExerciseType.Isolation)
         {
-            return goal == Goal.Strength ? null : exerciseMaxSets;
+            return IsMainLift(goal, type, baseRepRangeMax) ? null : exerciseMaxSets;
         }
 
         return goal == Goal.Strength ? TrainingConstants.IsolationMaxSetsInStrength : TrainingConstants.IsolationMaxSets;

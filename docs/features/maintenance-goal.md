@@ -77,7 +77,8 @@ održavanjem bez izmene, što je prva provera da nijedna opšta osobina nije pre
 balansiranja, mišići sa MEV-om većim od nule (zapisano tačno u testu): od 274 mišića koje šablon trenira **182 (66%) stoji
 tačno na MEV-u**, 28 ispod (šablon nema dovoljno posla za mišić, isto kao u rastućem bloku), 64 iznad, od toga 21 za više
 od dve serije; još 23 para šablon-mišić nema nijednu vežbu. Prosek je **7.1 serija po mišiću naspram 10.8** u hipertrofiji
-(66%). *(Od #200 izolacija ima najviše 5 serija: 176 na MEV-u, 34 ispod, prosek 7.0.)* Razlog iznad je najmanji broj serija po vežbi (dve): vežba se ne ukida, pa mišić sa mnogo vežbi ili velikim
+(66%). *(Od #200 izolacija ima najviše 5 serija: 176 na MEV-u, 34 ispod, prosek 7.0. Od runde 21, #201, napredni ima dve
+složene vežbe: 275 mišića, 179 na MEV-u, 27 ispod, 69 iznad, 22 bez vežbe, prosek 7.1 naspram 10.8.)* Razlog iznad je najmanji broj serija po vežbi (dve): vežba se ne ukida, pa mišić sa mnogo vežbi ili velikim
 sporednim udelom ne može da side na MEV. Kroz pravi generator (srednji nivo, Upper/Lower): grudi 10 serija nedeljno u
 održavanju, 16 u hipertrofiji.
 
