@@ -13,6 +13,46 @@ namespace StrengthPlanner.Tests;
 public class NextWeekLoadTests
 {
     /// <summary>
+    /// Obrnut blok: opseg raste sa 6-10 na 8-12. Korak zarađen prema dnu od 6 u sledećoj nedelji ne staje, pa se ne nosi; a
+    /// slab trening spušta težinu. Prva verzija pravila iz #200 je u oba slučaja davala 14 kg, šest ponavljanja do otkaza.
+    /// </summary>
+    [Theory]
+    [InlineData(12, 14, 10, 2, 12)]
+    [InlineData(14, 14, 6, 0, 12)]
+    public void WhenTheFloorRises_ALightLoadTakesTheLighterOfTheTwo(
+        decimal liftedKg, decimal progressionKg, int reps, int rir, decimal expectedKg)
+    {
+        var load = NextWeekLoad.For(
+            referenceWeightKg: liftedKg,
+            progressionWeightKg: progressionKg,
+            current: new LoadPrescription(6, 10, 1),
+            next: new LoadPrescription(8, 12, 1),
+            nextIsDeload: false,
+            oneRepMaxKg: new E1RmCalculator().EstimateOneRepMax(liftedKg, reps, rir),
+            weightStepKg: 2m);
+
+        Assert.Equal(expectedKg, load);
+    }
+
+    /// <summary>
+    /// Korak koji su ponavljanja preko 12 zaradila ostaje i kad je maksimum na zapisu stariji i niži: serija od 17 ga ne upisuje.
+    /// </summary>
+    [Fact]
+    public void AnEarnedStep_IsNotTakenBackByAnOlderMaximum()
+    {
+        var load = NextWeekLoad.For(
+            referenceWeightKg: 8m,
+            progressionWeightKg: 10m,
+            current: new LoadPrescription(8, 12, 2),
+            next: new LoadPrescription(8, 12, 1),
+            nextIsDeload: false,
+            oneRepMaxKg: 10.4m,
+            weightStepKg: 2m);
+
+        Assert.Equal(10m, load);
+    }
+
+    /// <summary>
     /// Laka bučica kroz linearan blok hipertrofije, vežbač radi tačno propis. Dve nedelje po 12 ponavljanja sa 8 kg nisu
     /// zaradile korak od 25%, a treća nedelja je zbog drugog ciljnog RIR-a uzimala težinu iz maksimuma i zaokruživala
     /// 9,03 na 10 (pregled #200). Teža šipka i dalje čita maksimum, a tako je i kad ništa nije podignuto.

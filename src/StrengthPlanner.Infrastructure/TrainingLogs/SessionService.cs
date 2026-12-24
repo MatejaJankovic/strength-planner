@@ -731,32 +731,24 @@ public class SessionService : ISessionService
             .Where(entry => entry.ValueKg is not null)
             .ToDictionary(entry => entry.ExerciseId, entry => entry.ValueKg!.Value);
 
-        var carriedIds = missing
-            .Where(plan => plan.RepRangeMax > TrainingConstants.EpleyRepCap)
-            .Select(plan => plan.ExerciseId)
-            .Distinct()
-            .ToList();
-
         var week = session.TrainingWeek;
-        var earlierTargets = carriedIds.Count == 0
-            ? []
-            : await _db.ExercisePlans
-                .AsNoTracking()
-                .Where(plan => carriedIds.Contains(plan.ExerciseId)
-                               && plan.TargetWeightKg != null
-                               && plan.WorkoutSession.TrainingWeek.MesocycleId == week.MesocycleId
-                               && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
-                               && plan.WorkoutSession.TrainingWeek.WeekNumber <= week.WeekNumber
-                               && !plan.WorkoutSession.TrainingWeek.IsDeload)
-                .Select(plan => new
-                {
-                    plan.ExerciseId,
-                    plan.WorkoutSession.DayLabel,
-                    plan.WorkoutSession.TrainingWeek.WeekNumber,
-                    TargetWeightKg = plan.TargetWeightKg!.Value,
-                    Prescription = new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir)
-                })
-                .ToListAsync(cancellationToken);
+        var earlierTargets = await _db.ExercisePlans
+            .AsNoTracking()
+            .Where(plan => exerciseIds.Contains(plan.ExerciseId)
+                           && plan.TargetWeightKg != null
+                           && plan.WorkoutSession.TrainingWeek.MesocycleId == week.MesocycleId
+                           && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
+                           && plan.WorkoutSession.TrainingWeek.WeekNumber <= week.WeekNumber
+                           && !plan.WorkoutSession.TrainingWeek.IsDeload)
+            .Select(plan => new
+            {
+                plan.ExerciseId,
+                plan.WorkoutSession.DayLabel,
+                plan.WorkoutSession.TrainingWeek.WeekNumber,
+                TargetWeightKg = plan.TargetWeightKg!.Value,
+                Prescription = new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir)
+            })
+            .ToListAsync(cancellationToken);
 
         foreach (var plan in missing)
         {
@@ -771,7 +763,10 @@ public class SessionService : ISessionService
                 .ThenByDescending(target => target.DayLabel == session.DayLabel)
                 .FirstOrDefault();
 
-            if (plan.RepRangeMax > TrainingConstants.EpleyRepCap && earlier is not null)
+            // Isto pitanje kao kad se trening završi: laku bučicu maksimum ne sme da prebaci na korak koji nije zarađen ni
+            // onda kad je prethodni trening preskočen.
+            if (earlier is not null
+                && NextWeekLoad.CarriesTheLift(earlier.TargetWeightKg, bodyweightLoadKg, weightStepKg, earlier.Prescription))
             {
                 var carried = NextWeekLoad.For(
                     earlier.TargetWeightKg,

@@ -24,7 +24,8 @@ najduži trening 25 umesto 31, a izolacije najviše 4 × 6–10 umesto 6 × 8–
 - **Laka bučica ne dobija korak koji nije zaradila.** Kad sledeća nedelja ima drugi propis, težina se izvodi iz maksimuma. Za
   lake tegove je to značilo skok zaokruživanjem: 8 kg, dve nedelje po 12 ponavljanja, pa u trećoj 10 kg i samo četiri
   ponavljanja. Izolacije sa 10–20 to nisu osećale, jer iznad 12 ponavljanja težina ide iz samog treninga. Sada tako ide i kad korak
-  ne staje u propis. To važi i za lake složene vežbe u opsegu 8–12, kod kojih je greška postojala i ranije.
+  ne staje u propis, i kad se trening završi i kad je prethodni preskočen. Ako sledeća nedelja ima više dno opsega (obrnut
+  blok), uzima se lakša od dve težine. To važi i za lake složene vežbe u opsegu 8–12, kod kojih je greška postojala i ranije.
 
 Opseg preko 12 ponavljanja i dalje postoji: nose ga ranije napravljeni blokovi, a izolacija u ličnom šablonu sme do 20.
 

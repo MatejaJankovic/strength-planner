@@ -120,57 +120,64 @@ public static class NextWeekLoad
         // nedelja koja pada sa 12 na 5 ponavljanja mora da bude teža. Težina se izvodi iz
         // procene maksimuma i propisa te nedelje, isto kao pri generisanju prve nedelje.
         //
-        // Osim kad opseg ide preko Epley granice (izolacija iz ličnog šablona ili starijeg bloka, 10-20): serije tamo većinom ne
-        // upisuju procenu, pa maksimum na zapisu potiče iz neke ranije, lakše serije do 12.
-        // Izmereno u review-u: 10 kg x 20 u linearnom bloku, pa sledeće nedelje 8 kg - iz
-        // procene od 11.2 kg, a progresija je tražila 12. Tada govori sama težina treninga.
-        //
-        // I osim kad je teg lak, pa korak ne staje u propis: tada progresija korak daje tek kad ga serije zarade
-        // (StepAbsorption), a težina iz maksimuma bi ga dala zaokruživanjem. Izmereno (pregled #200): bočno podizanje 8 kg na
-        // koraku od 2 kg, dve nedelje po 12 ponavljanja, pa u trećoj 10 kg - na kojih vežbač uradi četiri.
-        var maximumSpeaksForThisRange = current.RepRangeMax <= TrainingConstants.EpleyRepCap
-                                        && StepFits(referenceWeightKg, bodyweightLoadKg, weightStepKg, current);
-        if (oneRepMaxKg is not null && maximumSpeaksForThisRange)
-        {
-            return WorkingLoadOrNull(calculator, oneRepMaxKg, next, weightStepKg, bodyweightLoadKg);
-        }
-
-        // Bez procene maksimuma se ona izvodi iz same težine: ono što je planirano (ili
-        // odrađeno) za tekući propis nosi svoj implicitni maksimum, pa se iz njega dobija
-        // težina za novi propis. Nošenje neizmenjene težine u drugi rep-opseg je jedino što
-        // je sigurno pogrešno.
+        // Osim kad o vežbi više govori ono što je podignuto (vidi CarriesTheLift).
         var known = progressionWeightKg ?? referenceWeightKg;
-        if (known is null)
+        var fromMaximum = WorkingLoadOrNull(calculator, oneRepMaxKg, next, weightStepKg, bodyweightLoadKg);
+
+        if (known is null
+            || (fromMaximum is not null
+                && !CarriesTheLift(referenceWeightKg ?? known.Value, bodyweightLoadKg, weightStepKg, current)))
         {
-            return WorkingLoadOrNull(calculator, oneRepMaxKg, next, weightStepKg, bodyweightLoadKg);
+            return fromMaximum;
         }
 
+        // Ono što je planirano (ili odrađeno) za tekući propis nosi svoj implicitni maksimum, pa se iz njega dobija
+        // težina za novi propis. Nošenje neizmenjene težine u drugi rep-opseg je jedino što je sigurno pogrešno.
         var impliedOneRepMax = calculator.ImpliedOneRepMax(
             known.Value + bodyweightLoadKg,
             current.RepRangeMin,
             current.TargetRir);
-
-        return BodyweightLoad.AddedTarget(
+        var carried = BodyweightLoad.AddedTarget(
             calculator.WorkingLoadFor(impliedOneRepMax, next.RepRangeMin, next.TargetRir),
             bodyweightLoadKg,
             weightStepKg);
+
+        // Progresija je korak dala prema dnu OVE nedelje. Kad sledeća ima više dno (obrnut blok), taj korak ne mora da stane:
+        // 12 kg x 10 u opsegu 6-10 zarađuje 14, a 14 kg u 8-12 je šest ponavljanja do otkaza. Procena maksimuma to zna, pa
+        // tada odlučuje lakša od dve. Preko Epley granice procena je stara, i ne pita se.
+        return current.RepRangeMax <= TrainingConstants.EpleyRepCap
+               && next.RepRangeMin > current.RepRangeMin
+               && fromMaximum < carried
+            ? fromMaximum
+            : carried;
     }
 
     /// <summary>
-    /// Whether one step fits the prescription at the load that was lifted, the question progression asks before it
-    /// hands out a step. With nothing lifted, or a prescription whose reps are fixed, there is nothing to protect.
+    /// Whether next week's load follows from the load itself rather than from the estimated maximum. Two cases:
+    ///
+    /// <list type="bullet">
+    /// <item>A range above the Epley cap (an isolation of the lifter's own template or of an older block, 10-20). Most
+    /// of its sets write no estimate, so the maximum on file comes from an earlier, lighter set: 10 kg x 20 was
+    /// followed by 8 kg, from an estimate of 11.2 kg, where progression asked for 12.</item>
+    /// <item>A load so light that one step does not fit the prescription. Progression hands such a step out only once
+    /// the reps have earned it (<see cref="StepAbsorption"/>); a load derived from the maximum would hand it out by
+    /// rounding. Measured in the review of #200: a lateral raise of 8 kg on a 2 kg step, two weeks of 12 reps, then
+    /// 10 kg in the third - for four reps.</item>
+    /// </list>
     /// </summary>
-    private static bool StepFits(
-        decimal? referenceWeightKg, decimal bodyweightLoadKg, decimal weightStepKg, LoadPrescription current)
+    public static bool CarriesTheLift(
+        decimal loadKg, decimal bodyweightLoadKg, decimal weightStepKg, LoadPrescription prescription)
     {
-        return referenceWeightKg is null
-               || StepAbsorption.IsNarrow(current.RepRangeMin, current.RepRangeMax, current.TargetRir)
-               || StepAbsorption.FitsAtTarget(
-                   referenceWeightKg.Value + bodyweightLoadKg,
-                   weightStepKg,
-                   current.RepRangeMin,
-                   current.RepRangeMax,
-                   current.TargetRir);
+        ArgumentNullException.ThrowIfNull(prescription);
+
+        return prescription.RepRangeMax > TrainingConstants.EpleyRepCap
+               || (!StepAbsorption.IsNarrow(prescription.RepRangeMin, prescription.RepRangeMax, prescription.TargetRir)
+                   && !StepAbsorption.FitsAtTarget(
+                       loadKg + bodyweightLoadKg,
+                       weightStepKg,
+                       prescription.RepRangeMin,
+                       prescription.RepRangeMax,
+                       prescription.TargetRir));
     }
 
     /// <summary>

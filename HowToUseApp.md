@@ -1391,7 +1391,9 @@ i deload.
 **Periodizovane nedelje.** Kad se propis menja iz nedelje u nedelju (linearan i obrnut
 model), opterećenje se ne prenosi kroz „+ jedan korak" nego se ponovo izvodi iz najsvežije
 procene 1RM-a i propisa te nedelje. Nedelja koja pada sa 10 na 5 ponavljanja mora da bude
-osetno teža, a ne ista uvećana za korak.
+osetno teža, a ne ista uvećana za korak. Izuzetak je lak teg, kod koga jedan korak ne staje u opseg (vidi „Korak mora da
+stane u ono što serija može"): tada sledeća nedelja polazi od težine koju si podigao, pa korak dolazi tek kad ga ponavljanja
+zarade.
 
 **Granica od 12 ponavljanja pomera opseg, ne sužava ga.** Nedelja koja bi propisala više od
 12 ponavljanja se spusti nazad i **zadrži širinu** tvog opsega, a ponavljanja koja granica

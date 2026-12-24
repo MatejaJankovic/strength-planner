@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using StrengthPlanner.Domain.Entities;
 using StrengthPlanner.Domain.Enums;
 using StrengthPlanner.Infrastructure.Analytics;
@@ -33,6 +34,73 @@ public class WorkoutScreenExerciseTypeTests
         // Isti "Barbell" za oba, a tip ih razlikuje.
         Assert.Equal(["Barbell", "Barbell"], session.ExercisePlans.Select(plan => plan.Equipment));
         Assert.Equal(["Compound", "Isolation"], session.ExercisePlans.Select(plan => plan.ExerciseType));
+    }
+
+    /// <summary>
+    /// Prethodni trening istog dana je preskočen, pa treća nedelja nema upisanu težinu i računa se pri otvaranju. Pregibu od
+    /// 10 kg korak od 2,5 kg ne staje u propis: ostaje 10, a ekran kaže da je težina preneta. Iz maksimuma bi zaokruživanjem
+    /// izašlo 12,5 (pregled #200). Benč od 60 kg i dalje čita maksimum.
+    /// </summary>
+    [Fact]
+    public async Task AfterASkippedWorkout_ALightLiftKeepsItsLoad_AndAHeavyOneReadsTheMaximum()
+    {
+        using var database = new SqliteDatabase();
+        var skippedId = await SeedAsync(database);
+        var nextId = Guid.NewGuid();
+
+        await using (var db = database.NewContext())
+        {
+            var skipped = await db.WorkoutSessions
+                .Include(session => session.TrainingWeek)
+                .Include(session => session.ExercisePlans)
+                .SingleAsync(session => session.Id == skippedId);
+            skipped.Status = SessionStatus.Skipped;
+            var plans = skipped.ExercisePlans.OrderBy(plan => plan.Order).ToList();
+            var loads = new[] { 60m, 10m };
+            var next = new WorkoutSession { Id = nextId, DayLabel = skipped.DayLabel, Status = SessionStatus.Planned };
+
+            for (var index = 0; index < plans.Count; index++)
+            {
+                plans[index].TargetWeightKg = loads[index];
+                var plan = Plan(plans[index].ExerciseId, plans[index].Order);
+                plan.TargetRir = 1;
+                plan.TargetWeightKg = null;
+                next.ExercisePlans.Add(plan);
+                db.OneRepMaxRecords.Add(new OneRepMaxRecord
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = database.UserId,
+                    ExerciseId = plans[index].ExerciseId,
+                    // Dvanaest ponavljanja uz RIR 2 na toj težini.
+                    ValueKg = Math.Round(loads[index] * 44m / 30m, 2),
+                    Source = OneRepMaxSource.Estimated,
+                    RecordedAt = DateTime.UtcNow
+                });
+            }
+
+            db.TrainingWeeks.Add(new TrainingWeek
+            {
+                Id = Guid.NewGuid(),
+                MesocycleId = skipped.TrainingWeek.MesocycleId,
+                WeekNumber = 2,
+                Sessions = [next]
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await using var context = database.NewContext();
+        var landmarks = new VolumeLandmarkService(context);
+        var service = new SessionService(
+            context,
+            landmarks,
+            new DeloadService(context, landmarks),
+            new WeeklySetPlanner(context, landmarks, new WeeklyVolumeTargetResolver(context)),
+            null!);
+
+        var shown = (await service.GetByIdAsync(database.UserId, nextId, CancellationToken.None)).ExercisePlans;
+
+        Assert.Equal((67.5m, false), (shown[0].TargetWeightKg, shown[0].TargetWeightIsCarried));
+        Assert.Equal((10m, true), (shown[1].TargetWeightKg, shown[1].TargetWeightIsCarried));
     }
 
     private static async Task<Guid> SeedAsync(SqliteDatabase database)
