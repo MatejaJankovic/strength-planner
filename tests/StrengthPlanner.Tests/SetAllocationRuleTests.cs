@@ -25,4 +25,17 @@ public class SetAllocationRuleTests
     {
         Assert.Equal(SetAllocation.TargetVolume, SetAllocationRule.For(requested, isCustomTemplate: false));
     }
+
+    /// <summary>
+    /// Nov blok polazi od otkucanih serija, a ugrađeni šablon ih nema. Održavanje se na MEV spušta samo balansiranjem.
+    /// </summary>
+    [Theory]
+    [InlineData(true, Goal.Hypertrophy, SetAllocation.FollowTemplate)]
+    [InlineData(true, Goal.Strength, SetAllocation.FollowTemplate)]
+    [InlineData(true, Goal.Maintenance, SetAllocation.TargetVolume)]
+    [InlineData(false, Goal.Hypertrophy, SetAllocation.TargetVolume)]
+    public void ANewBlock_StartsFromTheTypedSets_WhenThereAreAny(bool isCustomTemplate, Goal goal, SetAllocation expected)
+    {
+        Assert.Equal(expected, SetAllocationRule.SuggestedFor(isCustomTemplate, goal));
+    }
 }

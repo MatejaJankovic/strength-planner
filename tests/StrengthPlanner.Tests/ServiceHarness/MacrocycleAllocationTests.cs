@@ -72,6 +72,25 @@ public class MacrocycleAllocationTests
         Assert.Equal(SetAllocation.FollowTemplate, generator.Requests.Single().SetAllocation);
     }
 
+    /// <summary>Predlog blokova za čarobnjak: uz lični šablon prati otkucane serije, uz ugrađeni balansira.</summary>
+    [Fact]
+    public async Task SuggestedBlocks_FollowTheLiftersOwnTemplate()
+    {
+        using var database = new SqliteDatabase();
+        var custom = await AddCustomTemplateAsync(database);
+        await using var db = database.NewContext();
+        var service = new MacrocycleService(db, null!, new WorkoutTemplateResolver(db));
+
+        var own = await service.SuggestBlocksAsync(database.UserId, 2, Goal.Hypertrophy, custom);
+        var builtIn = await service.SuggestBlocksAsync(database.UserId, 2, Goal.Hypertrophy, "upper-lower");
+
+        var maintenance = await service.SuggestBlocksAsync(database.UserId, 2, Goal.Maintenance, custom);
+
+        Assert.All(own, block => Assert.Equal(SetAllocation.FollowTemplate, block.SetAllocation));
+        Assert.All(maintenance, block => Assert.Equal(SetAllocation.TargetVolume, block.SetAllocation));
+        Assert.All(builtIn, block => Assert.Equal(SetAllocation.TargetVolume, block.SetAllocation));
+    }
+
     /// <summary>G5: plan iz godine 0001 (ili bez datuma) se ne pravi, i ništa se ne upisuje.</summary>
     [Fact]
     public async Task APlanFarFromToday_IsRefused()

@@ -62,7 +62,8 @@ Bira se po bloku, a ne po nalogu, jer isti plan sme da ima blok koji prati ličn
 blok koji cilja volumen — isto kao što se model periodizacije bira po bloku.
 
 *(Kasnije: od [allocation-follow-template.md](allocation-follow-template.md) se „Prati moj
-šablon" nudi i prihvata samo uz lični šablon. Uz ugrađeni je propisivao nedelje iznad MRV-a.)*
+šablon" nudi i prihvata samo uz lični šablon. Uz ugrađeni je propisivao nedelje iznad MRV-a. A od
+[custom-template-default.md](custom-template-default.md) je uz lični šablon „Prati moj šablon" prvi predlog.)*
 
 **Modeli sada pišu šta rade unetim brojevima.** Uz svaki izbor stoji rečenica: ravan model
 zadržava opseg svake nedelje, linearan kreće sa više ponavljanja i uneti opseg donosi u

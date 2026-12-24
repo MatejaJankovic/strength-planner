@@ -26,4 +26,18 @@ public static class SetAllocationRule
     {
         return isCustomTemplate ? requested : SetAllocation.TargetVolume;
     }
+
+    /// <summary>
+    /// What a new block is offered first; the lifter can still pick the other for their own template.
+    ///
+    /// Following it, because the sets in it are typed. Balancing them was the default, and a lifter who typed "3 sets" got
+    /// five and had to find the choice that explains why.
+    ///
+    /// Not a maintenance block: its volume comes down to MEV only through balancing, so following a template written for
+    /// growth would keep all of it. Measured on a copy of Upper/Lower at the intermediate level: 96 sets a week against 66.
+    /// </summary>
+    public static SetAllocation SuggestedFor(bool isCustomTemplate, Goal goal)
+    {
+        return isCustomTemplate && goal != Goal.Maintenance ? SetAllocation.FollowTemplate : SetAllocation.TargetVolume;
+    }
 }

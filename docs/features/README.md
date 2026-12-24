@@ -284,6 +284,7 @@ počela.
 | [Serije i ponavljanja: merenje pre odluke](sets-and-reps-analysis.md) | Koliko serija i ponavljanja plan zaista traži, odakle dolaze, šta kaže literatura i koliko košta svaka varijanta; pravila nisu menjana | #199 |
 | [Izolacije: manje serija i ponavljanja](isolation-sets-and-reps.md) | Izolacija ima 8–12 ponavljanja i najviše 4 serije u bloku snage, 5 u ostalim; blok u toku ostaje kakav je napravljen | #200 |
 | [Dve složene vežbe za naprednog](advanced-two-compounds.md) | Napredni je u hipertrofiji imao jednu složenu vežbu po treningu, pa Upper/Lower nije imao veslanje; sada ima dve, a mrtvo dizanje van bloka snage najviše 4 serije | #201 |
+| [Lični šablon prati ono što si upisao](custom-template-default.md) | Uz lični šablon čarobnjak prvo predlaže „Prati moj šablon“, a editor kaže u kojoj nedelji bloka upisani brojevi stoje | #202 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno
