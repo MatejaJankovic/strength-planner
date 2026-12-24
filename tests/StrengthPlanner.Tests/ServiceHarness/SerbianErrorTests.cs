@@ -10,13 +10,13 @@ namespace StrengthPlanner.Tests.ServiceHarness;
 /// </summary>
 public class SerbianErrorTests
 {
-    /// <summary>An address may be valid and still hold a character Identity does not take in a user name.</summary>
+    /// <summary>The registration screen takes an apostrophe in an address, and Identity does not take it in a user name.</summary>
     [Fact]
     public async Task AnAddressIdentityDoesNotTake_IsRefusedInSerbian()
     {
         using var harness = new AccountHarness();
 
-        var refusal = await Assert.ThrowsAsync<AuthException>(() => harness.Register("žika@example.test"));
+        var refusal = await Assert.ThrowsAsync<AuthException>(() => harness.Register("o'neil@example.test"));
 
         Assert.Equal(
             "Email adresa sme da ima samo slova engleske abecede, cifre i znakove - . _ @ +",
