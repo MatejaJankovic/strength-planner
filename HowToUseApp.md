@@ -146,8 +146,8 @@ U bloku snage izolacija ima najviše 4 serije, pa je ispod više njih:
 - **Full Body (3 dana):** gornja leđa 3,5 do 5 naspram 6, jer nijedna od dve složene vežbe nije veslanje, i zadnja loža 5,5
   do 6,5 naspram 7. U lakšim nedeljama periodizovanog bloka (prva linearnog, prve dve obrnutog) malo ispod su i grudi,
   bočni deltoid i biceps. Listovi i trbuh nemaju vežbu, kao ni na ostalim Full Body šablonima;
-- **Push/Pull/Legs (3 dana):** najviše manjka: grudi 11, latovi 3 do 5, kvadriceps i biceps 7 do 9, listovi 8, trbuh 4. Za
-  snagu uzmi šablon sa više dana;
+- **Full Body (2 dana)** i **Push/Pull/Legs (3 dana)** su ispod za većinu mišića: leđa, biceps, kvadriceps, gluteuse, listove i
+  trbuh. Za snagu uzmi šablon sa više treninga;
 - **Upper/Lower + Push/Pull/Legs:** listovi (8); **Legs Specialization:** bočni deltoid (8).
 
 Upper/Lower, sa četiri dana ili x3, je najbolji izbor za naprednog.
