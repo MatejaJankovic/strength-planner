@@ -54,6 +54,7 @@ string Year(
         for (var week = 0; week < 48;)
         {
             (decimal LiftedKg, decimal ProgressionKg, LoadPrescription Prescription)? last = null;
+            var trained = new Stack<LoadPrescription>();
 
             for (var weekOfBlock = 1; weekOfBlock <= Periodization.DurationWeeks(model); weekOfBlock++, week++)
             {
@@ -93,11 +94,13 @@ string Year(
                     relativeLoad += (double)loadKg / strengthKg;
                 }
 
-                // Bez popusta se i procena čita bez njega, kao pre ove izmene.
-                if (calculator.BestPlanningEstimate(sets, allowance ? asked.Sets : 1) is { } estimateKg)
+                // Bez popusta je propis jedna serija, pa se i procena čita kao pre ove izmene.
+                if (calculator.BestPlanningEstimate(sets, SetFatigue.SetsBehindTheLoad(prescription, trained)) is { } estimateKg)
                 {
                     records.Add(new OneRepMaxSample(Math.Round(estimateKg, 2), OneRepMaxSource.Estimated, now));
                 }
+
+                trained.Push(prescription);
 
                 last = (
                     loadKg,

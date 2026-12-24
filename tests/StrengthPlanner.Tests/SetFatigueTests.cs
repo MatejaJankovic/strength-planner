@@ -4,34 +4,37 @@ using StrengthPlanner.Domain.Enums;
 namespace StrengthPlanner.Tests;
 
 /// <summary>
-/// Popust za broj serija ide u oba smera: težina za više serija iz maksimuma, i maksimum iz serije koja nije bila prva.
+/// Popust za broj serija ide u oba smera: težina za više serija iz maksimuma, i maksimum iz serija odrađenih na toj težini.
 /// </summary>
 public class SetFatigueTests
 {
     private static readonly E1RmCalculator Calculator = new();
 
     /// <summary>
-    /// 72,5 kg x 8 uz RIR 1 je maksimum od 94,25; ista serija kao četvrta po redu traži 97,16. Lakša serija pre nje (zagrevanje) se
-    /// ne broji, a ni serija preko propisanih: balansiranje ume da doda dve.
+    /// 72,5 kg x 8 uz RIR 1 je maksimum od 94,25. Kad je težina računata za četiri serije, poslednja odrađena traži 97,16, bilo da
+    /// ih je bilo četiri, dve (balansiranje ume da skine) ili šest (ume i da doda). Zagrevanje pre njih ne menja ništa.
     /// </summary>
     [Theory]
-    [InlineData(1, 4, 0, 94.25)]
+    [InlineData(1, 1, 0, 94.25)]
+    [InlineData(4, 1, 0, 94.25)]
+    [InlineData(1, 4, 0, 97.16)]
+    [InlineData(2, 4, 0, 97.16)]
     [InlineData(4, 4, 0, 97.16)]
     [InlineData(6, 4, 0, 97.16)]
     [InlineData(4, 4, 2, 97.16)]
-    [InlineData(1, 4, 2, 94.25)]
-    public void ALaterSet_SaysMoreThanTheFirst(int sets, int prescribedSets, int warmUps, decimal expectedKg)
+    public void TheLastSet_IsReadAsTheLastOneTheLoadWasWorkedOutFor(
+        int sets, int setsBehindTheLoad, int warmUps, decimal expectedKg)
     {
         var logged = Enumerable.Repeat(new LoggedSet(40m, 8, 3), warmUps)
             .Concat(Enumerable.Repeat(new LoggedSet(72.5m, 8, 1), sets))
             .ToList();
 
-        Assert.Equal(expectedKg, Math.Round(Calculator.BestPlanningEstimate(logged, prescribedSets)!.Value, 2));
-        // Prikazana procena ne zna za redosled, pa je ista za jednu i za šest serija.
+        Assert.Equal(expectedKg, Math.Round(Calculator.BestPlanningEstimate(logged, setsBehindTheLoad)!.Value, 2));
+        // Prikazana procena ne zna za broj serija.
         Assert.Equal(94.25m, Calculator.BestEstimate(logged));
     }
 
-    /// <summary>Ko se stvarno umara čita se iz prve serije: 8 uz RIR 2, 1, 0, 0.</summary>
+    /// <summary>Ko se stvarno umara čita se iz prve serije: 8 uz RIR 2, 1, 0, pa 7 do otkaza.</summary>
     [Fact]
     public void WhenTheLaterSetsAreHarder_TheFirstOneDecides()
     {
@@ -40,87 +43,181 @@ public class SetFatigueTests
         Assert.Equal(Calculator.BestEstimate(logged), Calculator.BestPlanningEstimate(logged, 4));
     }
 
+    /// <summary>Serija koja nije poslednja broji se po svom rednom broju: druga od četiri nosi 1%, ne 3%.</summary>
+    [Fact]
+    public void ASetInBetween_CountsByItsOwnNumber()
+    {
+        LoggedSet[] logged = [new(75m, 8, 1), new(75m, 8, 1), new(75m, 7, 0), new(75m, 6, 0)];
+
+        Assert.Equal(97.5m / 0.99m, Calculator.BestPlanningEstimate(logged, 4));
+    }
+
     [Fact]
     public void ASetTooFarFromFailure_IsNoEvidenceHereEither()
     {
         Assert.Null(Calculator.BestPlanningEstimate([new LoggedSet(60m, 8, 5), new LoggedSet(60m, 15, 1)], 2));
     }
 
+    /// <summary>Težina preuzeta iz ranije nedelje računata je za njene serije, dokle god je propis isti.</summary>
+    [Fact]
+    public void ALoadTakenOver_WasWorkedOutForTheSetsOfTheFirstWeekOfTheRun()
+    {
+        var current = new LoadPrescription(8, 12, 1, 6);
+        LoadPrescription[] earlier = [new(8, 12, 1, 5), new(8, 12, 1, 4), new(6, 10, 1, 3), new(8, 12, 1, 2)];
+
+        Assert.Equal(4, SetFatigue.SetsBehindTheLoad(current, earlier));
+        Assert.Equal(6, SetFatigue.SetsBehindTheLoad(current, earlier.Skip(2)));
+        Assert.Equal(6, SetFatigue.SetsBehindTheLoad(current, []));
+    }
+
+    /// <summary>Kako vežbač radi ono što mu je nuđeno; brojevi u serijama su uvek oni iz forme.</summary>
+    public enum Habit
+    {
+        AsAsked,
+        OneSetLess,
+        TwoSetsLess,
+        TwoSetsMore,
+        LighterSetsBefore,
+        LighterSetsAfter
+    }
+
     /// <summary>
-    /// Vežbač godinu dana upisuje tačno ono što forma nudi: dno opsega uz ciljni RIR, u svakoj seriji. Snaga mu se po tim serijama
+    /// Vežbač dve godine upisuje tačno ono što forma nudi: dno opsega uz ciljni RIR, u svakoj seriji. Snaga mu se po tim serijama
     /// ne menja, pa ni početna težina bloka ne sme. Dok se maksimum čitao kao da je svaka serija prva, ravan blok je sa 95 kg
-    /// za godinu dana pao na 72,5 (pregled #205). Balansiranje dodaje dve serije preko propisa, i ni to ne sme da gura naviše.
+    /// za godinu dana pao na 72,5 (prvi pregled #205). Dok se čitao po rednom broju serije, padao je svako ko uradi seriju
+    /// manje, a rastao je obrnut blok koji istoj težini doda seriju (drugi pregled).
     ///
-    /// Obrnut blok na kraju nosi istu težinu sa više serija, pa drugi blok ume da krene jedan korak više. Od njega je isto.
+    /// Više maksimuma i koraka je namerno: jedan broj (130 kg na 2,5) je drugi od ta dva kvara sakrio u zaokruživanju.
+    /// Drugi blok sme da se razlikuje od prvog za korak, jer prvi polazi od unetog maksimuma; od njega je isto.
     /// </summary>
     [Theory]
     [MemberData(nameof(Blocks))]
-    public void LoggingExactlyWhatIsAsked_KeepsTheStartOfEveryBlock(
-        Goal goal, PeriodizationModel model, int baseSets, int setsAddedByBalancing, decimal bodyweightKg)
+    public void ConfirmingTheForm_KeepsTheStartOfEveryBlock(Goal goal, PeriodizationModel model, Habit habit)
     {
-        const decimal StepKg = 2.5m;
-        var (repsMin, repsMax) = goal == Goal.Strength ? (3, 6) : (8, 12);
-        var records = new List<OneRepMaxSample> { new(130m, OneRepMaxSource.Manual, DateTime.UnixEpoch) };
+        var moved = new List<string>();
+
+        foreach (var (stepKg, bodyweightKg) in new[] { (2.5m, 0m), (5m, 0m), (2m, 0m), (1m, 51.2m), (1m, 80m) })
+        foreach (var baseSetsByDay in new[] { new[] { 1 }, new[] { 3 }, new[] { 4 }, new[] { 6 }, new[] { 3, 4 } })
+        for (var maximumKg = 130m; maximumKg <= 300m; maximumKg += 32.5m)
+        {
+            var starts = BlockStarts(goal, model, habit, baseSetsByDay, stepKg, bodyweightKg, maximumKg);
+
+            if (starts.Skip(1).Any(startKg => startKg != starts[1]) || Math.Abs(starts[1] - starts[0]) > stepKg)
+            {
+                moved.Add($"{maximumKg} kg, korak {stepKg}, telo {bodyweightKg}, serija {string.Join("+", baseSetsByDay)}: "
+                          + string.Join(" ", starts));
+            }
+        }
+
+        Assert.True(moved.Count == 0, string.Join(Environment.NewLine, moved.Take(10)));
+    }
+
+    public static TheoryData<Goal, PeriodizationModel, Habit> Blocks()
+    {
+        var data = new TheoryData<Goal, PeriodizationModel, Habit>();
+        foreach (var goal in Enum.GetValues<Goal>())
+        foreach (var model in Enum.GetValues<PeriodizationModel>())
+        foreach (var habit in Enum.GetValues<Habit>())
+        {
+            // Blok održavanja je uvek ravan.
+            if (goal == Goal.Maintenance && model != PeriodizationModel.Flat)
+            {
+                continue;
+            }
+
+            data.Add(goal, model, habit);
+        }
+
+        return data;
+    }
+
+    /// <summary>Težina prve nedelje svakog bloka kroz dve godine; vežba može da bude na dva dana sa različitim brojem serija.</summary>
+    private static List<decimal> BlockStarts(
+        Goal goal,
+        PeriodizationModel model,
+        Habit habit,
+        IReadOnlyList<int> baseSetsByDay,
+        decimal stepKg,
+        decimal bodyweightKg,
+        decimal maximumKg)
+    {
+        var goalPrescription = GoalPrescriptions.ForGoal(goal);
+        var records = new List<OneRepMaxSample> { new(maximumKg, OneRepMaxSource.Manual, DateTime.UnixEpoch) };
         var starts = new List<decimal>();
 
-        for (var week = 0; week < 48;)
+        for (var week = 0; week < 104;)
         {
-            (decimal LiftedKg, decimal ProgressionKg, LoadPrescription Prescription)? last = null;
+            var last = new (decimal LiftedKg, decimal ProgressionKg)?[baseSetsByDay.Count];
+            var trained = baseSetsByDay.Select(_ => new Stack<LoadPrescription>()).ToList();
 
             for (var weekOfBlock = 1; weekOfBlock <= Periodization.DurationWeeks(model); weekOfBlock++, week++)
+            for (var day = 0; day < baseSetsByDay.Count; day++)
             {
                 var asked = Periodization.ForWeek(
-                    model, weekOfBlock, repsMin, repsMax, GoalPrescriptions.ForGoal(goal).TargetRir, baseSets);
+                    model,
+                    weekOfBlock,
+                    goalPrescription.RepRangeMin,
+                    goalPrescription.RepRangeMax,
+                    goalPrescription.TargetRir,
+                    baseSetsByDay[day]);
                 if (asked.IsDeload)
                 {
                     continue;
                 }
 
-                var now = DateTime.UnixEpoch.AddDays(7 * week + 1);
+                var now = DateTime.UnixEpoch.AddDays(7 * week + 1 + 3 * day);
                 var prescription = new LoadPrescription(asked.RepRangeMin, asked.RepRangeMax, asked.TargetRir, asked.Sets);
-                var maximumKg = OneRepMaxBaseline.Select(
+                var baselineKg = OneRepMaxBaseline.Select(
                     records, now, TrainingConstants.OneRepMaxLookbackDays, allowStaleFallback: true)!.Value;
-                var loadKg = last is { } done
+                var loadKg = last[day] is { } done
                     ? NextWeekLoad.For(
-                        done.LiftedKg, done.ProgressionKg, done.Prescription, prescription, false, maximumKg, StepKg, bodyweightKg)!.Value
-                    : StartingLoad.FromOneRepMax(Calculator, maximumKg, prescription, bodyweightKg, StepKg)!.Value;
+                        done.LiftedKg, done.ProgressionKg, trained[day].Peek(), prescription, false, baselineKg, stepKg, bodyweightKg)!.Value
+                    : StartingLoad.FromOneRepMax(Calculator, baselineKg, prescription, bodyweightKg, stepKg)!.Value;
 
-                if (last is null)
+                if (weekOfBlock == 1 && day == 0)
                 {
                     starts.Add(loadKg);
                 }
 
-                var sets = Enumerable
-                    .Repeat(new LoggedSet(loadKg, asked.RepRangeMin, asked.TargetRir, false, bodyweightKg), asked.Sets + setsAddedByBalancing)
-                    .ToList();
+                var sets = Logged(habit, loadKg, prescription, stepKg, bodyweightKg);
                 records.Add(new OneRepMaxSample(
-                    Math.Round(Calculator.BestPlanningEstimate(sets, asked.Sets)!.Value, 2), OneRepMaxSource.Estimated, now));
-                last = (
-                    loadKg,
+                    Math.Round(
+                        Calculator.BestPlanningEstimate(sets, SetFatigue.SetsBehindTheLoad(prescription, trained[day]))!.Value, 2),
+                    OneRepMaxSource.Estimated,
+                    now));
+
+                var working = WorkingLoad.Select(sets)!;
+                last[day] = (
+                    working.ReferenceWeightKg,
                     new ProgressionEngine().ComputeNext(
-                        loadKg, sets.Select(set => set.ToWorkingSet()).ToList(), asked.TargetRir, asked.RepRangeMin,
-                        asked.RepRangeMax, StepKg, bodyweightKg).NextWeightKg,
-                    prescription);
+                        working.ReferenceWeightKg, working.WorkingSets, asked.TargetRir, asked.RepRangeMin, asked.RepRangeMax,
+                        stepKg, bodyweightKg, GoalPrescriptions.StepsLoadAtTopOfRange(goal)).NextWeightKg);
+                trained[day].Push(prescription);
             }
         }
 
-        var settledKg = starts[1];
-        Assert.All(starts.Skip(1), startKg => Assert.Equal(settledKg, startKg));
-        Assert.InRange(settledKg - starts[0], 0m, model == PeriodizationModel.Inverse ? StepKg : 0m);
+        return starts;
     }
 
-    public static TheoryData<Goal, PeriodizationModel, int, int, decimal> Blocks()
+    private static List<LoggedSet> Logged(
+        Habit habit, decimal loadKg, LoadPrescription asked, decimal stepKg, decimal bodyweightKg)
     {
-        var data = new TheoryData<Goal, PeriodizationModel, int, int, decimal>();
-        foreach (var goal in new[] { Goal.Hypertrophy, Goal.Strength })
-        foreach (var model in new[] { PeriodizationModel.Flat, PeriodizationModel.LinearRising, PeriodizationModel.Inverse })
-        foreach (var baseSets in new[] { 1, 3, 4, 6 })
-        foreach (var added in new[] { 0, 2 })
-        foreach (var bodyweightKg in new[] { 0m, 51.2m })
+        var heavy = habit switch
         {
-            data.Add(goal, model, baseSets, added, bodyweightKg);
-        }
+            Habit.OneSetLess => asked.Sets - 1,
+            Habit.TwoSetsLess => asked.Sets - 2,
+            Habit.TwoSetsMore => asked.Sets + 2,
+            Habit.LighterSetsBefore or Habit.LighterSetsAfter => 1,
+            _ => asked.Sets
+        };
+        var lighterKg = Math.Max(0m, WeightMath.FloorToStep(loadKg * 0.8m, stepKg));
+        var lighter = habit is Habit.LighterSetsBefore or Habit.LighterSetsAfter ? asked.Sets - 1 : 0;
 
-        return data;
+        var heavySets = Enumerable.Repeat(Set(loadKg), Math.Max(1, heavy));
+        var lighterSets = Enumerable.Repeat(Set(lighterKg), lighter);
+
+        return (habit == Habit.LighterSetsBefore ? lighterSets.Concat(heavySets) : heavySets.Concat(lighterSets)).ToList();
+
+        LoggedSet Set(decimal weightKg) => new(weightKg, asked.RepRangeMin, asked.TargetRir, false, bodyweightKg);
     }
 }

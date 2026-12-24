@@ -124,6 +124,7 @@ public sealed class SessionOutcomes
             group => group.Key,
             group => group.Max(record => record.ValueKg));
 
+        var earlierPrescriptions = await LoadEarlierPrescriptionsAsync(userId, session, exerciseIds, cancellationToken);
         var summaries = new List<CompletedExerciseSummaryDto>();
         var liftedByPlanId = new Dictionary<Guid, LiftedLoad>();
 
@@ -173,7 +174,9 @@ public sealed class SessionOutcomes
                 : EstimateBestOneRepMax(logs);
             var planningEstimate = bestEstimate is null
                 ? null
-                : _e1RmCalculator.BestPlanningEstimate(logs.Select(SessionLoadInputs.ToLoggedSet).ToList(), plan.PrescribedSets);
+                : _e1RmCalculator.BestPlanningEstimate(
+                    logs.Select(SessionLoadInputs.ToLoggedSet).ToList(),
+                    SetFatigue.SetsBehindTheLoad(SessionLoadInputs.PrescriptionOf(plan), earlierPrescriptions[plan.ExerciseId]));
             if (bestEstimate.HasValue)
             {
                 bestEstimate = PersonalRecord.AsStored(bestEstimate.Value);
@@ -315,6 +318,33 @@ public sealed class SessionOutcomes
         }
 
         return new SessionOutcome(summaries, nextPlans, liftedByPlanId);
+    }
+
+    /// <summary>
+    /// What the earlier training weeks of the block asked of each exercise on this day, newest first, for the weeks in which
+    /// it was trained (<see cref="SetFatigue.SetsBehindTheLoad"/>). An exercise done for time has no load to work out.
+    /// </summary>
+    private async Task<ILookup<Guid, LoadPrescription>> LoadEarlierPrescriptionsAsync(
+        Guid userId,
+        WorkoutSession session,
+        IReadOnlyCollection<Guid> exerciseIds,
+        CancellationToken cancellationToken)
+    {
+        var plans = await _db.ExercisePlans
+            .AsNoTracking()
+            .Where(plan => exerciseIds.Contains(plan.ExerciseId)
+                           && plan.Exercise.Type != ExerciseType.Timed
+                           && plan.WorkoutSession.DayLabel == session.DayLabel
+                           && plan.WorkoutSession.Status == SessionStatus.Completed
+                           && !plan.WorkoutSession.TrainingWeek.IsDeload
+                           && plan.WorkoutSession.TrainingWeek.MesocycleId == session.TrainingWeek.MesocycleId
+                           && plan.WorkoutSession.TrainingWeek.WeekNumber < session.TrainingWeek.WeekNumber
+                           && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
+                           && plan.SetLogs.Any())
+            .OrderByDescending(plan => plan.WorkoutSession.TrainingWeek.WeekNumber)
+            .ToListAsync(cancellationToken);
+
+        return plans.ToLookup(plan => plan.ExerciseId, SessionLoadInputs.PrescriptionOf);
     }
 
     /// <summary>

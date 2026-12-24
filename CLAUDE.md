@@ -1311,9 +1311,11 @@ Measurements and mistakes from this round worth remembering:
    average of the sets instead of all of them changes almost nothing and was not.
 5. **An allowance applied one way is a ratchet.** The first version took 1% per set off the load and read the maximum back from
    those sets as if each had been fresh, so a lifter who logged exactly what the form offers went from 95 to 72.5 kg in a year.
-   The simulated lifter, who logs what they can really do, never showed it; review did. The two directions are now exact inverses
-   (`SetFatigue`), the record keeps a planning value next to the shown one, and a test runs a year of blocks. Simulate the
-   lifter who confirms the defaults, not only the honest one.
+   The simulated lifter, who logs what they can really do, never showed it; review did. The first repair counted each set by its own
+   number and was a ratchet twice more: down for whoever did a set fewer (balancing asks for that itself), up in a block that adds
+   a set to the same load. Its test hid the second behind one maximum on one step. The two directions are now exact inverses
+   (`SetFatigue`), the record keeps a planning value next to the shown one, and a test runs two years of blocks over many
+   maxima, steps and habits. Simulate the lifter who confirms the defaults, not only the honest one.
 
 Deliberately **out of scope**: i18n, undulating periodization,
 opening the app with no network (new sets wait on the phone and are sent later; installing to the home screen exists since round 19), changing an already-generated block's periodization model, and peaking (a

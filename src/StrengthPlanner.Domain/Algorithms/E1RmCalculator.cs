@@ -112,12 +112,18 @@ public sealed class E1RmCalculator
     /// one in reserve in the fourth set take a stronger lifter than the same eight in the first, by the allowance a load
     /// for four sets is given (<see cref="SetFatigue"/>).
     ///
-    /// Never shown and never a record: one more set at the same load would raise it. Earlier sets count only if they were at
-    /// least as heavy, so a warm-up that was logged does not. No set counts for more than
-    /// <paramref name="prescribedSets"/>: balancing may ask for two more than the load was worked out for, and a lifter
-    /// who logged them as asked would be planned heavier in every block.
+    /// The last set at a load is read as the last one the load was worked out for, however many were done: the lifter ended
+    /// there and still had that much left. Counted by its own number, a session of three sets instead of four
+    /// - which balancing itself may ask for - was planned 1% lighter in every block, and one of six 2% heavier.
+    ///
+    /// Never shown and never a record: the same set would then be a new maximum in a week that merely asks for more. Only sets at least as heavy count
+    /// before or after another, so a logged warm-up does not.
     /// </summary>
-    public decimal? BestPlanningEstimate(IReadOnlyList<LoggedSet> sets, int prescribedSets)
+    /// <param name="sets">The sets of one exercise in the order they were done.</param>
+    /// <param name="setsBehindTheLoad">
+    /// Number of sets the allowance of this load was taken for (<see cref="SetFatigue.SetsBehindTheLoad"/>).
+    /// </param>
+    public decimal? BestPlanningEstimate(IReadOnlyList<LoggedSet> sets, int setsBehindTheLoad)
     {
         ArgumentNullException.ThrowIfNull(sets);
 
@@ -131,8 +137,11 @@ public sealed class E1RmCalculator
                 continue;
             }
 
-            var number = 1 + sets.Take(index).Count(earlier => earlier.TotalLoadKg >= set.TotalLoadKg);
-            var planning = estimate / SetFatigue.ShareLeft(Math.Min(number, prescribedSets));
+            var isLast = !sets.Skip(index + 1).Any(later => later.TotalLoadKg >= set.TotalLoadKg);
+            var number = isLast
+                ? setsBehindTheLoad
+                : 1 + sets.Take(index).Count(earlier => earlier.TotalLoadKg >= set.TotalLoadKg);
+            var planning = estimate / SetFatigue.ShareLeft(Math.Min(number, setsBehindTheLoad));
             if (best is null || planning > best.Value)
             {
                 best = planning;
