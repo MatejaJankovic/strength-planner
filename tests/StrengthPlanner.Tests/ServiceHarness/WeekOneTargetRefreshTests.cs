@@ -85,13 +85,13 @@ public class WeekOneTargetRefreshTests
 
         await using (var db = database.NewContext())
         {
-            await new OneRepMaxService(db).AddManualAsync(database.UserId, new() { ExerciseId = row, ValueKg = 81m });
+            await new OneRepMaxService(db).AddManualAsync(database.UserId, new() { ExerciseId = row, ValueKg = 82m });
         }
 
-        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), 81m, 8, 1, 0m, 5m);
+        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), 82m, 8, 1, 0m, 5m);
 
         await using var read = database.NewContext();
-        Assert.NotEqual(StartingLoad.FromOneRepMax(new E1RmCalculator(), 81m, 8, 1, 0m, 2.5m), expected);
+        Assert.NotEqual(StartingLoad.FromOneRepMax(new E1RmCalculator(), 82m, 8, 1, 0m, 2.5m), expected);
         Assert.Equal(expected, await TargetOf(read, plans.Planned));
     }
 

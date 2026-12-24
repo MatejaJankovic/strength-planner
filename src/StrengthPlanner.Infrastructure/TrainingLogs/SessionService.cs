@@ -732,20 +732,23 @@ public class SessionService : ISessionService
             .ToDictionary(entry => entry.ExerciseId, entry => entry.ValueKg!.Value);
 
         var week = session.TrainingWeek;
+
+        // Kad je vežba zamenjena samo za jedan trening, njena težina za taj trening čeka u ReplacedTargetWeightKg.
         var earlierTargets = await _db.ExercisePlans
             .AsNoTracking()
-            .Where(plan => exerciseIds.Contains(plan.ExerciseId)
-                           && plan.TargetWeightKg != null
+            .Where(plan => exerciseIds.Contains(plan.ReplacedExerciseId ?? plan.ExerciseId)
+                           && (plan.ReplacedExerciseId == null ? plan.TargetWeightKg : plan.ReplacedTargetWeightKg) != null
                            && plan.WorkoutSession.TrainingWeek.MesocycleId == week.MesocycleId
                            && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
                            && plan.WorkoutSession.TrainingWeek.WeekNumber <= week.WeekNumber
                            && !plan.WorkoutSession.TrainingWeek.IsDeload)
             .Select(plan => new
             {
-                plan.ExerciseId,
+                ExerciseId = plan.ReplacedExerciseId ?? plan.ExerciseId,
                 plan.WorkoutSession.DayLabel,
                 plan.WorkoutSession.TrainingWeek.WeekNumber,
-                TargetWeightKg = plan.TargetWeightKg!.Value,
+                TargetWeightKg = (plan.ReplacedExerciseId == null ? plan.TargetWeightKg : plan.ReplacedTargetWeightKg)!.Value,
+                WasLifted = plan.ReplacedExerciseId == null && plan.SetLogs.Any(),
                 Prescription = new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir)
             })
             .ToListAsync(cancellationToken);
@@ -763,10 +766,13 @@ public class SessionService : ISessionService
                 .ThenByDescending(target => target.DayLabel == session.DayLabel)
                 .FirstOrDefault();
 
-            // Isto pitanje kao kad se trening završi: laku bučicu maksimum ne sme da prebaci na korak koji nije zarađen ni
-            // onda kad je prethodni trening preskočen.
+            // Ranija težina, a ne maksimum, u tri slučaja: opseg preko Epley granice, gde je maksimum na zapisu star; deload,
+            // koji je 90% pune težine i kad je nedelja pre njega preskočena (iz maksimuma bi u bloku održavanja ostala
+            // puna); i težina koju je progresija upisala za isti propis, a trening nije odrađen - zarađen korak čeka.
             if (earlier is not null
-                && NextWeekLoad.CarriesTheLift(earlier.TargetWeightKg, bodyweightLoadKg, weightStepKg, earlier.Prescription))
+                && (week.IsDeload
+                    || plan.RepRangeMax > TrainingConstants.EpleyRepCap
+                    || (!earlier.WasLifted && earlier.Prescription.Matches(SessionLoadInputs.PrescriptionOf(plan)))))
             {
                 var carried = NextWeekLoad.For(
                     earlier.TargetWeightKg,

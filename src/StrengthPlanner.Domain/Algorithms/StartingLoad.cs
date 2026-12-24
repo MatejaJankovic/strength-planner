@@ -34,7 +34,7 @@ public static class StartingLoad
             return bodyweightLoadKg > 0 ? 0m : null;
         }
 
-        return BodyweightLoad.AddedTarget(
+        return BodyweightLoad.AddedTargetWithin(
             calculator.WorkingLoadFor(oneRepMaxKg.Value, repRangeMin, targetRir),
             bodyweightLoadKg,
             weightStepKg);

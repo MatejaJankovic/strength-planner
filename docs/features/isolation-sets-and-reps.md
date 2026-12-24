@@ -21,13 +21,34 @@ najduži trening 25 umesto 31, a izolacije najviše 4 × 6–10 umesto 6 × 8–
 - **Granica se pamti uz plan** (`ExercisePlan.MaxSets`). Predlog serija se računa ponovo posle svakog završenog treninga, pa bi
   granica pročitana iz pravila prekrojila blok koji je u toku. Zatečeni planovi nemaju upisanu granicu, pa rade kao i do sada.
 - **Blok održavanja ima 5**, kao hipertrofija: cilja MEV, a napredni do njega sa dve izolacije nedeljno ne stiže sa 4.
-- **Laka bučica ne dobija korak koji nije zaradila.** Kad sledeća nedelja ima drugi propis, težina se izvodi iz maksimuma. Za
-  lake tegove je to značilo skok zaokruživanjem: 8 kg, dve nedelje po 12 ponavljanja, pa u trećoj 10 kg i samo četiri
-  ponavljanja. Izolacije sa 10–20 to nisu osećale, jer iznad 12 ponavljanja težina ide iz samog treninga. Sada tako ide i kad korak
-  ne staje u propis, i kad se trening završi i kad je prethodni preskočen. Ako sledeća nedelja ima više dno opsega (obrnut
-  blok), uzima se lakša od dve težine. To važi i za lake složene vežbe u opsegu 8–12, kod kojih je greška postojala i ranije.
+- **Težina iz maksimuma se zaokružuje naniže**, za sve vežbe: početna, i kad sledeća nedelja ima drugi propis. Vidi ispod.
 
 Opseg preko 12 ponavljanja i dalje postoji: nose ga ranije napravljeni blokovi, a izolacija u ličnom šablonu sme do 20.
+
+## Zašto je u istoj izmeni i zaokruživanje
+
+Dok su izolacije išle 10–20, njihova težina se između nedelja nosila iz samog treninga, jer serije preko 12 ponavljanja ne
+upisuju procenu maksimuma. Sa 8–12 idu istim putem kao složene vežbe: iz maksimuma i propisa sledeće nedelje, zaokruženo na
+**najbliži** korak. Na šipci to pomera težinu za manje od jednog ponavljanja, a na bučici za ceo propis: 8 kg, dve nedelje po 12
+ponavljanja, pa 9 kg iz računa postaje 10, i ostaju četiri ponavljanja u opsegu 8–12.
+
+Prvi pokušaj je bio posebno pravilo za lake tegove. Tri pregleda su redom našla mesta na kojima ne važi (trening otvoren posle
+preskočenog, obrnut blok, zamena vežbe za jedan trening, težine odmah iznad granice), jer je krpilo posledicu. Uzrok je što se
+broj koji je **najviše što procena dozvoljava** zaokruživao naviše. Zato se sada zaokružuje naniže, a posebnog pravila nema.
+Korak koji je progresija dala na vrhu opsega ostaje, osim kad sledeća nedelja traži više ponavljanja (obrnut blok).
+
+Izmereno pravim `ProgressionEngine` i `NextWeekLoad` kroz godinu dana blokova 8–12, maksimumi od 40 do 200 kg na koraku od 2,5 kg.
+Pretpostavke modela: vežbač napreduje 0,25% nedeljno i slabi 2% po seriji.
+
+| Blok | Serija do otkaza | Serija ispod dna opsega | Težina, % maksimuma |
+|---|---|---|---|
+| Ravan, 4 serije | 42,6% → 34,0% | 14,8% → 8,1% | 74,2 → 73,7 |
+| Linearan, 4 serije | 58,4% → 45,0% | 33,9% → 23,1% | 76,6 → 75,6 |
+
+Ostatak dolazi od umora između serija, koji propis ne računa. To je posebna stavka plana.
+
+Usput je ispravljen i deload posle preskočene nedelje: ekran ga je računao iz maksimuma, pa je u bloku održavanja ostajala puna
+težina. Sada je 90% ranije težine, kao i kad je nedelja odrađena.
 
 ## Cena
 

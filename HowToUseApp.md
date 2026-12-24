@@ -1391,9 +1391,10 @@ i deload.
 **Periodizovane nedelje.** Kad se propis menja iz nedelje u nedelju (linearan i obrnut
 model), opterećenje se ne prenosi kroz „+ jedan korak" nego se ponovo izvodi iz najsvežije
 procene 1RM-a i propisa te nedelje. Nedelja koja pada sa 10 na 5 ponavljanja mora da bude
-osetno teža, a ne ista uvećana za korak. Izuzetak je lak teg, kod koga jedan korak ne staje u opseg (vidi „Korak mora da
-stane u ono što serija može"): tada sledeća nedelja polazi od težine koju si podigao, pa korak dolazi tek kad ga ponavljanja
-zarade.
+osetno teža, a ne ista uvećana za korak. Tako dobijena težina se
+zaokružuje **naniže** na korak vežbe, kao i početna: iz maksimuma od 100 kg za 8 ponavljanja uz RIR 1 izlazi 76,9 kg, pa
+dobijaš 75, a ne 77,5. Zaokruživanje naviše bi potrošilo rezervu pre prve serije, a laku bučicu bi diglo za ceo korak koji
+nisi zaradio. Korak koji si zaradio na vrhu opsega ostaje, osim kad sledeća nedelja traži više ponavljanja.
 
 **Granica od 12 ponavljanja pomera opseg, ne sužava ga.** Nedelja koja bi propisala više od
 12 ponavljanja se spusti nazad i **zadrži širinu** tvog opsega, a ponavljanja koja granica

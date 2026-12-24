@@ -10,6 +10,13 @@ public static class TrainingConstants
     public const decimal MaxCorrection = 0.10m;
 
     /// <summary>
+    /// How far above a load derived from a maximum the next step may sit and still count as reached. The maximum is
+    /// stored with two decimals (<see cref="OneRepMaxDecimals"/>), so a load read back from it is off by up to half a
+    /// hundredth of a kilogram.
+    /// </summary>
+    public const decimal LoadRoundingToleranceKg = 0.01m;
+
+    /// <summary>
     /// How many reps harder than its target reserve a session below the range floor must have
     /// been before a downward correction that rounding erased moves the load down by a whole
     /// step.

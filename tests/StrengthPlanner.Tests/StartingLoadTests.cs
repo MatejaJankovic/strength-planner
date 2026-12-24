@@ -78,6 +78,22 @@ public class StartingLoadTests
         Assert.Equal(BodyweightLoad.AddedTarget(total, 80m, 1m), added);
     }
 
+    /// <summary>
+    /// Zaokružuje se naniže: iz maksimuma od 100 kg za 8 ponavljanja uz RIR 1 izlazi 76,9 kg, a 77,5 bi već u prvoj seriji
+    /// potrošilo rezervu. Težina koja je tačno na koraku ostaje i kad je maksimum sačuvan na dve decimale (21,33 umesto
+    /// 21,333 daje 15,9975), a spolja opterećena vežba ne ostaje bez tega.
+    /// </summary>
+    [Theory]
+    [InlineData(100, 8, 1, 2.5, 75)]
+    [InlineData(21.33, 8, 2, 2, 16)]
+    [InlineData(11.73, 8, 1, 2, 8)]
+    [InlineData(6, 8, 1, 5, 5)]
+    public void TheLoad_IsTheHeaviestTheMaximumAllows(
+        decimal oneRepMaxKg, int repRangeMin, int targetRir, decimal stepKg, decimal expectedKg)
+    {
+        Assert.Equal(expectedKg, StartingLoad.FromOneRepMax(Calculator, oneRepMaxKg, repRangeMin, targetRir, 0m, stepKg));
+    }
+
     /// <summary>Ispod sopstvene mase nema šta da se skine, pa nema ni negativnog predloga.</summary>
     [Fact]
     public void ABodyweightExercise_NeverProposesLessThanNothing()
