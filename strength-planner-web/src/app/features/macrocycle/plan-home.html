@@ -100,7 +100,7 @@
                 </p>
               } @else {
                 <p class="tblock__count">
-                  Generiše se kad prethodni blok bude gotov - da krene od tvojih tadašnjih 1RM.
+                  Generiše se kad prethodni blok bude gotov - da krene od tvojih tadašnjih maksimuma.
                 </p>
               }
 
@@ -119,7 +119,7 @@
                     </p>
                     @for (session of week.sessions; track session.id) {
                       <div class="pday">
-                        <span class="pday__name user-text">{{ session.dayLabel }}</span>
+                        <span class="pday__name user-text">{{ workoutDayName(session.dayLabel) }}</span>
                         <ul class="pday__exercises">
                           @for (plan of session.exercisePlans; track plan.id) {
                             <li class="pday__exercise">
@@ -139,7 +139,7 @@
                     </p>
                     @for (day of days; track day.name) {
                       <div class="pday">
-                        <span class="pday__name user-text">{{ day.name }}</span>
+                        <span class="pday__name user-text">{{ workoutDayName(day.name) }}</span>
                         <ul class="pday__exercises">
                           @for (exercise of day.exercises; track exercise) {
                             <li class="pday__exercise"><span>{{ exercise }}</span></li>
@@ -247,7 +247,7 @@
       @if (blocks().length > 0) {
       <p class="card__hint">
         Blok traje 4 nedelje ako je ravan, 6 ako je periodizovan. Prvi kreće odmah; ostali se generišu
-        kad im dođe red, od 1RM vrednosti koje tada važe.
+        kad im dođe red, od maksimuma koji tada važe.
       </p>
 
       <div class="field">
@@ -425,7 +425,7 @@
               <ul class="tpldays">
                 @for (day of days; track day.name) {
                   <li class="tplday">
-                    <span class="tplday__name user-text">{{ day.name }}</span>
+                    <span class="tplday__name user-text">{{ workoutDayName(day.name) }}</span>
                     <span class="tplday__exercises user-text">{{ day.exercises.join(' · ') }}</span>
                   </li>
                 }
@@ -449,7 +449,7 @@
         <p class="wizard__warning" role="alert">
           <mat-icon aria-hidden="true">warning_amber</mat-icon>
           <span class="user-text">
-            Plan <strong>„{{ current.name }}"</strong> prestaje da bude aktivan. Ne briše se -
+            Plan <strong>„{{ current.name }}“</strong> prestaje da bude aktivan. Ne briše se -
             odrađeni treninzi i procene maksimuma ostaju - ali se na njega više ne vraćaš kroz
             ekran „Trening". Nastaviti?
           </span>

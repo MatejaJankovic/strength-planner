@@ -23,6 +23,7 @@ import { prescriptionLabel } from '../../shared/amount-label';
 import { Loading } from '../../shared/components/loading/loading';
 import { templateDaysFor } from './template-days';
 import { calendarDateLabel, calendarDay, dayLabel } from '../../shared/day-label';
+import { workoutDayName } from '../../shared/domain-labels';
 import { exercisesWithoutMax } from '../../shared/exercises-without-max';
 import { localIsoDate, planStartProblem } from '../../shared/local-date';
 import { plural } from '../../shared/plural';
@@ -52,6 +53,7 @@ export class PlanHome {
   /** Propis jedne serije: `8–12`, samo `5` kad je propisan tačan broj, ili `30–60 s` kad je vežba na vreme. */
   protected readonly prescription = prescriptionLabel;
   protected readonly calendarDateLabel = calendarDateLabel;
+  protected readonly workoutDayName = workoutDayName;
 
   private readonly macrocycleService = inject(MacrocycleService);
   private readonly mesocycleService = inject(MesocycleService);
@@ -664,7 +666,7 @@ export class PlanHome {
           .flatMap((week) => week.sessions)[0];
         if (first) {
           const day = first.date ? `, ${dayLabel(calendarDay(first.date))}` : '';
-          this.firstSession.set({ id: first.id, label: first.dayLabel + day });
+          this.firstSession.set({ id: first.id, label: workoutDayName(first.dayLabel) + day });
         }
 
         this.oneRepMaxService.load().subscribe({

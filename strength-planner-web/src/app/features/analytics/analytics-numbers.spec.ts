@@ -30,14 +30,17 @@ describe('brojevi u statistici', () => {
   });
 
   it('serije i cilj nedelje imaju zarez, a imenica pravi oblik', () => {
-    const item = { mev: 8, mav: 14, mrv: 20, defaultMev: 8, defaultMav: 14, defaultMrv: 20, isPersonal: false };
+    const item = { mev: 8, mav: 14, mrv: 20, defaultMev: 8, defaultMav: 14, defaultMrv: 20, isPersonal: true };
     const text = show(Volume, '/analytics/volume', [
+      { ...item, muscle: 'Upper Back', sets: 3, weekTargetSets: null, isDeloadWeek: false, status: 'below' },
       { ...item, muscle: 'Chest', sets: 12.5, weekTargetSets: 16.8, isDeloadWeek: false, status: 'optimal' },
-      { ...item, muscle: 'Back', sets: 3, weekTargetSets: null, isDeloadWeek: false, status: 'below' },
     ]);
 
     expect(text).toContain('12,5 serija');
     expect(text).toContain('cilj ove nedelje 16,8');
     expect(text).toContain('3 serije');
+    // Glave leđa dolaze iza grudi, bez obzira na redosled sa servera.
+    expect(text).toMatch(/Grudi.*Gornja leđa/);
+    expect(text).toContain('Granice za 2 mišićne grupe su prilagođene');
   });
 });

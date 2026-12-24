@@ -6,6 +6,7 @@ import {
   AddableExercisesDto,
   WorkoutSessionDto,
 } from '../../core/models/training.models';
+import { muscleLabel } from '../../shared/domain-labels';
 import { blockEditError } from './block-edit-error';
 
 let nextId = 0;
@@ -69,7 +70,7 @@ export class AddExercise {
 
   protected label(option: AddableExerciseDto): string {
     return option.primaryMuscles.length > 0
-      ? `${option.name} (${option.primaryMuscles.join(', ')})`
+      ? `${option.name} (${option.primaryMuscles.map(muscleLabel).join(', ')})`
       : option.name;
   }
 

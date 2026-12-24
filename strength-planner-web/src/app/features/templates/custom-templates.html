@@ -170,7 +170,7 @@
           class="control"
           type="text"
           maxlength="128"
-          placeholder="npr. Moj Upper/Lower"
+          placeholder="npr. Moj plan za četiri dana"
           [value]="name()"
           (input)="name.set($any($event.target).value)"
         />
@@ -345,7 +345,8 @@
         Dodaj dan
       </button>
       <p class="card__hint numeric">
-        {{ days().length }} dana · {{ exerciseCount() }} vežbi
+        {{ days().length }} {{ plural(days().length, 'dan', 'dana', 'dana') }} · {{ exerciseCount() }}
+        {{ plural(exerciseCount(), 'vežba', 'vežbe', 'vežbi') }}
       </p>
     </div>
 

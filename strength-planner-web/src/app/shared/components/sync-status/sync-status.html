@@ -3,7 +3,7 @@
     <div class="status__row">
       <mat-icon aria-hidden="true">{{ refused() > 0 ? 'error_outline' : 'cloud_off' }}</mat-icon>
       <p class="status__text" role="status">
-        Serije na telefonu: {{ items().length }}
+        Čeka slanje: {{ items().length }}
         @if (refused() > 0) {
           · neprihvaćenih: {{ refused() }}
         }
@@ -25,7 +25,7 @@
 
     @if (unsaved()) {
       <p class="status__warning" role="alert">
-        Telefon ne dozvoljava čuvanje: ne zatvaraj aplikaciju dok se serije ne pošalju.
+        Pregledač ne dozvoljava čuvanje: ne zatvaraj aplikaciju dok se serije ne pošalju.
       </p>
     }
 

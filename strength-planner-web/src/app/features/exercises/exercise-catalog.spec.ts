@@ -116,6 +116,14 @@ describe('ExerciseCatalog', () => {
     expect(component().filteredExercises().map((e: any) => e.name)).toEqual(['Bench Press']);
   });
 
+  it('oprema i mišići se pišu na srpskom, a serveru se šalju izvorne vrednosti', () => {
+    load();
+    const text = (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
+
+    expect(text).toContain('Šipka · Kvadriceps');
+    expect(text).toContain('3 vežbe u katalogu, od toga 1 tvoja.');
+  });
+
   it('izmena koraka se šalje serveru', () => {
     load();
 

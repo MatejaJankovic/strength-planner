@@ -32,7 +32,7 @@ const EXPORT_ADDRESS_LIFETIME_MS = 60_000;
 /**
  * Podešavanja: izgled aplikacije (tema), pa lozinka, email adresa, odjava i brisanje naloga.
  *
- * Izgled se menja odmah i važi samo za ovaj telefon. Ostale tri stvari dele jedno svojstvo — tiču se
+ * Izgled se menja odmah i važi samo za ovaj uređaj. Ostale tri stvari dele jedno svojstvo — tiču se
  * pristupa nalogu, a ne trenažnih podataka — pa su izdvojene sa ekrana profila, koji je sada pregled
  * i ulaz u ostale ekrane.
  */

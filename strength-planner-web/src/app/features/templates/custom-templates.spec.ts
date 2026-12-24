@@ -93,7 +93,7 @@ describe('CustomTemplates - editor ličnog šablona', () => {
       name: 'Upper/Lower',
       days: [
         {
-          name: 'Upper A',
+          name: 'Day A',
           exercises: [
             { exerciseId: 'ex-bench', sets: 4, repRangeMin: 3, repRangeMax: 6, secondsMin: null, secondsMax: null },
             { exerciseId: 'ex-raise', sets: 4, repRangeMin: 10, repRangeMax: 20, secondsMin: null, secondsMax: null },
@@ -136,7 +136,8 @@ describe('CustomTemplates - editor ličnog šablona', () => {
 
       button('Sačuvaj šablon').click();
       const save = http.expectOne((item) => item.method === 'POST' && item.url.endsWith('/templates/custom'));
-      expect(save.request.body).toEqual({ ...copy, name: 'Upper/Lower (moj)' });
+      // Ime dana postaje vežbačevo, pa se čuva onako kako ga je video.
+      expect(save.request.body).toEqual({ ...copy, name: 'Upper/Lower (moj)', days: [{ ...copy.days[0], name: 'Dan A' }] });
     });
 
     it('odgovor koji zakasni ne zamenjuje ono što je u međuvremenu otvoreno', async () => {

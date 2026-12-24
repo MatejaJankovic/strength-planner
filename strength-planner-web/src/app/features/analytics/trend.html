@@ -27,7 +27,7 @@
       <option value="tonnage">Tonaža</option>
       <option value="sets">Serije (ukupno)</option>
       @for (muscle of muscles(); track muscle) {
-        <option [value]="'muscle:' + muscle">Serije: {{ muscle }}</option>
+        <option [value]="'muscle:' + muscle">Serije: {{ muscleLabel(muscle) }}</option>
       }
     </select>
   </div>

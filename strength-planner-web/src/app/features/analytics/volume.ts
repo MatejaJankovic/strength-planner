@@ -6,6 +6,8 @@ import { extractErrorMessage } from '../../core/api/http-error';
 import { VolumeItemDto } from '../../core/models/analytics.models';
 import { MesocycleSummaryDto } from '../../core/models/training.models';
 import { DecimalLabelPipe } from '../../shared/number-pipes';
+import { inMuscleOrder, muscleLabel } from '../../shared/domain-labels';
+import { plural } from '../../shared/plural';
 import { setsLabel } from '../../shared/sets-label';
 
 type VolumeState =
@@ -113,7 +115,7 @@ export class Volume {
     if (s.status !== 'ready') {
       return [];
     }
-    return s.items.map((item) => {
+    return inMuscleOrder(s.items, (item) => item.muscle).map((item) => {
       const sets = Number(item.sets);
       const scale = Math.max(sets, item.mrv) * 1.15 || 1;
       const weekTarget = item.weekTargetSets === null ? null : Number(item.weekTargetSets);
@@ -137,6 +139,8 @@ export class Volume {
   );
 
   protected readonly setsLabel = setsLabel;
+  protected readonly muscleLabel = muscleLabel;
+  protected readonly plural = plural;
 
   protected selectMeso(id: string): void {
     this.chosenMesoId.set(id);

@@ -29,7 +29,7 @@ export function correctionNote(
   }
 
   if (correction.mode === 'HistoryOnly') {
-    return 'Ovaj trening je završen pre nego što su se rezultati beležili po treningu. Serije možeš da ispraviš, ali se menja samo zapis i analitika: težine sledećih treninga se ne preračunavaju.';
+    return 'Ovaj trening je završen pre nego što su se rezultati beležili po treningu. Serije možeš da ispraviš, ali se menja samo zapis i statistika: težine sledećih treninga se ne preračunavaju.';
   }
 
   if (correcting) {

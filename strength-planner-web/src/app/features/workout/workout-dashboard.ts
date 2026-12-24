@@ -25,6 +25,7 @@ import { Loading } from '../../shared/components/loading/loading';
 import { calendarDateLabel, calendarDay, dayLabel } from '../../shared/day-label';
 import { exercisesWithoutMax } from '../../shared/exercises-without-max';
 import { localIsoDate } from '../../shared/local-date';
+import { workoutDayName } from '../../shared/domain-labels';
 import { DecimalLabelPipe } from '../../shared/number-pipes';
 import { plural } from '../../shared/plural';
 import { weeksLabel } from '../../shared/stale-max-age';
@@ -59,6 +60,7 @@ export class WorkoutDashboard {
 
   protected readonly mesocycle = this.mesocycleService.active;
   protected readonly calendarDateLabel = calendarDateLabel;
+  protected readonly workoutDayName = workoutDayName;
 
   /** Tek kad maksimumi stignu zna se koja ih vežba nema. */
   private readonly maximaKnown = signal(false);

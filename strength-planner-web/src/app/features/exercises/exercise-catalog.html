@@ -36,7 +36,7 @@
         </p>
       } @else {
         <p class="card__hint">
-          Dodaj vežbu koje nema u katalogu - ulazi u analitiku volumena preko izabranih
+          Dodaj vežbu koje nema u katalogu - ulazi u nedeljni volumen preko izabranih
           mišićnih grupa. Pretraži spisak ispod pre dodavanja, da ne napraviš duplikat.
         </p>
       }
@@ -93,14 +93,14 @@
               [attr.aria-describedby]="editing()?.isInUse ? 'ex-type-locked' : null"
             >
               @for (equipment of equipmentOptions(); track equipment) {
-                <option [value]="equipment">{{ equipment }}</option>
+                <option [value]="equipment">{{ equipmentLabel(equipment) }}</option>
               }
             </select>
           </div>
 
           @if (editing()?.isInUse) {
             <p class="card__hint field--wide" id="ex-type-locked">
-              Tip se više ne menja, a ni to da li se radi bez tereta („Bodyweight“): vežba je u planu ili šablonu, i po
+              Tip se više ne menja, a ni to da li se radi bez tereta (oprema „Telesna masa“): vežba je u planu ili šablonu, i po
               tome su joj propisana ponavljanja ili trajanje. Za drugačiju napravi novu vežbu, a ovu arhiviraj.
             </p>
           }
@@ -118,7 +118,7 @@
             >
               <option value="" disabled>Izaberi grupu</option>
               @for (muscle of muscleGroups(); track muscle) {
-                <option [value]="muscle">{{ muscle }}</option>
+                <option [value]="muscle">{{ muscleLabel(muscle) }}</option>
               }
             </select>
             @if (
@@ -142,7 +142,7 @@
                   [attr.aria-pressed]="isSecondary(muscle)"
                   (click)="toggleSecondary(muscle)"
                 >
-                  {{ muscle }}
+                  {{ muscleLabel(muscle) }}
                 </button>
               }
             }
@@ -170,7 +170,8 @@
 
   <section class="card">
     <p class="card__hint">
-      {{ totalCount() }} vežbi u katalogu, od toga {{ customCount() }} tvojih. Korak
+      {{ totalCount() }} {{ plural(totalCount(), 'vežba', 'vežbe', 'vežbi') }} u katalogu, od toga {{ customCount() }}
+      {{ plural(customCount(), 'tvoja', 'tvoje', 'tvojih') }}. Korak
       opterećenja je najmanji skok težine koji ti je dostupan za tu vežbu - podrazumevano se
       izvodi iz sprave (šipka 2,5 kg, bučice 2 kg, mašina 5 kg). Kod bučica se unosi težina
       <strong>jedne</strong>, pa je i korak pomak jedne na stalku.
@@ -230,11 +231,11 @@
               }
             </span>
             <span class="exlist__meta">
-              {{ exercise.equipment }}
+              {{ equipmentLabel(exercise.equipment) }}
               @if (exercise.muscles.length > 0) {
                 ·
                 @for (muscle of exercise.muscles; track muscle.muscleGroup; let last = $last) {
-                  {{ muscle.muscleGroup }}{{ last ? '' : ', ' }}
+                  {{ muscleLabel(muscle.muscleGroup) }}{{ last ? '' : ', ' }}
                 }
               }
             </span>

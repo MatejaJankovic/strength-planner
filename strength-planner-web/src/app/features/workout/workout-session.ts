@@ -34,6 +34,7 @@ import {
 } from '../../core/models/training.models';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Loading } from '../../shared/components/loading/loading';
+import { workoutDayName } from '../../shared/domain-labels';
 import { CompletionSummary } from './completion-summary';
 import { FatigueRating } from './fatigue-rating';
 import { correctionNote, recalculates, revisionNotes } from './correction-note';
@@ -67,6 +68,8 @@ export const DOUBLE_TAP_MS = 1_000;
   styleUrl: './workout-session.scss',
 })
 export class WorkoutSession {
+  protected readonly workoutDayName = workoutDayName;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly sessionService = inject(SessionService);
@@ -515,7 +518,7 @@ export class WorkoutSession {
         (candidate) => candidate.status === 'InProgress' && candidate.id !== this.sessionId,
       );
       if (other) {
-        this.otherInProgress.set({ id: other.id, label: `${other.dayLabel}, nedelja ${week.weekNumber}` });
+        this.otherInProgress.set({ id: other.id, label: `${workoutDayName(other.dayLabel)}, nedelja ${week.weekNumber}` });
         return;
       }
     }

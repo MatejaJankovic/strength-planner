@@ -20,13 +20,13 @@ function week(start: string, overrides: Partial<TrendWeekDto> = {}): TrendWeekDt
 }
 
 const TREND: TrendDto = {
-  muscles: ['Back', 'Chest'],
+  muscles: ['Lats', 'Chest'],
   weeks: [
     week('2026-11-09T00:00:00Z', {
       tonnageKg: 4000,
       sets: 12,
       stimulativeSets: 10,
-      stimulativeSetsByMuscle: { Chest: 6, Back: 4 },
+      stimulativeSetsByMuscle: { Chest: 6, Lats: 4 },
       blockName: 'Blok 1',
       planName: 'Plan jesen',
       blockStarts: true,
@@ -36,7 +36,7 @@ const TREND: TrendDto = {
       tonnageKg: 2000,
       sets: 6,
       stimulativeSets: 5,
-      stimulativeSetsByMuscle: { Chest: 3, Back: 2 },
+      stimulativeSetsByMuscle: { Chest: 3, Lats: 2 },
       blockName: 'Blok 2',
       planName: 'Plan jesen',
       isDeload: true,
@@ -115,7 +115,7 @@ describe('Trend', () => {
 
     const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#trend-metric')!;
     const options = Array.from(select.options).map((option) => option.textContent?.trim());
-    expect(options).toEqual(['Tonaža', 'Serije (ukupno)', 'Serije: Back', 'Serije: Chest']);
+    expect(options).toEqual(['Tonaža', 'Serije (ukupno)', 'Serije: Grudi', 'Serije: Latovi']);
 
     select.value = 'muscle:Chest';
     select.dispatchEvent(new Event('change'));

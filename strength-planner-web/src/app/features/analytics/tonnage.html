@@ -19,7 +19,7 @@
 } @else if (error(); as message) {
   <p class="ton-note ton-note--error" role="alert">{{ message }}</p>
 } @else if (!hasAnyTonnage()) {
-  <p class="ton-note">Još nema logovanih serija u ovom mezociklusu.</p>
+  <p class="ton-note">Još nema upisanih serija u ovom mezociklusu.</p>
 } @else {
   <ul class="trows">
     @for (row of rows(); track row.weekNumber) {

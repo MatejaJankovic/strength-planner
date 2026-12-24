@@ -102,6 +102,7 @@ describe('TrainingHistory', () => {
 
     const rendered = text();
 
+    expect(rendered).toContain('Dan A');
     expect(rendered).toContain('12 serija');
     expect(rendered).toContain('3 serije');
     expect(rendered).toContain('4.380 kg');

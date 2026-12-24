@@ -23,7 +23,7 @@
           · {{ ws.isAutoDeload ? 'Deload zbog umora' : 'Deload' }}
         }
       </p>
-      <h1 class="user-text">{{ ws.dayLabel }}</h1>
+      <h1 class="user-text">{{ workoutDayName(ws.dayLabel) }}</h1>
     </div>
   </header>
 
@@ -245,7 +245,7 @@
   <app-empty-state
     icon="fitness_center"
     title="Trening nije pronađen"
-    message="Vrati se na plan i izaberi sesiju iz aktivnog mezociklusa."
+    message="Vrati se na plan i izaberi trening iz aktivnog mezociklusa."
     action="Nazad na plan"
     (actionClick)="back()"
   />

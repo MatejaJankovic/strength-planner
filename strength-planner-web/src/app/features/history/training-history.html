@@ -36,7 +36,7 @@
 
               <span class="entry__body">
                 <span class="entry__head">
-                  <span class="entry__name user-text">{{ entry.dayLabel }}</span>
+                  <span class="entry__name user-text">{{ workoutDayName(entry.dayLabel) }}</span>
                   @if (when(entry); as label) {
                     <span class="entry__when">{{ label }}</span>
                   }

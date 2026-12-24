@@ -59,6 +59,18 @@ describe('ExerciseCard: prošli put', () => {
     expect(text()).toContain('Ponavljanja · cilj 10');
   });
 
+  it('promašaj donje granice broji ponavljanja u pravom obliku', () => {
+    const missed = (reps: number) => {
+      const { fixture, text } = render(plan());
+      fixture.componentRef.setInput('draft', { weightKg: 80, reps, rir: 0, isFailure: true });
+      fixture.detectChanges();
+      return text();
+    };
+
+    expect(missed(7)).toContain('Promašeno 1 ponavljanje do donje granice');
+    expect(missed(5)).toContain('Promašeno 3 ponavljanja do donje granice');
+  });
+
   it('udeo telesne mase i korak opterećenja imaju decimalni zarez', () => {
     const pullUp = plan({ isBodyweight: true, bodyweightLoadKg: 51.2, equipment: 'Bodyweight', targetWeightKg: 5 });
     expect(render(pullUp, 5).text()).toContain('tvoja telesna masa (TM): 51,2 kg.');

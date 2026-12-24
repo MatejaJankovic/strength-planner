@@ -94,7 +94,7 @@ export class PasskeyCard {
         this.removing.set(null);
         this.confirming.set(null);
         this.message.set(
-          'Obrisano. Sačuvani otisak možeš da ukloniš i u podešavanjima telefona; ovde više ne radi.',
+          'Obrisano. Sačuvani ključ možeš da ukloniš i u podešavanjima uređaja; ovde više ne radi.',
         );
         this.load();
       },

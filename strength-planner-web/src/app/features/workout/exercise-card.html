@@ -173,7 +173,7 @@
         } @else if (isTimed()) {
           <p class="card__hint">0 znači bez dodatnog opterećenja.</p>
         } @else if (plan().targetWeightKg == null) {
-          <p class="card__hint">Nema 1RM za ovu vežbu - unesi težinu po osećaju.</p>
+          <p class="card__hint">Nema poznatog maksimuma za ovu vežbu - unesi težinu po osećaju.</p>
         }
 
         @if (platesHint(); as plates) {
@@ -335,7 +335,7 @@
                 <p class="entry__hint" role="status" aria-live="polite">
                   @switch (feedback) {
                     @case ('failure-below-range') {
-                      Promašeno {{ plan().repRangeMin - draft().reps }} ponavljanja do donje granice
+                      Promašeno {{ missedReps() }} do donje granice
                       opsega - ako je cela vežba takva, sledeći put predlažemo osetno manje
                       opterećenje.
                     }

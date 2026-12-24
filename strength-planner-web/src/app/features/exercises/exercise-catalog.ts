@@ -20,7 +20,9 @@ import { CreateExerciseRequest, ExerciseDto } from '../../core/models/training.m
 import { Loading } from '../../shared/components/loading/loading';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
 import { formatKg } from '../../shared/decimal';
+import { equipmentLabel, inMuscleOrder, muscleLabel } from '../../shared/domain-labels';
 import { KgPipe } from '../../shared/number-pipes';
+import { plural } from '../../shared/plural';
 import { NAME_TAKEN_ON_SERVER, exerciseNameProblem } from './exercise-name';
 
 /**
@@ -52,6 +54,9 @@ export class ExerciseCatalog {
   protected readonly error = signal<string | null>(null);
 
   protected readonly muscleGroups = signal<string[]>([]);
+  protected readonly muscleLabel = muscleLabel;
+  protected readonly equipmentLabel = equipmentLabel;
+  protected readonly plural = plural;
 
   // --- pretraga i spisak -----------------------------------------------------
 
@@ -157,7 +162,7 @@ export class ExerciseCatalog {
       exercises: this.exerciseService.refresh(),
     }).subscribe({
       next: ({ muscles }) => {
-        this.muscleGroups.set(muscles);
+        this.muscleGroups.set(inMuscleOrder(muscles, (muscle) => muscle));
         this.loading.set(false);
       },
       error: (err: unknown) => {

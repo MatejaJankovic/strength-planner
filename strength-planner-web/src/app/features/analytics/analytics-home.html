@@ -1,10 +1,10 @@
 <header class="feature-header">
-  <p class="eyebrow">Analitika</p>
+  <p class="eyebrow">Statistika</p>
   <h1>Napredak i volumen</h1>
 </header>
 
 @if (loading()) {
-  <app-loading label="Učitavam analitiku…" />
+  <app-loading label="Učitavam statistiku…" />
 } @else if (error(); as message) {
   <section class="panel">
     <p class="panel__error" role="alert">
@@ -19,7 +19,7 @@
 } @else if (isEmpty()) {
   <app-empty-state
     icon="insights"
-    title="Još nema podataka za analitiku"
+    title="Još nema podataka za statistiku"
     message="Napravi plan i završi trening - pojaviće se e1RM trend, volumen po mišićnim grupama i rekordi."
     action="Idi na trening"
     (actionClick)="goToWorkout()"

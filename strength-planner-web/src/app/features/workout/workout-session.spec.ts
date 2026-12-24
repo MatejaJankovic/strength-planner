@@ -512,7 +512,7 @@ describe('WorkoutSession: pomagala', () => {
       http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(activePlan('InProgress'));
 
       http.expectNone((request) => request.url.endsWith('/start'));
-      expect(text()).toContain('Trening „Day B, nedelja 1“ je već u toku');
+      expect(text()).toContain('Trening „Dan B, nedelja 1“ je već u toku');
 
       button('Započni i ovaj')!.click();
       http

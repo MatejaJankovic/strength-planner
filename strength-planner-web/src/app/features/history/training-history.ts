@@ -8,6 +8,7 @@ import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Loading } from '../../shared/components/loading/loading';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
 import { countLabel, exercisesLabel, groupByMonth, whenLabel } from './history-format';
+import { workoutDayName } from '../../shared/domain-labels';
 import { setsLabel } from '../../shared/sets-label';
 import { tonnageLabel } from '../../shared/tonnage';
 
@@ -48,6 +49,7 @@ export class TrainingHistory {
   protected readonly count = countLabel;
   protected readonly tonnage = tonnageLabel;
   protected readonly sets = setsLabel;
+  protected readonly workoutDayName = workoutDayName;
   protected readonly exercises = exercisesLabel;
 
   constructor() {
