@@ -52,12 +52,14 @@ public class PersonalRecordServiceTests
     }
 
     [Fact]
-    public async Task TheTrend_SaysWhichPointsWereTyped()
+    public async Task TheTrend_ShowsOneExercise_AndSaysWhichPointsWereTyped()
     {
         using var database = new SqliteDatabase();
         var bench = database.AddExercise("Bench Press");
         await RecordAsync(database, database.UserId, bench, 120m, OneRepMaxSource.Manual, Start);
         await RecordAsync(database, database.UserId, bench, 110m, OneRepMaxSource.Estimated, Start.AddDays(7));
+        await RecordAsync(
+            database, database.UserId, database.AddExercise("Squat"), 150m, OneRepMaxSource.Estimated, Start.AddDays(7));
 
         await using var db = database.NewContext();
         var points = await new AnalyticsService(db).GetE1rmTrendAsync(database.UserId, bench);
@@ -105,6 +107,27 @@ public class PersonalRecordServiceTests
         var menu = await new AnalyticsService(db).GetE1rmExercisesAsync(database.UserId);
 
         Assert.Equal(["Squat", "Bench Press", "Arnold Press"], menu.Select(exercise => exercise.Exercise));
+    }
+
+    /// <summary>
+    /// A deleted plan leaves an estimate newer than the sets an older plan still has. The newer of the two says when the
+    /// exercise was trained last.
+    /// </summary>
+    [Fact]
+    public async Task AnEstimateOfADeletedPlan_IsNewerThanTheSetsOfAnOlderOne()
+    {
+        using var database = new SqliteDatabase();
+        var bench = database.AddExercise("Bench Press");
+        var squat = database.AddExercise("Squat");
+        await LogAsync(database, database.UserId, bench, Start, 80m);
+        await LogAsync(database, database.UserId, squat, Start.AddDays(19), 100m);
+        await RecordAsync(database, database.UserId, squat, 150m, OneRepMaxSource.Estimated, Start.AddDays(19));
+        await RecordAsync(database, database.UserId, bench, 100m, OneRepMaxSource.Estimated, Start.AddDays(40));
+
+        await using var db = database.NewContext();
+        var menu = await new AnalyticsService(db).GetE1rmExercisesAsync(database.UserId);
+
+        Assert.Equal(["Bench Press", "Squat"], menu.Select(exercise => exercise.Exercise));
     }
 
     /// <summary>

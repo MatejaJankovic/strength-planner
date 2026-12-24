@@ -51,19 +51,21 @@ public class AnalyticsService : IAnalyticsService
             .Select(group => new { ExerciseId = group.Key, At = group.Max(set => set.PerformedAt) })
             .ToDictionaryAsync(item => item.ExerciseId, item => item.At, cancellationToken);
 
-        // Brisanje plana odnosi serije, a procene ostaju: tada poslednja procena kaže kad je vežba rađena.
-        // Unet maksimum to ne kaže nikad.
+        // Brisanje plana odnosi serije, a procene ostaju: tada novija procena kaže kad je vežba poslednji put
+        // rađena, i kad serije starijeg plana još postoje. Unet maksimum to ne kaže nikad.
         return maxima
             .GroupBy(record => (record.ExerciseId, record.Exercise))
             .Select(group => new
             {
                 group.Key.ExerciseId,
                 group.Key.Exercise,
-                DoneAt = lastDone.TryGetValue(group.Key.ExerciseId, out var at)
-                    ? at
-                    : group.Where(record => !record.IsTyped).Max(record => (DateTime?)record.AchievedAt)
+                DoneAt = group
+                    .Where(record => !record.IsTyped)
+                    .Select(record => record.AchievedAt)
+                    .Append(lastDone.GetValueOrDefault(group.Key.ExerciseId))
+                    .Max()
             })
-            .OrderByDescending(exercise => exercise.DoneAt ?? DateTime.MinValue)
+            .OrderByDescending(exercise => exercise.DoneAt)
             .ThenBy(exercise => exercise.Exercise)
             .Select(exercise => new E1RmExerciseDto { ExerciseId = exercise.ExerciseId, Exercise = exercise.Exercise })
             .ToList();
