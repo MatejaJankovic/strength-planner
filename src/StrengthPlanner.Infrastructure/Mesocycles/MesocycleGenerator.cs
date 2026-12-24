@@ -341,8 +341,8 @@ public class MesocycleGenerator : IMesocycleGenerator
         return StartingLoad.FromOneRepMax(
             _e1RmCalculator,
             oneRepMaxByExerciseId.TryGetValue(exerciseId, out var oneRepMax) ? oneRepMax : null,
-            prescription.RepRangeMin,
-            prescription.TargetRir,
+            new LoadPrescription(
+                prescription.RepRangeMin, prescription.RepRangeMax, prescription.TargetRir, prescription.Sets),
             bodyweightLoadKg,
             weightStepKg);
     }

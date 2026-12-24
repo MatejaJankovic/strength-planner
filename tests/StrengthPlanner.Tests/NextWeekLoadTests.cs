@@ -26,8 +26,8 @@ public class NextWeekLoadTests
         var load = NextWeekLoad.For(
             referenceWeightKg: liftedKg,
             progressionWeightKg: progressionKg,
-            current: new LoadPrescription(6, 10, 1),
-            next: new LoadPrescription(8, 12, 1),
+            current: new LoadPrescription(6, 10, 1, 1),
+            next: new LoadPrescription(8, 12, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: new E1RmCalculator().EstimateOneRepMax(liftedKg, reps, rir),
             weightStepKg: 2m);
@@ -44,8 +44,8 @@ public class NextWeekLoadTests
         var load = NextWeekLoad.For(
             referenceWeightKg: 8m,
             progressionWeightKg: 10m,
-            current: new LoadPrescription(8, 12, 2),
-            next: new LoadPrescription(8, 12, 1),
+            current: new LoadPrescription(8, 12, 2, 1),
+            next: new LoadPrescription(8, 12, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: 10.4m,
             weightStepKg: 2m);
@@ -70,8 +70,8 @@ public class NextWeekLoadTests
         var load = NextWeekLoad.For(
             referenceWeightKg: liftedKg,
             progressionWeightKg: liftedKg,
-            current: new LoadPrescription(8, 12, 2),
-            next: new LoadPrescription(8, 12, 1),
+            current: new LoadPrescription(8, 12, 2, 1),
+            next: new LoadPrescription(8, 12, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: maximum,
             weightStepKg: stepKg);
@@ -108,7 +108,7 @@ public class NextWeekLoadTests
             var weeks = Enumerable.Range(1, Periodization.DurationWeeks(model))
                 .Select(week => Periodization.ForWeek(model, week, range.Min, range.Max, targetRir, 4))
                 .Where(week => !week.IsDeload)
-                .Select(week => new LoadPrescription(week.RepRangeMin, week.RepRangeMax, week.TargetRir))
+                .Select(week => new LoadPrescription(week.RepRangeMin, week.RepRangeMax, week.TargetRir, week.Sets))
                 .ToList();
 
             foreach (var (current, next) in weeks.Zip(weeks.Skip(1)).Where(pair =>
@@ -129,10 +129,58 @@ public class NextWeekLoadTests
                 {
                     misses.Add($"{goal} {loadKg} kg x {reps}: {current} -> {next} daje {nextKg} kg");
                 }
+
+                // Ni popust za broj serija ni zaokruživanje ne spuštaju težinu kad sledeća nedelja ne traži više.
+                if (nextKg < loadKg
+                    && next.RepRangeMin <= current.RepRangeMin
+                    && next.RepRangeMin + next.TargetRir <= current.RepRangeMin + current.TargetRir)
+                {
+                    misses.Add($"{goal} {loadKg} kg x {reps}: {current} -> {next} pada na {nextKg} kg");
+                }
             }
         }
 
         Assert.True(misses.Count == 0, string.Join(Environment.NewLine, misses.Take(10)) + $" (ukupno {misses.Count})");
+    }
+
+    /// <summary>
+    /// Popust za broj serija spušta težinu iz maksimuma, a ne onu koja je već podignuta kako je traženo: 75 kg x 8 uz RIR 2 u
+    /// svim serijama ostaje 75, jer su te serije već pokazale kako je išlo. Kad je trening bio teži od plana, progresija je
+    /// tražila manje i podignuta težina ne stoji: 76,9 za četiri serije je 74,6, dakle 72,5.
+    /// </summary>
+    [Theory]
+    [InlineData(75, 75)]
+    [InlineData(72.5, 72.5)]
+    public void TheAllowanceForLaterSets_DoesNotTakeBackALoadDoneAsPlanned(decimal progressionKg, decimal expectedKg)
+    {
+        var load = NextWeekLoad.For(
+            referenceWeightKg: 75m,
+            progressionWeightKg: progressionKg,
+            current: new LoadPrescription(8, 12, 2, 4),
+            next: new LoadPrescription(8, 12, 1, 4),
+            nextIsDeload: false,
+            oneRepMaxKg: 100m,
+            weightStepKg: 2.5m);
+
+        Assert.Equal(expectedKg, load);
+    }
+
+    /// <summary>
+    /// Isti propis sa serijom više je i dalje isti propis: važi ono što je progresija tražila, a ne račun iz maksimuma.
+    /// </summary>
+    [Fact]
+    public void AnotherNumberOfSets_IsStillTheSamePrescription()
+    {
+        var load = NextWeekLoad.For(
+            referenceWeightKg: 75m,
+            progressionWeightKg: 77.5m,
+            current: new LoadPrescription(8, 12, 2, 3),
+            next: new LoadPrescription(8, 12, 2, 4),
+            nextIsDeload: false,
+            oneRepMaxKg: 100m,
+            weightStepKg: 2.5m);
+
+        Assert.Equal(77.5m, load);
     }
 
     /// <summary>
@@ -148,8 +196,8 @@ public class NextWeekLoadTests
         var load = NextWeekLoad.For(
             referenceWeightKg: liftedKg,
             progressionWeightKg: liftedKg,
-            current: new LoadPrescription(8, 12, 2),
-            next: new LoadPrescription(8, 12, 1),
+            current: new LoadPrescription(8, 12, 2, 1),
+            next: new LoadPrescription(8, 12, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: Math.Round(new E1RmCalculator().EstimateOneRepMax(liftedKg, 8, 2), 2),
             weightStepKg: stepKg);
@@ -169,8 +217,8 @@ public class NextWeekLoadTests
         var load = NextWeekLoad.For(
             referenceWeightKg: 16m,
             progressionWeightKg: null,
-            current: new LoadPrescription(8, 12, 2),
-            next: new LoadPrescription(8, 12, 1),
+            current: new LoadPrescription(8, 12, 2, 1),
+            next: new LoadPrescription(8, 12, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: maximumKg,
             weightStepKg: 2m);
@@ -192,8 +240,8 @@ public class NextWeekLoadTests
         var load = NextWeekLoad.For(
             referenceWeightKg: liftedKg,
             progressionWeightKg: earnedKg,
-            current: new LoadPrescription(min, max, rir),
-            next: new LoadPrescription(nextMin, nextMax, nextRir),
+            current: new LoadPrescription(min, max, rir, 1),
+            next: new LoadPrescription(nextMin, nextMax, nextRir, 1),
             nextIsDeload: false,
             oneRepMaxKg: Math.Round(new E1RmCalculator().EstimateOneRepMax(liftedKg, reps, rir), 2),
             weightStepKg: stepKg);
@@ -201,9 +249,9 @@ public class NextWeekLoadTests
         Assert.Equal(expectedKg, load);
     }
 
-    private static readonly LoadPrescription Hypertrophy = new(8, 12, 1);
-    private static readonly LoadPrescription VolumeWeek = new(11, 12, 1);
-    private static readonly LoadPrescription IntensityWeek = new(6, 10, 1);
+    private static readonly LoadPrescription Hypertrophy = new(8, 12, 1, 1);
+    private static readonly LoadPrescription VolumeWeek = new(11, 12, 1, 1);
+    private static readonly LoadPrescription IntensityWeek = new(6, 10, 1, 1);
 
     [Fact]
     public void Deload_TakesNinetyPercentOfTheLiftedLoad_NotOfTheProgression()

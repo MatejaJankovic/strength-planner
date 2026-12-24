@@ -261,8 +261,8 @@ public class BodyweightLoadTests
         var next = NextWeekLoad.For(
             referenceWeightKg: 10m,
             progressionWeightKg: 12.5m,
-            current: new LoadPrescription(8, 12, 1),
-            next: new LoadPrescription(8, 12, 1),
+            current: new LoadPrescription(8, 12, 1, 1),
+            next: new LoadPrescription(8, 12, 1, 1),
             nextIsDeload: true,
             oneRepMaxKg: null,
             weightStepKg: 2.5m,
@@ -281,8 +281,8 @@ public class BodyweightLoadTests
         var next = NextWeekLoad.For(
             referenceWeightKg: 0m,
             progressionWeightKg: 0m,
-            current: new LoadPrescription(11, 12, 1),
-            next: new LoadPrescription(8, 12, 1),
+            current: new LoadPrescription(11, 12, 1, 1),
+            next: new LoadPrescription(8, 12, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: 109.33m,
             weightStepKg: 1m,
@@ -300,8 +300,8 @@ public class BodyweightLoadTests
         var next = NextWeekLoad.For(
             referenceWeightKg: null,
             progressionWeightKg: null,
-            current: new LoadPrescription(8, 12, 1),
-            next: new LoadPrescription(8, 12, 1),
+            current: new LoadPrescription(8, 12, 1, 1),
+            next: new LoadPrescription(8, 12, 1, 1),
             nextIsDeload: true,
             oneRepMaxKg: 109.33m,
             weightStepKg: 1m,
@@ -318,8 +318,8 @@ public class BodyweightLoadTests
         var next = NextWeekLoad.For(
             referenceWeightKg: null,
             progressionWeightKg: null,
-            current: new LoadPrescription(8, 12, 1),
-            next: new LoadPrescription(8, 12, 1),
+            current: new LoadPrescription(8, 12, 1, 1),
+            next: new LoadPrescription(8, 12, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: 150m,
             weightStepKg: 1m,

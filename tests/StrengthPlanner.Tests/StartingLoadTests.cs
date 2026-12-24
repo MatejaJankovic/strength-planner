@@ -24,8 +24,7 @@ public class StartingLoadTests
         var load = StartingLoad.FromOneRepMax(
             Calculator,
             oneRepMaxKg: 140m,
-            repRangeMin: 8,
-            targetRir: 1,
+            prescription: new LoadPrescription(8, 12, 1, 1),
             bodyweightLoadKg: 0m,
             weightStepKg: 2.5m);
 
@@ -36,8 +35,8 @@ public class StartingLoadTests
     [Fact]
     public void AHeavierPrescription_StartsHigher()
     {
-        var hypertrophy = StartingLoad.FromOneRepMax(Calculator, 140m, 8, 1, 0m, 2.5m);
-        var strength = StartingLoad.FromOneRepMax(Calculator, 140m, 3, 2, 0m, 2.5m);
+        var hypertrophy = StartingLoad.FromOneRepMax(Calculator, 140m, new LoadPrescription(8, 8, 1, 1), 0m, 2.5m);
+        var strength = StartingLoad.FromOneRepMax(Calculator, 140m, new LoadPrescription(3, 3, 2, 1), 0m, 2.5m);
 
         Assert.True(strength > hypertrophy);
     }
@@ -49,7 +48,7 @@ public class StartingLoadTests
     [Fact]
     public void NoMaximum_AndNoBodyweight_MeansNothingIsKnown()
     {
-        Assert.Null(StartingLoad.FromOneRepMax(Calculator, null, 8, 1, 0m, 2.5m));
+        Assert.Null(StartingLoad.FromOneRepMax(Calculator, null, new LoadPrescription(8, 8, 1, 1), 0m, 2.5m));
     }
 
     /// <summary>
@@ -59,7 +58,7 @@ public class StartingLoadTests
     [Fact]
     public void NoMaximum_ButBodyweight_StartsAtNothingAdded()
     {
-        Assert.Equal(0m, StartingLoad.FromOneRepMax(Calculator, null, 8, 1, bodyweightLoadKg: 80m, 1m));
+        Assert.Equal(0m, StartingLoad.FromOneRepMax(Calculator, null, new LoadPrescription(8, 8, 1, 1), bodyweightLoadKg: 80m, 1m));
     }
 
     /// <summary>
@@ -71,7 +70,7 @@ public class StartingLoadTests
     public void ABodyweightExercise_AnswersInWhatGoesOnTheBelt()
     {
         var total = Calculator.WorkingLoadFor(120m, 8, 1);
-        var added = StartingLoad.FromOneRepMax(Calculator, 120m, 8, 1, bodyweightLoadKg: 80m, 1m);
+        var added = StartingLoad.FromOneRepMax(Calculator, 120m, new LoadPrescription(8, 8, 1, 1), bodyweightLoadKg: 80m, 1m);
 
         Assert.NotNull(added);
         Assert.True(added < total);
@@ -91,14 +90,32 @@ public class StartingLoadTests
     public void TheLoad_IsTheHeaviestTheMaximumAllows(
         decimal oneRepMaxKg, int repRangeMin, int targetRir, decimal stepKg, decimal expectedKg)
     {
-        Assert.Equal(expectedKg, StartingLoad.FromOneRepMax(Calculator, oneRepMaxKg, repRangeMin, targetRir, 0m, stepKg));
+        Assert.Equal(expectedKg, StartingLoad.FromOneRepMax(Calculator, oneRepMaxKg, new LoadPrescription(repRangeMin, repRangeMin, targetRir, 1), 0m, stepKg));
+    }
+
+    /// <summary>
+    /// Za svaku seriju posle prve ide 1% manje: maksimum od 100 kg za jednu seriju od 8 uz RIR 1 daje 76,9, za četiri 74,6. Kod
+    /// vežbe sa telesnom masom procenat ide na ukupno opterećenje, ne na ono što je na pojasu: 92,3 je za četiri 89,5.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 0, 100, 76.5)]
+    [InlineData(2, 0, 100, 76)]
+    [InlineData(4, 0, 100, 74.5)]
+    [InlineData(6, 0, 100, 73)]
+    [InlineData(1, 80, 120, 12)]
+    [InlineData(4, 80, 120, 9.5)]
+    public void EverySetAfterTheFirst_TakesOnePercent(int sets, decimal bodyweightKg, decimal oneRepMaxKg, decimal expectedKg)
+    {
+        Assert.Equal(
+            expectedKg,
+            StartingLoad.FromOneRepMax(Calculator, oneRepMaxKg, new LoadPrescription(8, 12, 1, sets), bodyweightKg, 0.5m));
     }
 
     /// <summary>Ispod sopstvene mase nema šta da se skine, pa nema ni negativnog predloga.</summary>
     [Fact]
     public void ABodyweightExercise_NeverProposesLessThanNothing()
     {
-        var added = StartingLoad.FromOneRepMax(Calculator, 60m, 12, 1, bodyweightLoadKg: 80m, 1m);
+        var added = StartingLoad.FromOneRepMax(Calculator, 60m, new LoadPrescription(12, 12, 1, 1), bodyweightLoadKg: 80m, 1m);
 
         Assert.Equal(0m, added);
     }

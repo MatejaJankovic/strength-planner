@@ -188,8 +188,8 @@ public class IsolationRepRangeTests
         var load = NextWeekLoad.For(
             referenceWeightKg: 10m,
             progressionWeightKg: null,
-            current: new LoadPrescription(15, 20, 1),
-            next: new LoadPrescription(13, 18, 1),
+            current: new LoadPrescription(15, 20, 1, 1),
+            next: new LoadPrescription(13, 18, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: null,
             weightStepKg: 1m);
@@ -211,8 +211,8 @@ public class IsolationRepRangeTests
         var load = NextWeekLoad.For(
             referenceWeightKg: 10m,
             progressionWeightKg: 12m,
-            current: new LoadPrescription(10, 20, 2),
-            next: new LoadPrescription(10, 20, 1),
+            current: new LoadPrescription(10, 20, 2, 1),
+            next: new LoadPrescription(10, 20, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: 11.2m,
             weightStepKg: 2m);
@@ -231,8 +231,8 @@ public class IsolationRepRangeTests
         var load = NextWeekLoad.For(
             referenceWeightKg: null,
             progressionWeightKg: null,
-            current: new LoadPrescription(10, 20, 2),
-            next: new LoadPrescription(10, 20, 1),
+            current: new LoadPrescription(10, 20, 2, 1),
+            next: new LoadPrescription(10, 20, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: 14m,
             weightStepKg: 2m);
@@ -247,8 +247,8 @@ public class IsolationRepRangeTests
         var load = NextWeekLoad.For(
             referenceWeightKg: 100m,
             progressionWeightKg: 102.5m,
-            current: new LoadPrescription(8, 12, 2),
-            next: new LoadPrescription(6, 10, 1),
+            current: new LoadPrescription(8, 12, 2, 1),
+            next: new LoadPrescription(6, 10, 1, 1),
             nextIsDeload: false,
             oneRepMaxKg: 140m,
             weightStepKg: 2.5m);

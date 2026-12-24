@@ -298,7 +298,9 @@ public class OneRepMaxService : IOneRepMaxService
             {
                 plan.Id,
                 plan.RepRangeMin,
+                plan.RepRangeMax,
                 plan.TargetRir,
+                plan.PrescribedSets,
                 plan.WorkoutSession.TrainingWeek.WeekNumber,
                 plan.WorkoutSession.Status,
                 HasLoggedSets = plan.SetLogs.Any()
@@ -339,8 +341,7 @@ public class OneRepMaxService : IOneRepMaxService
             var target = StartingLoad.FromOneRepMax(
                 _calculator,
                 oneRepMax,
-                plan.RepRangeMin,
-                plan.TargetRir,
+                new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir, plan.PrescribedSets),
                 bodyweightLoadKg,
                 stepKg);
 

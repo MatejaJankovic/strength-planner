@@ -77,11 +77,11 @@ public class TimedExerciseTests
 
         Assert.Throws<ArgumentException>(() => GoalPrescriptions.ForExercise(Goal.Strength, ExerciseType.Timed, true));
         Assert.Throws<ArgumentException>(() => GoalPrescriptions.MaxTemplateReps(ExerciseType.Timed));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new LoadPrescription(0, 0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new LoadPrescription(0, 0, 0, 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => new RirSample(set, 0, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ProgressionEngine().ComputeNext(20m, [set], 0, 0, 0));
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => StartingLoad.FromOneRepMax(new E1RmCalculator(), 100m, 0, 0, 0m, 2.5m));
+            () => StartingLoad.FromOneRepMax(new E1RmCalculator(), 100m, new LoadPrescription(0, 0, 0, 1), 0m, 2.5m));
     }
 
     /// <summary>A hold is logged with zero in reserve, so it counts as a whole set, and it says nothing about a maximum.</summary>

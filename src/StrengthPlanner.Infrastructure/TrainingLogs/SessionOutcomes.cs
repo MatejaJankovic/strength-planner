@@ -530,7 +530,7 @@ internal static class SessionLoadInputs
 {
     public static LoadPrescription PrescriptionOf(ExercisePlan plan)
     {
-        return new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir);
+        return new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir, plan.PrescribedSets);
     }
 
     public static LoggedSet ToLoggedSet(SetLog set)

@@ -207,8 +207,8 @@ public class SessionSummaryTests
 
         var bench = (await CompleteAsync(database, block.DayA[1])).Exercises.Single(exercise => exercise.SetCount > 0);
         Assert.True(bench.IsPr);
-        // 125 / (1 + 7/30) = 101.35, naniže.
-        Assert.Equal(100m, bench.NextWeightKg);
+        // 125 / (1 + 7/30) = 101.35, manje 2% za tri serije = 99.3, naniže.
+        Assert.Equal(97.5m, bench.NextWeightKg);
         Assert.Equal(nameof(LoadDropCause.UnconfirmedRecord), bench.LoadDropCause);
     }
 

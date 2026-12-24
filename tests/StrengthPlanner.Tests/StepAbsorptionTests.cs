@@ -370,8 +370,8 @@ public class StepAbsorptionTests
         var fromReference = NextWeekLoad.For(
             referenceWeightKg: 10m,
             progressionWeightKg: null,
-            current: new LoadPrescription(8, 12, 1),
-            next: new LoadPrescription(8, 12, 3),
+            current: new LoadPrescription(8, 12, 1, 1),
+            next: new LoadPrescription(8, 12, 3, 1),
             nextIsDeload: true,
             oneRepMaxKg: null,
             weightStepKg: 2m);
@@ -381,8 +381,8 @@ public class StepAbsorptionTests
         var fromMaximum = NextWeekLoad.For(
             referenceWeightKg: null,
             progressionWeightKg: null,
-            current: new LoadPrescription(8, 12, 1),
-            next: new LoadPrescription(8, 12, 3),
+            current: new LoadPrescription(8, 12, 1, 1),
+            next: new LoadPrescription(8, 12, 3, 1),
             nextIsDeload: true,
             oneRepMaxKg: 13m,
             weightStepKg: 2m);

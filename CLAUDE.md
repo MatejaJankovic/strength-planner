@@ -1260,7 +1260,7 @@ Measurements that contradicted the expectation:
 5. **A test of mine claimed the advanced threshold was the same as the intermediate one**, and the guide,
    the note and a code comment repeated it. The reserve and a confirmed answer reach 0.50 by themselves.
 
-**Round 22 — signing out when idle, and the test report (PRs #173 to #203).** The owner's complaint from the phone (the app
+**Round 22 — signing out when idle, and the test report (PRs #173 to #205).** The owner's complaint from the phone (the app
 opened signed in, on the last screen, days later) and a written test report of the live app. The table is in
 [`docs/features/README.md`](docs/features/README.md) under "Posle objavljivanja". Left out by the owner's decision: undo for a
 deleted set, rest-timer changes, a cap on session length, a manual deload, and reordering exercises during a workout.
@@ -1275,6 +1275,7 @@ deleted set, rest-timer changes, a cap on session length, a manual deload, and r
 | Serbian formats, texts and errors, titles and contrast, explanations in place | #194 to #198 |
 | The training model: measured first (#199), then isolations at 8-12 and at most 4 or 5 sets (#200), two compounds for the advanced lifter and the deadlift at four sets (#201), the lifter's own template followed by default (#202) | #199 to #202 |
 | A flaky mail test | #203 |
+| One percent off a load derived from a maximum for every set after the first | #205 |
 
 The finding that shaped the training part: **a rule that patches a symptom is found wrong once per review.** Isolations at 8-12
 began to take their load from the estimated maximum, and an 8 kg lateral raise became 10 kg without being earned. The first fix was
@@ -1305,9 +1306,9 @@ Measurements and mistakes from this round worth remembering:
    Every test was green; a reviewer compared the list of test names with `main`. Do that after any scripted edit of tests.
 3. **A failed build keeps the old binaries**, and `dotnet test --no-build` then reports on them. Read the build line first.
 4. **The report's own remedy for a heavy first week did not survive measurement.** "One step lighter for four or more sets" changes
-   nothing in a linear block and takes too much off a machine or a dumbbell. An allowance of about 1% per set, wherever the load
-   comes from a maximum, works on all of them; stepping up on the average of the sets instead of all of them changes almost
-   nothing. Neither is built.
+   nothing in a linear block and takes too much off a machine or a dumbbell. An allowance of 1% per set, wherever the load
+   comes from a maximum, works on all of them and is what was built (#205, `docs/simulations/set_fatigue`); stepping up on the
+   average of the sets instead of all of them changes almost nothing and was not.
 
 Deliberately **out of scope**: i18n, undulating periodization,
 opening the app with no network (new sets wait on the phone and are sent later; installing to the home screen exists since round 19), changing an already-generated block's periodization model, and peaking (a

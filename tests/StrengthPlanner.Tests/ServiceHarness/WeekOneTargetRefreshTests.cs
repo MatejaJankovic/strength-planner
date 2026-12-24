@@ -35,7 +35,7 @@ public class WeekOneTargetRefreshTests
         }
 
         // 55 kg × 5 uz RIR 1 je 66 kg, i to je jedini zapis u prozoru; stari od 100 kg je van njega.
-        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), 66m, 8, 1, 0m, 2.5m);
+        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), 66m, new LoadPrescription(8, 12, 1, 4), 0m, 2.5m);
 
         await using var read = database.NewContext();
         Assert.NotEqual(OldTarget, expected);
@@ -60,7 +60,7 @@ public class WeekOneTargetRefreshTests
 
         await using var read = database.NewContext();
         Assert.Equal(
-            StartingLoad.FromOneRepMax(new E1RmCalculator(), 80m, 8, 1, 0m, 2.5m),
+            StartingLoad.FromOneRepMax(new E1RmCalculator(), 80m, new LoadPrescription(8, 12, 1, 4), 0m, 2.5m),
             await TargetOf(read, plans.Planned));
     }
 
@@ -85,13 +85,13 @@ public class WeekOneTargetRefreshTests
 
         await using (var db = database.NewContext())
         {
-            await new OneRepMaxService(db).AddManualAsync(database.UserId, new() { ExerciseId = row, ValueKg = 82m });
+            await new OneRepMaxService(db).AddManualAsync(database.UserId, new() { ExerciseId = row, ValueKg = 85m });
         }
 
-        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), 82m, 8, 1, 0m, 5m);
+        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), 85m, new LoadPrescription(8, 12, 1, 4), 0m, 5m);
 
         await using var read = database.NewContext();
-        Assert.NotEqual(StartingLoad.FromOneRepMax(new E1RmCalculator(), 82m, 8, 1, 0m, 2.5m), expected);
+        Assert.NotEqual(StartingLoad.FromOneRepMax(new E1RmCalculator(), 85m, new LoadPrescription(8, 12, 1, 4), 0m, 2.5m), expected);
         Assert.Equal(expected, await TargetOf(read, plans.Planned));
     }
 
@@ -137,7 +137,7 @@ public class WeekOneTargetRefreshTests
 
         // Ukupno opterećenje test-serije je 10 + 51.2 = 61.2 kg.
         var oneRepMax = new E1RmCalculator().EstimateOneRepMax(61.2m, 8, 1);
-        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), oneRepMax, 8, 1, 51.2m, 1m);
+        var expected = StartingLoad.FromOneRepMax(new E1RmCalculator(), oneRepMax, new LoadPrescription(8, 12, 1, 4), 51.2m, 1m);
 
         await using var read = database.NewContext();
         Assert.Equal(expected, await TargetOf(read, plans.Planned));

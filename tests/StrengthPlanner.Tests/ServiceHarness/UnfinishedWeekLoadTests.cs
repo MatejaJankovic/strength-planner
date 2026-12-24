@@ -31,6 +31,18 @@ public class UnfinishedWeekLoadTests
     }
 
     /// <summary>
+    /// Tri serije: maksimum od 100 kg za 8 uz RIR 1 daje 76,9, manje 2% za drugu i treću 75,4. Bez popusta bi bilo 76.
+    /// </summary>
+    [Fact]
+    public async Task TheLoadFromTheMaximum_CountsTheSetsOfTheWeek()
+    {
+        var shown = await OpenAsync(new Case(
+            Planned: null, Lifted: null, WaitingKg: null, Skipped: Week, Opened: Week, TypedMaximumKg: 100m));
+
+        Assert.Equal((74m, false), shown);
+    }
+
+    /// <summary>
     /// 14 kg x 12 uz RIR 2 je zaradilo 16 kg, a maksimum daje 15,8. Korak čeka kad je trening preskočen, i kad je vežba tada bila
     /// zamenjena samo za taj trening, i kad sledeća nedelja traži manju rezervu.
     /// </summary>

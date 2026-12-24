@@ -766,7 +766,8 @@ public class SessionService : ISessionService
                 LiftedAt = plan.ReplacedExerciseId == null
                     ? plan.SetLogs.Max(set => (DateTime?)set.PerformedAt)
                     : null,
-                Prescription = new LoadPrescription(plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir)
+                Prescription = new LoadPrescription(
+                    plan.RepRangeMin, plan.RepRangeMax, plan.TargetRir, plan.PrescribedSets)
             })
             .ToListAsync(cancellationToken);
 
@@ -810,8 +811,7 @@ public class SessionService : ISessionService
                 var fromMaximum = StartingLoad.FromOneRepMax(
                     _e1RmCalculator,
                     oneRepMax,
-                    prescription.RepRangeMin,
-                    prescription.TargetRir,
+                    prescription,
                     bodyweightLoadKg,
                     weightStepKg);
                 var rangeIsPastTheEstimate = prescription.RepRangeMax > TrainingConstants.EpleyRepCap;
