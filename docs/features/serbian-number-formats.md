@@ -34,4 +34,6 @@ Izvoz podataka se ne menja: to je JSON za druge programe.
 
 ## Provera
 
-@@CHECK@@
+Zajednička pravila imaju testove u `shared/decimal.spec.ts`, `sets-label.spec.ts`, `day-label.spec.ts` i
+`plural.spec.ts`, a ekrani statistike u `analytics-numbers.spec.ts`. Uživo na 390 px su pregledani statistika, istorija,
+trening, plan, vežbe i maksimumi: tačka je ostala samo ispred hiljada, i nijedan ekran se ne preliva.

@@ -15,7 +15,7 @@ describe('shortDate', () => {
 });
 
 describe('calendarDateLabel', () => {
-  it('početak plana je dan u kalendaru, i zapadno od Griniča', () => {
+  it('početak plana se piše sa godinom', () => {
     expect(calendarDateLabel('2026-01-05T00:00:00Z')).toBe('5. 1. 2026.');
   });
 });
