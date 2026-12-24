@@ -3,7 +3,7 @@
 // turns the constants into settings. Run it in a copy, never in the working tree:
 //
 //   git worktree add ../measure && cd ../measure && git apply docs/simulations/sets_and_reps/variants.patch
-//   dotnet run -c Release --project docs/simulations/sets_and_reps/measure.csproj -- owner|why|plan|combo|muscles|reps
+//   dotnet run -c Release --project docs/simulations/sets_and_reps/measure.csproj -- owner|why|plan|combo|muscles|window|reps
 //
 // Without an argument it prints every variant. The patch belongs to commit ff9937d; later rules need a new one.
 using StrengthPlanner.Application.Templates;
@@ -81,10 +81,10 @@ void Report(string name)
             foreach (var seed in ExerciseCatalog.VolumeLandmarks)
             {
                 var band = ExperienceProgramming.ScaleLandmarks(new VolumeLandmarkValues(seed.Mev, seed.Mav, seed.Mrv), entry.Week.Level);
-                var got = entry.Week.Weekly(seed.Muscle); pairs++;
+                var got = entry.Week.Weekly(seed.Muscle);
                 if (got < band.Mev) untrainedOrBelow++;
                 if (got > band.Mrv) overMrv++;
-                if (entry.Week.TargetFor(seed.Muscle) is { } target) { if (got < band.Mev) below++; gap += Math.Max(0, target.TargetSets - got); }
+                if (entry.Week.TargetFor(seed.Muscle) is { } target) { if (band.Mev > 0) pairs++; if (got < band.Mev) below++; gap += Math.Max(0, target.TargetSets - got); }
             }
         }
         double Share(Func<Item, bool> test) => 100.0 * items.Count(test) / items.Count;
@@ -167,22 +167,38 @@ if (args.Contains("combo"))
 }
 if (args.Contains("muscles"))
 {
-    foreach (var (name, cs, ch) in new[] { ("sada", 99, 99), ("5/5", 5, 5), ("4/5", 4, 5), ("4/4", 4, 4), ("3/4", 3, 4) })
+    // Every model: who falls below the minimum per goal, and what happens to the compounds.
+    List<Item>? before = null;
+    foreach (var (name, cs, ch, wave) in new[] { ("sada", 99, 99, false), ("5/5", 5, 5, false), ("5/5 bez talasa", 5, 5, true), ("4/5", 4, 5, false), ("4/4", 4, 4, false), ("3/4", 3, 4, false) })
     {
-        TemplateWeekSimulation.IsoCapStrength = cs; TemplateWeekSimulation.IsoCapHypertrophy = ch;
-        var low = new Dictionary<string, int>(); var pairs = 0;
-        foreach (var entry in Weeks((_, _, model) => model is PeriodizationModel.LinearRising or PeriodizationModel.Flat))
-            foreach (var seed in ExerciseCatalog.VolumeLandmarks)
-            {
-                if (entry.Week.TargetFor(seed.Muscle) is null) continue; pairs++;
-                var band = ExperienceProgramming.ScaleLandmarks(new VolumeLandmarkValues(seed.Mev, seed.Mav, seed.Mrv), entry.Week.Level);
-                if (entry.Week.Weekly(seed.Muscle) < band.Mev) low[seed.Muscle] = low.GetValueOrDefault(seed.Muscle) + 1;
-            }
-        Console.WriteLine($"{name}: {low.Values.Sum()} od {pairs}: " + string.Join(", ", low.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value}")));
+        TemplateWeekSimulation.IsoCapStrength = cs; TemplateWeekSimulation.IsoCapHypertrophy = ch; TemplateWeekSimulation.StrengthWaveOnlyMain = wave;
+        var all = Weeks((_, _, _) => true).ToList();
+        foreach (var goal in TemplateWeekSimulation.GrowthGoals)
+        {
+            var low = new Dictionary<string, int>();
+            foreach (var entry in all.Where(entry => entry.Week.Goal == goal))
+                foreach (var seed in ExerciseCatalog.VolumeLandmarks)
+                {
+                    if (entry.Week.TargetFor(seed.Muscle) is null) continue;
+                    var band = ExperienceProgramming.ScaleLandmarks(new VolumeLandmarkValues(seed.Mev, seed.Mav, seed.Mrv), entry.Week.Level);
+                    if (entry.Week.Weekly(seed.Muscle) < band.Mev) low[seed.Muscle] = low.GetValueOrDefault(seed.Muscle) + 1;
+                }
+            Console.WriteLine($"{name,-15} {goal,-12} ispod MEV {low.Values.Sum(),5}: " + string.Join(", ", low.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value}")));
+        }
+        var now = all.SelectMany(entry => Items(entry.Week, entry.Model, entry.Number)).ToList(); before ??= now;
+        var pairs = before.Zip(now).ToList();
+        string Moves(Func<Item, bool> test) { var some = pairs.Where(pair => test(pair.First)).ToList(); return $"{some.Count(p => p.Second.Sets > p.First.Sets)} gore ({some.Count(p => p.Second.Sets > p.First.Sets && p.Second.Sets > p.Second.Prescribed)} iznad propisa), {some.Count(p => p.Second.Sets < p.First.Sets)} dole od {some.Count}, sa 6: {some.Count(p => p.Second.Sets == 6)}"; }
+        Console.WriteLine($"{"",-15} glavna dizanja: {Moves(i => i.IsMain)} | ostale slozene: {Moves(i => !i.IsMain && i.Type == ExerciseType.Compound)}");
     }
     return;
 }
+if (args.Contains("window"))
+{
+    foreach (var (min, max) in new[] { (10, 20), (8, 15) })
+        for (var number = 1; number <= 5; number++) { var week = Periodization.ForWeek(PeriodizationModel.LinearRising, number, min, max, 2, 4); Console.WriteLine($"{min}-{max} nedelja {number}: {week.RepRangeMin}-{week.RepRangeMax} @RIR{week.TargetRir}"); }
+    return;
+}
 
-With("sada"); With("5/5", 5, 5); With("4/5", 4, 5); With("4/4", 4, 4); With("3/4", 3, 4);
+With("sada"); With("5/5", 5, 5); With("5/5 bez talasa", 5, 5, mainWave: true); With("4/5", 4, 5); With("4/4", 4, 4); With("3/4", 3, 4);
 
 internal sealed record Item(int Day, string DayName, string Name, ExerciseType Type, string Equipment, int Prescribed, int Sets, int Min, int Max, int Rir, bool IsMain);
