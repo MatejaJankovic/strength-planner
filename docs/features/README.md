@@ -275,6 +275,7 @@ počela.
 | [Kopiraj i izmeni šablon](template-copy-and-order.md) | Ugrađeni šablon kao polazište za lični, sa brojevima za izabran cilj; strelice za redosled vežbi u editoru | #190 |
 | [Izmena i arhiviranje sopstvene vežbe](edit-own-exercise.md) | Sopstvena vežba se menja (tip samo dok nije u planu ili šablonu) i arhivira: ne nudi se, a istorija ostaje | #191 |
 | [Vežbe na vreme](timed-exercises.md) | Plank i sopstvene vežbe u sekundama: broje se u volumen, a ne govore ništa o snazi, naporu ni umoru | #192 |
+| [Vežbe i rekordi u analitici](analytics-exercise-menu.md) | Meni trenda počinje vežbama koje imaju procenu, od poslednje rađene; ručno unet maksimum piše „Uneto“, i svaki rekord ima svoj datum | #193 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

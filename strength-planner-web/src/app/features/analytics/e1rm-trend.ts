@@ -1,10 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { AnalyticsService } from '../../core/api/analytics.service';
 import { ExerciseService } from '../../core/api/exercise.service';
 import { extractErrorMessage } from '../../core/api/http-error';
-import { E1rmPointDto } from '../../core/models/analytics.models';
+import { E1rmExerciseDto, E1rmPointDto } from '../../core/models/analytics.models';
 import { TIMED } from '../../shared/amount-label';
 import { LineChart } from '../../shared/components/line-chart/line-chart';
 
@@ -23,10 +23,16 @@ export class E1rmTrend {
   private readonly exerciseService = inject(ExerciseService);
   private readonly analyticsService = inject(AnalyticsService);
 
-  /** Bez vežbi na vreme: one nemaju maksimum, pa ni trend. */
-  protected readonly exercises = computed(() =>
-    this.exerciseService.exercises().filter((exercise) => exercise.type !== TIMED),
-  );
+  /** Vežbe čiji trend ima šta da pokaže, od poslednje rađene. */
+  protected readonly recorded = signal<E1rmExerciseDto[]>([]);
+
+  /** Ostale, da se vidi zašto nemaju trend. Bez vežbi na vreme (nemaju maksimum) i bez arhiviranih. */
+  protected readonly unrecorded = computed(() => {
+    const recorded = new Set(this.recorded().map((exercise) => exercise.exerciseId));
+    return this.exerciseService
+      .exercises()
+      .filter((exercise) => !recorded.has(exercise.id) && exercise.type !== TIMED && !exercise.isArchived);
+  });
   protected readonly loadingExercises = signal(true);
   protected readonly exercisesError = signal<string | null>(null);
   protected readonly selectedId = signal<string>('');
@@ -68,6 +74,7 @@ export class E1rmTrend {
   protected readonly hasData = computed(() => this.values().length > 0);
 
   protected readonly last = computed(() => this.values().at(-1) ?? null);
+  protected readonly lastIsTyped = computed(() => this.points().at(-1)?.isTyped ?? false);
   protected readonly delta = computed(() => {
     const values = this.values();
     if (values.length < 2) {
@@ -84,12 +91,15 @@ export class E1rmTrend {
     this.loadingExercises.set(true);
     this.exercisesError.set(null);
 
-    this.exerciseService.load().subscribe({
-      next: () => {
+    forkJoin({
+      recorded: this.analyticsService.e1rmExercises(),
+      all: this.exerciseService.load(),
+    }).subscribe({
+      next: ({ recorded }) => {
+        this.recorded.set(recorded);
         this.loadingExercises.set(false);
-        const exercises = this.exercises();
-        if (exercises.length > 0 && !this.selectedId()) {
-          this.selectedId.set(exercises[0].id);
+        if (!this.selectedId()) {
+          this.selectedId.set(recorded[0]?.exerciseId ?? this.unrecorded()[0]?.id ?? '');
         }
       },
       error: (err: unknown) => {

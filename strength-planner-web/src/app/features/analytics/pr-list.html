@@ -14,19 +14,24 @@
             <span class="pr__value numeric">
               {{ pr.bestE1Rm != null ? (pr.bestE1Rm | number: '1.0-1') + ' kg' : '-' }}
             </span>
+            @if (pr.bestE1RmAt) {
+              <span class="pr__date numeric">
+                {{ pr.bestE1RmIsTyped ? 'Uneto' : 'Postignuto' }} {{ pr.bestE1RmAt | date: 'd. M. y.' }}
+              </span>
+            }
           </div>
           <div class="pr__metric">
             <span class="pr__label">Najveća težina</span>
             <span class="pr__value numeric">
               {{ pr.bestWeight != null ? (pr.bestWeight | number: '1.0-1') + ' kg' : '-' }}
             </span>
+            @if (pr.bestWeightAt) {
+              <span class="pr__date numeric">Postignuto {{ pr.bestWeightAt | date: 'd. M. y.' }}</span>
+            }
           </div>
         </div>
         @if (pr.isBodyweight) {
           <p class="pr__scale">Ukupno opterećenje, sa telesnom masom.</p>
-        }
-        @if (pr.achievedAt) {
-          <p class="pr__date numeric">Postignuto {{ pr.achievedAt | date: 'd. M. y.' }}</p>
         }
       </li>
     }

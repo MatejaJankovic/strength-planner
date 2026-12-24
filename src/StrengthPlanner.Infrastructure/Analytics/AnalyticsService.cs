@@ -23,18 +23,99 @@ public class AnalyticsService : IAnalyticsService
         Guid exerciseId,
         CancellationToken cancellationToken = default)
     {
-        return await _db.OneRepMaxRecords
-            .AsNoTracking()
-            .Where(record => record.UserId == userId
-                             && record.ExerciseId == exerciseId
-                             && record.Exercise.Type != ExerciseType.Timed)
-            .OrderBy(record => record.RecordedAt)
+        var records = await LoadMaximaAsync(userId, exerciseId, cancellationToken);
+
+        return records
+            .OrderBy(record => record.AchievedAt)
             .Select(record => new E1RmTrendPointDto
             {
                 ValueKg = record.ValueKg,
-                RecordedAt = record.RecordedAt
+                RecordedAt = record.AchievedAt,
+                IsTyped = record.IsTyped
+            })
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<E1RmExerciseDto>> GetE1rmExercisesAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var maxima = await LoadMaximaAsync(userId, exerciseId: null, cancellationToken);
+
+        // Poslednja serija, a ne poslednji zapis: serija daleko od otkaza ili duža od 12 ponavljanja
+        // procenu ne daje, a vežba je ipak rađena.
+        var lastDone = await _db.SetLogs
+            .AsNoTracking()
+            .Where(set => set.ExercisePlan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId)
+            .GroupBy(set => set.ExercisePlan.ExerciseId)
+            .Select(group => new { ExerciseId = group.Key, At = group.Max(set => set.PerformedAt) })
+            .ToDictionaryAsync(item => item.ExerciseId, item => item.At, cancellationToken);
+
+        // Brisanje plana odnosi serije, a procene ostaju: tada novija procena kaže kad je vežba poslednji put
+        // rađena, i kad serije starijeg plana još postoje. Unet maksimum to ne kaže nikad.
+        return maxima
+            .GroupBy(record => (record.ExerciseId, record.Exercise))
+            .Select(group => new
+            {
+                group.Key.ExerciseId,
+                group.Key.Exercise,
+                DoneAt = group
+                    .Where(record => !record.IsTyped)
+                    .Select(record => record.AchievedAt)
+                    .Append(lastDone.GetValueOrDefault(group.Key.ExerciseId))
+                    .Max()
+            })
+            .OrderByDescending(exercise => exercise.DoneAt)
+            .ThenBy(exercise => exercise.Exercise)
+            .Select(exercise => new E1RmExerciseDto { ExerciseId = exercise.ExerciseId, Exercise = exercise.Exercise })
+            .ToList();
+    }
+
+    /// <summary>
+    /// The maxima on file with the day each one was lifted. An estimate is stored when its workout is finished, which can
+    /// be a day after the sets (<see cref="HistoryDate.DoneAt"/>), so the last set of the exercise in that workout decides.
+    /// A maximum with no workout behind it keeps the day it was stored.
+    /// </summary>
+    private async Task<IReadOnlyList<PersonalRecordSource>> LoadMaximaAsync(
+        Guid userId,
+        Guid? exerciseId,
+        CancellationToken cancellationToken)
+    {
+        var records = await _db.OneRepMaxRecords
+            .AsNoTracking()
+            .Where(record => record.UserId == userId
+                             && (exerciseId == null || record.ExerciseId == exerciseId)
+                             && record.Exercise.Type != ExerciseType.Timed)
+            .Select(record => new
+            {
+                record.ExerciseId,
+                record.Exercise.Name,
+                record.ValueKg,
+                record.RecordedAt,
+                record.Source,
+                record.WorkoutSessionId
             })
             .ToListAsync(cancellationToken);
+
+        var lastSetAt = await _db.SetLogs
+            .AsNoTracking()
+            .Where(set => set.ExercisePlan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
+                          && (exerciseId == null || set.ExercisePlan.ExerciseId == exerciseId))
+            .GroupBy(set => new { set.ExercisePlan.WorkoutSessionId, set.ExercisePlan.ExerciseId })
+            .Select(group => new { group.Key.WorkoutSessionId, group.Key.ExerciseId, At = group.Max(set => set.PerformedAt) })
+            .ToDictionaryAsync(item => (item.WorkoutSessionId, item.ExerciseId), item => item.At, cancellationToken);
+
+        return records
+            .Select(record => new PersonalRecordSource(
+                record.ExerciseId,
+                record.Name,
+                record.ValueKg,
+                record.WorkoutSessionId is { } sessionId
+                && lastSetAt.TryGetValue((sessionId, record.ExerciseId), out var setAt)
+                    ? HistoryDate.DoneAt(record.RecordedAt, setAt)!.Value
+                    : record.RecordedAt,
+                record.Source == OneRepMaxSource.Manual))
+            .ToList();
     }
 
     public async Task<IReadOnlyList<PersonalRecordDto>> GetPersonalRecordsAsync(
@@ -51,22 +132,16 @@ public class AnalyticsService : IAnalyticsService
                 exercise => BodyweightLoad.PortionKg(bodyweightKg, exercise.BodyweightShare),
                 cancellationToken);
 
-        var e1RmRecords = await _db.OneRepMaxRecords
-            .AsNoTracking()
-            .Where(record => record.UserId == userId && record.Exercise.Type != ExerciseType.Timed)
-            .Select(record => new PersonalRecordSource(
-                record.ExerciseId,
-                record.Exercise.Name,
-                record.ValueKg,
-                record.RecordedAt))
-            .ToListAsync(cancellationToken);
+        var e1RmRecords = await LoadMaximaAsync(userId, exerciseId: null, cancellationToken);
 
         var bestE1RmByExerciseId = e1RmRecords
             .GroupBy(record => record.ExerciseId)
             .ToDictionary(
                 group => group.Key,
+                // Isti broj i upisan i podignut: podignut je jači podatak.
                 group => group
                     .OrderByDescending(record => record.ValueKg)
+                    .ThenBy(record => record.IsTyped)
                     .ThenByDescending(record => record.AchievedAt)
                     .First());
 
@@ -81,7 +156,8 @@ public class AnalyticsService : IAnalyticsService
                 set.ExercisePlan.ExerciseId,
                 set.ExercisePlan.Exercise.Name,
                 set.WeightKg + set.BodyweightLoadKg,
-                set.PerformedAt))
+                set.PerformedAt,
+                false))
             .ToListAsync(cancellationToken);
 
         var bestWeightByExerciseId = weightRecords
@@ -100,17 +176,15 @@ public class AnalyticsService : IAnalyticsService
                 bestE1RmByExerciseId.TryGetValue(exerciseId, out var bestE1Rm);
                 bestWeightByExerciseId.TryGetValue(exerciseId, out var bestWeight);
 
-                var achievedAt = new[] { bestE1Rm?.AchievedAt, bestWeight?.AchievedAt }
-                    .Where(date => date.HasValue)
-                    .Max();
-
                 return new PersonalRecordDto
                 {
                     ExerciseId = exerciseId,
                     Exercise = bestE1Rm?.Exercise ?? bestWeight?.Exercise ?? string.Empty,
                     BestE1Rm = bestE1Rm?.ValueKg,
+                    BestE1RmAt = bestE1Rm?.AchievedAt,
+                    BestE1RmIsTyped = bestE1Rm?.IsTyped ?? false,
                     BestWeight = bestWeight?.ValueKg,
-                    AchievedAt = achievedAt,
+                    BestWeightAt = bestWeight?.AchievedAt,
                     IsBodyweight = shareByExerciseId.ContainsKey(exerciseId)
                 };
             })
@@ -275,5 +349,6 @@ public class AnalyticsService : IAnalyticsService
         Guid ExerciseId,
         string Exercise,
         decimal ValueKg,
-        DateTime AchievedAt);
+        DateTime AchievedAt,
+        bool IsTyped);
 }

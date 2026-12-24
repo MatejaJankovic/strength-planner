@@ -9,6 +9,14 @@ public interface IAnalyticsService
         Guid exerciseId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The exercises whose e1RM trend has something to show, the one trained last first. Exercises with only a typed
+    /// maximum, never trained, come after them.
+    /// </summary>
+    Task<IReadOnlyList<E1RmExerciseDto>> GetE1rmExercisesAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<PersonalRecordDto>> GetPersonalRecordsAsync(
         Guid userId,
         CancellationToken cancellationToken = default);
