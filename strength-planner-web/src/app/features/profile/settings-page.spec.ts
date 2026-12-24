@@ -259,7 +259,7 @@ describe('SettingsPage', () => {
     fixture.detectChanges();
 
     const errors = [...fixture.nativeElement.querySelectorAll('.field__error')].map((error) => error.textContent.trim());
-    expect(errors).toEqual(['Unesi trenutnu lozinku.', 'Unesi lozinku.']);
+    expect(errors).toEqual(['Unesi trenutnu lozinku.', 'Unesi lozinku.', 'Ponovi novu lozinku.']);
   });
 
   it('nova lozinka od samih razmaka se ne šalje, i ekran kaže zašto', () => {

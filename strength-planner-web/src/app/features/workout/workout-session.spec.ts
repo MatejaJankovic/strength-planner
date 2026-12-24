@@ -505,6 +505,14 @@ describe('WorkoutSession: pomagala', () => {
       };
     }
 
+    it('trening u deload nedelji kaže šta je deload, a običan ne', () => {
+      open(session('Planned', [plan()], { isDeload: true }));
+      expect(text()).toContain('Deload je lakša nedelja');
+
+      open(session('Planned', [plan()]));
+      expect(text()).not.toContain('Deload je lakša nedelja');
+    });
+
     it('pita pre početka kad u bloku već traje drugi trening', () => {
       open(session('Planned', [plan()]));
       expect((fixture.nativeElement as HTMLElement).querySelector('h1')!.textContent).toBe('Dan A');

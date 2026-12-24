@@ -1,7 +1,8 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { CompleteSessionResultDto, CompletedExerciseSummaryDto } from '../../core/models/training.models';
 import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
+import { Term } from '../../shared/components/term/term';
 import { goalGenitive } from '../../core/models/goal';
 import { workoutDayName } from '../../shared/domain-labels';
 import { DecimalLabelPipe } from '../../shared/number-pipes';
@@ -17,7 +18,7 @@ import { announcedDeloadWeek, durationLabel, recordDropReason, tonnageChange, to
  */
 @Component({
   selector: 'app-completion-summary',
-  imports: [DecimalLabelPipe, MatIconModule, StatChip],
+  imports: [DecimalLabelPipe, MatIconModule, StatChip, Term],
   templateUrl: './completion-summary.html',
   styleUrl: './completion-summary.scss',
 })
@@ -45,6 +46,12 @@ export class CompletionSummary {
   }
 
   protected readonly durationLabel = durationLabel;
+  /** Šta od oznaka stoji na spisku, da se objašnjava samo to. */
+  protected readonly hasEstimate = computed(() => this.outcome().exercises.some((exercise) => exercise.e1Rm != null));
+  protected readonly hasBodyMass = computed(() =>
+    this.outcome().exercises.some((exercise) => exercise.isBodyweight && exercise.nextWeightKg != null),
+  );
+
   protected readonly totalsLabel = totalsLabel;
   protected readonly workoutDayName = workoutDayName;
   protected readonly tonnageChange = tonnageChange;

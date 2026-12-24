@@ -280,6 +280,7 @@ počela.
 | [Srpski tekstovi](serbian-copy.md) | Mišići, oprema i dani ugrađenih šablona na srpskom, bez „Dashboard“ i „Onboarding“; uputstvo prati ekrane koji sada postoje | #195 |
 | [Poruke o greškama na srpskom](serbian-errors.md) | Odbijanja naloga, pravila za polja i kratki odgovori servera više ne stižu na ekran na engleskom | #196 |
 | [Naslovi strana, kontrast i logo](titles-contrast-logo.md) | Svaki ekran ima svoj naslov, tekst u svetloj temi je čitljiv svuda, a znak u zaglavlju ima 9 kB umesto 196 | #197 |
+| [Objašnjenja na dodir](term-explanations.md) | RIR, e1RM, TM, deload i ocena umora se objašnjavaju tamo gde stoje, bez odlaska u uputstvo | #198 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

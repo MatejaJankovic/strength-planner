@@ -18,6 +18,7 @@ import { OneRepMaxService } from '../../core/api/one-rep-max.service';
 import { BlockSummaryDto } from '../../core/models/analytics.models';
 import { goalLabel } from '../../core/models/goal';
 import { TrainingWeekDto, WorkoutSessionDto } from '../../core/models/training.models';
+import { Term } from '../../shared/components/term/term';
 import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
 import { BlockSummary } from '../../shared/components/block-summary/block-summary';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
@@ -42,7 +43,7 @@ const MISSING_NAMES_SHOWN = 3;
 
 @Component({
   selector: 'app-workout-dashboard',
-  imports: [RouterLink, DecimalLabelPipe, MatIconModule, StatChip, BlockSummary, EmptyState, Loading],
+  imports: [RouterLink, DecimalLabelPipe, MatIconModule, StatChip, BlockSummary, EmptyState, Loading, Term],
   templateUrl: './workout-dashboard.html',
   styleUrl: './workout-dashboard.scss',
 })

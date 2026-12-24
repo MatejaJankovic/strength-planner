@@ -79,6 +79,14 @@ describe('WorkoutDashboard', () => {
     expect(words(page())).toContain('Umor 0,43');
   });
 
+  it('otvorena nedelja objašnjava deload i ocenu umora, a obična nema šta', () => {
+    const dto = plan([[session('a', 'Planned')], [session('b', 'Planned')], [session('c', 'Planned')]]);
+    open({ ...dto, weeks: [dto.weeks[0], { ...dto.weeks[1], fatigueScore: 0.4 }, { ...dto.weeks[2], isDeload: true }] });
+
+    const terms = [...page().querySelectorAll('.week')].map((week) => words(week.querySelector('summary')).replace('info_outline', ''));
+    expect(terms).toEqual(['', 'Šta je ocena umora?', 'Šta je deload?']);
+  });
+
   it('dan ugrađenog šablona piše na srpskom', () => {
     open(plan([[{ ...session('a', 'Planned'), dayLabel: 'Day A' }]]));
 

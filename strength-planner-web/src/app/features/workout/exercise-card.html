@@ -150,7 +150,7 @@
 
       @if (isHistory()) {
         @if (hasBodyweightSet()) {
-          <p class="card__hint">TM je telesna masa koju vežba nosi; uz nju piše dodata težina.</p>
+          <app-term term="tm">Šta je TM?</app-term>
         }
       } @else {
         <app-weight-stepper
@@ -295,7 +295,7 @@
 
           @if (!inSeconds()) {
             <div class="entry__field">
-              <span class="entry__label">RIR</span>
+              <app-term term="rir"><span class="entry__label">RIR</span></app-term>
               <div
                 class="rir"
                 role="group"

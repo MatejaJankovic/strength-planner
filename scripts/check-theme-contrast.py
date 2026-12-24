@@ -186,7 +186,17 @@ def check_stray_literals() -> list[str]:
     return problems
 
 
-PARTIAL_OPACITY = re.compile(r"\bopacity:\s*0?\.\d")
+PARTIAL_OPACITY = re.compile(r"(?<![-\w])opacity:\s*(?:0?\.\d|\d{1,2}(?:\.\d+)?%)")
+DISABLED = re.compile(r":disabled|\.is-disabled")
+
+
+def allows_opacity(blocks: list[str]) -> bool:
+    """Da li je pravilo za ugašenu kontrolu: svaki selektor iz liste, ili neki od blokova u kojima stoji. I koraci animacije."""
+    def disabled(selectors: str) -> bool:
+        plain = re.sub(r":not\([^)]*\)", "", selectors)
+        return all(DISABLED.search(part) for part in plain.split(","))
+
+    return any(block.startswith("@keyframes") or disabled(block) for block in blocks)
 
 
 def check_dimmed_text() -> list[str]:
@@ -194,12 +204,22 @@ def check_dimmed_text() -> list[str]:
     problems = []
 
     for sheet in sorted((APP / "src").rglob("*.scss")):
-        selector = ""
-        for number, line in enumerate(strip_comments(sheet.read_text(encoding="utf-8")).split("\n"), start=1):
-            if "{" in line:
-                selector = line.split("{")[0].strip()
-            if PARTIAL_OPACITY.search(line) and "disabled" not in selector:
-                problems.append(f"{sheet.relative_to(APP).as_posix()}:{number}: {selector} {line.strip()}")
+        text = strip_comments(sheet.read_text(encoding="utf-8"))
+        blocks: list[str] = []
+        start = 0
+        for index, character in enumerate(text):
+            if character not in "{};":
+                continue
+            piece = text[start:index]
+            if character == "{":
+                blocks.append(" ".join(piece.split()))
+            else:
+                if PARTIAL_OPACITY.search(piece) and not allows_opacity(blocks):
+                    number = text.count("\n", 0, index) + 1
+                    problems.append(f"{sheet.relative_to(APP).as_posix()}:{number}: {' '.join(blocks)} {piece.strip()}")
+                if character == "}" and blocks:
+                    blocks.pop()
+            start = index + 1
 
     return problems
 

@@ -19,6 +19,7 @@ import { SessionService } from '../../core/api/session.service';
 import { ExerciseAlternativeDto, ExercisePlanDto, SetLogDto, WorkoutSessionDto } from '../../core/models/training.models';
 import { MAX_LOAD_KG, WeightStepper } from '../../shared/components/weight-stepper/weight-stepper';
 import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
+import { Term } from '../../shared/components/term/term';
 import { TIMED, prescriptionLabel } from '../../shared/amount-label';
 import { commitNumber } from '../../shared/number-field';
 import { isCalibrationEntry } from './calibration';
@@ -58,7 +59,7 @@ export interface SwapChoice {
  */
 @Component({
   selector: 'app-exercise-card',
-  imports: [DecimalLabelPipe, KgPipe, MatIconModule, MatMenuModule, WeightStepper, StatChip, NoteField, RemoveExercise, SetSyncState],
+  imports: [DecimalLabelPipe, KgPipe, MatIconModule, MatMenuModule, WeightStepper, StatChip, NoteField, RemoveExercise, SetSyncState, Term],
   templateUrl: './exercise-card.html',
   styleUrl: './exercise-card.scss',
 })

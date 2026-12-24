@@ -93,7 +93,8 @@
                 <p class="tblock__count numeric">
                   {{ block.completedSessions }} / {{ block.totalSessions }} treninga
                   @if (block.skippedSessions > 0) {
-                    <span class="tblock__skipped">
+                    <!-- Traka pokazuje samo odrađeno, a ovo zašto je blok gotov iako traka nije puna. -->
+                    <span>
                       &middot; {{ block.skippedSessions }} presko&#269;eno
                     </span>
                   }
