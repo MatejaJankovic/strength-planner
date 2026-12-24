@@ -445,7 +445,8 @@ public class SessionService : ISessionService
         // završi njen poslednji trening, i odgovor iz tog treninga mora da bude u bazi do tada.
         session.PerceivedFatigue = perceivedFatigue;
 
-        var outcome = await _outcomes.ApplyAsync(userId, session, nextPlans, now, cancellationToken);
+        var outcome = await _outcomes.ApplyAsync(
+            userId, session, nextPlans, now, isCorrection: false, cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -782,11 +783,14 @@ public class SessionService : ISessionService
                 .ThenByDescending(other => other.DayLabel == session.DayLabel)
                 .ToList();
 
-            // Šta je vežbač sam uneo posle poslednjeg podizanja, ima prednost nad svakom težinom iz bloka.
+            // Maksimum koji je vežbač sam uneo posle poslednjeg podizanja ima prednost nad svakom težinom iz bloka. Samo ako
+            // ga izbor maksimuma i uzima: test-serija koju je odložio kao nepotvrđenu ne menja ništa.
             var lastLiftedAt = ofExercise.Max(other => other.LiftedAt);
-            var typedSince = records.Any(record => record.ExerciseId == plan.ExerciseId
-                                                   && record.WorkoutSessionId is null
-                                                   && record.RecordedAt > (lastLiftedAt ?? DateTime.MinValue));
+            var maximumIsNews = oneRepMax is not null
+                                && records.Any(record => record.ExerciseId == plan.ExerciseId
+                                                         && record.WorkoutSessionId is null
+                                                         && record.ValueKg == oneRepMax
+                                                         && record.RecordedAt > (lastLiftedAt ?? DateTime.MinValue));
 
             var trainingWeek = week.IsDeload
                 ? ofExercise.FirstOrDefault(other => other.DayLabel == session.DayLabel)?.Prescription
@@ -819,10 +823,10 @@ public class SessionService : ISessionService
                                   other.DayLabel == session.DayLabel || other.Prescription.Matches(prescription))
                               ?? withLoad.FirstOrDefault();
 
-                // Težinu koja čeka je upisala progresija samo ako je vežba u ovom bloku već rađena.
-                var waitsForItsWorkout = earlier is { LiftedAt: null } && lastLiftedAt is not null;
+                // Prvu nedelju je upisao generator, iz maksimuma koji je tada važio; tek od druge težinu upisuje progresija.
+                var waitsForItsWorkout = earlier is { LiftedAt: null, WeekNumber: > GeneratedTarget.StoredWeek };
 
-                if (earlier is not null && !typedSince && (waitsForItsWorkout || rangeIsPastTheEstimate))
+                if (earlier is not null && !maximumIsNews && (waitsForItsWorkout || rangeIsPastTheEstimate))
                 {
                     var carried = NextWeekLoad.For(
                         earlier.TargetWeightKg,

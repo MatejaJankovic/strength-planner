@@ -208,6 +208,39 @@ public class TimedExerciseServiceTests
         Assert.Equal(20m, (await HoldPlanAsync(read, seed, CurrentWeek + 1)).TargetWeightKg);
     }
 
+    /// <summary>
+    /// Sets entered by mistake and deleted in a correction take their load back: the plan had none, so nothing is left to carry.
+    /// </summary>
+    [Fact]
+    public async Task ACorrectionThatDeletesTheSets_TakesTheirLoadBack()
+    {
+        using var database = new SqliteDatabase();
+        var seed = await SeedAsync(database, Squat.OnPlan, Hold.Seconds);
+        await using (var db = database.NewContext())
+        {
+            await db.ExercisePlans.Where(plan => plan.ExerciseId == seed.HoldExercise)
+                .ExecuteUpdateAsync(set => set.SetProperty(plan => plan.TargetWeightKg, (decimal?)null));
+        }
+
+        await CompleteAsync(database, seed.Session);
+        await using (var db = database.NewContext())
+        {
+            Assert.Equal(12.5m, (await HoldPlanAsync(db, seed, CurrentWeek + 1)).TargetWeightKg);
+            await db.SetLogs.Where(set => set.ExercisePlan.ExerciseId == seed.HoldExercise
+                                          && set.ExercisePlan.WorkoutSessionId == seed.Session).ExecuteDeleteAsync();
+            await db.WorkoutSessions.Where(session => session.Id == seed.Session)
+                .ExecuteUpdateAsync(set => set.SetProperty(session => session.RevisionPending, true));
+        }
+
+        await using (var db = database.NewContext())
+        {
+            await SessionCompletionTests.NewRevisionService(db).ReviseAsync(database.UserId, seed.Session, CancellationToken.None);
+        }
+
+        await using var read = database.NewContext();
+        Assert.Null((await HoldPlanAsync(read, seed, CurrentWeek + 1)).TargetWeightKg);
+    }
+
     /// <summary>The load typed for "12 reps of plank" belonged to another prescription.</summary>
     [Fact]
     public async Task ALoadLoggedInRepetitions_IsNotCarriedIntoSeconds()

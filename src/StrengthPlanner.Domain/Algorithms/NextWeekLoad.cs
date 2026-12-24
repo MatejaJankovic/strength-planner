@@ -52,7 +52,7 @@ public static class NextWeekLoad
 {
     /// <summary>
     /// Load for the next week, or null when nothing is known about the exercise at all.
-    /// A null result leaves the stored target untouched rather than erasing it.
+    /// What a null does to a target already stored is the caller's decision.
     /// </summary>
     /// <param name="referenceWeightKg">
     /// Heaviest load lifted this session (<see cref="WorkingLoad.ReferenceWeightKg"/>), or the

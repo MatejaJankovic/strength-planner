@@ -719,6 +719,7 @@ public class SessionCompletionTests
             session,
             nextPlans,
             DateTime.UtcNow,
+            isCorrection: false,
             CancellationToken.None);
 
         var squat = outcome.Summaries.Single(summary => summary.ExerciseId == seed.Squat);

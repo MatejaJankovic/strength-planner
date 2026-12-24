@@ -1299,7 +1299,8 @@ njega se opterećenje računa iz onoga što si digao, i vežba nestaje iz napome
 test-serija menja maksimum i preračunava opterećenja prve nedelje u treninzima koji još nisu
 započeti (ni sa jednom upisanom serijom). Kasnije nedelje opterećenje dobijaju kad se isti dan
 prethodne nedelje završi, ili se računaju pri otvaranju: iz najsvežijeg maksimuma, a posle preskočenog treninga istog propisa od
-težine koja je za njega već bila upisana. Ako si u međuvremenu sam uneo maksimum ili test-seriju, važi nov podatak.
+težine koja je za njega već bila upisana. Ako si u međuvremenu sam uneo maksimum ili test-seriju, važi nov podatak
+(osim test-serije koju sistem još ne uzima jer je mnogo iznad ostalih).
 
 **Automatski deload.** Iz svake završene nedelje se računa ocena umora iz pet signala:
 odstupanje RIR-a, udeo serija do otkaza, pad procenjenog 1RM, volumen u odnosu na MRV i tvoj

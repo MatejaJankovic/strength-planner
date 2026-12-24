@@ -84,6 +84,33 @@ public class UnfinishedWeekLoadTests
         Assert.Equal((16m, true), shown);
     }
 
+    /// <summary>
+    /// Test-serija mnogo iznad dve starije procene se ne uzima dok je trening ne potvrdi, pa ne sme ni da ukine težinu koja
+    /// čeka: bolja test-serija bi inače spustila predlog sa 20 na 16 kg.
+    /// </summary>
+    [Fact]
+    public async Task ATestSetTheMaximumSetsAside_ChangesNothing()
+    {
+        var shown = await OpenAsync(new Case(
+            Planned: 20m, Lifted: (20m, 18, 1), WaitingKg: 20m, Skipped: (10, 20, 1), Opened: (10, 20, 1),
+            OlderEstimateKg: 22m, SecondOlderEstimateKg: 21.5m, TestSetKg: 31m));
+
+        Assert.Equal((20m, true), shown);
+    }
+
+    /// <summary>
+    /// Težinu prve nedelje upisuje generator, iz maksimuma od pre bloka. Vežbač je taj dan preskočio, a istu vežbu drugog dana
+    /// radio lakše: maksimum je sada 20,53, pa 16 kg iz stare procene nije zarađeno i ne čeka.
+    /// </summary>
+    [Fact]
+    public async Task AGeneratedLoad_DoesNotWait()
+    {
+        var shown = await OpenAsync(new Case(
+            Planned: 24m, Lifted: null, WaitingKg: null, Skipped: Week, Opened: Week, OtherDayKg: 14m, OtherDayLiftedReps: 12));
+
+        Assert.Equal((14m, false), shown);
+    }
+
     /// <summary>Isti propis, a težina koja čeka je manja od one iz maksimuma: posle slabog treninga je spuštena, i to važi.</summary>
     [Fact]
     public async Task ALoadThatWasTakenDown_StaysDown()
@@ -227,6 +254,31 @@ public class UnfinishedWeekLoadTests
         Assert.Null(await StoredAsync(database, ids.WeekFour));
     }
 
+    /// <summary>
+    /// Prva nedelja se završava posle druge, a u njoj ova vežba nije ni planirana ni rađena sa težinom. Težinu treće nedelje je
+    /// upisala druga, pa ostaje.
+    /// </summary>
+    [Fact]
+    public async Task FinishingAnEarlierWeekLate_KeepsWhatALaterWeekWrote()
+    {
+        using var database = new SqliteDatabase();
+        var ids = await SeedAsync(database, new Case(
+            Planned: null, Lifted: null, WaitingKg: null, Skipped: Week, Opened: Week, AddWeekFour: true));
+        await StartWithAnotherExerciseAsync(database, ids.Opened);
+        await using (var db = database.NewContext())
+        {
+            await db.ExercisePlans.Where(plan => plan.WorkoutSessionId == ids.WeekFour)
+                .ExecuteUpdateAsync(set => set.SetProperty(plan => plan.TargetWeightKg, 20m));
+        }
+
+        await using (var db = database.NewContext())
+        {
+            await SessionCompletionTests.NewService(db).CompleteAsync(database.UserId, ids.Opened, null, CancellationToken.None);
+        }
+
+        Assert.Equal(20m, await StoredAsync(database, ids.WeekFour));
+    }
+
     private static async Task<decimal?> StoredAsync(SqliteDatabase database, Guid sessionId)
     {
         await using var db = database.NewContext();
@@ -262,8 +314,11 @@ public class UnfinishedWeekLoadTests
         bool Swapped = false,
         decimal? TypedMaximumKg = null,
         decimal? OlderEstimateKg = null,
+        decimal? SecondOlderEstimateKg = null,
+        decimal? TestSetKg = null,
         decimal? OtherDayKg = null,
         bool OtherDayInOpenedWeek = false,
+        int? OtherDayLiftedReps = null,
         bool AddWeekFour = false,
         string EarlierDay = "Day A");
 
@@ -330,7 +385,24 @@ public class UnfinishedWeekLoadTests
         };
         if (setup.OtherDayKg is not null)
         {
-            weeks[setup.OtherDayInOpenedWeek ? 2 : 1].Sessions.Add(Session("Day B", SessionStatus.Planned, Plan(raise, (3, 5, 2), setup.OtherDayKg)));
+            var other = Session("Day B", SessionStatus.Planned, Plan(raise, (3, 5, 2), setup.OtherDayKg));
+            weeks[setup.OtherDayInOpenedWeek ? 2 : 1].Sessions.Add(other);
+
+            if (setup.OtherDayLiftedReps is { } reps)
+            {
+                other.Status = SessionStatus.Completed;
+                other.ExercisePlans.Single().SetLogs.Add(new SetLog
+                {
+                    Id = Guid.NewGuid(),
+                    SetNumber = 1,
+                    WeightKg = setup.OtherDayKg.Value,
+                    Reps = reps,
+                    Rir = 2,
+                    PerformedAt = liftedAt
+                });
+                AddRecord(
+                    Math.Round(setup.OtherDayKg.Value * (32 + reps) / 30m, 2), OneRepMaxSource.Estimated, liftedAt, other.Id);
+            }
         }
 
         if (setup.AddWeekFour)
@@ -363,6 +435,16 @@ public class UnfinishedWeekLoadTests
         if (setup.OlderEstimateKg is { } older)
         {
             AddRecord(older, OneRepMaxSource.Estimated, liftedAt.AddDays(-7), null);
+        }
+
+        if (setup.SecondOlderEstimateKg is { } secondOlder)
+        {
+            AddRecord(secondOlder, OneRepMaxSource.Estimated, liftedAt.AddDays(-9), null);
+        }
+
+        if (setup.TestSetKg is { } testSet)
+        {
+            AddRecord(testSet, OneRepMaxSource.Estimated, DateTime.UtcNow.AddMinutes(-5), null);
         }
 
         if (setup.TypedMaximumKg is { } typed)

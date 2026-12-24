@@ -119,7 +119,8 @@ public class SessionRevisionService : ISessionRevisionService
 
         // 2. Write it again from the corrected sets, the way finishing does.
         var nextPlans = await _outcomes.LoadNextPlansAsync(userId, session, cancellationToken);
-        var outcome = await _outcomes.ApplyAsync(userId, session, nextPlans, session.CompletedAt.Value, cancellationToken);
+        var outcome = await _outcomes.ApplyAsync(
+            userId, session, nextPlans, session.CompletedAt.Value, isCorrection: true, cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
 
