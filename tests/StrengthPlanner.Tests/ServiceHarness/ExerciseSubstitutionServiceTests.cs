@@ -59,6 +59,50 @@ public class ExerciseSubstitutionServiceTests
     }
 
     /// <summary>
+    /// Vežba sa svojom granicom serija (mrtvo dizanje) je donosi na mesto na koje dođe, i za propis nedelje, a kad ode, ode i
+    /// granica. Kao glavno dizanje bloka snage (3-6) je nema; na 8-12 je i tamo ima.
+    /// </summary>
+    [Theory]
+    [InlineData(Goal.Hypertrophy, 6, 3, 4, 4, 3)]
+    [InlineData(Goal.Hypertrophy, 6, 5, 4, 4, 4)]
+    [InlineData(Goal.Strength, 12, 5, 4, 4, 4)]
+    [InlineData(Goal.Strength, 6, 5, null, 6, 5)]
+    public async Task AnExerciseWithItsOwnSetLimit_BringsIt_AndTakesItAway(
+        Goal goal, int baseRepRangeMax, int prescribedSets, int? expectedLimit, int expectedSets, int expectedPrescribed)
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database, SetAllocation.FollowTemplate);
+        await using (var db = database.NewContext())
+        {
+            await db.Mesocycles.ExecuteUpdateAsync(set => set.SetProperty(item => item.Goal, goal));
+            await db.Exercises
+                .Where(exercise => exercise.Id == FrontSquat)
+                .ExecuteUpdateAsync(set => set.SetProperty(exercise => exercise.MaxSets, 4));
+            await db.ExercisePlans
+                .Where(plan => plan.Id == block.WeekTwoSquat)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(plan => plan.PrescribedSets, prescribedSets)
+                    .SetProperty(plan => plan.BaseRepRangeMax, baseRepRangeMax)
+                    .SetProperty(plan => plan.TargetSets, 6));
+        }
+
+        Assert.Equal((expectedLimit, expectedSets, expectedPrescribed), await SwapAsync(FrontSquat));
+        Assert.Equal((null, expectedSets, expectedPrescribed), await SwapAsync(BackSquat));
+
+        async Task<(int? MaxSets, int TargetSets, int PrescribedSets)> SwapAsync(Guid exerciseId)
+        {
+            await using (var context = database.NewContext())
+            {
+                await Service(context).SubstituteAsync(database.UserId, block.WeekTwoSquat, exerciseId);
+            }
+
+            await using var read = database.NewContext();
+            var plan = await read.ExercisePlans.SingleAsync(item => item.Id == block.WeekTwoSquat);
+            return (plan.MaxSets, plan.TargetSets, plan.PrescribedSets);
+        }
+    }
+
+    /// <summary>
     /// Zamena gleda unapred: trening istog dana u ranijoj nedelji, koji još čeka, ostaje sa
     /// vežbom koju je blok propisao. Vežbač ga može odraditi i kasnije, ali zamena je tražena
     /// od izabranog treninga.

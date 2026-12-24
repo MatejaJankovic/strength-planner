@@ -11,9 +11,9 @@ namespace StrengthPlanner.Domain.Algorithms;
 /// compounds the level allows from the front, then fill the remaining slots with
 /// isolations.
 ///
-/// The shape of the result differs sharply by level, which is the handbook's point — a
-/// beginner's session is two or three big lifts and little else, while an advanced
-/// lifter's is one heavy movement surrounded by targeted isolation work.
+/// The shape of the result differs by level, which is the handbook's point — a beginner's
+/// session is three big lifts and little else, while an intermediate or advanced lifter's
+/// is two of them and four isolations.
 /// </summary>
 public static class SessionComposition
 {
@@ -24,15 +24,14 @@ public static class SessionComposition
     public const int MinExercisesPerSession = 3;
 
     /// <summary>
-    /// Returns the exercises to program for <paramref name="level"/> in a block of
-    /// <paramref name="goal"/>, preserving the template's order so compounds still come
-    /// first.
+    /// Returns the exercises to program for <paramref name="level"/>, preserving the
+    /// template's order so compounds still come first. The same in every block: the goal
+    /// changes only their order (<see cref="MainLiftsFirst{T}"/>).
     /// </summary>
     public static IReadOnlyList<T> ForLevel<T>(
         IReadOnlyList<T> ordered,
         Func<T, bool> isCompound,
-        ExperienceLevel level,
-        Goal goal)
+        ExperienceLevel level)
     {
         ArgumentNullException.ThrowIfNull(ordered);
         ArgumentNullException.ThrowIfNull(isCompound);
@@ -42,7 +41,7 @@ public static class SessionComposition
             return ordered;
         }
 
-        var compoundBudget = ExperienceProgramming.MaxCompoundsPerSession(level, goal);
+        var compoundBudget = ExperienceProgramming.MaxCompoundsPerSession(level);
         var isolationCount = ordered.Count(exercise => !isCompound(exercise));
 
         // Trening se ne popunjava do maksimuma po svaku cenu: ako dan nema dovoljno

@@ -97,8 +97,8 @@ public class WorkoutTemplateResolver : IWorkoutTemplateResolver
 
     /// <summary>
     /// Ugrađeni šablon je ponuda: nosi više vežbi nego što trening dobija, a koliko ih i
-    /// kojih ulazi bira nivo iskustva - i cilj bloka, jer blok snage ima najmanje dve složene
-    /// vežbe po treningu i glavna dizanja stavlja napred. Skraćivanje se dešava ovde, da bi
+    /// kojih ulazi bira nivo iskustva. Cilj bloka menja samo redosled: blok snage glavna
+    /// dizanja stavlja napred. Skraćivanje se dešava ovde, da bi
     /// generator dobio isti oblik kao za lični šablon.
     /// </summary>
     private async Task<ResolvedTemplate?> ResolveBuiltInAsync(
@@ -158,8 +158,7 @@ public class WorkoutTemplateResolver : IWorkoutTemplateResolver
                         SessionComposition.ForLevel(
                             day.Exercises.Select(name => exerciseByName[name]).ToList(),
                             exercise => exercise.Type == ExerciseType.Compound,
-                            experienceLevel,
-                            goal),
+                            experienceLevel),
                         exercise => GoalPrescriptions.IsStrengthLift(goal, exercise.Type, exercise.SuitsLowReps))
                     .Select(exercise => new ResolvedTemplateExercise(exercise, null, null, null))
                     .ToList()))

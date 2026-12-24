@@ -1,3 +1,4 @@
+using StrengthPlanner.Application.Templates;
 using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Enums;
 
@@ -52,7 +53,7 @@ public class ExercisePrescriptionsTests
                 GoalPrescriptions.ForGoal(goal).TargetRir,
                 ExperienceProgramming.StartingSetsPerExercise(level));
 
-            var actual = ExercisePrescriptions.For(goal, type, suitsLowReps, model, level, week);
+            var actual = ExercisePrescriptions.For(goal, type, suitsLowReps, null, model, level, week);
 
             int? limit = type != ExerciseType.Isolation ? null : goal == Goal.Strength ? 4 : 5;
 
@@ -78,6 +79,7 @@ public class ExercisePrescriptionsTests
                 Goal.Hypertrophy,
                 ExerciseType.Compound,
                 true,
+                null,
                 model,
                 level,
                 week,
@@ -104,7 +106,7 @@ public class ExercisePrescriptionsTests
     public void TheWaveOfALinearBlock_StopsAtTheLimitOfTheExercise(Goal goal, ExerciseType type, string expected)
     {
         var sets = Enumerable.Range(1, 5).Select(week =>
-            ExercisePrescriptions.For(goal, type, true, PeriodizationModel.LinearRising, ExperienceLevel.Advanced, week).Week.Sets);
+            ExercisePrescriptions.For(goal, type, true, null, PeriodizationModel.LinearRising, ExperienceLevel.Advanced, week).Week.Sets);
 
         Assert.Equal(expected, string.Join(' ', sets));
     }
@@ -114,10 +116,47 @@ public class ExercisePrescriptionsTests
     public void TheLiftersOwnNumberOfSets_StandsAboveTheLimit()
     {
         var sets = Enumerable.Range(1, 5).Select(week => ExercisePrescriptions.For(
-            Goal.Strength, ExerciseType.Isolation, true, PeriodizationModel.LinearRising, ExperienceLevel.Advanced, week, 10, 15, 6)).ToList();
+            Goal.Strength, ExerciseType.Isolation, true, null, PeriodizationModel.LinearRising, ExperienceLevel.Advanced, week, 10, 15, 6)).ToList();
 
         Assert.Equal([5, 6, 6, 6, 6], sets.Select(item => item.Week.Sets));
         Assert.All(sets, item => Assert.Equal(6, item.MaxSets));
+    }
+
+    /// <summary>
+    /// Mrtvo dizanje nosi svoju granicu od 4 serije. Kao glavno dizanje bloka snage je nema i ide sa talasom, a na 8-12 iz
+    /// ličnog šablona je i tamo ima. Broj koji je vežbač sam upisao u šablon stoji.
+    /// </summary>
+    [Theory]
+    [InlineData(Goal.Hypertrophy, null, null, "3 4 4 4 4", 4)]
+    [InlineData(Goal.Strength, null, null, "3 4 4 5 5", null)]
+    [InlineData(Goal.Strength, 12, 4, "3 4 4 4 4", 4)]
+    [InlineData(Goal.Hypertrophy, null, 6, "5 6 6 6 6", 6)]
+    public void TheDeadlift_BringsItsOwnLimit_WhereItIsNotAMainLift(
+        Goal goal, int? ownRepRangeMax, int? ownSets, string expected, int? expectedLimit)
+    {
+        var deadlift = ExerciseCatalog.Find("Deadlift")!;
+        var weeks = Enumerable.Range(1, 5).Select(week => ExercisePrescriptions.For(
+            goal, deadlift.Type, deadlift.SuitsLowReps, deadlift.MaxSets, PeriodizationModel.LinearRising,
+            ExperienceLevel.Advanced, week, ownRepRangeMax - 4, ownRepRangeMax, ownSets)).ToList();
+
+        Assert.Equal(expected, string.Join(' ', weeks.Select(item => item.Week.Sets)));
+        Assert.All(weeks, item => Assert.Equal(expectedLimit, item.MaxSets));
+    }
+
+    /// <summary>
+    /// Granicu poštuje i balansiranje: u nedeljama hipertrofije ugrađenih šablona mrtvo dizanje nikad nema više od 4, a bez
+    /// nje je stizalo do 6.
+    /// </summary>
+    [Fact]
+    public void BalancingNeverRaisesTheDeadliftPastItsLimit()
+    {
+        var sets = TemplateWeekSimulation.EveryTrainingWeek()
+            .Where(week => week.Goal != Goal.Strength)
+            .SelectMany(week => week.SetsOf("Deadlift"))
+            .ToList();
+
+        Assert.NotEmpty(sets);
+        Assert.Equal(4, sets.Max());
     }
 
     /// <summary>
@@ -131,7 +170,7 @@ public class ExercisePrescriptionsTests
     public void OtherExercises_KeepTheirWholeWave(ExerciseType type, int ownSets, string expected)
     {
         var weeks = Enumerable.Range(1, 5).Select(week => ExercisePrescriptions.For(
-            Goal.Hypertrophy, type, true, PeriodizationModel.LinearRising, ExperienceLevel.Advanced, week, templateSets: ownSets)).ToList();
+            Goal.Hypertrophy, type, true, null, PeriodizationModel.LinearRising, ExperienceLevel.Advanced, week, templateSets: ownSets)).ToList();
 
         Assert.Equal(expected, string.Join(' ', weeks.Select(item => item.Week.Sets)));
         Assert.All(weeks, item => Assert.Null(item.MaxSets));
@@ -163,7 +202,7 @@ public class ExercisePrescriptionsTests
                 continue;
             }
 
-            var prescribed = ExercisePrescriptions.For(goal, type, suitsLowReps, model, level, week);
+            var prescribed = ExercisePrescriptions.For(goal, type, suitsLowReps, null, model, level, week);
             if (prescribed.Week.Sets >= prescribed.MaxSets)
             {
                 continue;

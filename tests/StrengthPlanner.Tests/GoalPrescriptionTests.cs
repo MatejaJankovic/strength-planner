@@ -12,8 +12,8 @@ namespace StrengthPlanner.Tests;
 ///
 /// Do ove izmene je svaka vežba u ugrađenom šablonu dobijala opseg cilja, pa je blok snage
 /// propisivao 3–6 za bočno podizanje, letenje, biceps pregib i triceps ekstenziju — a u
-/// petoj nedelji linearnog modela 3–4. Napredan vežbač u bloku snage ima jednu složenu i
-/// pet izolacija, dakle pet od šest vežbi je nosilo opseg koji im ne pripada.
+/// petoj nedelji linearnog modela 3–4. Napredan vežbač je tada u bloku snage imao jednu
+/// složenu i pet izolacija, dakle pet od šest vežbi je nosilo opseg koji im ne pripada.
 /// </summary>
 public class GoalPrescriptionTests
 {

@@ -11,8 +11,8 @@ namespace StrengthPlanner.Tests;
 /// </summary>
 public class WorkoutTemplateCatalogTests
 {
-    private static IReadOnlyList<string> ForLevel(WorkoutTemplateDay day, ExperienceLevel level, Goal goal = Goal.Hypertrophy) =>
-        SessionComposition.ForLevel(day.Exercises, ExerciseCatalog.IsCompound, level, goal);
+    private static IReadOnlyList<string> ForLevel(WorkoutTemplateDay day, ExperienceLevel level) =>
+        SessionComposition.ForLevel(day.Exercises, ExerciseCatalog.IsCompound, level);
 
     [Fact]
     public void EveryTemplate_OnlyUsesSeededExercises()
@@ -71,16 +71,15 @@ public class WorkoutTemplateCatalogTests
     }
 
     /// <summary>
-    /// Razlog postojanja ove grane. Napredni vežbač sme samo jednu složenu vežbu po
-    /// treningu, pa mu je dan sa svega dve izolacije davao trening od tri vežbe.
+    /// Dan mora da ima dovoljno izolacija: broj složenih vežbi po treningu je ograničen, pa je dan
+    /// sa svega dve izolacije davao trening od tri ili četiri vežbe.
     /// </summary>
     [Fact]
     public void EveryDay_GivesEveryLevelAFullSession()
     {
         // Pet vežbi je donja granica punog treninga: nijedan dan ni na jednom nivou ne
-        // sme da padne ispod nje. Šabloni od pet i šest dana namerno nose četiri
-        // izolacije po danu — na toj frekvenciji je manji volumen po treningu poenta —
-        // pa napredni tamo dobija pet umesto šest vežbi.
+        // sme da padne ispod nje. Pet je pun trening početnika; srednji i napredni imaju
+        // dve složene i četiri izolacije, dakle šest.
         const int minimumFullSession = 5;
 
         foreach (var level in Enum.GetValues<ExperienceLevel>())
@@ -126,82 +125,57 @@ public class WorkoutTemplateCatalogTests
     {
         // Popunjavanje treninga ne sme da probije budžet složenih vežbi — a probija ga
         // samo kada dan nema dovoljno izolacija, što ovde više nije slučaj.
-        foreach (var goal in Enum.GetValues<Goal>())
         foreach (var level in Enum.GetValues<ExperienceLevel>())
         {
-            var budget = ExperienceProgramming.MaxCompoundsPerSession(level, goal);
+            var budget = ExperienceProgramming.MaxCompoundsPerSession(level);
 
             foreach (var template in WorkoutTemplateCatalog.GetAll())
             {
                 foreach (var day in template.Days)
                 {
-                    var compounds = ForLevel(day, level, goal).Count(ExerciseCatalog.IsCompound);
+                    var compounds = ForLevel(day, level).Count(ExerciseCatalog.IsCompound);
 
                     Assert.True(
                         compounds <= budget,
-                        $"{level} {goal} {template.Key}/{day.Name}: {compounds} složenih umesto najviše {budget}.");
+                        $"{level} {template.Key}/{day.Name}: {compounds} složenih umesto najviše {budget}.");
                 }
             }
         }
     }
 
     /// <summary>
-    /// U bloku snage napredni vežbač dobija dve složene vežbe po treningu, a ne jednu. Pre
-    /// ovog pravila Upper/Lower mu nijednom nedeljno nije davao veslanje, a Full Body (2
-    /// dana) nije imao bench press. Potisak iznad glave Upper/Lower i dalje ne daje: oba
-    /// dana za gornji deo ga navode tek kao treću složenu vežbu.
+    /// Napredni vežbač dobija dve složene vežbe po treningu, u svakom bloku. Dok je dobijao jednu (u bloku snage do runde
+    /// 14, u hipertrofiji do runde 21), Upper/Lower mu nijednom nedeljno nije davao veslanje, a Full Body (2 dana) nije
+    /// imao bench press. Priručnikovo <i>"do 3 složene vežbe nedeljno"</i> se time ne prati ni na tri dana: to je šest
+    /// složenih vežbi nedeljno. Potisak iznad glave Upper/Lower i dalje ne daje, jer ga oba dana za gornji deo navode tek
+    /// kao treću složenu vežbu.
     /// </summary>
     [Fact]
-    public void AdvancedLifter_GetsTwoCompoundsPerSession_InAStrengthBlock()
+    public void AdvancedLifter_GetsTwoCompoundsPerSession()
     {
         foreach (var template in WorkoutTemplateCatalog.GetAll())
         {
             foreach (var day in template.Days)
             {
-                Assert.Equal(
-                    2,
-                    ForLevel(day, ExperienceLevel.Advanced, Goal.Strength).Count(ExerciseCatalog.IsCompound));
+                Assert.Equal(2, ForLevel(day, ExperienceLevel.Advanced).Count(ExerciseCatalog.IsCompound));
             }
         }
 
         var upperLower = WorkoutTemplateCatalog.GetByKey(WorkoutTemplateCatalog.UpperLowerKey)!;
-        var week = upperLower.Days
-            .SelectMany(day => ForLevel(day, ExperienceLevel.Advanced, Goal.Strength))
-            .ToList();
-        Assert.Contains("Barbell Row", week);
+        Assert.Contains("Barbell Row", upperLower.Days.SelectMany(day => ForLevel(day, ExperienceLevel.Advanced)));
 
         var twoDay = WorkoutTemplateCatalog.GetByKey(WorkoutTemplateCatalog.FullBodyTwoDayKey)!;
-        Assert.Contains("Bench Press", twoDay.Days.SelectMany(day => ForLevel(day, ExperienceLevel.Advanced, Goal.Strength)));
-    }
-
-    /// <summary>
-    /// Priručnik naprednom vežbaču daje <i>"do 3 složene vežbe nedeljno"</i>, ali pravilo
-    /// koje sistem primenjuje je <b>po treningu</b>, ne po nedelji. Na šest treninga
-    /// nedeljno to ispadne šest složenih vežbi. Test pribeležava tu razliku umesto da se
-    /// pravi da je nema: napredni vežbač koji hoće da ostane u okviru iz priručnika treba
-    /// da bira šablon do tri dana nedeljno.
-    /// </summary>
-    [Fact]
-    public void AdvancedLifter_GetsExactlyOneCompoundPerSession_WhichWeeklyMeansOnePerTrainingDay()
-    {
-        foreach (var template in WorkoutTemplateCatalog.GetAll())
-        {
-            var weeklyCompounds = template.Days
-                .Sum(day => ForLevel(day, ExperienceLevel.Advanced).Count(ExerciseCatalog.IsCompound));
-
-            Assert.Equal(template.Days.Count, weeklyCompounds);
-        }
+        Assert.Contains("Bench Press", twoDay.Days.SelectMany(day => ForLevel(day, ExperienceLevel.Advanced)));
     }
 
     [Fact]
-    public void EveryTemplate_RotatesTheOpeningCompoundAcrossDays()
+    public void EveryTemplate_RotatesTheFirstTwoCompoundsAcrossDays()
     {
-        // Napredni vežbač zadržava samo prvu složenu vežbu dana. Šablon koji svaki dan
-        // otvara istim pokretom njemu daje nedelju bez ijedne druge složene vežbe.
+        // Srednji i napredni nivo zadržavaju samo prve dve složene vežbe dana, pa se nijedna od njih u nedelji ne ponavlja.
         foreach (var template in WorkoutTemplateCatalog.GetAll())
         {
             var openers = template.Days
-                .Select(day => day.Exercises.First())
+                .SelectMany(day => day.Exercises.Take(2))
                 .ToList();
 
             Assert.Equal(openers.Count, openers.Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -243,7 +217,7 @@ public class WorkoutTemplateCatalogTests
             {
                 var compounds = template.Days
                     .Select(day => SessionComposition
-                        .ForLevel(day.Exercises, ExerciseCatalog.IsCompound, level, goal)
+                        .ForLevel(day.Exercises, ExerciseCatalog.IsCompound, level)
                         .Where(ExerciseCatalog.IsCompound)
                         .ToList())
                     .ToList();
@@ -408,7 +382,7 @@ public class WorkoutTemplateCatalogTests
     public void EveryTemplate_StaysUnderMrvForEveryMuscle(ExperienceLevel level, Goal goal)
     {
         // Plan koji već na startu stoji iznad MRV tera sistem u deload pre nego što je
-        // išta naučio o korisniku. Blok snage ima najmanje dve složene vežbe po treningu (naprednom jednu više), pa se
+        // išta naučio o korisniku. Blok snage ima drugačije opsege i granice serija, pa se
         // proverava i on.
         var breaches = Breaches(level, (sets, band) => sets > band.Mrv, "prelazi MRV", band => band.Mrv, goal: goal);
 
@@ -458,18 +432,6 @@ public class WorkoutTemplateCatalogTests
     }
 
     /// <summary>
-    /// Šabloni na kojima napredni, sa jednom složenom vežbom po treningu, ne dobija nijednu vežbu za jednu glavu
-    /// leđa. Spisak je tačan: izuzetak koji prestane da važi mora da se skine.
-    /// </summary>
-    private static readonly HashSet<string> AdvancedPullingGaps =
-    [
-        "full-body-2/Upper Back",
-        "push-pull-legs/Lats",
-        "upper-lower-ppl/Upper Back",
-        "legs-specialization/Upper Back",
-    ];
-
-    /// <summary>
     /// MEV provera gleda samo grupe koje šablon zaista pogađa, pa bi šablon mogao da je
     /// zaobiđe tako što grupu izostavi u celosti. Ovaj test zatvara tu rupu: velike
     /// grupe mora da pogodi svaki šablon, na svakom nivou.
@@ -494,15 +456,6 @@ public class WorkoutTemplateCatalogTests
 
                 foreach (var muscle in major)
                 {
-                    // Imenovani izuzeci (R20, AdvancedPullingGaps): napredni uzima jednu složenu vežbu po danu, pa
-                    // dan za povlačenje ima ili vertikalno ili horizontalno. Zbirna grupa leđa je to krila.
-                    if (level == ExperienceLevel.Advanced
-                        && AdvancedPullingGaps.Contains($"{template.Key}/{muscle}"))
-                    {
-                        Assert.False(trained.ContainsKey(muscle), "Izuzetak više ne važi: ukloni ga.");
-                        continue;
-                    }
-
                     Assert.True(
                         trained.ContainsKey(muscle),
                         $"{level} {template.Key}: nijedna vežba ne pogađa {muscle}.");
@@ -543,10 +496,8 @@ public class WorkoutTemplateCatalogTests
     /// početnika na Push/Pull/Legs, jer je drugo bočno podizanje uzelo mesto vežbe koju taj
     /// nivo više ne stigne (pregled #109).
     ///
-    /// Podela leđa (R20) je dodala četiri para, imenom, sva za naprednog u hipertrofiji: gornja leđa na Full Body
-    /// (2 dana), Legs Specialization i Upper/Lower + Push/Pull/Legs, i latovi na Push/Pull/Legs. Taj nivo uzima jednu
-    /// složenu vežbu po danu i pet izolacija, pa se na danu za povlačenje bira ili vertikalno ili horizontalno:
-    /// veslanje ili zgib ne stiže na red. Zbirna grupa leđa je to krila, jer je svaka od te dve vežbe punila celu.
+    /// Podela leđa (R20) je dodala četiri para za naprednog u hipertrofiji: sa jednom složenom vežbom po danu, dan za
+    /// povlačenje je imao ili zgib ili veslanje. Sa dve (runda 21) nema više nijednog.
     /// </summary>
     [Fact]
     public void OnlyAbsAndCalves_AreEverLeftWithoutASet()
@@ -573,18 +524,14 @@ public class WorkoutTemplateCatalogTests
         {
             ["full-body/Abs"] = 6,
             ["full-body/Calves"] = 6,
-            ["legs-specialization/Upper Back"] = 1,
             ["full-body-2/Abs"] = 6,
-            ["full-body-2/Calves"] = 5,
-            ["full-body-2/Upper Back"] = 1,
-            ["full-body-4/Abs"] = 5,
-            ["full-body-4/Calves"] = 5,
+            ["full-body-2/Calves"] = 6,
+            ["full-body-4/Abs"] = 6,
+            ["full-body-4/Calves"] = 6,
             ["push-pull-legs/Abs"] = 2,
             ["push-pull-legs/Calves"] = 2,
-            ["push-pull-legs/Lats"] = 1,
             ["push-pull-legs-6/Abs"] = 2,
             ["upper-lower-ppl/Abs"] = 2,
-            ["upper-lower-ppl/Upper Back"] = 1,
         };
 
         Assert.Equal(
@@ -623,15 +570,12 @@ public class WorkoutTemplateCatalogTests
     /// Dva uzroka, i test za svaki par proverava koji je:
     ///
     /// <list type="bullet">
-    /// <item><b>Granica serija po treningu</b> (11): MEV naprednog za grudi i leđa je 12, pa
-    /// mišić koji se trenira u jednom treningu nedeljno ostaje na 11 - a bez granice bi
-    /// balansiranje doseglo MEV. Grudi na Push/Pull/Legs, i leđa na Upper/Lower +
-    /// Push/Pull/Legs, gde Upper dan naprednom zadržava samo bench.</item>
-    /// <item><b>Sastav treninga</b>: MEV se ne doseže ni bez granice. Napredni u hipertrofiji
-    /// dobija jednu složenu vežbu po treningu (priručnikovo „do 3 složene nedeljno"), pa leđa
-    /// na Push/Pull/Legs imaju samo jedno veslanje, a gluteusi i zadnja loža volumen dobijaju
-    /// iz složenih vežbi. Listovi i trbuh na Full Body imaju po jednu vežbu nedeljno, a ona
-    /// staje na 5 serija.</item>
+    /// <item><b>Granica serija po treningu</b> (11): MEV naprednog za grudi je 12, pa na
+    /// Push/Pull/Legs, gde se treniraju jednom nedeljno, ostaju na 11 - a bez granice bi
+    /// balansiranje doseglo MEV.</item>
+    /// <item><b>Sastav treninga</b>: MEV se ne doseže ni bez granice. Dve složene vežbe
+    /// ostavljaju četiri mesta za izolacije, pa listovi i trbuh na oba Full Body šablona ne
+    /// stižu na red, a trbuh na Push/Pull/Legs ima jednu vežbu nedeljno i staje na 5.</item>
     /// </list>
     ///
     /// Zamenio je test koji je granicu tvrdio zbirom (3 dana × 6 vežbi × 3 serije = 54 naspram
@@ -646,23 +590,12 @@ public class WorkoutTemplateCatalogTests
 
         var recorded = new Dictionary<string, string>
         {
-            ["full-body/Glutes"] = Composition,
             ["full-body/Calves"] = Composition,
             ["full-body/Abs"] = Composition,
+            ["full-body-4/Calves"] = Composition,
+            ["full-body-4/Abs"] = Composition,
             ["push-pull-legs/Chest"] = SessionCeiling,
-            ["push-pull-legs/Lats"] = Composition,
-            ["push-pull-legs/Hamstrings"] = Composition,
-            ["push-pull-legs/Glutes"] = Composition,
-            ["full-body-4/Glutes"] = Composition,
-            ["full-body/Upper Back"] = Composition,
-            ["legs-specialization/Upper Back"] = Composition,
-            ["upper-lower-ppl/Upper Back"] = Composition,
-            // Od #200 izolacija staje na 5 serija. Na oba Full Body šablona napredni za grudi ima samo dve izolacije (10
-            // uz MEV 12), a na Upper/Lower za gornja leđa pola Face Pull-a i pola mrtvog dizanja (5,5 uz MEV 6).
-            ["full-body/Chest"] = Composition,
-            ["full-body-4/Chest"] = Composition,
-            ["upper-lower/Upper Back"] = Composition,
-            ["upper-lower-x3/Upper Back"] = Composition,
+            ["push-pull-legs/Abs"] = Composition,
         };
 
         var found = new Dictionary<string, string>();
@@ -704,13 +637,10 @@ public class WorkoutTemplateCatalogTests
     }
 
     /// <summary>
-    /// Ono što uputstvo kaže o šablonima koje naprednom preporučuje, drži test. Do podele leđa (R20) i granice serija
-    /// po izolaciji (#200) Upper/Lower x3 mu je davao MEV za svaki mišić u svakoj nedelji. Sada:
-    ///
-    /// - u bloku snage izolacija staje na 4, a bočni deltoid i listovi na Upper/Lower (4 dana) imaju po dve vežbe nedeljno,
-    ///   dakle 8 uz MEV 10. Na x3 to važi samo za bočni deltoid. Biceps ima jednu izolaciju;
-    /// - u hipertrofiji gornja leđa imaju 5 do 5,5 uz MEV 6: napredni uzima jednu složenu vežbu po treningu, a na Upper danima
-    ///   su to benč i zgib, pa veslanja nema i ostaju Face Pull i mrtvo dizanje, svaki sa pola serije.
+    /// Ono što uputstvo kaže o šablonima koje naprednom preporučuje, drži test. U hipertrofiji oba daju MEV za svaki mišić u
+    /// svakoj nedelji, otkad napredni uzima dve složene vežbe po treningu, pa na Upper danima ima i veslanje. U bloku snage
+    /// izolacija staje na 4 serije (#200), a bočni deltoid i listovi na Upper/Lower (4 dana) imaju po dve vežbe nedeljno,
+    /// dakle 8 uz MEV 10. Na x3 to važi samo za bočni deltoid. Biceps ima jednu izolaciju.
     /// </summary>
     [Fact]
     public void TheTemplatesTheGuideRecommends_GiveAnAdvancedLifterMev_WhereTheGuideSays()
@@ -754,9 +684,7 @@ public class WorkoutTemplateCatalogTests
                 "upper-lower Strength Biceps: 13",
                 "upper-lower Strength Calves: 13",
                 "upper-lower Strength Side Delts: 13",
-                "upper-lower Hypertrophy Upper Back: 13",
                 "upper-lower-x3 Strength Side Delts: 13",
-                "upper-lower-x3 Hypertrophy Upper Back: 13",
             }.Order(),
             belowMev.GroupBy(entry => entry).Select(group => $"{group.Key}: {group.Count()}").Order());
     }
@@ -886,7 +814,7 @@ public class WorkoutTemplateCatalogTests
         var template = WorkoutTemplateCatalog.GetByKey(WorkoutTemplateCatalog.FullBodyKey)!;
 
         var exercises = template.Days
-            .SelectMany(day => SessionComposition.ForLevel(day.Exercises, ExerciseCatalog.IsCompound, ExperienceLevel.Beginner, goal))
+            .SelectMany(day => SessionComposition.ForLevel(day.Exercises, ExerciseCatalog.IsCompound, ExperienceLevel.Beginner))
             .Select(name => ExerciseCatalog.Find(name)!);
 
         Assert.Contains(
@@ -996,7 +924,7 @@ public class WorkoutTemplateCatalogTests
 
         foreach (var day in template.Days)
         {
-            foreach (var exerciseName in ForLevel(day, level, goal))
+            foreach (var exerciseName in ForLevel(day, level))
             {
                 var exercise = ExerciseCatalog.Find(exerciseName)!;
 

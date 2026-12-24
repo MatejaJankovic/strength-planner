@@ -20,7 +20,7 @@ public class SessionCompositionTests
     ];
 
     private static IReadOnlyList<string> Pick(ExperienceLevel level) =>
-        SessionComposition.ForLevel(Day, move => move.IsCompound, level, Goal.Hypertrophy)
+        SessionComposition.ForLevel(Day, move => move.IsCompound, level)
             .Select(move => move.Name)
             .ToList();
 
@@ -35,14 +35,11 @@ public class SessionCompositionTests
     }
 
     [Fact]
-    public void ForLevel_GivesAnAdvancedLifterTwoCompounds_InAStrengthBlock()
+    public void ForLevel_GivesAnAdvancedLifterTwoCompounds()
     {
-        var chosen = SessionComposition
-            .ForLevel(Day, move => move.IsCompound, ExperienceLevel.Advanced, Goal.Strength)
-            .Select(move => move.Name)
-            .ToList();
-
-        Assert.Equal(new[] { "Bench Press", "Barbell Row", "Barbell Curl", "Triceps Pushdown" }, chosen);
+        Assert.Equal(
+            new[] { "Bench Press", "Barbell Row", "Barbell Curl", "Triceps Pushdown" },
+            Pick(ExperienceLevel.Advanced));
     }
 
     [Fact]
@@ -64,28 +61,18 @@ public class SessionCompositionTests
     }
 
     [Fact]
-    public void ForLevel_GivesAnAdvancedLifterOneCompoundAndTheRestIsolation()
-    {
-        // Priručnik: "do 3 složene vežbe nedeljno, pretežno izolacije".
-        var chosen = Pick(ExperienceLevel.Advanced);
-
-        Assert.Equal("Bench Press", chosen[0]);
-        Assert.Single(chosen.Where(name => Day.First(move => move.Name == name).IsCompound));
-    }
-
-    [Fact]
     public void ForLevel_NeverExceedsTheCompoundBudget_WhenTheDayOffersEnoughIsolation()
     {
         foreach (var level in Enum.GetValues<ExperienceLevel>())
         {
             var compounds = SessionComposition
-                .ForLevel(Day, move => move.IsCompound, level, Goal.Hypertrophy)
+                .ForLevel(Day, move => move.IsCompound, level)
                 .Count(move => move.IsCompound);
 
             Assert.True(
-                compounds <= ExperienceProgramming.MaxCompoundsPerSession(level, Goal.Hypertrophy),
+                compounds <= ExperienceProgramming.MaxCompoundsPerSession(level),
                 $"{level}: {compounds} složenih vežbi prelazi dozvoljene "
-                + $"{ExperienceProgramming.MaxCompoundsPerSession(level, Goal.Hypertrophy)}.");
+                + $"{ExperienceProgramming.MaxCompoundsPerSession(level)}.");
         }
     }
 
@@ -94,9 +81,9 @@ public class SessionCompositionTests
     {
         // Dan sa svega dve izolacije ne može naprednom vežbaču da da šest vežbi a da ne
         // prekrši pravilo; ispravno je dati kraći trening.
-        var chosen = SessionComposition.ForLevel(Day, move => move.IsCompound, ExperienceLevel.Advanced, Goal.Hypertrophy);
+        var chosen = SessionComposition.ForLevel(Day, move => move.IsCompound, ExperienceLevel.Advanced);
 
-        Assert.Equal(3, chosen.Count);
+        Assert.Equal(4, chosen.Count);
     }
 
     [Fact]
@@ -105,7 +92,7 @@ public class SessionCompositionTests
         // Redosled je trenažno pravilo: složene vežbe se rade dok si odmoran.
         foreach (var level in Enum.GetValues<ExperienceLevel>())
         {
-            var chosen = SessionComposition.ForLevel(Day, move => move.IsCompound, level, Goal.Hypertrophy);
+            var chosen = SessionComposition.ForLevel(Day, move => move.IsCompound, level);
             var lastCompound = chosen.ToList().FindLastIndex(move => move.IsCompound);
             var firstIsolation = chosen.ToList().FindIndex(move => !move.IsCompound);
 
@@ -128,7 +115,7 @@ public class SessionCompositionTests
             new("Front Squat", true)
         ];
 
-        var chosen = SessionComposition.ForLevel(compoundsOnly, move => move.IsCompound, ExperienceLevel.Advanced, Goal.Hypertrophy);
+        var chosen = SessionComposition.ForLevel(compoundsOnly, move => move.IsCompound, ExperienceLevel.Advanced);
 
         // Prag pobeđuje budžet: trening od jedne vežbe nije trening.
         Assert.Equal(SessionComposition.MinExercisesPerSession, chosen.Count);
@@ -139,7 +126,7 @@ public class SessionCompositionTests
     {
         IReadOnlyList<Move> shortDay = [new("Bench Press", true), new("Barbell Curl", false)];
 
-        var chosen = SessionComposition.ForLevel(shortDay, move => move.IsCompound, ExperienceLevel.Beginner, Goal.Hypertrophy);
+        var chosen = SessionComposition.ForLevel(shortDay, move => move.IsCompound, ExperienceLevel.Beginner);
 
         Assert.Equal(2, chosen.Count);
     }
@@ -150,17 +137,17 @@ public class SessionCompositionTests
         Assert.Empty(SessionComposition.ForLevel(
             Array.Empty<Move>(),
             move => move.IsCompound,
-            ExperienceLevel.Beginner,
-            Goal.Hypertrophy));
+            ExperienceLevel.Beginner));
     }
 
     [Fact]
     public void ForLevel_HandlesADayThatRepeatsTheSameExercise()
     {
-        // Biranje po vrednosti bi ovde uzelo obe pojave odjednom i probilo broj mesta;
+        // Biranje po vrednosti bi ovde uzelo sve pojave odjednom i probilo broj mesta;
         // bira se po indeksu upravo zbog toga.
         IReadOnlyList<Move> withDuplicate =
         [
+            new("Bench Press", true),
             new("Bench Press", true),
             new("Bench Press", true),
             new("Barbell Curl", false),
@@ -168,10 +155,10 @@ public class SessionCompositionTests
             new("Face Pull", false)
         ];
 
-        var chosen = SessionComposition.ForLevel(withDuplicate, move => move.IsCompound, ExperienceLevel.Advanced, Goal.Hypertrophy);
+        var chosen = SessionComposition.ForLevel(withDuplicate, move => move.IsCompound, ExperienceLevel.Advanced);
 
-        Assert.Equal(1, chosen.Count(move => move.IsCompound));
-        Assert.Equal(4, chosen.Count);
+        Assert.Equal(2, chosen.Count(move => move.IsCompound));
+        Assert.Equal(5, chosen.Count);
     }
 
     [Fact]
@@ -188,7 +175,7 @@ public class SessionCompositionTests
                     .Select(index => new Move($"Vezba {index}", index % 2 == 0))
                     .ToList();
 
-                var chosen = SessionComposition.ForLevel(day, move => move.IsCompound, level, Goal.Hypertrophy);
+                var chosen = SessionComposition.ForLevel(day, move => move.IsCompound, level);
 
                 Assert.True(chosen.Count <= length, $"{level}/{length}: izabrano više nego što dan ima.");
             }

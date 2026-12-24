@@ -99,14 +99,9 @@ public class BackHeadsTests
                 ["full-body-2/Lats"] = "67",
                 ["full-body-2/Upper Back"] = "76",
                 ["full-body-4/Upper Back"] = "4",
-                ["full-body/Upper Back"] = "54",
-                ["legs-specialization/Upper Back"] = "18",
-                ["push-pull-legs-6/Upper Back"] = "4",
-                ["push-pull-legs/Lats"] = "49",
-                ["upper-lower-ppl/Upper Back"] = "18",
-                ["upper-lower-x3/Upper Back"] = "18",
+                ["full-body/Upper Back"] = "36",
+                ["push-pull-legs/Lats"] = "35",
                 ["upper-lower/Lats"] = "13",
-                ["upper-lower/Upper Back"] = "18",
             }.Select(entry => $"{entry.Key}: {entry.Value}"),
             shortfall.Select(entry => $"{entry.Key}: {entry.Value}"));
     }

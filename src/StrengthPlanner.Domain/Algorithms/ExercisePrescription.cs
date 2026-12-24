@@ -46,6 +46,7 @@ public static class ExercisePrescriptions
 {
     /// <summary>
     /// The prescription of <paramref name="weekNumber"/> for an exercise of this type.
+    /// <paramref name="exerciseMaxSets"/> is the limit the exercise brings itself (<c>Exercise.MaxSets</c>).
     /// <paramref name="templateRepRangeMin"/>, <paramref name="templateRepRangeMax"/> and
     /// <paramref name="templateSets"/> are what a custom template said, or null when it said
     /// nothing, which is always the case for an exercise added to a running block.
@@ -55,6 +56,7 @@ public static class ExercisePrescriptions
         Goal goal,
         ExerciseType type,
         bool suitsLowReps,
+        int? exerciseMaxSets,
         PeriodizationModel model,
         ExperienceLevel level,
         int weekNumber,
@@ -65,16 +67,13 @@ public static class ExercisePrescriptions
     {
         var baseSets = templateSets ?? ExperienceProgramming.StartingSetsPerExercise(level);
 
-        // Granica ne dira broj koji je vežbač sam upisao u šablon: tada ona staje na njemu, a talas ga ne diže.
-        int? maxSets = GoalPrescriptions.MaxSetsPerWorkout(goal, type) is { } limit ? Math.Max(baseSets, limit) : null;
-
         if (type == ExerciseType.Timed)
         {
             return new ExercisePrescription(
                 0,
                 0,
                 Periodization.ForTimedWeek(model, level, weekNumber, baseSets),
-                maxSets,
+                MaxSets(baseRepRangeMax: 0),
                 templateHold ?? HoldRange.Default);
         }
 
@@ -83,6 +82,8 @@ public static class ExercisePrescriptions
         var exerciseSettings = GoalPrescriptions.ForExercise(goal, type, suitsLowReps);
         var baseRepRangeMin = templateRepRangeMin ?? exerciseSettings.RepRangeMin;
         var baseRepRangeMax = templateRepRangeMax ?? exerciseSettings.RepRangeMax;
+
+        var maxSets = MaxSets(baseRepRangeMax);
 
         var week = Periodization.ForWeek(
             model,
@@ -96,6 +97,12 @@ public static class ExercisePrescriptions
             baseSets);
 
         return new ExercisePrescription(baseRepRangeMin, baseRepRangeMax, Capped(week, maxSets), maxSets);
+
+        // Granica ne dira broj koji je vežbač sam upisao u šablon: tada ona staje na njemu, a talas ga ne diže.
+        int? MaxSets(int baseRepRangeMax) =>
+            GoalPrescriptions.MaxSetsPerWorkout(goal, type, exerciseMaxSets, baseRepRangeMax) is { } limit
+                ? Math.Max(baseSets, limit)
+                : null;
     }
 
     /// <summary>A week's prescription held to the most sets its exercise may carry.</summary>

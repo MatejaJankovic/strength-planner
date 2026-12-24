@@ -9,32 +9,13 @@ namespace StrengthPlanner.Tests;
 /// </summary>
 public class ExperienceProgrammingTests
 {
-    [Fact]
-    public void MaxCompoundsPerSession_FallsAsExperienceRises()
+    [Theory]
+    [InlineData(ExperienceLevel.Beginner, 3)]
+    [InlineData(ExperienceLevel.Intermediate, 2)]
+    [InlineData(ExperienceLevel.Advanced, 2)]
+    public void MaxCompoundsPerSession_GivesTheBeginnerOneMore(ExperienceLevel level, int expected)
     {
-        // Složene vežbe nose najveći stimulus ali i najviše zamora, pa ih napredan
-        // vežbač — koji ih radi najteže — mora imati najmanje po treningu.
-        Assert.Equal(3, ExperienceProgramming.MaxCompoundsPerSession(ExperienceLevel.Beginner, Goal.Hypertrophy));
-        Assert.Equal(2, ExperienceProgramming.MaxCompoundsPerSession(ExperienceLevel.Intermediate, Goal.Hypertrophy));
-        Assert.Equal(1, ExperienceProgramming.MaxCompoundsPerSession(ExperienceLevel.Advanced, Goal.Hypertrophy));
-    }
-
-    [Fact]
-    public void MaxCompoundsPerSession_NeverGivesAStrengthSessionFewerThanTwo()
-    {
-        // Snaga je specifična za pokret i raste sa učestalošću višezglobnih dizanja; blok
-        // snage zato ima najmanje dve složene vežbe po treningu. To podiže samo napredni
-        // nivo - srednji ih već ima dve, a početnik tri.
-        Assert.Equal(3, ExperienceProgramming.MaxCompoundsPerSession(ExperienceLevel.Beginner, Goal.Strength));
-        Assert.Equal(2, ExperienceProgramming.MaxCompoundsPerSession(ExperienceLevel.Intermediate, Goal.Strength));
-        Assert.Equal(2, ExperienceProgramming.MaxCompoundsPerSession(ExperienceLevel.Advanced, Goal.Strength));
-
-        foreach (var level in Enum.GetValues<ExperienceLevel>())
-        {
-            Assert.True(
-                ExperienceProgramming.MaxCompoundsPerSession(level, Goal.Strength)
-                >= ExperienceProgramming.MinCompoundsInAStrengthSession);
-        }
+        Assert.Equal(expected, ExperienceProgramming.MaxCompoundsPerSession(level));
     }
 
     [Theory]

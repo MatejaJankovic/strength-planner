@@ -67,7 +67,7 @@ ostajala skoro puna težina. Sada je 90% onoga što bi isti dan dobio kao trena�
   navodi.
 
 Gornja leđa naprednog nedostaju zato što u hipertrofiji dobija jednu složenu vežbu po treningu, pa na Upper danima nema
-veslanja. To je sledeća stavka plana.
+veslanja. Ispravljeno odmah posle: [dve složene vežbe](advanced-two-compounds.md).
 
 ## Migracija
 

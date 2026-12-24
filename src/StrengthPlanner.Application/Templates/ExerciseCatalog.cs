@@ -1,3 +1,4 @@
+using StrengthPlanner.Domain.Algorithms;
 using StrengthPlanner.Domain.Enums;
 
 namespace StrengthPlanner.Application.Templates;
@@ -20,13 +21,15 @@ public sealed record MuscleContributionSeed(string Muscle, decimal Contribution)
 /// nestabilnim uslovima i one kojima se opterećenje ne može dodati — u bloku snage one ostaju
 /// pomoćni rad na 8–12. Za izolacije nije bitno: one su uvek pomoćni rad.
 /// </param>
+/// <param name="MaxSets">Najviše serija po treningu van bloka snage, ili null kad vežba nema svoju granicu.</param>
 public sealed record ExerciseSeed(
     string Name,
     ExerciseType Type,
     string Equipment,
     IReadOnlyList<MuscleContributionSeed> Muscles,
     decimal BodyweightShare = 0m,
-    bool SuitsLowReps = true);
+    bool SuitsLowReps = true,
+    int? MaxSets = null);
 
 /// <summary>Orijentacione nedeljne radne serije po mišićnoj grupi.</summary>
 public sealed record VolumeLandmarkSeed(string Muscle, int Mev, int Mav, int Mrv);
@@ -92,7 +95,8 @@ public static class ExerciseCatalog
         // kroz mrtvo dizanje (F16). Posle podele leđa pola serije ide gornjim leđima: debljina
         // (opružači, trapezi), ne širina, a ni RP ne odvaja opružače u zasebnu grupu.
         new("Deadlift", ExerciseType.Compound, "Barbell",
-            [new("Glutes", 1.0m), new("Hamstrings", 0.5m), new(UpperBack, 0.5m), new("Quads", 0.5m)]),
+            [new("Glutes", 1.0m), new("Hamstrings", 0.5m), new(UpperBack, 0.5m), new("Quads", 0.5m)],
+            MaxSets: TrainingConstants.DeadliftMaxSets),
         // Zadnja loža u potisku kukom radi uz savijeno koleno, skraćena i sa malo opterećenja;
         // gluteus nosi pokret. Udeo od 0.5 je punio budžet zadnje lože koji pregib gradi.
         new("Hip Thrust", ExerciseType.Compound, "Barbell",
@@ -145,8 +149,8 @@ public static class ExerciseCatalog
         new("Push-up", ExerciseType.Compound, "Bodyweight",
             [new("Chest", 1.0m), new("Triceps", 0.5m)], BodyweightShare: 0.64m, SuitsLowReps: false),
 
-        // Grudi i leđa dugo nisu imali nijednu izolacionu vežbu. Naprednom vežbaču
-        // pripada jedna složena vežba po treningu, pa se te grupe nije imalo čime dopuniti.
+        // Grudi i leđa dugo nisu imali nijednu izolacionu vežbu. Srednji i napredni nivo uzimaju
+        // dve složene vežbe po treningu, pa se te grupe nije imalo čime dopuniti.
         new("Cable Fly", ExerciseType.Isolation, "Cable",
             [new("Chest", 1.0m)]),
         new("Dumbbell Fly", ExerciseType.Isolation, "Dumbbell",

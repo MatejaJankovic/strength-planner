@@ -35,7 +35,7 @@ public class TimedExerciseTests
 
         for (var week = 1; week <= Periodization.DurationWeeks(model); week++)
         {
-            var prescribed = ExercisePrescriptions.For(goal, ExerciseType.Timed, suitsLowReps: true, model, level, week);
+            var prescribed = ExercisePrescriptions.For(goal, ExerciseType.Timed, suitsLowReps: true, exerciseMaxSets: null, model, level, week);
 
             Assert.Equal(new HoldRange(30, 60), prescribed.Hold);
             Assert.Equal((0, 0), (prescribed.BaseRepRangeMin, prescribed.BaseRepRangeMax));
@@ -53,6 +53,7 @@ public class TimedExerciseTests
             Goal.Hypertrophy,
             ExerciseType.Timed,
             suitsLowReps: false,
+            exerciseMaxSets: null,
             PeriodizationModel.Flat,
             ExperienceLevel.Intermediate,
             weekNumber: 1,
@@ -66,7 +67,7 @@ public class TimedExerciseTests
     public void AnExerciseDoneForRepetitions_HasNoSeconds()
     {
         Assert.Null(ExercisePrescriptions.For(
-            Goal.Strength, ExerciseType.Isolation, false, PeriodizationModel.Flat, ExperienceLevel.Advanced, 1).Hold);
+            Goal.Strength, ExerciseType.Isolation, false, null, PeriodizationModel.Flat, ExperienceLevel.Advanced, 1).Hold);
     }
 
     [Fact]

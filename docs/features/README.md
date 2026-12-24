@@ -283,6 +283,7 @@ počela.
 | [Objašnjenja na dodir](term-explanations.md) | RIR, e1RM, TM, deload i ocena umora se objašnjavaju tamo gde stoje, bez odlaska u uputstvo | #198 |
 | [Serije i ponavljanja: merenje pre odluke](sets-and-reps-analysis.md) | Koliko serija i ponavljanja plan zaista traži, odakle dolaze, šta kaže literatura i koliko košta svaka varijanta; pravila nisu menjana | #199 |
 | [Izolacije: manje serija i ponavljanja](isolation-sets-and-reps.md) | Izolacija ima 8–12 ponavljanja i najviše 4 serije u bloku snage, 5 u ostalim; blok u toku ostaje kakav je napravljen | #200 |
+| [Dve složene vežbe za naprednog](advanced-two-compounds.md) | Napredni je u hipertrofiji imao jednu složenu vežbu po treningu, pa Upper/Lower nije imao veslanje; sada ima dve, a mrtvo dizanje van bloka snage najviše 4 serije | #201 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

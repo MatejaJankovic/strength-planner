@@ -106,7 +106,7 @@ Jedno polje zaista menja plan, pa ga popuni iskreno.
 | | Početnik | Srednji nivo | Napredni |
 |---|---|---|---|
 | Vežbi po treningu | 5 | 6 | 6 |
-| Najviše složenih vežbi po treningu | 3 | 2 | 1 (u bloku snage 2) |
+| Najviše složenih vežbi po treningu | 3 | 2 | 2 |
 | Serija po vežbi na startu | 3 | 4 | 4 |
 | Granice volumena (MEV/MAV/MRV) | ×0,8 | ×1,0 | ×1,2 |
 | Automatski deload zbog umora | **ne** | da (prag 0,60) | da (prag 0,50) |
@@ -125,28 +125,32 @@ Napredni vežbač kreće sa istim brojem serija kao srednji nivo, iako priručni
 aplikacija ne modeluje. Bez njih bi manje serija značilo manje stimulusa baš za vežbača čije
 granice stoje najviše.
 
-Ni tada svaki šablon naprednom ne daje MEV za svaki mišić. U bloku hipertrofije on dobija
-jednu složenu vežbu po treningu, a MEV mu je za grudi 12 (za svaku glavu leđa 6), dok jedan
-trening nosi najviše oko 11 serija jednog mišića:
+Dve složene vežbe po treningu su takođe odstupanje: priručnik naprednom daje „do 3 složene vežbe nedeljno, pretežno
+izolacije". Sa jednom po treningu dan za gornji deo tela ima ili potisak ili povlačenje, pa Upper/Lower nije imao nijedno
+veslanje.
 
-- **Full Body (3 i 4 dana):** za grudi ima samo dve izolacije po 5 serija, dakle 10;
-- **Push/Pull/Legs (3 dana):** grudi se treniraju jednom nedeljno i staju na 11; Pull dan mu
-  daje jedno veslanje, pa **latovi nemaju nijednu vežbu** (gornja leđa su oko 9);
-- **Upper/Lower + Push/Pull/Legs:** Upper dan zadržava bench, a Pull dan zgib, pa **gornja leđa
-  nemaju nijednu vežbu**;
-- **Full Body (3 dana, 2 dana) i Legs Specialization:** gornja leđa mu ostaju ispod MEV-a ili bez
-  vežbe, jer je veslanje na mestu koje napredni ne stigne;
-- gluteusi ostaju ispod MEV-a na većini šablona, a listovi i trbuh na Full Body;
-- u bloku snage Full Body (3 dana) gornja leđa staju na 3,5 do 5 naspram 6, a zadnja loža na 5,5 do 6,5 naspram 7, u svakoj
-  nedelji: napredni tu uzima dve složene vežbe po treningu i nijedna nije veslanje. U lakšim nedeljama periodizovanog
-  bloka (prva linearnog, prve dve obrnutog) malo ispod su i grudi, bočni deltoid i biceps.
+U bloku hipertrofije **Upper/Lower (4 dana)** i **Upper/Lower x3** naprednom daju MEV za svaki mišić u svakoj nedelji, kao i
+Upper/Lower + Push/Pull/Legs, Push/Pull/Legs sa šest dana i Legs Specialization. Ostali ne:
 
-Zbirna grupa leđa je sve ovo krila: zgib je punio celu grupu, pa je izgledalo da ima dovoljno.
-Zato ni **Upper/Lower x3** ni **Upper/Lower (4 dana)** naprednom ne daju MEV za svaki mišić. U hipertrofiji su
-gornja leđa na oba malo ispod (5 do 5,5 naspram 6). U bloku snage, gde izolacija ima najviše 4 serije, ispod su
-bočni deltoid na oba (8 naspram 10), a na Upper/Lower (4 dana) i listovi (8) i biceps (7 do 9). To je svesna cena kraćih
-treninga: peta nedelja linearnog bloka snage na Upper/Lower (4 dana) ima 96 serija umesto 120. Oba ostaju najbolji
-izbor za naprednog.
+- **Full Body (3 i 4 dana):** listovi i trbuh nemaju nijednu vežbu, jer uz dve složene ostaju četiri mesta za izolacije;
+- **Push/Pull/Legs (3 dana):** grudi se treniraju jednom nedeljno, a jedan trening nosi najviše oko 11 serija jednog mišića,
+  pa staju na 11 naspram 12. Trbuh ima 5 naspram 7, a u lakšim nedeljama periodizovanog bloka latovima i bicepsu fali po
+  jedna serija;
+- **Full Body (2 dana):** isto bez listova i trbuha, a ispod su i leđa, bočni deltoid i biceps.
+
+U bloku snage izolacija ima najviše 4 serije, pa je ispod više njih:
+
+- **Upper/Lower (4 dana):** bočni deltoid i listovi (8 naspram 10) i biceps (7 do 9 naspram 10); na **Upper/Lower x3** samo
+  bočni deltoid. To je svesna cena kraćih treninga: peta nedelja linearnog bloka snage na Upper/Lower (4 dana) ima 96 serija
+  umesto 120;
+- **Full Body (3 dana):** gornja leđa 3,5 do 5 naspram 6, jer nijedna od dve složene vežbe nije veslanje, i zadnja loža 5,5
+  do 6,5 naspram 7. U lakšim nedeljama periodizovanog bloka (prva linearnog, prve dve obrnutog) malo ispod su i grudi,
+  bočni deltoid i biceps. Listovi i trbuh nemaju vežbu, kao ni na ostalim Full Body šablonima;
+- **Full Body (2 dana)** i **Push/Pull/Legs (3 dana)** su ispod za većinu mišića: leđa, biceps, kvadriceps, gluteuse, listove i
+  trbuh. Za snagu uzmi šablon sa više treninga;
+- **Upper/Lower + Push/Pull/Legs:** listovi (8); **Legs Specialization:** bočni deltoid (8).
+
+Upper/Lower, sa četiri dana ili x3, je najbolji izbor za naprednog.
 
 Koliko puta nedeljno treniraš se ovde ne unosi. To je prvo pitanje kad praviš plan, jer od njega
 zavisi šablon: šablon od tri dana *jeste* „tri treninga nedeljno".
@@ -915,9 +919,8 @@ Prednji i zadnji deltoid broje samo direktan rad (potisak iznad glave, odnosno R
 Face Pull), a minimum im je **nula**: potisci za grudi rade prednji deltoid, a veslanja zadnji,
 pa direktan rad za njih nije obavezan nego dodatak. Bočni deltoid gradi samo bočno podizanje
 (potisak iznad glave mu daje pola serije), pa ga ugrađeni šabloni imaju bar dva puta nedeljno.
-Gde u treningu nije bilo mesta, ustupili su trbuh ili listovi. Na oba Full Body šablona sada
-nijedan nivo nema vežbu za trbuh (ranije ju je dobijao samo napredni u hipertrofiji), na Full Body nijedan nivo
-nema ni vežbu za listove, a početnik na Push/Pull/Legs nema vežbu za trbuh.
+Gde u treningu nije bilo mesta, ustupili su trbuh ili listovi. Na sva tri Full Body šablona (2, 3 i 4 dana)
+nijedan nivo nema vežbu ni za trbuh ni za listove, kao ni početnik na Push/Pull/Legs (3 dana).
 **Leđa se prate po glavama**: latovi (vertikalno povlačenje: zgib, Lat Pulldown, Straight-Arm
 Pulldown) i gornja leđa (veslanje; mrtvo dizanje, rumunsko i Face Pull daju pola serije). Svaka
 glava broji samo svoj direktan rad: veslanje ne puni latove, a zgib ne puni gornja leđa. Za srednji
@@ -1362,9 +1365,7 @@ deload nedelji ćute: posle nje se nastavlja od težine zarađene pre nje.
 
 **Sastav treninga.** Iz spiska vežbi u danu uzimaju se prvo složene (do broja koji tvoj nivo
 dozvoljava), pa izolacione dok se ne popune mesta. Trening nikad nema manje od tri vežbe.
-Blok snage ima **najmanje dve** složene vežbe po treningu, pa napredni vežbač tamo dobija dve
-umesto jedne: snaga je vezana za sam pokret i raste sa tim koliko se često višezglobna dizanja
-treniraju. U bloku snage glavna dizanja idu na početak treninga, i pre složene vežbe koja je tu
+Vežbe su iste u svakom bloku, ali u bloku snage glavna dizanja idu na početak treninga, i pre složene vežbe koja je tu
 pomoćni rad — kod Legs Specialization leg press ide pre bugarskog čučnja.
 
 Ovo važi **samo za ugrađene šablone**. Lični šablon se ne prekraja: u trening ulaze tačno
@@ -1378,6 +1379,11 @@ naviše ni naniže zbog nedeljnog cilja: njihove serije su posao bloka, a volume
 podešava pomoćnim radom oko njih. Spustiti ih može samo granica oporavka — MRV nedelje ili
 granica po treningu — i to tek kad pomoćni rad za isti mišić više nema šta da da; kad glavno
 dizanje padne za celu seriju, mesto koje ostane vraća se pomoćnom radu.
+
+**Mrtvo dizanje ima najviše 4 serije**, osim kad je glavno dizanje bloka snage. Zamara više nego što gradi, a balansiranje
+ga je dizalo do 6, jer jedno puni četiri mišića. Ono što mu fali dobijaju vežbe koje isti mišić rade jeftinije. Broj koji si
+sam upisao u svoj šablon ostaje. Kad njime zameniš drugu vežbu do kraja bloka, granica važi; kad ga uzmeš samo za jedan
+trening, ostaje broj serija vežbe koju menja, pa stani ranije ako ih je više.
 
 **Granica po treningu.** Predlog serija cilja nedelju, ali se nedelja odrađuje trening po
 trening: jedan mišić u jednom treningu dobija najviše oko **11 serija** (sekundarni mišić broji

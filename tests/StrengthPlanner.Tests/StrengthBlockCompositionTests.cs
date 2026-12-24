@@ -85,7 +85,7 @@ public class StrengthBlockCompositionTests
         foreach (var template in WorkoutTemplateCatalog.GetAll())
         foreach (var level in Enum.GetValues<ExperienceLevel>())
         foreach (var day in template.Days)
-        foreach (var name in SessionComposition.ForLevel(day.Exercises, ExerciseCatalog.IsCompound, level, Goal.Strength))
+        foreach (var name in SessionComposition.ForLevel(day.Exercises, ExerciseCatalog.IsCompound, level))
         {
             var exercise = ExerciseCatalog.Find(name)!;
             if (!exercise.SuitsLowReps)
