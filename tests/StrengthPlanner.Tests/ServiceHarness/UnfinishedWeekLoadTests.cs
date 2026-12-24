@@ -147,6 +147,19 @@ public class UnfinishedWeekLoadTests
     }
 
     /// <summary>
+    /// Kad deload polazi od maksimuma, računa se trenažna nedelja sa svojim serijama: 100 kg za tri serije od 8 uz RIR 1 je 75,4,
+    /// dakle 74, pa 90% od toga. Bez popusta bi bilo 76, pa 68.
+    /// </summary>
+    [Fact]
+    public async Task ADeloadFromTheMaximum_CountsTheSetsOfTheTrainingWeek()
+    {
+        var shown = await OpenAsync(new Case(
+            Planned: null, Lifted: null, WaitingKg: null, Skipped: Week, Opened: (8, 12, 3), Deload: true, TypedMaximumKg: 100m));
+
+        Assert.Equal((66m, false), shown);
+    }
+
+    /// <summary>
     /// Ista vežba drugog dana ide na 3-5 sa 50 kg. Deload dana koji ide na 10-12 ne sme da bude 90% od toga, nego od težine za
     /// svoj propis: maksimum od 58,33 kg za 10 uz RIR 2 daje 41,7, dakle 40, pa 36.
     /// </summary>

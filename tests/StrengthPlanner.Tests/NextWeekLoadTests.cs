@@ -166,21 +166,22 @@ public class NextWeekLoadTests
     }
 
     /// <summary>
-    /// Isti propis sa serijom više je i dalje isti propis: važi ono što je progresija tražila, a ne račun iz maksimuma.
+    /// Isti propis sa serijom više je i dalje isti propis: važi ono što je progresija tražila, a ne račun iz maksimuma. Posle slabog
+    /// treninga je tražila manje, dok bi stari maksimum od 120 kg za četiri serije dao 87,5.
     /// </summary>
     [Fact]
     public void AnotherNumberOfSets_IsStillTheSamePrescription()
     {
         var load = NextWeekLoad.For(
             referenceWeightKg: 75m,
-            progressionWeightKg: 77.5m,
+            progressionWeightKg: 72.5m,
             current: new LoadPrescription(8, 12, 2, 3),
             next: new LoadPrescription(8, 12, 2, 4),
             nextIsDeload: false,
-            oneRepMaxKg: 100m,
+            oneRepMaxKg: 120m,
             weightStepKg: 2.5m);
 
-        Assert.Equal(77.5m, load);
+        Assert.Equal(72.5m, load);
     }
 
     /// <summary>
