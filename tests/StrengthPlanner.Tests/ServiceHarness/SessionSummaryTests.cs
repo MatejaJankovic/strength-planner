@@ -241,6 +241,66 @@ public class SessionSummaryTests
                 .Select(record => (record.ValueKg, record.PlanningKg)));
     }
 
+    /// <summary>
+    /// Rekord se meri prema prikazanoj vrednosti: 101 kg x 8 je 131,3, iznad 130 a ispod 132,65 od kog se planira.
+    /// </summary>
+    [Fact]
+    public async Task ARecord_IsMeasuredAgainstTheShownValue()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await using (var db = database.NewContext())
+        {
+            await db.OneRepMaxRecords.ExecuteUpdateAsync(set => set
+                .SetProperty(record => record.ValueKg, 130m)
+                .SetProperty(record => record.PlanningKg, 132.65m));
+        }
+
+        await LogAsync(database, block.Bench[1], 0m, (101m, 8, 1));
+
+        var bench = (await CompleteAsync(database, block.DayA[1])).Exercises.Single(exercise => exercise.SetCount > 0);
+
+        Assert.True(bench.IsPr);
+    }
+
+    /// <summary>
+    /// Sledeća nedelja sa drugim propisom (tri serije od 6 uz RIR 1) polazi od vrednosti za planiranje: 132,65 daje 105, a prikazanih
+    /// 130 samo 102,5. Tako je i kad je ta vrednost iz ovog treninga i kad je iz ranijeg zapisa.
+    /// </summary>
+    [Theory]
+    [InlineData(3, 100, null, null)]
+    [InlineData(1, 97.5, 130.0, 132.65)]
+    public async Task TheNextLoad_IsPlannedFromThePlanningValue(
+        int sets, decimal weightKg, double? earlierKg, double? earlierPlanningKg)
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await using (var db = database.NewContext())
+        {
+            if (earlierKg is null)
+            {
+                await db.OneRepMaxRecords.ExecuteDeleteAsync();
+            }
+            else
+            {
+                await db.OneRepMaxRecords.ExecuteUpdateAsync(set => set
+                    .SetProperty(record => record.ValueKg, (decimal)earlierKg)
+                    .SetProperty(record => record.PlanningKg, (decimal?)earlierPlanningKg));
+            }
+
+            var next = await db.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[2]);
+            next.RepRangeMin = 6;
+            next.RepRangeMax = 10;
+            await db.SaveChangesAsync();
+        }
+
+        await LogAsync(database, block.Bench[1], 0m, Enumerable.Repeat((weightKg, 8, 1), sets).ToArray());
+        await CompleteAsync(database, block.DayA[1]);
+
+        await using var read = database.NewContext();
+        Assert.Equal(105m, (await read.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[2])).TargetWeightKg);
+    }
+
     private sealed record Block(
         IReadOnlyDictionary<int, Guid> DayA,
         IReadOnlyDictionary<int, Guid> Bench,

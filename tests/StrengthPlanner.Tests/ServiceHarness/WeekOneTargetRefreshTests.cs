@@ -46,6 +46,39 @@ public class WeekOneTargetRefreshTests
         Assert.Equal(OldTarget, await TargetOf(read, plans.WeekTwo));
     }
 
+    /// <summary>Zapis iz treninga može da nosi i vrednost za planiranje, i od nje se polazi: 100 daje 72,5, a prikazanih 97 dao bi 70.</summary>
+    [Fact]
+    public async Task TheRewrittenLoad_StartsFromThePlanningValue()
+    {
+        using var database = new SqliteDatabase();
+        var row = database.AddExercise("Barbell Row");
+        var plans = await SeedBlockAsync(database, row);
+        await using (var db = database.NewContext())
+        {
+            db.OneRepMaxRecords.Add(new OneRepMaxRecord
+            {
+                Id = Guid.NewGuid(),
+                UserId = database.UserId,
+                ExerciseId = row,
+                ValueKg = 97m,
+                PlanningKg = 100m,
+                Source = OneRepMaxSource.Estimated,
+                RecordedAt = DateTime.UtcNow.AddDays(-3)
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = database.NewContext())
+        {
+            await new OneRepMaxService(db).AddFromSetAsync(
+                database.UserId,
+                new() { ExerciseId = row, WeightKg = 55m, Reps = 5, Rir = 1 });
+        }
+
+        await using var read = database.NewContext();
+        Assert.Equal(72.5m, await TargetOf(read, plans.Planned));
+    }
+
     [Fact]
     public async Task AManualMaximum_RewritesTheWeekOneLoadToo()
     {
