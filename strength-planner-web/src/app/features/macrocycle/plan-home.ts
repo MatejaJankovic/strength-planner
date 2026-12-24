@@ -40,6 +40,11 @@ const FALLBACK_TEMPLATE_KEY = 'upper-lower';
  */
 const FALLBACK_MODEL = PeriodizationModel.LinearRising;
 
+/** Blok u čarobnjaku; `chosenAllocation` postoji tek kad je vežbač sam izabrao broj serija, i ne šalje se. */
+interface WizardBlock extends CreateMacrocycleBlockDto {
+  chosenAllocation?: SetAllocation;
+}
+
 const MIN_BLOCKS = 1;
 const MAX_BLOCKS = 6;
 
@@ -70,8 +75,6 @@ export class PlanHome {
   private seeding?: Subscription;
   /** Šablon od kog je čarobnjak krenuo. Za svoj broj dana ima prednost, da se povratkom na taj broj ne izgubi. */
   private startTemplate: string | null = null;
-  /** Izbor „Prati moj šablon“ po blokovima u trenutku kad je taj šablon napušten; ugrađeni šablon ga briše. */
-  private startAllocations: (SetAllocation | undefined)[] = [];
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -210,7 +213,7 @@ export class PlanHome {
   protected readonly planName = computed(() => this.typedName() ?? this.suggestedName());
   // Lokalni dan, ne UTC: posle ponoći se inače nudio jučerašnji (G10).
   protected readonly startDate = signal(localIsoDate());
-  protected readonly blocks = signal<CreateMacrocycleBlockDto[]>([]);
+  protected readonly blocks = signal<WizardBlock[]>([]);
 
   protected readonly canAddBlock = computed(() => this.blocks().length < MAX_BLOCKS);
   protected readonly canRemoveBlock = computed(() => this.blocks().length > MIN_BLOCKS);
@@ -361,7 +364,6 @@ export class PlanHome {
     this.cancelWizardRequests();
     // Spisak iz ranijeg otvaranja je odmah na ekranu, pa na dane može da se odgovori pre novog odgovora servera.
     this.startTemplate = this.knownTemplate(templateKey);
-    this.startAllocations = [];
     this.created.set(false);
     // Potvrda i greška govore o starom planu; posle pravljenja bi stajale uz nov, a potvrda bi obrisala njega.
     this.confirmingDelete.set(false);
@@ -463,22 +465,7 @@ export class PlanHome {
       return;
     }
 
-    // Izbor se pamti kad blok napušta šablon od kog se krenulo, i vraća samo bloku koji ga je napustio.
-    const returns = this.blocks().map((block) => block.templateKey !== this.startTemplate);
-    this.startAllocations = this.blocks().map((block, index) =>
-      returns[index] ? this.startAllocations[index] : block.setAllocation,
-    );
-
     this.blocks().forEach((_, index) => this.setBlockTemplate(index, template.key));
-
-    if (template.key === this.startTemplate) {
-      this.blocks.update((blocks) =>
-        blocks.map((block, index) => ({
-          ...block,
-          setAllocation: (returns[index] ? this.startAllocations[index] : undefined) ?? block.setAllocation,
-        })),
-      );
-    }
   }
 
   /** Odgovor na zahtev iz ranijeg otvaranja ne sme da popuni novo. */
@@ -521,6 +508,7 @@ export class PlanHome {
           templateKey: last.templateKey,
           periodizationModel: last.periodizationModel,
           setAllocation: last.setAllocation,
+          chosenAllocation: last.chosenAllocation,
         },
       ];
     });
@@ -540,42 +528,32 @@ export class PlanHome {
     // poništila model koji je korisnik možda već izabrao. Izuzetak je održavanje, koje je uvek
     // ravno, pa ekran odmah pokazuje model koji će blok zaista dobiti.
     //
-    // Broj serija prati cilj samo dok stoji na predlogu: održavanje se na MEV spušta balansiranjem, a ostali ciljevi
-    // uz lični šablon prate otkucane serije. Izbor koji je korisnik sam napravio ostaje.
+    // Predlog za broj serija prati cilj: održavanje se na MEV spušta balansiranjem, a ostali ciljevi uz lični šablon
+    // prate otkucane serije.
     this.blocks.update((blocks) =>
       blocks.map((block, i) =>
         i === index
-          ? {
-              ...block,
-              goal,
-              periodizationModel: modelFor(goal, block.periodizationModel),
-              setAllocation:
-                block.setAllocation === this.suggestedAllocation(block.templateKey, block.goal)
-                  ? this.suggestedAllocation(block.templateKey, goal)
-                  : block.setAllocation,
-            }
+          ? this.withAllocation({ ...block, goal, periodizationModel: modelFor(goal, block.periodizationModel) })
           : block,
       ),
     );
   }
 
   protected setBlockTemplate(index: number, templateKey: string): void {
-    // Izbor ostaje samo između dva lična šablona. Prelaz na ugrađeni vraća balansiranje, jer izbor koji meni više ne
-    // prikazuje ne sme da ostane upisan u blok, a prelaz sa ugrađenog na lični počinje od predloga za lični.
     this.blocks.update((blocks) =>
-      blocks.map((block, i) =>
-        i === index
-          ? {
-              ...block,
-              templateKey,
-              setAllocation:
-                this.offersAllocationChoice(templateKey) && this.offersAllocationChoice(block.templateKey)
-                  ? block.setAllocation
-                  : this.suggestedAllocation(templateKey, block.goal),
-            }
-          : block,
-      ),
+      blocks.map((block, i) => (i === index ? this.withAllocation({ ...block, templateKey }) : block)),
     );
+  }
+
+  /**
+   * Blok sa brojem serija koji mu pripada: ugrađeni šablon se uvek balansira, a uz lični važi ono što je vežbač u tom
+   * bloku izabrao, ili predlog dok nije birao. Izbor se pamti na bloku, a ne pogađa se iz jednakosti sa predlogom, pa
+   * preživljava i promenu cilja i odlazak na ugrađeni šablon i nazad.
+   */
+  private withAllocation(block: WizardBlock): WizardBlock {
+    const chosen = this.offersAllocationChoice(block.templateKey) ? block.chosenAllocation : undefined;
+
+    return { ...block, setAllocation: chosen ?? this.suggestedAllocation(block.templateKey, block.goal) };
   }
 
   /** „Prati moj šablon" postoji samo uz lični šablon; vidi `allocationOptions`. */
@@ -604,7 +582,9 @@ export class PlanHome {
   protected setBlockAllocation(index: number, raw: string): void {
     const setAllocation = Number(raw) as SetAllocation;
     this.blocks.update((blocks) =>
-      blocks.map((block, i) => (i === index ? { ...block, setAllocation } : block)),
+      blocks.map((block, i) =>
+        i === index ? { ...block, setAllocation, chosenAllocation: setAllocation } : block,
+      ),
     );
   }
 
@@ -657,7 +637,7 @@ export class PlanHome {
       .create({
         name: this.planName().trim(),
         startDate: this.startDate(),
-        blocks: this.blocks(),
+        blocks: this.blocks().map(({ chosenAllocation: _, ...block }) => block),
       })
       .subscribe({
         next: () => {

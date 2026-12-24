@@ -119,6 +119,7 @@ describe('PlanHome - brisanje plana', () => {
   it('pita pre nego što nov plan ugasi tekući', () => {
     openWizard();
     component().setPlanName('Nov plan');
+    component().setBlockAllocation(0, '1');
 
     expect(component().confirmingTakeover()).toBe(false);
 
@@ -132,6 +133,14 @@ describe('PlanHome - brisanje plana', () => {
 
     const request = http.expectOne((item) => item.url.endsWith('/macrocycles'));
     expect(request.request.method).toBe('POST');
+    // Šalje se šta blok dobija, bez podatka da ga je vežbač sam izabrao.
+    expect(Object.keys(request.request.body.blocks[0]).sort()).toEqual([
+      'goal',
+      'periodizationModel',
+      'setAllocation',
+      'templateKey',
+    ]);
+    expect(request.request.body.blocks[0].setAllocation).toBe(1);
     request.flush({ ...plan, id: 'plan-2', name: 'Nov plan' });
     http
       .expectOne((item) => item.url.endsWith('/mesocycles/active'))
@@ -330,7 +339,9 @@ describe('PlanHome - sadržaj šablona u čarobnjaku', () => {
     component().setBlockGoal(0, '0');
     expect(allocation()).toBe(1);
 
+    // Sopstveni izbor preživi i put kroz održavanje, gde je jednak predlogu.
     component().setBlockAllocation(0, '0');
+    component().setBlockGoal(0, '2');
     component().setBlockGoal(0, '1');
     expect(allocation()).toBe(0);
   });
@@ -839,7 +850,8 @@ describe('PlanHome - tok čarobnjaka', () => {
     suggestions()[0].flush(blocksOf('custom:abc'));
     await settle();
     const component = fixture.componentInstance as any;
-    component.blocks.update((blocks: object[]) => blocks.map((block, index) => ({ ...block, setAllocation: index })));
+    component.setBlockAllocation(0, '0');
+    component.setBlockAllocation(1, '1');
     option(3).click();
     await settle();
     expect(component.blocks().map((block: any) => block.setAllocation)).toEqual([0, 0]);
@@ -862,6 +874,23 @@ describe('PlanHome - tok čarobnjaka', () => {
     option(4).click();
     await settle();
     expect(component.blocks().map((block: any) => block.setAllocation)).toEqual([0, 1]);
+  });
+
+  it('blok koji na povratku ide u održavanje dobija predlog za održavanje, a uklonjen blok ne ostavlja izbor drugom', async () => {
+    await open(null, { novi: '1', sablon: 'custom:abc' });
+    await sendTemplates();
+    suggestions()[0].flush(blocksOf('custom:abc').map((block) => ({ ...block, setAllocation: 1 })));
+    await settle();
+    const component = fixture.componentInstance as any;
+    component.setBlockAllocation(0, '0');
+    option(3).click();
+    await settle();
+    component.addBlock();
+    component.removeBlock(0);
+    component.setBlockGoal(1, '2');
+    option(4).click();
+    await settle();
+    expect(component.blocks().map((block: any) => block.setAllocation)).toEqual([1, 0]);
   });
 
   it('svoj šablon ima prednost i dok nov spisak još nije stigao', async () => {
