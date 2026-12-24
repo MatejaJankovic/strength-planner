@@ -15,7 +15,7 @@
   balansiranjem, pa bi praćenje šablona pravljenog za rast zadržalo sve serije. Izmereno na kopiji Upper/Lower šablona, srednji
   nivo: 96 serija nedeljno umesto 66. Kad se promeni cilj bloka, predlog se menja sa njim, osim ako je vežbač već sam izabrao.
 - Ono što si u bloku sam izabrao pamti se na tom bloku: ostaje kad promeniš cilj, i vraća se kad sa ugrađenog šablona pređeš na
-  lični. Dok nisi birao, važi predlog.
+  lični. Dok nisi birao, važi predlog. Dodat blok nasleđuje izbor prethodnog, kao i njegov šablon i raspored.
 - Editor kaže u kojoj nedelji stoje upisani brojevi, a isto piše i u uputstvu.
 - Planovi koji već postoje zadržavaju svoj izbor.
 

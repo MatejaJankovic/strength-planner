@@ -339,11 +339,14 @@ describe('PlanHome - sadržaj šablona u čarobnjaku', () => {
     component().setBlockGoal(0, '0');
     expect(allocation()).toBe(1);
 
-    // Sopstveni izbor preživi i put kroz održavanje, gde je jednak predlogu.
+    // Sopstveni izbor preživi i put kroz održavanje, gde je jednak predlogu, a dodat blok ga nasleđuje.
     component().setBlockAllocation(0, '0');
-    component().setBlockGoal(0, '2');
-    component().setBlockGoal(0, '1');
-    expect(allocation()).toBe(0);
+    component().addBlock();
+    for (const index of [0, 1]) {
+      component().setBlockGoal(index, '2');
+      component().setBlockGoal(index, '1');
+      expect(component().blocks()[index].setAllocation).toBe(0);
+    }
   });
 
   it('prelaz na ugrađeni šablon vraća balansiranje', async () => {
