@@ -95,8 +95,17 @@ internal sealed class FakeSmtpServer : IDisposable
             var command = line.Split(' ')[0].ToUpperInvariant();
             if (command == SilentOn)
             {
-                while (await ReadLineAsync(stream) is not null)
+                // Klijent koji je odustao ume da prekine vezu umesto da je zatvori, pa čitanje baca izuzetak. Baš to se
+                // ovde i čeka: test je zbog toga jednom pao pod opterećenjem.
+                try
                 {
+                    while (await ReadLineAsync(stream) is not null)
+                    {
+                    }
+                }
+                catch (IOException exception)
+                {
+                    Note($"client aborted: {exception.Message}");
                 }
 
                 return;
