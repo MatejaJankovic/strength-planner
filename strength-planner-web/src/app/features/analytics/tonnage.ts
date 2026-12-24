@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -6,6 +5,7 @@ import { AnalyticsService } from '../../core/api/analytics.service';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { WeeklyTonnageDto } from '../../core/models/analytics.models';
 import { MesocycleSummaryDto } from '../../core/models/training.models';
+import { tonnageLabel } from '../../shared/tonnage';
 
 type TonnageState =
   | { status: 'loading' }
@@ -18,7 +18,6 @@ interface TonnageRow extends WeeklyTonnageDto {
 
 @Component({
   selector: 'app-tonnage',
-  imports: [DecimalPipe],
   templateUrl: './tonnage.html',
   styleUrl: './tonnage.scss',
 })
@@ -74,6 +73,8 @@ export class Tonnage {
   protected readonly total = computed(() =>
     this.rows().reduce((sum, row) => sum + row.tonnageKg, 0),
   );
+
+  protected readonly tonnageLabel = tonnageLabel;
 
   protected readonly hasAnyTonnage = computed(() => this.rows().some((row) => row.tonnageKg > 0));
 

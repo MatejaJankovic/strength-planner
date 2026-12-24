@@ -88,9 +88,9 @@ describe('Trend', () => {
     expect(rendered).toContain('Blok 2 · Plan jesen');
     expect(rendered).toContain('Deload');
     expect(rendered).toContain('bez treninga');
-    expect(rendered).toContain('4,000 kg');
+    expect(rendered).toContain('4.000 kg');
     expect(rendered).toContain('Ukupno u opsegu');
-    expect(rendered).toContain('6,000 kg');
+    expect(rendered).toContain('6.000 kg');
   });
 
   it('izbor opsega traži taj opseg; "Sve" traži 0 nedelja', () => {
@@ -122,8 +122,8 @@ describe('Trend', () => {
     const rendered = text();
 
     expect(rendered).toContain('6 serija');
-    expect(rendered).toContain('3 serija');
-    expect(rendered).not.toContain('4,000 kg');
+    expect(rendered).toContain('3 serije');
+    expect(rendered).not.toContain('4.000 kg');
   });
 
   it('izabrani mišić ostaje izabran kad se opseg menja, i lista se ne prazni dok se učitava', () => {
@@ -172,7 +172,7 @@ describe('Trend', () => {
     fixture.detectChanges();
 
     expect(select.value).toBe('tonnage');
-    expect(text()).toContain('2,000 kg');
+    expect(text()).toContain('2.000 kg');
     expect(text()).not.toContain('0 serija');
   });
 

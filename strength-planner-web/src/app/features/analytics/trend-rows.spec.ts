@@ -20,8 +20,8 @@ describe('trend rows', () => {
   const NOV_23 = '2026-11-23T00:00:00Z';
 
   it('ponedeljak nedelje se piše bez godine, po UTC-u kao i na serveru', () => {
-    expect(weekLabel(NOV_23)).toBe('23. nov');
-    expect(weekLabel('2026-12-07T00:00:00Z')).toBe('7. dec');
+    expect(weekLabel(NOV_23)).toBe('23. 11.');
+    expect(weekLabel('2026-12-07T00:00:00Z')).toBe('7. 12.');
   });
 
   it('mera bira šta se čita iz nedelje', () => {
@@ -119,10 +119,10 @@ describe('trend rows', () => {
     const sameYear: TrendDto = { muscles: [], weeks: [week(NOV_23), week('2026-11-30T00:00:00Z')] };
     const acrossYears: TrendDto = { muscles: [], weeks: [week('2025-12-29T00:00:00Z'), week('2026-01-05T00:00:00Z')] };
 
-    expect(trendRows(sameYear, { kind: 'sets' }).map((row) => row.label)).toEqual(['23. nov', '30. nov']);
+    expect(trendRows(sameYear, { kind: 'sets' }).map((row) => row.label)).toEqual(['23. 11.', '30. 11.']);
     expect(trendRows(acrossYears, { kind: 'sets' }).map((row) => row.label)).toEqual([
-      '29. dec 2025',
-      '5. jan 2026',
+      '29. 12. 2025.',
+      '5. 1. 2026.',
     ]);
   });
 

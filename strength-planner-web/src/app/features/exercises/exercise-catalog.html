@@ -131,7 +131,7 @@
         </div>
 
         <div class="field">
-          <span class="field__label">Sekundarne grupe (0.5 serije u volumenu)</span>
+          <span class="field__label">Sekundarne grupe (pola serije u volumenu)</span>
           <div class="chips" role="group" aria-label="Sekundarne mišićne grupe">
             @for (muscle of muscleGroups(); track muscle) {
               @if (muscle !== exerciseForm.controls.primaryMuscle.value) {
@@ -172,7 +172,7 @@
     <p class="card__hint">
       {{ totalCount() }} vežbi u katalogu, od toga {{ customCount() }} tvojih. Korak
       opterećenja je najmanji skok težine koji ti je dostupan za tu vežbu - podrazumevano se
-      izvodi iz sprave (šipka 2.5 kg, bučice 2 kg, mašina 5 kg). Kod bučica se unosi težina
+      izvodi iz sprave (šipka 2,5 kg, bučice 2 kg, mašina 5 kg). Kod bučica se unosi težina
       <strong>jedne</strong>, pa je i korak pomak jedne na stalku.
     </p>
 
@@ -251,7 +251,7 @@
               >
                 @for (step of stepOptionsFor(exercise); track step) {
                   <option [value]="step" [selected]="step === exercise.weightStepKg">
-                    {{ step }} kg
+                    {{ step | kg }}
                   </option>
                 }
               </select>
@@ -263,7 +263,7 @@
                   [disabled]="savingStepId() !== null"
                   (click)="resetWeightStep(exercise)"
                 >
-                  Vrati {{ exercise.defaultWeightStepKg }} kg
+                  Vrati {{ exercise.defaultWeightStepKg | kg }}
                 </button>
               }
             </div>

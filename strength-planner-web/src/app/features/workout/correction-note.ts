@@ -1,4 +1,5 @@
 import { SessionCorrectionDto, SessionRevisionResultDto } from '../../core/models/training.models';
+import { numberLabel } from '../../shared/decimal';
 
 /**
  * Šta ekran kaže o ispravci završenog treninga.
@@ -61,7 +62,7 @@ export function revisionNotes(
   const { previousFatigueScore: before, fatigueScore: after } = result;
 
   if (before != null && after != null && Math.abs(before - after) >= 0.005) {
-    notes.push(`Ocena umora nedelje ${weekNumber}: ${before.toFixed(2)} → ${after.toFixed(2)}.`);
+    notes.push(`Ocena umora nedelje ${weekNumber}: ${numberLabel(before, 2)} → ${numberLabel(after, 2)}.`);
   }
 
   if (result.deloadKept) {

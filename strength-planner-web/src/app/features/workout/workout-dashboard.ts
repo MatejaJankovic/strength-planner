@@ -1,5 +1,4 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -23,9 +22,10 @@ import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-c
 import { BlockSummary } from '../../shared/components/block-summary/block-summary';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Loading } from '../../shared/components/loading/loading';
-import { calendarDay, dayLabel } from '../../shared/day-label';
+import { calendarDateLabel, calendarDay, dayLabel } from '../../shared/day-label';
 import { exercisesWithoutMax } from '../../shared/exercises-without-max';
 import { localIsoDate } from '../../shared/local-date';
+import { DecimalLabelPipe } from '../../shared/number-pipes';
 import { plural } from '../../shared/plural';
 import { weeksLabel } from '../../shared/stale-max-age';
 import { StaleMaxExercise, staleMaxExercises } from './stale-max-exercises';
@@ -41,7 +41,7 @@ const MISSING_NAMES_SHOWN = 3;
 
 @Component({
   selector: 'app-workout-dashboard',
-  imports: [RouterLink, DatePipe, DecimalPipe, MatIconModule, StatChip, BlockSummary, EmptyState, Loading],
+  imports: [RouterLink, DecimalLabelPipe, MatIconModule, StatChip, BlockSummary, EmptyState, Loading],
   templateUrl: './workout-dashboard.html',
   styleUrl: './workout-dashboard.scss',
 })
@@ -58,6 +58,7 @@ export class WorkoutDashboard {
   protected readonly error = signal<string | null>(null);
 
   protected readonly mesocycle = this.mesocycleService.active;
+  protected readonly calendarDateLabel = calendarDateLabel;
 
   /** Tek kad maksimumi stignu zna se koja ih vežba nema. */
   private readonly maximaKnown = signal(false);

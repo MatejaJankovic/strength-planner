@@ -20,9 +20,9 @@ export const CLICK_AFTER_HOLD_MS = 400;
 
 /**
  * Težina u kilogramima kako je lifter čita i kuca: decimalni zarez, bar jedna decimala (80,0 i 77,5,
- * kao što je stepper ranije pisao 80.0 i 77.5), najviše dve.
+ * kao što je stepper ranije pisao 80.0 i 77.5), najviše dve. Tekst se čita nazad iz polja, pa nema tačku za hiljade (za prikaz je `formatKg` iz `shared/decimal`).
  */
-export function formatKg(value: number): string {
+export function fieldKg(value: number): string {
   const rounded = Math.round(value * 100) / 100;
   const text = Number.isInteger(rounded) ? rounded.toFixed(1) : String(rounded);
   return text.replace('.', ',');
@@ -55,8 +55,8 @@ export class WeightStepper {
   readonly canDecrease = computed(() => !this.disabled() && this.snapped(-1) >= this.min());
   readonly canIncrease = computed(() => !this.disabled() && this.snapped(1) <= this.max());
 
-  /** Korak u tekstu dugmadi, bez veštačkog zaokruživanja (1.25 ostaje "1.25"). */
-  readonly stepLabel = computed(() => String(this.step()));
+  /** Korak u tekstu dugmadi, bez veštačkog zaokruživanja (1.25 je „1,25“). */
+  readonly stepLabel = computed(() => String(this.step()).replace('.', ','));
 
   /**
    * Poslednja težina koju je steper sam poslao, dok je ekran ne vrati kroz `value`. Na telefonu dodir
@@ -71,7 +71,7 @@ export class WeightStepper {
     return sent !== null && sent.input === this.value() ? sent.value : this.value();
   });
 
-  readonly display = computed(() => formatKg(this.value()));
+  readonly display = computed(() => fieldKg(this.value()));
 
   /**
    * Šta čitač ekrana kaže posle + ili −: polje za kucanje to samo ne javlja, a `<output>` jeste. Ne zavisi
@@ -79,7 +79,7 @@ export class WeightStepper {
    */
   readonly announcement = computed(() => {
     const note = this.offStepText();
-    return `${formatKg(this.value())} kg${note ? `. ${note}` : ''}`;
+    return `${fieldKg(this.value())} kg${note ? `. ${note}` : ''}`;
   });
 
   /** Dugačak broj („1000,0“, „102,25“) ide manjim slovima, da stane i na ekran od 320 px. */
@@ -98,8 +98,7 @@ export class WeightStepper {
       return null;
     }
 
-    const stepText = String(step).replace('.', ',');
-    return `Van koraka od ${stepText} kg: „−“ vodi na ${formatKg(this.snapped(-1))}, „+“ na ${formatKg(this.snapped(1))} kg.`;
+    return `Van koraka od ${this.stepLabel()} kg: „−“ vodi na ${fieldKg(this.snapped(-1))}, „+“ na ${fieldKg(this.snapped(1))} kg.`;
   });
 
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
@@ -152,7 +151,7 @@ export class WeightStepper {
       this.current(),
       (typed) => clamp(Math.round(typed * 100) / 100, this.min(), this.max()),
       field,
-      formatKg,
+      fieldKg,
     );
 
     if (value !== this.current()) {

@@ -1,9 +1,22 @@
-import { calendarDay, dayLabel } from './day-label';
+import { calendarDateLabel, calendarDay, dayLabel, shortDate } from './day-label';
 
 describe('dayLabel', () => {
   it('piše skraćen dan, dan i mesec', () => {
     expect(dayLabel(new Date(2026, 11, 16))).toBe('sre, 16. 12.');
     expect(dayLabel(new Date(2027, 0, 3))).toBe('ned, 3. 1.');
+  });
+});
+
+describe('shortDate', () => {
+  it('godinu piše samo kad se traži, sa tačkom iza nje', () => {
+    expect(shortDate(new Date(2026, 11, 6))).toBe('6. 12.');
+    expect(shortDate(new Date(2026, 11, 6), true)).toBe('6. 12. 2026.');
+  });
+});
+
+describe('calendarDateLabel', () => {
+  it('početak plana se piše sa godinom', () => {
+    expect(calendarDateLabel('2026-01-05T00:00:00Z')).toBe('5. 1. 2026.');
   });
 });
 

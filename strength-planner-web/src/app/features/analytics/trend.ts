@@ -1,10 +1,11 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 import { AnalyticsService } from '../../core/api/analytics.service';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { TrendDto } from '../../core/models/analytics.models';
+import { setsLabel } from '../../shared/sets-label';
+import { tonnageLabel } from '../../shared/tonnage';
 import {
   TREND_RANGES,
   TrendMetric,
@@ -27,7 +28,6 @@ type TrendState =
  */
 @Component({
   selector: 'app-trend',
-  imports: [DecimalPipe],
   templateUrl: './trend.html',
   styleUrl: './trend.scss',
 })
@@ -97,9 +97,13 @@ export class Trend {
 
   protected readonly hasAnyTraining = computed(() => this.rows().some((row) => !row.isEmpty));
 
-  protected readonly isTonnage = computed(() => this.activeMetric().kind === 'tonnage');
+  private readonly isTonnage = computed(() => this.activeMetric().kind === 'tonnage');
 
   protected readonly total = computed(() => this.rows().reduce((sum, row) => sum + row.value, 0));
+
+  protected valueLabel(value: number): string {
+    return this.isTonnage() ? tonnageLabel(value) : setsLabel(value);
+  }
 
   protected selectRange(weeks: number): void {
     this.range.set(weeks);

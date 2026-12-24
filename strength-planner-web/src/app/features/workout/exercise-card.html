@@ -166,7 +166,7 @@
             <mat-icon aria-hidden="true">accessibility_new</mat-icon>
             <span>
               Ovu vežbu diže tvoja telesna masa (TM):
-              {{ plan().bodyweightLoadKg | number: '1.0-1' }} kg. U polje ide samo ono što dodaješ -
+              {{ plan().bodyweightLoadKg | decimal }} kg. U polje ide samo ono što dodaješ -
               0 znači sopstvenom masom.
             </span>
           </p>
@@ -213,7 +213,7 @@
 
         @if (!isTimed() && repTarget() > plan().repRangeMax) {
           <p class="card__hint">
-            Korak od {{ plan().weightStepKg | number: '1.0-2' }} kg je {{ stepSharePercent() }}% ove
+            Korak od {{ plan().weightStepKg | kg }} je {{ stepSharePercent() }}% ove
             težine - više nego što opseg {{ prescription() }} može da upije. Težina ostaje dok sve
             serije ne stignu do {{ repTarget() }} ponavljanja uz RIR {{ plan().targetRir }} (ili
             manje, uz više rezerve), pa onda ide korak.

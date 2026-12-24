@@ -19,6 +19,8 @@ import { ExerciseService } from '../../core/api/exercise.service';
 import { CreateExerciseRequest, ExerciseDto } from '../../core/models/training.models';
 import { Loading } from '../../shared/components/loading/loading';
 import { SubscreenHeader } from '../../shared/components/subscreen-header/subscreen-header';
+import { formatKg } from '../../shared/decimal';
+import { KgPipe } from '../../shared/number-pipes';
 import { NAME_TAKEN_ON_SERVER, exerciseNameProblem } from './exercise-name';
 
 /**
@@ -34,7 +36,7 @@ import { NAME_TAKEN_ON_SERVER, exerciseNameProblem } from './exercise-name';
  */
 @Component({
   selector: 'app-exercise-catalog',
-  imports: [ReactiveFormsModule, MatIconModule, Loading, SubscreenHeader],
+  imports: [ReactiveFormsModule, KgPipe, MatIconModule, Loading, SubscreenHeader],
   templateUrl: './exercise-catalog.html',
   styleUrl: './exercise-catalog.scss',
 })
@@ -317,7 +319,7 @@ export class ExerciseCatalog {
         if (select) {
           select.value = String(updated.weightStepKg);
         }
-        this.weightStepSaved.set(`Korak za "${updated.name}" je sada ${updated.weightStepKg} kg.`);
+        this.weightStepSaved.set(`Korak za „${updated.name}“ je sada ${formatKg(updated.weightStepKg)} kg.`);
         setTimeout(() => this.weightStepSaved.set(null), 3200);
       },
       error: (err: unknown) => {

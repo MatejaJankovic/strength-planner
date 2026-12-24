@@ -40,7 +40,7 @@ export class MeasureInput {
    */
   protected readonly display = computed(() => {
     const decimals = Number.isInteger(this.step()) ? 0 : 1;
-    return this.value().toFixed(decimals);
+    return this.value().toFixed(decimals).replace('.', ',');
   });
 
   protected onSlide(raw: string): void {

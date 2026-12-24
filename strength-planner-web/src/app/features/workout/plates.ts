@@ -1,3 +1,5 @@
+import { formatKg } from '../../shared/decimal';
+
 /** Težina olimpijske šipke i ploče koje se podrazumevano nalaze u teretani, od najteže ka najlakšoj. */
 export const BAR_KG = 20;
 export const PLATES_KG: readonly number[] = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -54,7 +56,7 @@ export function platesFor(
 
 /** „25 + 15 + 2,5", sa zarezom kao decimalnim znakom. */
 function listPlates(plates: readonly number[]): string {
-  return plates.map((plate) => String(plate).replace('.', ',')).join(' + ');
+  return plates.map((plate) => formatKg(plate)).join(' + ');
 }
 
 /**
@@ -71,12 +73,12 @@ export function platesLabel(load: PlateLoad, barKg: number = BAR_KG): string | n
 
   if (load.plates.length === 0) {
     return load.remainderPerSideKg > 0
-      ? `Prazna šipka (${barKg} kg); ${String(load.remainderPerSideKg).replace('.', ',')} kg po strani se ne može sastaviti.`
+      ? `Prazna šipka (${barKg} kg); ${formatKg(load.remainderPerSideKg)} kg po strani se ne može sastaviti.`
       : `Prazna šipka (${barKg} kg).`;
   }
 
   const base = `Po strani (šipka ${barKg} kg): ${listPlates(load.plates)}.`;
   return load.remainderPerSideKg > 0
-    ? `${base} Još ${String(load.remainderPerSideKg).replace('.', ',')} kg po strani se ne može sastaviti iz ploča koje imaš.`
+    ? `${base} Još ${formatKg(load.remainderPerSideKg)} kg po strani se ne može sastaviti iz ploča koje imaš.`
     : base;
 }

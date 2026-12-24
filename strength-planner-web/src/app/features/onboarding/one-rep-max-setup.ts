@@ -1,4 +1,4 @@
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +16,9 @@ import { WizardShell } from '../../shared/components/wizard-shell/wizard-shell';
 import { TIMED } from '../../shared/amount-label';
 import { ExerciseWithoutMax, exercisesWithoutMax } from '../../shared/exercises-without-max';
 import { staleMaxAgeWeeks, weeksLabel } from '../../shared/stale-max-age';
+import { formatKg } from '../../shared/decimal';
 import { commitNumber } from '../../shared/number-field';
+import { DecimalLabelPipe } from '../../shared/number-pipes';
 
 const MAIN_LIFT_NAMES = ['Back Squat', 'Bench Press', 'Deadlift', 'Overhead Press', 'Barbell Row'];
 const STEP = 2.5;
@@ -55,7 +57,7 @@ interface TestSetDraft {
 
 @Component({
   selector: 'app-one-rep-max-setup',
-  imports: [FormsModule, MatIconModule, DecimalPipe, NgTemplateOutlet, Loading, WizardShell],
+  imports: [FormsModule, MatIconModule, DecimalLabelPipe, NgTemplateOutlet, Loading, WizardShell],
   templateUrl: './one-rep-max-setup.html',
   styleUrl: './one-rep-max-setup.scss',
 })
@@ -559,10 +561,6 @@ export class OneRepMaxSetup {
 
 function normalize(name: string): string {
   return name.trim().toLowerCase();
-}
-
-function formatKg(value: number): string {
-  return String(value).replace('.', ',');
 }
 
 /** Nula se u ovim poljima ne ispisuje: prazno polje sa „0“ kao uputom je čitljivije od broja. */

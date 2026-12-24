@@ -1,6 +1,5 @@
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,7 +22,7 @@ import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { prescriptionLabel } from '../../shared/amount-label';
 import { Loading } from '../../shared/components/loading/loading';
 import { templateDaysFor } from './template-days';
-import { calendarDay, dayLabel } from '../../shared/day-label';
+import { calendarDateLabel, calendarDay, dayLabel } from '../../shared/day-label';
 import { exercisesWithoutMax } from '../../shared/exercises-without-max';
 import { localIsoDate, planStartProblem } from '../../shared/local-date';
 import { plural } from '../../shared/plural';
@@ -45,13 +44,14 @@ const MAX_BLOCKS = 6;
 
 @Component({
   selector: 'app-plan-home',
-  imports: [DatePipe, MatIconModule, BlockSummary, EmptyState, Loading],
+  imports: [MatIconModule, BlockSummary, EmptyState, Loading],
   templateUrl: './plan-home.html',
   styleUrl: './plan-home.scss',
 })
 export class PlanHome {
   /** Propis jedne serije: `8–12`, samo `5` kad je propisan tačan broj, ili `30–60 s` kad je vežba na vreme. */
   protected readonly prescription = prescriptionLabel;
+  protected readonly calendarDateLabel = calendarDateLabel;
 
   private readonly macrocycleService = inject(MacrocycleService);
   private readonly mesocycleService = inject(MesocycleService);

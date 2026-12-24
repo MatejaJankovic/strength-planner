@@ -52,7 +52,7 @@
                   <span class="entry__stats entry__stats--muted">Preskočen</span>
                 } @else {
                   <span class="entry__stats">
-                    <span class="numeric">{{ entry.setCount }} serija</span>
+                    <span class="numeric">{{ sets(entry.setCount) }}</span>
                     <span class="numeric">{{ tonnage(entry.tonnageKg) }}</span>
                   </span>
                   @if (entry.exercises.length > 0) {

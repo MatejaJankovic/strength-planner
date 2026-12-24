@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { AnalyticsService } from '../../../core/api/analytics.service';
 import { BlockRecordDto, BlockSummaryDto } from '../../../core/models/analytics.models';
 import { LastSetDto } from '../../../core/models/training.models';
-import { decimalLabel } from '../../decimal';
+import { decimalLabel, formatKg } from '../../decimal';
 import { plural } from '../../plural';
 import { tonnageLabel } from '../../tonnage';
 
@@ -109,7 +109,7 @@ export class BlockSummary {
    * promenila, piše i ona („TM (84 kg)"), jer ulazi u procenat koji stoji pored.
    */
   protected setLabel(set: LastSetDto, other: LastSetDto): string {
-    const added = `${`${set.weightKg}`.replace('.', ',')} kg`;
+    const added = `${formatKg(set.weightKg)} kg`;
     const body = set.bodyweightLoadKg === other.bodyweightLoadKg ? 'TM' : `TM (${decimalLabel(set.bodyweightLoadKg)} kg)`;
     const load = set.bodyweightLoadKg > 0 ? (set.weightKg > 0 ? `${body} + ${added}` : body) : added;
     return `${load} × ${set.reps}, ${set.isFailure ? 'otkaz' : `RIR ${set.rir}`}`;

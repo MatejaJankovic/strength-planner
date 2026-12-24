@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { LineChart } from '../../shared/components/line-chart/line-chart';
 import { E1rmTrend } from './e1rm-trend';
 
@@ -38,6 +39,7 @@ describe('E1rmTrend', () => {
 
     const root = fixture.nativeElement as HTMLElement;
     return {
+      chart: () => fixture.debugElement.query(By.directive(ChartStub)).componentInstance as ChartStub,
       opened: trend.request.url.split('/').at(-1),
       shown: root.querySelector('select')!.value,
       groups: [...root.querySelectorAll('optgroup')].map((group) => [
@@ -97,6 +99,36 @@ describe('E1rmTrend', () => {
 
     expect(opened).toBe('bench');
     expect(groups).toEqual([['Još bez procene', 'Bench Press', 'Curl', 'Squat']]);
+  });
+
+  it('broj i razlika imaju zarez, a pad pravi znak minus', async () => {
+    const { root } = await open(
+      [{ exerciseId: 'bench', exercise: 'Bench Press' }],
+      [
+        { valueKg: 106.25, recordedAt: '2026-11-09T10:00:00Z', isTyped: false },
+        { valueKg: 103.75, recordedAt: '2026-12-16T10:00:00Z', isTyped: false },
+      ],
+    );
+
+    expect(root.querySelector('.trend-summary__value')!.textContent!.trim()).toBe('103,8 kg');
+    expect(root.querySelector('.trend-summary__delta')!.textContent!.trim()).toBe('↓ −2,5 kg');
+  });
+
+  it('oznake na grafiku nose godinu tek kad istorija pređe granicu godine', async () => {
+    const labels = async (first: string) => {
+      TestBed.resetTestingModule();
+      const { chart } = await open(
+        [{ exerciseId: 'bench', exercise: 'Bench Press' }],
+        [
+          { valueKg: 100, recordedAt: first, isTyped: false },
+          { valueKg: 105, recordedAt: '2026-12-16T10:00:00Z', isTyped: false },
+        ],
+      );
+      return chart().labels();
+    };
+
+    expect(await labels('2026-11-09T10:00:00Z')).toEqual(['9. 11.', '16. 12.']);
+    expect(await labels('2025-12-16T10:00:00Z')).toEqual(['16. 12. 2025.', '16. 12. 2026.']);
   });
 
   it('poslednja vrednost koja je uneta ručno ne zove se procena', async () => {

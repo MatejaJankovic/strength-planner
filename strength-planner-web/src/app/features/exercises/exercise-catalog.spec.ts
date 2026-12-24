@@ -120,18 +120,19 @@ describe('ExerciseCatalog', () => {
     load();
 
     const select = stepSelect();
-    select.value = '5';
+    select.value = '1.25';
     select.dispatchEvent(new Event('change'));
 
     const request = http.expectOne(
       (candidate) => candidate.url.includes('/weight-step') && candidate.method === 'PUT',
     );
-    expect(request.request.body).toEqual({ weightStepKg: 5 });
+    expect(request.request.body).toEqual({ weightStepKg: 1.25 });
 
-    request.flush({ ...BACK_SQUAT, weightStepKg: 5, isWeightStepOverridden: true });
+    request.flush({ ...BACK_SQUAT, weightStepKg: 1.25, isWeightStepOverridden: true });
     fixture.detectChanges();
 
-    expect(component().weightStepSaved()).toContain('Back Squat');
+    expect(component().weightStepSaved()).toBe('Korak za „Back Squat“ je sada 1,25 kg.');
+    expect(fixture.nativeElement.textContent).toContain('Vrati 2,5 kg');
   });
 
   it('izbor iste vrednosti ne šalje zahtev', () => {
@@ -198,6 +199,10 @@ describe('ExerciseCatalog', () => {
   it('korak koji nije na listi se dodaje u ponude, da select ne padne na prvu', () => {
     // Vrednost postavljena direktno preko API-ja mora da se vidi, a ne da tiho postane 0.5.
     load();
+
+    // Vrednost opcije se čita nazad i ostaje sa tačkom; zarez je samo u tekstu.
+    expect([...stepSelect().options].map((option) => option.value)).toContain('2.5');
+    expect([...stepSelect().options].map((option) => option.text.trim())).toContain('2,5 kg');
 
     const options = component().stepOptionsFor({ ...BACK_SQUAT, weightStepKg: 3.75 });
 

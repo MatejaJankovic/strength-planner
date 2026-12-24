@@ -61,7 +61,7 @@
             <span class="trow__none">bez treninga</span>
           } @else {
             <span class="trow__value numeric">
-              {{ (row.value | number: isTonnage() ? '1.0-0' : '1.0-1') + (isTonnage() ? ' kg' : ' serija') }}
+              {{ valueLabel(row.value) }}
             </span>
           }
         </div>
@@ -76,9 +76,7 @@
 
   <p class="t-total">
     Ukupno u opsegu:
-    <span class="numeric">
-      {{ (total() | number: isTonnage() ? '1.0-0' : '1.0-1') + (isTonnage() ? ' kg' : ' serija') }}
-    </span>
+    <span class="numeric">{{ valueLabel(total()) }}</span>
   </p>
 
   <p class="t-note t-note--scale">

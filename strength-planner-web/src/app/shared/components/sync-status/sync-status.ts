@@ -3,6 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { QueuedSet } from '../../../core/sets/queued-set';
 import { SetQueue } from '../../../core/sets/set-queue.service';
 import { amountLabel } from '../../amount-label';
+import { formatKg } from '../../decimal';
 
 /**
  * Says on every screen that sets wait on the phone. It is also the only place a waiting set can be seen once the
@@ -25,7 +26,7 @@ export class SyncStatus {
 
   protected describe(set: QueuedSet): string {
     // Vežba na vreme bez tereta nema šta da napiše ispred trajanja.
-    const load = set.seconds != null && set.weightKg === 0 ? '' : `${set.weightKg} kg × `;
+    const load = set.seconds != null && set.weightKg === 0 ? '' : `${formatKg(set.weightKg)} kg × `;
     const what = `${set.dayLabel} · ${set.exerciseName}: ${load}${amountLabel(set)}`;
     return set.deleted ? `${what} (brisanje)` : what;
   }

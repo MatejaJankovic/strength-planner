@@ -2,6 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { THEME_STORAGE_KEY, ThemeService } from '../../../core/theme/theme.service';
 import { LineChart, chartColors, tooltipColors } from './line-chart';
 
+interface ChartNumbers {
+  scales: { y: { ticks: { callback(value: number): string } } };
+  plugins: { tooltip: { callbacks: { label(item: { parsed: { y: number } }): string } } };
+}
+
 describe('chartColors', () => {
   const read = (values: Record<string, string>) => ({ getPropertyValue: (name: string) => values[name] ?? '' });
 
@@ -41,6 +46,32 @@ describe('chartColors', () => {
 
     expect(light.onInk).not.toBe(light.ink);
     expect(dark.onInk).not.toBe(dark.ink);
+  });
+});
+
+describe('brojevi na grafiku', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+    vi.restoreAllMocks();
+  });
+
+  /** Podešavanja se čitaju iz samog Chart.js-a: ispravna funkcija koju niko ne zove ne menja grafik. */
+  it('osa i oznaka tačke pišu se kao u ostatku aplikacije, a ne po jeziku pregledača', () => {
+    window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: () => undefined })) as unknown as typeof matchMedia;
+    // jsdom nema 2D platno, pa Chart.js to prijavi i stane; podešavanja je do tada zapamtio.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(LineChart);
+    fixture.componentRef.setInput('labels', ['a', 'b']);
+    fixture.componentRef.setInput('values', [102.25, 106.25]);
+    fixture.detectChanges();
+    TestBed.tick();
+
+    const options = (fixture.componentInstance as unknown as { chart: { config: { options: ChartNumbers } } }).chart.config.options;
+
+    expect([102.25, 102.3].map((value) => options.scales.y.ticks.callback(value))).toEqual(['102,25', '102,3']);
+    expect(options.plugins.tooltip.callbacks.label({ parsed: { y: 106.25 } })).toBe('106,3 kg');
   });
 });
 

@@ -1,6 +1,7 @@
 import { CompletedExerciseSummaryDto } from '../../core/models/training.models';
 import { StatChipTone } from '../../shared/components/stat-chip/stat-chip';
-import { formatKg, loadLabel } from './load-label';
+import { formatKg } from '../../shared/decimal';
+import { loadLabel } from './load-label';
 
 /**
  * Tekst i ton oznake „Sledeće" u rezimeu treninga.

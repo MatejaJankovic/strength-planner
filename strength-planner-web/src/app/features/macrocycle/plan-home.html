@@ -45,7 +45,7 @@
         <p class="plan__meta numeric">
           {{ current.blocks.length }} {{ blockLabel(current.blocks.length) }} ·
           {{ planWeeks(current) }} {{ weekLabel(planWeeks(current)) }} · od
-          {{ current.startDate | date: 'd.M.yyyy.' }}
+          {{ calendarDateLabel(current.startDate) }}
         </p>
       </div>
 

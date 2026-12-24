@@ -7,7 +7,7 @@ import {
   REPEATS_BEFORE_FAST,
   REPEAT_MS,
   WeightStepper,
-  formatKg,
+  fieldKg,
 } from './weight-stepper';
 
 /** Ekran koji vraća težinu u stepper, kao kartica vežbe: bez njega + uvek kreće od iste težine. */
@@ -71,9 +71,9 @@ describe('WeightStepper', () => {
     }
 
     it('prikazuje težinu sa zarezom i bar jednom decimalom', () => {
-      expect(formatKg(80)).toBe('80,0');
-      expect(formatKg(77.5)).toBe('77,5');
-      expect(formatKg(81.25)).toBe('81,25');
+      expect(fieldKg(80)).toBe('80,0');
+      expect(fieldKg(77.5)).toBe('77,5');
+      expect(fieldKg(81.25)).toBe('81,25');
       expect(host(80).field.value).toBe('80,0');
     });
 

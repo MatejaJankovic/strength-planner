@@ -59,6 +59,15 @@ describe('ExerciseCard: prošli put', () => {
     expect(text()).toContain('Ponavljanja · cilj 10');
   });
 
+  it('udeo telesne mase i korak opterećenja imaju decimalni zarez', () => {
+    const pullUp = plan({ isBodyweight: true, bodyweightLoadKg: 51.2, equipment: 'Bodyweight', targetWeightKg: 5 });
+    expect(render(pullUp, 5).text()).toContain('tvoja telesna masa (TM): 51,2 kg.');
+
+    // Korak od 1,25 kg na 5 kg je veći nego što opseg može da upije, pa kartica objašnjava zašto težina stoji.
+    const light = plan({ targetWeightKg: 5, weightStepKg: 1.25, lastPerformance: null });
+    expect(render(light, 5).text()).toContain('Korak od 1,25 kg je');
+  });
+
   it('na završenom treningu nema ni prošlog puta ni cilja po seriji', () => {
     const { fixture, text } = render(plan());
     fixture.componentRef.setInput('status', 'Completed');
@@ -119,7 +128,7 @@ describe('ExerciseCard: prošli put', () => {
       }),
     );
 
-    expect(text()).toContain('Prošli put: 80 kg × 10, 82.5 kg × 8');
+    expect(text()).toContain('Prošli put: 80 kg × 10, 82,5 kg × 8');
     expect(text()).not.toContain('Danas po seriji');
   });
 

@@ -80,7 +80,7 @@ describe('MeasureInput', () => {
 
     // Model se nije promenio, pa emitovanje ne menja ništa - ali polje ne sme da laže.
     expect(field().value).toBe('300');
-    expect(readout()).toBe('300.0');
+    expect(readout()).toBe('300,0');
     expect(slider().value).toBe('300');
   });
 
@@ -126,7 +126,7 @@ describe('MeasureInput', () => {
   it('korak sa decimalom prikazuje jednu decimalu', () => {
     create(82.5, 30, 300, 0.5);
 
-    expect(readout()).toBe('82.5');
+    expect(readout()).toBe('82,5');
   });
 
   it('celobrojni korak ne prikazuje decimale', () => {
@@ -160,6 +160,6 @@ describe('MeasureInput', () => {
   it('čitač ekrana dobija i jedinicu, ne samo broj', () => {
     create(82.5, 30, 300, 0.5);
 
-    expect(slider().getAttribute('aria-valuetext')).toBe('82.5 kg');
+    expect(slider().getAttribute('aria-valuetext')).toBe('82,5 kg');
   });
 });

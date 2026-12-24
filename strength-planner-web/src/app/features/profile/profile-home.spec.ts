@@ -122,7 +122,7 @@ describe('ProfileHome — pregled profila', () => {
       sex: Sex.Male,
       age: 27,
       bodyweightKg: 82.5,
-      heightCm: 183,
+      heightCm: 182.5,
       experienceLevel: 1,
     });
 
@@ -130,8 +130,8 @@ describe('ProfileHome — pregled profila', () => {
     const byLabel = new Map(rows.map((row) => [row.label, row.value]));
 
     expect(byLabel.get('Uzrast')).toBe('27');
-    expect(byLabel.get('Telesna masa')).toBe('82.5 kg');
-    expect(byLabel.get('Visina')).toBe('183 cm');
+    expect(byLabel.get('Telesna masa')).toBe('82,5 kg');
+    expect(byLabel.get('Visina')).toBe('182,5 cm');
     expect(byLabel.get('Nivo iskustva')).toBe('Srednji nivo');
     expect(byLabel.get('Pol')).toBe('Muški');
   });

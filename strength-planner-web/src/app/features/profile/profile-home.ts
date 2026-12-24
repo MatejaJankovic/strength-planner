@@ -13,6 +13,7 @@ import {
 } from '../../core/models/auth.models';
 import { EmailAddress } from '../../shared/components/email-address/email-address';
 import { Loading } from '../../shared/components/loading/loading';
+import { decimalLabel, formatKg } from '../../shared/decimal';
 
 /**
  * Profil kao pregled i raskrsnica.
@@ -68,10 +69,10 @@ export class ProfileHome {
       rows.push({ label: 'Uzrast', value: `${current.age}` });
     }
     if (current.bodyweightKg != null) {
-      rows.push({ label: 'Telesna masa', value: `${current.bodyweightKg} kg` });
+      rows.push({ label: 'Telesna masa', value: `${formatKg(current.bodyweightKg)} kg` });
     }
     if (current.heightCm != null) {
-      rows.push({ label: 'Visina', value: `${current.heightCm} cm` });
+      rows.push({ label: 'Visina', value: `${decimalLabel(current.heightCm)} cm` });
     }
 
     const level = experienceLabel(current.experienceLevel);
