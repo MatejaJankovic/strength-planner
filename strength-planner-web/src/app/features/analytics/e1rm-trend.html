@@ -12,21 +12,21 @@
       @if (recorded().length > 0) {
         <optgroup label="Sa procenom, od poslednje rađene">
           @for (exercise of recorded(); track exercise.exerciseId) {
-            <option [value]="exercise.exerciseId" [selected]="exercise.exerciseId === selectedId()">
-              {{ exercise.exercise }}
-            </option>
+            <option [value]="exercise.exerciseId">{{ exercise.exercise }}</option>
           }
         </optgroup>
       }
-      <optgroup label="Još bez procene">
-        @for (exercise of unrecorded(); track exercise.id) {
-          <option [value]="exercise.id" [selected]="exercise.id === selectedId()">{{ exercise.name }}</option>
-        }
-      </optgroup>
+      @if (!loadingExercises()) {
+        <optgroup label="Još bez procene">
+          @for (exercise of unrecorded(); track exercise.id) {
+            <option [value]="exercise.id">{{ exercise.name }}</option>
+          }
+        </optgroup>
+      }
     </select>
   </div>
 
-  @if (loading()) {
+  @if (loadingExercises() || loading()) {
     <p class="trend-note">Učitavam trend…</p>
   } @else if (error(); as message) {
     <p class="trend-note trend-note--error" role="alert">{{ message }}</p>

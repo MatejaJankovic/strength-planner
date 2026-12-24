@@ -66,6 +66,48 @@ public class PersonalRecordServiceTests
     }
 
     /// <summary>
+    /// The estimate is stored when the workout is finished. One lifted on the ninth and finished the next morning was
+    /// still lifted on the ninth, and the record and the chart say the same day as the heaviest set beside them.
+    /// </summary>
+    [Fact]
+    public async Task AWorkoutFinishedTheNextDay_KeepsTheDayItWasLifted()
+    {
+        using var database = new SqliteDatabase();
+        var bench = database.AddExercise("Bench Press");
+        var session = await LogAsync(database, database.UserId, bench, Start, 100m);
+        await RecordAsync(database, database.UserId, bench, 110m, OneRepMaxSource.Estimated, Start.AddDays(1), session);
+
+        await using var db = database.NewContext();
+        var analytics = new AnalyticsService(db);
+        var record = Assert.Single(await analytics.GetPersonalRecordsAsync(database.UserId));
+
+        Assert.Equal((Start, Start), (record.BestE1RmAt, record.BestWeightAt));
+        Assert.Equal(Start, Assert.Single(await analytics.GetE1rmTrendAsync(database.UserId, bench)).RecordedAt);
+    }
+
+    /// <summary>
+    /// Deleting a plan takes its sets and leaves the estimates. The estimate then says when the exercise was trained; a
+    /// typed maximum says nothing about that, however recent.
+    /// </summary>
+    [Fact]
+    public async Task WithoutSets_TheMenuFollowsTheEstimates_AndTypedMaximaComeLast()
+    {
+        using var database = new SqliteDatabase();
+        var typed = database.AddExercise("Arnold Press");
+        var bench = database.AddExercise("Bench Press");
+        var squat = database.AddExercise("Squat");
+        await RecordAsync(database, database.UserId, typed, 60m, OneRepMaxSource.Manual, Start.AddDays(30));
+        await RecordAsync(database, database.UserId, bench, 100m, OneRepMaxSource.Estimated, Start);
+        await RecordAsync(database, database.UserId, bench, 105m, OneRepMaxSource.Manual, Start.AddDays(30));
+        await RecordAsync(database, database.UserId, squat, 150m, OneRepMaxSource.Estimated, Start.AddDays(2));
+
+        await using var db = database.NewContext();
+        var menu = await new AnalyticsService(db).GetE1rmExercisesAsync(database.UserId);
+
+        Assert.Equal(["Squat", "Bench Press", "Arnold Press"], menu.Select(exercise => exercise.Exercise));
+    }
+
+    /// <summary>
     /// The exercise trained last comes first even when its last sets gave no estimate. A maximum typed today for an
     /// exercise never trained does not jump ahead, an exercise with no maximum is not in the list, and neither is
     /// anything of another account.
@@ -104,18 +146,20 @@ public class PersonalRecordServiceTests
     }
 
     private static async Task RecordAsync(
-        SqliteDatabase database, Guid userId, Guid exerciseId, decimal valueKg, OneRepMaxSource source, DateTime at)
+        SqliteDatabase database, Guid userId, Guid exerciseId, decimal valueKg, OneRepMaxSource source, DateTime at, Guid? sessionId = null)
     {
         await using var db = database.NewContextFor(userId);
         db.OneRepMaxRecords.Add(new OneRepMaxRecord
         {
-            Id = Guid.NewGuid(), UserId = userId, ExerciseId = exerciseId, ValueKg = valueKg, Source = source, RecordedAt = at
+            Id = Guid.NewGuid(), UserId = userId, ExerciseId = exerciseId, ValueKg = valueKg, Source = source, RecordedAt = at,
+            WorkoutSessionId = sessionId
         });
         await db.SaveChangesAsync();
     }
 
-    private static async Task LogAsync(SqliteDatabase database, Guid userId, Guid exerciseId, DateTime at, decimal weightKg)
+    private static async Task<Guid> LogAsync(SqliteDatabase database, Guid userId, Guid exerciseId, DateTime at, decimal weightKg)
     {
+        var sessionId = Guid.NewGuid();
         await using var db = database.NewContextFor(userId);
         db.Mesocycles.Add(new Mesocycle
         {
@@ -129,7 +173,7 @@ public class PersonalRecordServiceTests
                     [
                         new WorkoutSession
                         {
-                            Id = Guid.NewGuid(), DayLabel = "A", Status = SessionStatus.Completed,
+                            Id = sessionId, DayLabel = "A", Status = SessionStatus.Completed,
                             ExercisePlans =
                             [
                                 new ExercisePlan
@@ -145,5 +189,6 @@ public class PersonalRecordServiceTests
             ]
         });
         await db.SaveChangesAsync();
+        return sessionId;
     }
 }

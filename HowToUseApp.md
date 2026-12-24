@@ -879,8 +879,8 @@ plan, rezime starog se više ne otvara; njegovi treninzi ostaju u Istoriji.
 ## Korak 7 — Analitika
 
 Kartica **„Analitika"** ima pet celina. Dok nemaš nijedan plan ni rekord, umesto njih
-stoji prazan ekran; kad plan postoji, celine se prikazuju, ali su bez podataka dok ne
-završiš prvi trening.
+stoji prazan ekran. Pre prvog treninga podatke imaju samo e1RM trend i lični rekordi, i to za vežbe čiji si
+maksimum uneo; ostalo se puni kad počneš da treniraš.
 
 **e1RM trend.** Biraš vežbu iz padajućeg spiska: prvo su one koje imaju maksimum, od poslednje rađene,
 pa ostale, koje ga još nemaju. Dobijaš grafik procenjenog maksimuma kroz
@@ -1014,7 +1014,8 @@ tonažu ili serije po **kalendarskim nedeljama** (od ponedeljka), kroz sve plano
 - **Ovde nema ciljeva ni granica volumena** (MEV, MAV, MRV): oni se uče i važe po bloku, pa se čitaju iznad.
 
 **Lični rekordi.** Po vežbi: najbolji e1RM i najveća podignuta težina, svaki sa svojim datumom. Uz maksimum koji si
-upisao ručno piše **„Uneto“**, a uz ono što je došlo iz serije **„Postignuto“**. Za vežbe
+upisao ručno piše **„Uneto“**, a uz ono što je došlo iz serije **„Postignuto“**. Uz
+test-seriju sa strane „Poznati maksimumi“ stoji dan kad si je prijavio. Za vežbe
 sa sopstvenom masom su oba broja ukupno opterećenje, i tako i piše ispod njih.
 
 ---

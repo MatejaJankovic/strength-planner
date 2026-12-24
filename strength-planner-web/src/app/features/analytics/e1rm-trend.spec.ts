@@ -61,6 +61,28 @@ describe('E1rmTrend', () => {
     ]);
   });
 
+  /** Katalog je već u kešu, a procene kasne: prva vežba kataloga ne sme da izgleda kao izabrana vežba bez procene. */
+  it('dok procene ne stignu, ne tvrdi da ih nema', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.overrideComponent(E1rmTrend, { remove: { imports: [LineChart] }, add: { imports: [ChartStub] } });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(E1rmTrend);
+    http.expectOne((request) => request.url.endsWith('/exercises')).flush(CATALOGUE);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.textContent).toContain('Učitavam trend');
+    expect(root.textContent).not.toContain('Nema procena');
+    expect(root.querySelectorAll('option')).toHaveLength(0);
+
+    http.expectOne((request) => request.url.endsWith('/analytics/e1rm')).flush([{ exerciseId: 'squat', exercise: 'Squat' }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(root.querySelector('select')!.value).toBe('squat');
+    http.expectOne((request) => request.url.endsWith('/analytics/e1rm/squat')).flush([]);
+  });
+
   /** Arhivirana vežba se ne nudi za rad, ali njena istorija ostaje. */
   it('arhivirana vežba sa procenom je u spisku, a bez nje nije', async () => {
     const { groups } = await open([{ exerciseId: 'old', exercise: 'Stara vežba' }]);
