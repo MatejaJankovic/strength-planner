@@ -122,6 +122,14 @@ describe('ExerciseCatalog', () => {
 
     expect(text).toContain('Šipka · Kvadriceps');
     expect(text).toContain('3 vežbe u katalogu, od toga 1 tvoja.');
+
+    component().addOpen.set(true);
+    fixture.detectChanges();
+    const options = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLOptionElement>('#ex-primary option')].slice(1);
+    expect(options.map((option) => [option.value, option.text])).toEqual([
+      ['Quads', 'Kvadriceps'],
+      ['Glutes', 'Gluteus'],
+    ]);
   });
 
   it('izmena koraka se šalje serveru', () => {

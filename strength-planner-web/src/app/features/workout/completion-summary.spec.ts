@@ -127,6 +127,18 @@ describe('CompletionSummary', () => {
     expect(items[1]).toContain('nije odrađeno');
   });
 
+  it('izmenjen predlog imenuje dan i mišić na srpskom', () => {
+    const root = render({
+      volumeAdjustments: [
+        { sessionId: 's2', dayLabel: 'Day B', exerciseName: 'Cable Fly', fromSets: 4, toSets: 5, muscle: 'Chest', reason: 'WeeklyTarget' },
+      ],
+    });
+    const item = root.querySelector('.adjustment')!;
+
+    expect(text(item.querySelector('.adjustment__where')!)).toBe('Dan B');
+    expect(text(item.querySelector('.adjustment__muscle')!)).toBe('Grudi');
+  });
+
   it('procena i ocena umora imaju decimalni zarez', () => {
     const root = render({
       exercises: [exercise({ e1Rm: 101.55 })],

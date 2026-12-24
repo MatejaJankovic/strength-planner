@@ -507,6 +507,7 @@ describe('WorkoutSession: pomagala', () => {
 
     it('pita pre početka kad u bloku već traje drugi trening', () => {
       open(session('Planned', [plan()]));
+      expect((fixture.nativeElement as HTMLElement).querySelector('h1')!.textContent).toBe('Dan A');
 
       button('Započni trening')!.click();
       http.expectOne((request) => request.url.endsWith('/mesocycles/active')).flush(activePlan('InProgress'));

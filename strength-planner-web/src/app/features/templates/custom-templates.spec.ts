@@ -81,6 +81,20 @@ describe('CustomTemplates - editor ličnog šablona', () => {
   });
 
   const page = () => fixture.nativeElement as HTMLElement;
+
+  /** Kopija sačuvana pre prevoda nosi „Day A“, a plan i trening ga pišu kao „Dan A“. */
+  it('ranije kopiran dan ima isto ime u spisku i u editoru kao na treningu', async () => {
+    const saved = { id: 'prvi', name: 'Moj', days: [{ id: 'd1', name: 'Day A', exercises: [] }] };
+    component().templates.set([saved]);
+    fixture.detectChanges();
+    expect(page().querySelector('.tday__name')!.textContent).toBe('Dan A');
+
+    component().startEdit(saved);
+    await settle();
+    expect(component().days()[0].name).toBe('Dan A');
+    expect(page().textContent!.replace(/\s+/g, ' ')).toContain('1 dan · 0 vežbi');
+  });
+
   const settle = async () => {
     fixture.detectChanges();
     await fixture.whenStable();

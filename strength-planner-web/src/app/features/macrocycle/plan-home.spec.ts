@@ -468,10 +468,12 @@ describe('PlanHome - pregled bloka', () => {
       id: 'meso-1',
       weeks: [
         { id: 'w2', weekNumber: 2, sessions: [] },
-        { id: 'w1', weekNumber: 1, sessions: [{ id: 's1', dayLabel: 'Upper', exercisePlans: [] }] },
+        { id: 'w1', weekNumber: 1, sessions: [{ id: 's1', dayLabel: 'Day A', exercisePlans: [] }] },
       ],
     });
     await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.pday__name')!.textContent).toBe('Dan A');
 
     expect(component().previewWeek().weekNumber).toBe(1);
   });
@@ -967,7 +969,7 @@ describe('PlanHome - tok čarobnjaka', () => {
     }
 
     const session = (id: string, exerciseId: string) => ({
-      id, dayLabel: 'Upper A', date: '2026-12-23T00:00:00Z',
+      id, dayLabel: 'Day A', date: '2026-12-23T00:00:00Z',
       exercisePlans: [{ id: `e-${id}`, exerciseId, exerciseName: exerciseId, isBodyweight: false }],
     });
 
@@ -984,7 +986,7 @@ describe('PlanHome - tok čarobnjaka', () => {
       await settle();
 
       expect(document.activeElement?.textContent).toBe('Plan je napravljen');
-      expect(page().textContent).toContain('Upper A, sre, 23. 12.');
+      expect(page().textContent).toContain('Dan A, sre, 23. 12.');
       expect(page().textContent).toContain('Za 1 vežbu nema maksimuma');
       await press('Počni prvi trening');
       expect(router.navigateByUrl).toHaveBeenLastCalledWith('/session/prvi');

@@ -72,7 +72,7 @@ ispraviš prethodni odgovor. Osam koraka:
 | 1 | **Ime** | obavezno, do 64 karaktera | naslov tvog profila |
 | 2 | **Email i lozinka** | email do 256 karaktera; lozinka **bar 10**, najviše 128 | prijava |
 | 3 | **Pol** | opciono — ima i „Ne želim da navedem" | evidencija |
-| 4 | **Telesna masa (kg)** | 30–300 | opterećenje vežbi koje dižeš telom (zgib, sklek); drži je ažurnom |
+| 4 | **Telesna masa (kg)** | 30–300 | opterećenje vežbi sa sopstvenom masom (zgib, sklek); drži je ažurnom |
 | 5 | **Visina (cm)** | 100–250, opciono — ima i „Ne želim da navedem" | evidencija |
 | 6 | **Uzrast** | nalog od navršenih 16 godina | evidencija |
 | 7 | **Nivo iskustva** i pristanak na obradu podataka | Početnik / Srednji nivo / Napredni | **bitno** — menja ceo program |
@@ -804,7 +804,7 @@ Ispravka je moguća dok ništa nije izgrađeno na tim serijama:
   nedelja nije počela i blok ranije nije povukao deload).
 - **Trening završen pre ove mogućnosti ispravlja se samo kao istorija.** Za njega ne postoji zapis koji
   bi vezao njegovu procenu i pomeraj granica za njega, pa se menja samo zapis serija i ono što se iz
-  njega čita (istorija, analitika). Težine sledećih treninga i ocena nedelje ostaju. Ekran to kaže, i ne
+  njega čita (istorija, statistika). Težine sledećih treninga i ocena nedelje ostaju. Ekran to kaže, i ne
   nudi „Sačuvaj ispravku".
 
 ---
@@ -1108,7 +1108,7 @@ kopijama dok one ne isteknu.
 ### Istorija (dugme na profilu)
 
 Svaki završen i preskočen trening, kroz **sve planove i blokove**, od najnovijeg, grupisan po mesecima.
-Neke celine analitike čitaju jedan blok, a ekran „Plan" tekući, pa je blok koji se završio nestajao iz vida; ovde ostaje
+Neke celine statistike čitaju jedan blok, a ekran „Plan" tekući, pa je blok koji se završio nestajao iz vida; ovde ostaje
 sve dok ne obrišeš plan. Po treningu piše dan, plan i nedelja, broj serija, tonaža (težina × ponavljanja,
 sa telesnom masom za vežbe koje je nose) i vežbe koje su imale serije. Dodir otvara trening kao i svaki
 drugi, uključujući ispravku ako je još moguća. Spisak se učitava po 20, dugme „Učitaj još" nosi dalje.
@@ -1130,7 +1130,7 @@ podešavanja** — pogrešan korak znači da ti sistem predlaže težine koje ne
 
 **Sopstvene vežbe** nose oznaku „tvoja". Dugme **„+"** u zaglavlju otvara formu za novu:
 naziv, tip (složena / izolaciona / na vreme), oprema, primarna mišićna grupa i opciono sekundarne
-(svaka se u volumenu broji kao pola serije). Vežba ulazi u analitiku volumena i može joj se
+(svaka se u volumenu broji kao pola serije). Vežba ulazi u nedeljni volumen i može joj se
 dodeliti 1RM, osim kad je na vreme.
 
 Na svojoj vežbi imaš i dva dugmeta:
@@ -1141,7 +1141,7 @@ Na svojoj vežbi imaš i dva dugmeta:
   ponovo. **Tip** možeš da ispraviš samo dok vežba nije ni u jednom planu ili šablonu, jer su po njemu propisana
   ponavljanja ili trajanje; isto važi za prelazak na vežbu bez tereta (oprema „Telesna masa") i sa nje. Za drugi tip napravi novu vežbu.
 - **„Arhiviraj"** sklanja vežbu iz ponude: više se ne nudi za dodavanje u trening, zamenu, šablon ni nov maksimum. Ništa se
-  ne briše. Odrađeni treninzi i analitika je i dalje pokazuju, a plan i šablon u kojima već jeste je zadržavaju dok je sam
+  ne briše. Odrađeni treninzi i statistika je i dalje pokazuju, a plan i šablon u kojima već jeste je zadržavaju dok je sam
   ne ukloniš. Arhivirane stoje na dnu istog ekrana, sa dugmetom **„Vrati"**. Naziv arhivirane vežbe ostaje zauzet.
 
 Vežbe iz kataloga se ne menjaju i ne arhiviraju; njima podešavaš samo korak opterećenja.
@@ -1533,6 +1533,6 @@ Namerno je van opsega, da ne bi bilo iznenađenja:
 - pošta služi za potvrdu adrese, novu lozinku i promenu adrese; bez nje se adresa ne može promeniti;
 - nema više jezika (interfejs je samo na srpskom);
 - nema potpunog offline režima: serije unete bez veze čekaju na telefonu i šalju se kasnije, ali aplikacija bez veze ne
-  može da se otvori, a sve ostalo (planovi, završavanje treninga, analitika) traži server;
+  može da se otvori, a sve ostalo (planovi, završavanje treninga, statistika) traži server;
 - **ne može se promeniti periodizacija već generisanog bloka** — pravi se novi;
 - nema deljenja plana, trenera ni više korisnika na jednom nalogu;

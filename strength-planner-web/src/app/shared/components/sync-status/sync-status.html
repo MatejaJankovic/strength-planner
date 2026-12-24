@@ -3,7 +3,7 @@
     <div class="status__row">
       <mat-icon aria-hidden="true">{{ refused() > 0 ? 'error_outline' : 'cloud_off' }}</mat-icon>
       <p class="status__text" role="status">
-        Čeka slanje: {{ items().length }}
+        Neposlate serije: {{ items().length }}
         @if (refused() > 0) {
           · neprihvaćenih: {{ refused() }}
         }

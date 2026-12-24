@@ -82,6 +82,7 @@ export class CustomTemplates {
   /** Propis jedne serije: `8–12`, samo `5` kad je propisan tačan broj, ili `30–60 s` kad je vežba na vreme. */
   protected readonly prescription = prescriptionLabel;
   protected readonly plural = plural;
+  protected readonly workoutDayName = workoutDayName;
 
   private readonly customTemplateService = inject(CustomTemplateService);
   private readonly exerciseService = inject(ExerciseService);
@@ -296,7 +297,7 @@ export class CustomTemplates {
     this.days.set(
       template.days.map((day) => ({
         key: this.nextDayKey++,
-        name: day.name,
+        name: workoutDayName(day.name),
         exercises: day.exercises.map((exercise) => ({
           exerciseId: exercise.exerciseId,
           sets: exercise.sets,

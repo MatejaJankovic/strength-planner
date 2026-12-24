@@ -231,7 +231,7 @@ export class RegisterWizard {
       case Step.Sex:
         return null;
       case Step.Bodyweight:
-        return 'Ulazi u opterećenje vežbi koje dižeš telom, kao što je zgib. Kasnije je menjaš na profilu.';
+        return 'Ulazi u opterećenje vežbi sa sopstvenom masom, kao što je zgib. Kasnije je menjaš na profilu.';
       case Step.Height:
         return null;
       case Step.Age:

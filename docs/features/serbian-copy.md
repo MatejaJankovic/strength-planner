@@ -30,7 +30,8 @@ izvora, završetak pita za neodrađene vežbe, a posle poslednjeg bloka stoji �
 
 Prevod je samo u prikazu, u `shared/domain-labels.ts`. Baza, pravila, vrednosti u listama za izbor i zahtevi ka serveru
 nose izvorne nazive: po njima rade koraci opterećenja, balansiranje i deload, a serije koje čekaju slanje na telefonu ih
-već nose. Jedini izuzetak je kopija ugrađenog šablona, gde ime dana postaje vežbačevo i čuva se kako ga je video.
+već nose. Jedini izuzetak je lični šablon: kad se kopira ugrađeni, ili otvori ranije sačuvana kopija, ime dana u editoru
+je srpsko i tako se i čuva.
 
 Prevodi se ceo naziv, pa „Day off“ u ličnom šablonu ostaje kakav je napisan.
 
