@@ -108,6 +108,41 @@ public sealed class E1RmCalculator
     }
 
     /// <summary>
+    /// The maximum to plan from: as <see cref="BestEstimate"/>, but a set that was not the first says more. Eight reps at
+    /// one in reserve in the fourth set take a stronger lifter than the same eight in the first, by the allowance a load
+    /// for four sets is given (<see cref="SetFatigue"/>).
+    ///
+    /// Never shown and never a record: one more set at the same load would raise it. Earlier sets count only if they were at
+    /// least as heavy, so a warm-up that was logged does not. No set counts for more than
+    /// <paramref name="prescribedSets"/>: balancing may ask for two more than the load was worked out for, and a lifter
+    /// who logged them as asked would be planned heavier in every block.
+    /// </summary>
+    public decimal? BestPlanningEstimate(IReadOnlyList<LoggedSet> sets, int prescribedSets)
+    {
+        ArgumentNullException.ThrowIfNull(sets);
+
+        decimal? best = null;
+
+        for (var index = 0; index < sets.Count; index++)
+        {
+            var set = sets[index];
+            if (BestEstimate([set]) is not { } estimate)
+            {
+                continue;
+            }
+
+            var number = 1 + sets.Take(index).Count(earlier => earlier.TotalLoadKg >= set.TotalLoadKg);
+            var planning = estimate / SetFatigue.ShareLeft(Math.Min(number, prescribedSets));
+            if (best is null || planning > best.Value)
+            {
+                best = planning;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
     /// Calculates working weight by reversing Epley with effective reps = target reps + target RIR,
     /// then rounds to the exercise's load increment (2.5 kg when none is supplied).
     /// </summary>

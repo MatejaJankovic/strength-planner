@@ -1404,8 +1404,9 @@ osetno teža, a ne ista uvećana za korak. Tako dobijena težina se
 zaokružuje **naniže** na korak vežbe, kao i početna: iz maksimuma od 100 kg za jednu seriju od 8 uz RIR 1 izlazi 76,9 kg, pa
 dobijaš 75, a ne 77,5. Uz više serija ide i **1% manje za svaku posle prve**, jer kasnije serije počinješ umoran: za četiri je
 to 74,6 kg, dakle 72,5. Prva serija je zato malo lakša od cilja. Računaju se serije koje propisuje blok, a ne one koje doda
-prilagođavanje volumenu. Popust ne dira težinu koju si već podigao: ako si trening odradio po planu, sledeća nedelja koja ne
-traži više ne dobija manje. Zaokruživanje naviše bi potrošilo rezervu pre prve serije, a laku bučicu bi diglo za ceo korak koji
+prilagođavanje volumenu. Važi i obrnuto: ista serija kao četvrta po redu govori o većoj snazi nego kao prva, pa se težina
+računa iz nešto većeg maksimuma od onog koji vidiš na ekranu. Zato ko sve serije odradi po planu ne dobija manje ni sledeće
+nedelje, ni u sledećem bloku. Rekordi i prikazan maksimum to ne uzimaju u obzir, jer bi inače i dodatna serija bila rekord. Zaokruživanje naviše bi potrošilo rezervu pre prve serije, a laku bučicu bi diglo za ceo korak koji
 nisi zaradio. Korak koji si zaradio na vrhu opsega ostaje, osim kad sledeća nedelja traži više ponavljanja ili veću
 rezervu, i kad je opseg uzak (5×5). Težina koju si podigao a nije na mreži koraka (32,5 kg na mašini od 5) ostaje dok je
 maksimum dozvoljava.

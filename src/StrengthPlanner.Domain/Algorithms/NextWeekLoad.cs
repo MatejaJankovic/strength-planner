@@ -40,8 +40,7 @@ public sealed record LoadPrescription(int RepRangeMin, int RepRangeMax, int Targ
     {
         ArgumentNullException.ThrowIfNull(calculator);
 
-        return calculator.WorkingLoadFor(oneRepMaxKg, RepRangeMin, TargetRir)
-               * (1 - TrainingConstants.SetFatigueAllowance * (Math.Max(1, Sets) - 1));
+        return calculator.WorkingLoadFor(oneRepMaxKg, RepRangeMin, TargetRir) * SetFatigue.ShareLeft(Sets);
     }
 
     /// <summary>
@@ -183,10 +182,9 @@ public static class NextWeekLoad
     /// The load that stands although rounding the maximum down gives less, or zero when none does:
     ///
     /// <list type="bullet">
-    /// <item>What was lifted, where the maximum allows it for one set of the next prescription and the session was not
-    /// harder than planned. Rounding down and the allowance for the later sets would otherwise take it back after a
-    /// session done as asked: 32.5 kg on a machine that moves by 5, or 75 kg x 8 at two in reserve in every set, which
-    /// already shows how the later sets went.</item>
+    /// <item>What was lifted, where the maximum allows it for all the sets of the next prescription. Only a load between two
+    /// steps gets here (32.5 kg on a machine that moves by 5): rounded down it would fall after a session done as
+    /// asked.</item>
     /// <item>A step that progression just gave, while the next week asks for no more reps and no larger reserve. In a wide
     /// range the step is given only when the floor stays within reach (<see cref="StepAbsorption"/>). In an inverse block
     /// the floor rises: 12 kg x 10 in 6-10 earns 14, and 14 kg is six reps to failure in 8-12. A narrow range (5 x 5,
@@ -207,9 +205,8 @@ public static class NextWeekLoad
         var standing = 0m;
 
         if (referenceWeightKg is { } reference
-            && !(progressionWeightKg < reference)
             && reference + bodyweightLoadKg
-            <= calculator.WorkingLoadFor(oneRepMaxKg, next.RepRangeMin, next.TargetRir) + TrainingConstants.LoadRoundingToleranceKg)
+            <= next.WorkingLoad(calculator, oneRepMaxKg) + TrainingConstants.LoadRoundingToleranceKg)
         {
             standing = reference;
         }

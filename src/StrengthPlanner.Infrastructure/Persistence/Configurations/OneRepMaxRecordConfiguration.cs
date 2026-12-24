@@ -11,6 +11,7 @@ public class OneRepMaxRecordConfiguration : IEntityTypeConfiguration<OneRepMaxRe
         builder.HasKey(r => r.Id);
 
         builder.Property(r => r.ValueKg).HasPrecision(6, 2);
+        builder.Property(r => r.PlanningKg).HasPrecision(6, 2);
 
         builder.Property(r => r.Source)
             .HasConversion<string>()

@@ -212,6 +212,35 @@ public class SessionSummaryTests
         Assert.Equal(nameof(LoadDropCause.UnconfirmedRecord), bench.LoadDropCause);
     }
 
+    /// <summary>
+    /// Zapis nosi dve vrednosti: procenu koja se prikazuje i onu od koje se planira (100 kg x 8 uz RIR 1 kao treća serija).
+    /// Serija više na istoj težini diže samo drugu, pa nije rekord.
+    /// </summary>
+    [Fact]
+    public async Task AnotherSetAtTheSameLoad_ChangesThePlanningValue_ButIsNoRecord()
+    {
+        using var database = new SqliteDatabase();
+        var block = await SeedAsync(database);
+        await using (var db = database.NewContext())
+        {
+            await db.OneRepMaxRecords.ExecuteDeleteAsync();
+        }
+
+        await LogAsync(database, block.Bench[1], 0m, (100m, 8, 1));
+        await CompleteAsync(database, block.DayA[1]);
+        await LogAsync(database, block.Bench[2], 0m, (100m, 8, 1), (100m, 8, 1), (100m, 8, 1));
+
+        var bench = (await CompleteAsync(database, block.DayA[2])).Exercises.Single(exercise => exercise.SetCount > 0);
+
+        Assert.False(bench.IsPr);
+        Assert.Equal(130m, bench.E1Rm);
+        await using var read = database.NewContext();
+        Assert.Equal(
+            [(130m, null), (130m, 132.65m)],
+            (await read.OneRepMaxRecords.OrderBy(record => record.RecordedAt).ToListAsync())
+                .Select(record => (record.ValueKg, record.PlanningKg)));
+    }
+
     private sealed record Block(
         IReadOnlyDictionary<int, Guid> DayA,
         IReadOnlyDictionary<int, Guid> Bench,

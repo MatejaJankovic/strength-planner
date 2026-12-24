@@ -719,7 +719,7 @@ public class SessionService : ISessionService
             .Select(record => new
             {
                 record.ExerciseId,
-                record.ValueKg,
+                ValueKg = record.PlanningKg ?? record.ValueKg,
                 record.Source,
                 record.RecordedAt,
                 record.WorkoutSessionId

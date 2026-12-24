@@ -1309,6 +1309,11 @@ Measurements and mistakes from this round worth remembering:
    nothing in a linear block and takes too much off a machine or a dumbbell. An allowance of 1% per set, wherever the load
    comes from a maximum, works on all of them and is what was built (#205, `docs/simulations/set_fatigue`); stepping up on the
    average of the sets instead of all of them changes almost nothing and was not.
+5. **An allowance applied one way is a ratchet.** The first version took 1% per set off the load and read the maximum back from
+   those sets as if each had been fresh, so a lifter who logged exactly what the form offers went from 95 to 72.5 kg in a year.
+   The simulated lifter, who logs what they can really do, never showed it; review did. The two directions are now exact inverses
+   (`SetFatigue`), the record keeps a planning value next to the shown one, and a test runs a year of blocks. Simulate the
+   lifter who confirms the defaults, not only the honest one.
 
 Deliberately **out of scope**: i18n, undulating periodization,
 opening the app with no network (new sets wait on the phone and are sent later; installing to the home screen exists since round 19), changing an already-generated block's periodization model, and peaking (a

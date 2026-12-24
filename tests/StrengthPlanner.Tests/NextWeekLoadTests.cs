@@ -117,10 +117,10 @@ public class NextWeekLoadTests
             for (var loadKg = stepKg; loadKg <= 80m; loadKg += stepKg)
             for (var reps = current.RepRangeMin; reps <= current.RepRangeMax; reps++)
             {
-                var sets = Enumerable.Repeat(new WorkingSet(reps, current.TargetRir), 3).ToList();
+                var logged = Enumerable.Repeat(new LoggedSet(loadKg, reps, current.TargetRir), current.Sets).ToList();
                 var progression = new ProgressionEngine().ComputeNext(
-                    loadKg, sets, current.TargetRir, current.RepRangeMin, current.RepRangeMax, stepKg);
-                var maximum = calculator.EstimateOneRepMax(loadKg, reps, current.TargetRir);
+                    loadKg, logged.Select(set => set.ToWorkingSet()).ToList(), current.TargetRir, current.RepRangeMin, current.RepRangeMax, stepKg);
+                var maximum = calculator.BestPlanningEstimate(logged, current.Sets)!.Value;
                 var nextKg = NextWeekLoad.For(
                     loadKg, progression.NextWeightKg, current, next, false, Math.Round(maximum, 2), stepKg)!.Value;
 
@@ -132,6 +132,7 @@ public class NextWeekLoadTests
 
                 // Ni popust za broj serija ni zaokruživanje ne spuštaju težinu kad sledeća nedelja ne traži više.
                 if (nextKg < loadKg
+                    && next.Sets <= current.Sets
                     && next.RepRangeMin <= current.RepRangeMin
                     && next.RepRangeMin + next.TargetRir <= current.RepRangeMin + current.TargetRir)
                 {
@@ -144,14 +145,14 @@ public class NextWeekLoadTests
     }
 
     /// <summary>
-    /// Popust za broj serija spušta težinu iz maksimuma, a ne onu koja je već podignuta kako je traženo: 75 kg x 8 uz RIR 2 u
-    /// svim serijama ostaje 75, jer su te serije već pokazale kako je išlo. Kad je trening bio teži od plana, progresija je
-    /// tražila manje i podignuta težina ne stoji: 76,9 za četiri serije je 74,6, dakle 72,5.
+    /// 75 kg x 8 uz RIR 2 u sve četiri serije je maksimum za planiranje od 103,09, i on za 8 uz RIR 1 daje 76,9: ostaje 75. Ko se
+    /// umorio (RIR 2, 1, 0, 0) ima maksimum od 100 iz prve serije, a za četiri serije to je 74,6, dakle 72,5.
     /// </summary>
     [Theory]
-    [InlineData(75, 75)]
-    [InlineData(72.5, 72.5)]
-    public void TheAllowanceForLaterSets_DoesNotTakeBackALoadDoneAsPlanned(decimal progressionKg, decimal expectedKg)
+    [InlineData(103.09, 75, 75)]
+    [InlineData(100, 72.5, 72.5)]
+    public void ALoadDoneAsPlannedInEverySet_StaysAndATiringOneGoesDown(
+        decimal maximumKg, decimal progressionKg, decimal expectedKg)
     {
         var load = NextWeekLoad.For(
             referenceWeightKg: 75m,
@@ -159,7 +160,7 @@ public class NextWeekLoadTests
             current: new LoadPrescription(8, 12, 2, 4),
             next: new LoadPrescription(8, 12, 1, 4),
             nextIsDeload: false,
-            oneRepMaxKg: 100m,
+            oneRepMaxKg: maximumKg,
             weightStepKg: 2.5m);
 
         Assert.Equal(expectedKg, load);

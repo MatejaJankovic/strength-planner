@@ -93,7 +93,8 @@ string Year(
                     relativeLoad += (double)loadKg / strengthKg;
                 }
 
-                if (calculator.BestEstimate(sets) is { } estimateKg)
+                // Bez popusta se i procena čita bez njega, kao pre ove izmene.
+                if (calculator.BestPlanningEstimate(sets, allowance ? asked.Sets : 1) is { } estimateKg)
                 {
                     records.Add(new OneRepMaxSample(Math.Round(estimateKg, 2), OneRepMaxSource.Estimated, now));
                 }

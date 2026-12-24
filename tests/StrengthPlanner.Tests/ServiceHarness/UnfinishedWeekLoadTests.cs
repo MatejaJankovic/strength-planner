@@ -33,13 +33,21 @@ public class UnfinishedWeekLoadTests
     /// <summary>
     /// Tri serije: maksimum od 100 kg za 8 uz RIR 1 daje 76,9, manje 2% za drugu i treću 75,4. Bez popusta bi bilo 76.
     /// </summary>
-    [Fact]
-    public async Task TheLoadFromTheMaximum_CountsTheSetsOfTheWeek()
+    [Theory]
+    [InlineData(null, 74)]
+    // Vrednost za planiranje ima prednost nad prikazanom: 103,1 daje 77,7.
+    [InlineData(103.1, 76)]
+    public async Task TheLoadFromTheMaximum_CountsTheSetsOfTheWeek(double? planningKg, decimal expectedKg)
     {
-        var shown = await OpenAsync(new Case(
+        using var database = new SqliteDatabase();
+        var ids = await SeedAsync(database, new Case(
             Planned: null, Lifted: null, WaitingKg: null, Skipped: Week, Opened: Week, TypedMaximumKg: 100m));
+        await using (var db = database.NewContext())
+        {
+            await db.OneRepMaxRecords.ExecuteUpdateAsync(set => set.SetProperty(record => record.PlanningKg, (decimal?)planningKg));
+        }
 
-        Assert.Equal((74m, false), shown);
+        Assert.Equal((expectedKg, false), await ShowAsync(database, ids.Opened));
     }
 
     /// <summary>

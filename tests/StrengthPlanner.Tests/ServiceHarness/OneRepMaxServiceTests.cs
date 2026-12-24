@@ -125,6 +125,28 @@ public class OneRepMaxServiceTests
         Assert.False(PersonalRecord.IsNew(fromLoggedSet, fromTestSet));
     }
 
+    /// <summary>
+    /// Ekran pokazuje zapis od koga plan polazi, sa procenom najbolje serije: 128 je za planiranje iznad 130, ali piše 128.
+    /// </summary>
+    [Fact]
+    public async Task TheCurrentMaximum_IsTheRecordThePlanStartsFrom_WithItsShownValue()
+    {
+        using var database = new SqliteDatabase();
+        var bench = database.AddExercise("Bench Press");
+        await using (var db = database.NewContext())
+        {
+            var planned = Record(database.UserId, bench, 128m, daysAgo: 3);
+            planned.PlanningKg = 132m;
+            db.OneRepMaxRecords.AddRange(planned, Record(database.UserId, bench, 130m, daysAgo: 5));
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = database.NewContext();
+        var current = Assert.Single(await new OneRepMaxService(read).GetCurrentAsync(database.UserId));
+
+        Assert.Equal(128m, current.ValueKg);
+    }
+
     private static OneRepMaxRecord Record(Guid userId, Guid exerciseId, decimal valueKg, int daysAgo)
     {
         return new OneRepMaxRecord

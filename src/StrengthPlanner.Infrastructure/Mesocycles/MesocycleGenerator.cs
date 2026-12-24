@@ -94,7 +94,7 @@ public class MesocycleGenerator : IMesocycleGenerator
             .Select(record => new
             {
                 record.ExerciseId,
-                record.ValueKg,
+                ValueKg = record.PlanningKg ?? record.ValueKg,
                 record.Source,
                 record.RecordedAt
             })

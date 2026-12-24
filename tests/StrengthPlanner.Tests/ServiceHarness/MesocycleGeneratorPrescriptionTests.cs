@@ -85,9 +85,11 @@ public class MesocycleGeneratorPrescriptionTests
     /// serije početnika (75,4), a 3% za četiri (74,6).
     /// </summary>
     [Theory]
-    [InlineData(ExperienceLevel.Beginner, 75)]
-    [InlineData(ExperienceLevel.Intermediate, 72.5)]
-    public async Task TheStartingLoad_CountsTheSets(ExperienceLevel level, decimal expectedKg)
+    [InlineData(ExperienceLevel.Beginner, null, 75)]
+    [InlineData(ExperienceLevel.Intermediate, null, 72.5)]
+    // Zapis iz treninga nosi i vrednost za planiranje, i od nje se polazi: 103,1 za četiri serije je 76,9.
+    [InlineData(ExperienceLevel.Intermediate, 103.1, 75)]
+    public async Task TheStartingLoad_CountsTheSets(ExperienceLevel level, double? planningKg, decimal expectedKg)
     {
         using var database = new SqliteDatabase();
         await SeedCatalogAsync(database);
@@ -100,6 +102,7 @@ public class MesocycleGeneratorPrescriptionTests
                 UserId = database.UserId,
                 ExerciseId = await db.Exercises.Where(item => item.Name == "Bench Press").Select(item => item.Id).SingleAsync(),
                 ValueKg = 100m,
+                PlanningKg = (decimal?)planningKg,
                 Source = OneRepMaxSource.Manual,
                 RecordedAt = DateTime.UtcNow
             });

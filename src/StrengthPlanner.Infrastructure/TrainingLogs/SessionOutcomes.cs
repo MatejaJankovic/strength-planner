@@ -97,30 +97,32 @@ public sealed class SessionOutcomes
         // ovde bi postao ciljno opterećenje naredne nedelje. Sirov maksimum prozora je
         // zamenjen pravilom iz domena (OneRepMaxBaseline): jedna naduvana procena ne sme
         // osam nedelja da bude polazna težina.
-        var samplesByExerciseId = (await _db.OneRepMaxRecords
+        var recordsByExerciseId = (await _db.OneRepMaxRecords
                 .AsNoTracking()
                 .Where(record => record.UserId == userId && exerciseIds.Contains(record.ExerciseId))
                 .Select(record => new
                 {
                     record.ExerciseId,
                     record.ValueKg,
+                    PlanningKg = record.PlanningKg ?? record.ValueKg,
                     record.Source,
                     record.RecordedAt
                 })
                 .ToListAsync(cancellationToken))
-            .GroupBy(record => record.ExerciseId)
-            .ToDictionary(
-                group => group.Key,
-                group => (IReadOnlyList<OneRepMaxSample>)group
-                    .Select(record => new OneRepMaxSample(record.ValueKg, record.Source, record.RecordedAt))
-                    .ToList());
+            .ToLookup(record => record.ExerciseId);
+        var samplesByExerciseId = recordsByExerciseId.ToDictionary(
+            group => group.Key,
+            group => (IReadOnlyList<OneRepMaxSample>)group
+                .Select(record => new OneRepMaxSample(record.PlanningKg, record.Source, record.RecordedAt))
+                .ToList());
 
         // Najveći dosadašnji maksimum po vežbi, za oznaku rekorda. Izvodi se iz istih zapisa
         // kao i polazna težina: poseban upit sa Max nad decimalom ne može da se izvrši na
-        // SQLite-u koji koristi probni sklop, a nije bio potreban.
-        var previousMaxByExerciseId = samplesByExerciseId.ToDictionary(
-            entry => entry.Key,
-            entry => entry.Value.Max(sample => sample.ValueKg));
+        // SQLite-u koji koristi probni sklop, a nije bio potreban. Rekord se poredi sa prikazanom vrednošću, ne sa onom za
+        // planiranje: nju bi i jedna serija više na istoj težini oborila.
+        var previousMaxByExerciseId = recordsByExerciseId.ToDictionary(
+            group => group.Key,
+            group => group.Max(record => record.ValueKg));
 
         var summaries = new List<CompletedExerciseSummaryDto>();
         var liftedByPlanId = new Dictionary<Guid, LiftedLoad>();
@@ -169,9 +171,13 @@ public sealed class SessionOutcomes
             var bestEstimate = load is null || session.TrainingWeek.IsDeload
                 ? null
                 : EstimateBestOneRepMax(logs);
+            var planningEstimate = bestEstimate is null
+                ? null
+                : _e1RmCalculator.BestPlanningEstimate(logs.Select(SessionLoadInputs.ToLoggedSet).ToList(), plan.PrescribedSets);
             if (bestEstimate.HasValue)
             {
                 bestEstimate = PersonalRecord.AsStored(bestEstimate.Value);
+                planningEstimate = PersonalRecord.AsStored(planningEstimate!.Value);
                 summary.E1Rm = bestEstimate.Value;
                 summary.IsPr = PersonalRecord.IsNew(
                     bestEstimate.Value,
@@ -183,6 +189,7 @@ public sealed class SessionOutcomes
                     UserId = userId,
                     ExerciseId = plan.ExerciseId,
                     ValueKg = bestEstimate.Value,
+                    PlanningKg = planningEstimate == bestEstimate ? null : planningEstimate,
                     Source = OneRepMaxSource.Estimated,
                     RecordedAt = now,
                     WorkoutSessionId = session.Id
@@ -255,9 +262,9 @@ public sealed class SessionOutcomes
                 // Procena iz ovog treninga ulazi kao još jedan uzorak, a ne kao presuda:
                 // pravilo je bira samo ako nije samotni ekstrem u prozoru.
                 var samples = samplesByExerciseId.GetValueOrDefault(plan.ExerciseId, []).ToList();
-                if (bestEstimate.HasValue)
+                if (planningEstimate.HasValue)
                 {
-                    samples.Add(new OneRepMaxSample(bestEstimate.Value, OneRepMaxSource.Estimated, now));
+                    samples.Add(new OneRepMaxSample(planningEstimate.Value, OneRepMaxSource.Estimated, now));
                 }
 
                 var baselineOneRepMax = OneRepMaxBaseline.Select(
@@ -271,7 +278,7 @@ public sealed class SessionOutcomes
                     liftedByPlanId[plan.Id] = new LiftedLoad(
                         SessionLoadInputs.PrescriptionOf(plan),
                         progression.NextWeightKg,
-                        baselineOneRepMax < bestEstimate ? NextLoadFrom(bestEstimate) : null,
+                        baselineOneRepMax < planningEstimate ? NextLoadFrom(planningEstimate) : null,
                         weightStepKg);
                 }
 
