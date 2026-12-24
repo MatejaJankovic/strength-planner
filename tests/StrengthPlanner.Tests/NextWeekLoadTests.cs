@@ -82,7 +82,8 @@ public class NextWeekLoadTests
     /// <summary>
     /// Ko uradi tačno traženo, sledeće nedelje može da dostigne dno opsega. Svaki ponuđeni model sa dva cilja, svaki broj
     /// ponavljanja iz opsega uz ciljni RIR, svaka težina od jednog koraka do 80 kg. Iznad Epley granice procene nema, pa
-    /// se ti opsezi ne proveravaju; ugrađeni blokovi ih više nemaju.
+    /// se ti opsezi ne proveravaju; ugrađeni blokovi ih više nemaju. Izuzet je i uzak propis koji se ponavlja (5x5 pa 5x5):
+    /// tamo korak nosi rezerva, i na lakom tegu je to poznato ograničenje samog propisa (<see cref="ProgressionEngine"/>).
     /// </summary>
     [Theory]
     [InlineData(PeriodizationModel.LinearRising, 1)]
@@ -94,19 +95,25 @@ public class NextWeekLoadTests
     [InlineData(PeriodizationModel.Inverse, 5)]
     public void AfterASessionDoneAsPrescribed_TheNextFloorIsWithinReach(PeriodizationModel model, decimal stepKg)
     {
+        // Osnovni opsezi: hipertrofija i izolacije, glavno dizanje, i 5x5 iz ličnog šablona.
+        var bases = new[] { (Min: 8, Max: 12), (Min: 3, Max: 6), (Min: 5, Max: 5) };
+
         var calculator = new E1RmCalculator();
         var misses = new List<string>();
 
         foreach (var goal in new[] { Goal.Hypertrophy, Goal.Strength })
+        foreach (var range in bases)
         {
             var targetRir = GoalPrescriptions.ForGoal(goal).TargetRir;
             var weeks = Enumerable.Range(1, Periodization.DurationWeeks(model))
-                .Select(week => Periodization.ForWeek(model, week, 8, 12, targetRir, 4))
+                .Select(week => Periodization.ForWeek(model, week, range.Min, range.Max, targetRir, 4))
                 .Where(week => !week.IsDeload)
                 .Select(week => new LoadPrescription(week.RepRangeMin, week.RepRangeMax, week.TargetRir))
                 .ToList();
 
-            foreach (var (current, next) in weeks.Zip(weeks.Skip(1)))
+            foreach (var (current, next) in weeks.Zip(weeks.Skip(1)).Where(pair =>
+                         !(pair.First.Matches(pair.Second)
+                           && StepAbsorption.IsNarrow(pair.First.RepRangeMin, pair.First.RepRangeMax, pair.First.TargetRir))))
             for (var loadKg = stepKg; loadKg <= 80m; loadKg += stepKg)
             for (var reps = current.RepRangeMin; reps <= current.RepRangeMax; reps++)
             {
@@ -126,6 +133,51 @@ public class NextWeekLoadTests
         }
 
         Assert.True(misses.Count == 0, string.Join(Environment.NewLine, misses.Take(10)) + $" (ukupno {misses.Count})");
+    }
+
+    /// <summary>
+    /// Težina između dva koraka ne pada posle treninga odrađenog kako je traženo: 32,5 kg na koraku od 5 je maksimum od 43,33,
+    /// a on za 8 uz RIR 1 daje 33,3. Zaokruženo naniže bi bilo 30.
+    /// </summary>
+    [Theory]
+    [InlineData(32.5, 5)]
+    [InlineData(9, 2)]
+    [InlineData(22.5, 2)]
+    public void ALoadBetweenTwoSteps_DoesNotFallAfterASessionDoneAsPrescribed(decimal liftedKg, decimal stepKg)
+    {
+        var load = NextWeekLoad.For(
+            referenceWeightKg: liftedKg,
+            progressionWeightKg: liftedKg,
+            current: new LoadPrescription(8, 12, 2),
+            next: new LoadPrescription(8, 12, 1),
+            nextIsDeload: false,
+            oneRepMaxKg: Math.Round(new E1RmCalculator().EstimateOneRepMax(liftedKg, 8, 2), 2),
+            weightStepKg: stepKg);
+
+        Assert.Equal(liftedKg, load);
+    }
+
+    /// <summary>
+    /// 5x5 nosi korak rezervom, a ona ništa ne govori o drugom propisu: 60 kg x 5 uz RIR 2 zarađuje 62,5, a sledeća nedelja
+    /// obrnutog bloka traži 6 uz RIR 1. Isto i 3-4 pa 3-6: 20 kg x 4 bi sa 22 imalo manje od tri ponavljanja.
+    /// </summary>
+    [Theory]
+    [InlineData(60, 62.5, 5, 5, 5, 2, 6, 6, 1, 2.5, 60)]
+    [InlineData(20, 22, 4, 3, 4, 2, 3, 6, 2, 2, 20)]
+    public void AStepFromANarrowRange_IsNotCarriedIntoAnotherPrescription(
+        decimal liftedKg, decimal earnedKg, int reps, int min, int max, int rir, int nextMin, int nextMax, int nextRir,
+        decimal stepKg, decimal expectedKg)
+    {
+        var load = NextWeekLoad.For(
+            referenceWeightKg: liftedKg,
+            progressionWeightKg: earnedKg,
+            current: new LoadPrescription(min, max, rir),
+            next: new LoadPrescription(nextMin, nextMax, nextRir),
+            nextIsDeload: false,
+            oneRepMaxKg: Math.Round(new E1RmCalculator().EstimateOneRepMax(liftedKg, reps, rir), 2),
+            weightStepKg: stepKg);
+
+        Assert.Equal(expectedKg, load);
     }
 
     private static readonly LoadPrescription Hypertrophy = new(8, 12, 1);

@@ -284,8 +284,9 @@ public sealed class SessionOutcomes
                     nextBodyweightLoadKg);
 
                 // Null znači da o vežbi nema nijednog podatka; zatečeni cilj se tada ne
-                // prepisuje praznom vrednošću.
-                if (nextWeight is not null)
+                // prepisuje praznom vrednošću. A kad vežba nije ni planirana ni rađena sa težinom, sledeća nedelja
+                // ostaje neupisana: ekran je računa pri otvaranju, i tada zna i za težinu koja od ranije čeka.
+                if (nextWeight is not null && referenceWeightKg is not null)
                 {
                     nextPlan.TargetWeightKg = nextWeight;
                 }

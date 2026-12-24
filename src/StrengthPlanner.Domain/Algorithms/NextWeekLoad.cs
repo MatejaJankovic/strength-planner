@@ -134,13 +134,16 @@ public static class NextWeekLoad
 
         if (fromMaximum is not null && current.RepRangeMax <= TrainingConstants.EpleyRepCap)
         {
-            // Korak koji je progresija dala ostaje: do otkaza staje u dno opsega (StepAbsorption), a zaokruživanje
-            // naniže bi ga na lakom tegu uzelo nazad. To važi dok sledeća nedelja ne traži više od ove - u obrnutom
-            // bloku dno raste, 12 kg x 10 u opsegu 6-10 zarađuje 14, a 14 kg u 8-12 je šest ponavljanja do otkaza.
-            var stepWasEarned = progressionWeightKg > referenceWeightKg
-                                && next.RepRangeMin + next.TargetRir <= current.RepRangeMin + current.TargetRir;
-
-            return stepWasEarned ? Math.Max(fromMaximum.Value, progressionWeightKg!.Value) : fromMaximum;
+            return Math.Max(
+                fromMaximum.Value,
+                StandingLoad(
+                    calculator,
+                    referenceWeightKg,
+                    progressionWeightKg,
+                    current,
+                    next,
+                    oneRepMaxKg!.Value,
+                    bodyweightLoadKg));
         }
 
         // Ono što je planirano (ili odrađeno) za tekući propis nosi svoj implicitni maksimum, pa se iz njega dobija
@@ -154,6 +157,58 @@ public static class NextWeekLoad
             calculator.WorkingLoadFor(impliedOneRepMax, next.RepRangeMin, next.TargetRir),
             bodyweightLoadKg,
             weightStepKg);
+    }
+
+    /// <summary>
+    /// The load that stands although rounding the maximum down gives less, or zero when none does:
+    ///
+    /// <list type="bullet">
+    /// <item>What was lifted, where the maximum allows it for the next prescription. Only a load between two steps gets
+    /// here (32.5 kg on a machine that moves by 5): rounded down it would fall after a session done as asked.</item>
+    /// <item>A step that progression just gave, while the next week asks for no more reps and no more effort. In a wide
+    /// range the step is given only when the floor stays within reach (<see cref="StepAbsorption"/>). In an inverse block
+    /// the floor rises: 12 kg x 10 in 6-10 earns 14, and 14 kg is six reps to failure in 8-12. A narrow range (5 x 5,
+    /// 3-4) carries its step on the reserve instead, which says nothing about another prescription.</item>
+    /// <item>A planned load nobody lifted, on the same condition and if the maximum still allows its floor. Progression
+    /// gave it, but a maximum typed since then may have taken it back.</item>
+    /// </list>
+    /// </summary>
+    private static decimal StandingLoad(
+        E1RmCalculator calculator,
+        decimal? referenceWeightKg,
+        decimal? progressionWeightKg,
+        LoadPrescription current,
+        LoadPrescription next,
+        decimal oneRepMaxKg,
+        decimal bodyweightLoadKg)
+    {
+        var standing = 0m;
+
+        if (referenceWeightKg is { } reference
+            && reference + bodyweightLoadKg
+            <= calculator.WorkingLoadFor(oneRepMaxKg, next.RepRangeMin, next.TargetRir) + TrainingConstants.LoadRoundingToleranceKg)
+        {
+            standing = reference;
+        }
+
+        if (next.RepRangeMin > current.RepRangeMin
+            || next.RepRangeMin + next.TargetRir > current.RepRangeMin + current.TargetRir)
+        {
+            return standing;
+        }
+
+        var earned = progressionWeightKg is null
+            ? AllowsTheFloor(referenceWeightKg) ? referenceWeightKg : null
+            : progressionWeightKg > referenceWeightKg
+              && !StepAbsorption.IsNarrow(current.RepRangeMin, current.RepRangeMax, current.TargetRir)
+                ? progressionWeightKg
+                : null;
+
+        return Math.Max(standing, earned ?? 0m);
+
+        bool AllowsTheFloor(decimal? loadKg) => loadKg is not null
+            && calculator.ImpliedOneRepMax(loadKg.Value + bodyweightLoadKg, next.RepRangeMin)
+            <= oneRepMaxKg + TrainingConstants.LoadRoundingToleranceKg;
     }
 
     /// <summary>

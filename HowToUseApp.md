@@ -571,7 +571,7 @@ Predlog težine dolazi iz tri izvora, i aplikacija kaže iz kog:
 | Šta piše | Odakle predlog |
 |---|---|
 | ništa posebno | iz onoga što si **stvarno digao** isti dan prethodne nedelje |
-| *„Predlog je prenet sa poslednje težine…"* | sa poslednje težine te vežbe u bloku, jer prethodni trening tog dana **nije odrađen** |
+| *„Predlog je prenet sa poslednje težine…"* | sa poslednje težine te vežbe u bloku, jer je na prethodnom treningu tog dana **nisi radio** (trening je preskočen, ili je vežba bila zamenjena) |
 | *„Predlog je izveden iz tvog maksimuma…"* | iz **poznatog 1RM-a**, jer za tu vežbu još nema odrađenog treninga od koga bi se računao |
 | *„Nema poznatog maksimuma za ovu vežbu"* | **nema ga** — unesi težinu po osećaju, dalje sistem računa sam |
 
@@ -1298,7 +1298,8 @@ treniranosti: prvi trening sa tom vežbom odradi opreznije i spusti težinu ako 
 njega se opterećenje računa iz onoga što si digao, i vežba nestaje iz napomene. Nov unos ili
 test-serija menja maksimum i preračunava opterećenja prve nedelje u treninzima koji još nisu
 započeti (ni sa jednom upisanom serijom). Kasnije nedelje opterećenje dobijaju kad se isti dan
-prethodne nedelje završi, ili se računaju pri otvaranju iz najsvežijeg maksimuma.
+prethodne nedelje završi, ili se računaju pri otvaranju: iz najsvežijeg maksimuma, a posle preskočenog treninga istog propisa od
+težine koja je za njega već bila upisana. Ako si u međuvremenu sam uneo maksimum ili test-seriju, važi nov podatak.
 
 **Automatski deload.** Iz svake završene nedelje se računa ocena umora iz pet signala:
 odstupanje RIR-a, udeo serija do otkaza, pad procenjenog 1RM, volumen u odnosu na MRV i tvoj
@@ -1394,7 +1395,9 @@ procene 1RM-a i propisa te nedelje. Nedelja koja pada sa 10 na 5 ponavljanja mor
 osetno teža, a ne ista uvećana za korak. Tako dobijena težina se
 zaokružuje **naniže** na korak vežbe, kao i početna: iz maksimuma od 100 kg za 8 ponavljanja uz RIR 1 izlazi 76,9 kg, pa
 dobijaš 75, a ne 77,5. Zaokruživanje naviše bi potrošilo rezervu pre prve serije, a laku bučicu bi diglo za ceo korak koji
-nisi zaradio. Korak koji si zaradio na vrhu opsega ostaje, osim kad sledeća nedelja traži više ponavljanja.
+nisi zaradio. Korak koji si zaradio na vrhu opsega ostaje, osim kad sledeća nedelja traži više ponavljanja ili veću
+rezervu, i kad je opseg uzak (5×5). Težina koju si podigao a nije na mreži koraka (32,5 kg na mašini od 5) ostaje dok je
+maksimum dozvoljava.
 
 **Granica od 12 ponavljanja pomera opseg, ne sužava ga.** Nedelja koja bi propisala više od
 12 ponavljanja se spusti nazad i **zadrži širinu** tvog opsega, a ponavljanja koja granica

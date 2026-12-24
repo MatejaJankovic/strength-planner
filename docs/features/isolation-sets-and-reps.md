@@ -32,10 +32,18 @@ upisuju procenu maksimuma. Sa 8–12 idu istim putem kao složene vežbe: iz mak
 **najbliži** korak. Na šipci to pomera težinu za manje od jednog ponavljanja, a na bučici za ceo propis: 8 kg, dve nedelje po 12
 ponavljanja, pa 9 kg iz računa postaje 10, i ostaju četiri ponavljanja u opsegu 8–12.
 
-Prvi pokušaj je bio posebno pravilo za lake tegove. Tri pregleda su redom našla mesta na kojima ne važi (trening otvoren posle
+Prvi pokušaj je bio posebno pravilo za lake tegove. Pregledi su redom nalazili mesta na kojima ne važi (trening otvoren posle
 preskočenog, obrnut blok, zamena vežbe za jedan trening, težine odmah iznad granice), jer je krpilo posledicu. Uzrok je što se
 broj koji je **najviše što procena dozvoljava** zaokruživao naviše. Zato se sada zaokružuje naniže, a posebnog pravila nema.
-Korak koji je progresija dala na vrhu opsega ostaje, osim kad sledeća nedelja traži više ponavljanja (obrnut blok).
+
+Zaokruživanje naniže ne sme da uzme ono što je već zarađeno, pa tri težine stoje i kad račun da manje
+(`NextWeekLoad.StandingLoad`):
+
+- **podignuta težina između dva koraka** (32,5 kg na mašini od 5), dok je maksimum dozvoljava;
+- **korak koji je progresija upravo dala**, dok sledeća nedelja ne traži više ponavljanja ili veću rezervu. Izuzetak je uzak
+  opseg (5×5, 3–4): tamo korak nosi rezerva, a ona ništa ne govori o drugom propisu;
+- **težina koja čeka preskočen trening**, ili trening u kome je vežba bila zamenjena samo za taj put. Nov maksimum ili
+  test-serija koju je vežbač sam uneo ima prednost.
 
 Izmereno pravim `ProgressionEngine` i `NextWeekLoad` kroz godinu dana blokova 8–12, maksimumi od 40 do 200 kg na koraku od 2,5 kg.
 Pretpostavke modela: vežbač napreduje 0,25% nedeljno i slabi 2% po seriji.
@@ -47,8 +55,8 @@ Pretpostavke modela: vežbač napreduje 0,25% nedeljno i slabi 2% po seriji.
 
 Ostatak dolazi od umora između serija, koji propis ne računa. To je posebna stavka plana.
 
-Usput je ispravljen i deload posle preskočene nedelje: ekran ga je računao iz maksimuma, pa je u bloku održavanja ostajala puna
-težina. Sada je 90% ranije težine, kao i kad je nedelja odrađena.
+Usput je ispravljen i deload posle preskočene nedelje: ekran ga je računao iz maksimuma i RIR-a deload-a, pa je u bloku održavanja
+ostajala skoro puna težina. Sada je 90% onoga što bi isti dan dobio kao trenažan, kao i kad je nedelja odrađena.
 
 ## Cena
 
