@@ -35,6 +35,9 @@
           formControlName="currentPassword"
           autocomplete="current-password"
         />
+        @if (passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.invalid) {
+          <p class="field__error">Unesi trenutnu lozinku.</p>
+        }
       </div>
 
       <div class="field">

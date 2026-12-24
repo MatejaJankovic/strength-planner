@@ -48,7 +48,7 @@ export function chartColors(css: { getPropertyValue(name: string): string }): Ch
     primary: read('--color-primary', '#0e5c63'),
     ink: read('--color-ink', '#14151a'),
     onInk: read('--color-on-ink', '#ffffff'),
-    muted: read('--color-muted', '#66707c'),
+    muted: read('--color-muted', '#5e6874'),
     border: read('--color-border', '#dce1e6'),
   };
 }

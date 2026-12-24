@@ -254,6 +254,14 @@ describe('SettingsPage', () => {
     expect(component().passwordForm.hasError('passwordMismatch')).toBe(true);
   });
 
+  it('prazna promena lozinke kaže šta fali uz svako polje', () => {
+    component().changePassword();
+    fixture.detectChanges();
+
+    const errors = [...fixture.nativeElement.querySelectorAll('.field__error')].map((error) => error.textContent.trim());
+    expect(errors).toEqual(['Unesi trenutnu lozinku.', 'Unesi lozinku.']);
+  });
+
   it('nova lozinka od samih razmaka se ne šalje, i ekran kaže zašto', () => {
     const blank = ' '.repeat(12);
     component().passwordForm.setValue({ currentPassword: 'StaraLozinka1234', newPassword: blank, confirmPassword: blank });

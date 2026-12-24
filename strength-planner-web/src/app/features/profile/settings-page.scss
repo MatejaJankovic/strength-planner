@@ -20,12 +20,12 @@
 }
 
 .card--danger .card__title {
-  color: var(--volume-above);
+  color: var(--color-danger-ink);
 }
 
 .btn--danger {
-  background: var(--volume-above);
-  color: var(--color-on-above);
+  background: var(--color-danger-strong);
+  color: var(--color-on-danger);
 }
 
 .btn--danger:disabled {

@@ -102,7 +102,7 @@
 
 .lift__saved {
   align-items: center;
-  color: var(--volume-optimal);
+  color: var(--color-optimal-ink);
   display: inline-flex;
   font-size: 0.8rem;
   font-weight: 700;
@@ -426,7 +426,7 @@
 }
 
 .lift__link--danger {
-  color: var(--color-above);
+  color: var(--color-danger-ink);
 }
 
 .lift__link:disabled {

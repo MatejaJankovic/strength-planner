@@ -66,7 +66,7 @@
 }
 
 .t-note--error {
-  color: var(--color-above);
+  color: var(--color-danger-ink);
 }
 
 .t-note--scale {
@@ -87,7 +87,7 @@
 }
 
 .trow--empty {
-  opacity: 0.6;
+  color: var(--color-muted);
 }
 
 .trow__block {
