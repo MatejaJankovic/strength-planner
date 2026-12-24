@@ -110,7 +110,7 @@ describe('AddExercise', () => {
 
     const select = root().querySelector('select')!;
     expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual([
-      'Cable Fly (Chest)',
+      'Cable Fly (Grudi)',
       'Moja vežba',
     ]);
     expect(select.value).toBe('fly');

@@ -19,7 +19,7 @@ vežbač.
 5. [Korak 4 — Ekran „Trening"](#korak-4--ekran-trening)
 6. [Korak 5 — Logovanje treninga](#korak-5--logovanje-treninga)
 7. [Korak 6 — Rezime posle treninga](#korak-6--rezime-posle-treninga)
-8. [Korak 7 — Analitika](#korak-7--analitika)
+8. [Korak 7 — Statistika](#korak-7--statistika)
 9. [Korak 8 — Profil, podešavanja i vežbe](#korak-8--profil-podešavanja-i-vežbe)
 10. [Nedeljni ritam](#nedeljni-ritam-kako-ovo-izgleda-u-praksi)
 11. [Pravila koja sistem primenjuje](#pravila-koja-sistem-primenjuje)
@@ -51,14 +51,13 @@ npm --prefix strength-planner-web start
 Detalji su u [`README.md`](README.md). Interfejs je pravljen za telefon — radi i na
 desktopu, ali je najprijatniji na uskom ekranu, jer se u teretani koristi telefonom.
 
-Donja navigacija ima četiri stavke i to je cela aplikacija:
+Donja navigacija ima tri stavke, i sve ostalo se otvara iz njih:
 
 | Stavka | Šta je tamo |
 |---|---|
-| **Trening** | aktivni blok, spisak nedelja i treninga, ulaz u logovanje |
+| **Trening** | aktivni blok, spisak nedelja i treninga, ulaz u upis serija |
 | **Plan** | dugoročni plan — lanac blokova; **ovde se plan pravi i briše** |
-| **Analitika** | e1RM trend, nedeljni volumen, tonaža, lični rekordi |
-| **Profil** | pregled podataka, pa dalje na statistiku, vežbe i šablone; olovka za izmenu, zupčanik za nalog |
+| **Profil** | pregled podataka, pa dalje na statistiku, istoriju, vežbe i šablone; olovka za izmenu, zupčanik za nalog |
 
 ---
 
@@ -73,7 +72,7 @@ ispraviš prethodni odgovor. Osam koraka:
 | 1 | **Ime** | obavezno, do 64 karaktera | naslov tvog profila |
 | 2 | **Email i lozinka** | email do 256 karaktera; lozinka **bar 10**, najviše 128 | prijava |
 | 3 | **Pol** | opciono — ima i „Ne želim da navedem" | evidencija |
-| 4 | **Telesna masa (kg)** | 30–300 | evidencija; drži je ažurnom |
+| 4 | **Telesna masa (kg)** | 30–300 | opterećenje vežbi sa sopstvenom masom (zgib, sklek); drži je ažurnom |
 | 5 | **Visina (cm)** | 100–250, opciono — ima i „Ne želim da navedem" | evidencija |
 | 6 | **Uzrast** | nalog od navršenih 16 godina | evidencija |
 | 7 | **Nivo iskustva** i pristanak na obradu podataka | Početnik / Srednji nivo / Napredni | **bitno** — menja ceo program |
@@ -190,8 +189,8 @@ niže). Takvu vežbu možeš dodati na spisak iz kataloga, ali njen red nema pol
   težina, ponavljanja i RIR. Uneseš seriju koju si stvarno odradio, a sistem iz nje računa
   maksimum — istom formulom kojom to radi i za serije iz treninga. Primer: 100 kg × 5 uz
   RIR 1 daje 120 kg.
-- Preskoči vežbu. Trening će za nju pisati *„Nema 1RM za ovu vežbu — unesi težinu po
-  osećaju"*, ti prvi put uneseš šta si stvarno radio, i od tog trenutka sistem računa
+- Preskoči vežbu. Trening će za nju pisati *„Nema poznatog maksimuma za ovu vežbu - unesi
+  težinu po osećaju"*, ti prvi put uneseš šta si stvarno radio, i od tog trenutka sistem računa
   dalje sam.
 - Unesi konzervativno. Prenizak start se popravi za nedelju-dve, previsok znači promašene
   serije od prvog dana.
@@ -232,7 +231,7 @@ sami sastave šablon pre toga.
 
 ### A) Plan od jednog bloka (preporučeno za početak)
 
-Kartica **„Plan"** → **„Napravi plan"**.
+Kartica **„Plan"** → **„Napravi plan"** (ako plan već imaš, dugme je **„Novi plan"**).
 
 Prvo pitanje je **koliko dana nedeljno treniraš**. Prema odgovoru se predlaže šablon: 2 dana Full Body (2 dana),
 3 dana Full Body, 4 dana Upper/Lower, 5 dana Upper/Lower + Push/Pull/Legs, 6 dana Push/Pull/Legs x2. Ako već imaš plan,
@@ -481,7 +480,7 @@ za one koji tek treba da se naprave:
 
 Ovo je početni ekran i tu ćeš provoditi najviše vremena.
 
-Na vrhu su naziv plana i tri oznake: **Cilj**, **Početak**, **Trajanje**. Ispod je spisak
+Na vrhu su naziv bloka i tri oznake: **Cilj**, **Početak**, **Trajanje**. Ispod je spisak
 nedelja sa njihovim treninzima; završene nedelje su skupljene u jedan red.
 
 Šta se čita sa ekrana:
@@ -564,15 +563,16 @@ više nego što je prošli put pokazano, to je današnji korak i ponavljanje se 
 „Ponavljanja · cilj" pokazuje cilj baš te serije. Težina se i dalje diže tek kad sve serije stignu
 do N. U deload nedelji i u bloku održavanja nema cilja po seriji, nego stoji samo „prošli put".
 
-Predlog težine dolazi iz dva izvora, i aplikacija kaže iz kog:
+Predlog težine dolazi iz tri izvora, i aplikacija kaže iz kog:
 
 | Šta piše | Odakle predlog |
 |---|---|
 | ništa posebno | iz onoga što si **stvarno digao** isti dan prethodne nedelje |
+| *„Predlog je prenet sa poslednje težine…"* | sa poslednje težine te vežbe u bloku, jer prethodni trening tog dana **nije odrađen** |
 | *„Predlog je izveden iz tvog maksimuma…"* | iz **poznatog 1RM-a**, jer za tu vežbu još nema odrađenog treninga od koga bi se računao |
-| *„Nema 1RM za ovu vežbu"* | **nema ga** — unesi težinu po osećaju, dalje sistem računa sam |
+| *„Nema poznatog maksimuma za ovu vežbu"* | **nema ga** — unesi težinu po osećaju, dalje sistem računa sam |
 
-Druga vrsta se pojavljuje i kad tek uneseš maksimum za vežbu koja ga nije imala: plan je već
+Predlog iz maksimuma se pojavljuje i kad tek uneseš maksimum za vežbu koja ga nije imala: plan je već
 napravljen, ali predlog se računa pri otvaranju treninga, pa nov broj važi odmah.
 
 **Kod bučica se unosi težina jedne bučice, ne zbir obe.** Tako je i korak podešen: stalak
@@ -762,6 +762,9 @@ Ikona otvara aplikaciju bez trake pregledača. Aplikacija i dalje traži vezu sa
 Dugme **„Završi trening"** na dnu. Tek tada se sve obračunava. Dok neka serija čeka slanje, dugme to piše i ne radi. Završen trening se ne
 otvara ponovo, ali se pogrešna serija može ispraviti (vidi odmah ispod).
 
+Ako neka vežba nema nijednu seriju, aplikacija prvo pita: „Nisi uradio Face Pull. Završi ipak?" **„Nastavi trening"**
+te vraća, a **„Završi ipak"** završava bez nje.
+
 Trening završen **bez ijedne serije** beleži se kao preskočen, a ne kao odrađen: nedelja ga više ne čeka, ali
 iz nje se ne uče granice volumena, kao ni iz nedelje sa preskočenim treningom.
 
@@ -801,7 +804,7 @@ Ispravka je moguća dok ništa nije izgrađeno na tim serijama:
   nedelja nije počela i blok ranije nije povukao deload).
 - **Trening završen pre ove mogućnosti ispravlja se samo kao istorija.** Za njega ne postoji zapis koji
   bi vezao njegovu procenu i pomeraj granica za njega, pa se menja samo zapis serija i ono što se iz
-  njega čita (istorija, analitika). Težine sledećih treninga i ocena nedelje ostaju. Ekran to kaže, i ne
+  njega čita (istorija, statistika). Težine sledećih treninga i ocena nedelje ostaju. Ekran to kaže, i ne
   nudi „Sačuvaj ispravku".
 
 ---
@@ -822,7 +825,7 @@ Za svaku vežbu piše:
 
 - **e1RM** — procenjeni maksimum iz najbolje serije tog dana. Vežba čije su sve serije bile
   daleko od otkaza (RIR 4 ili 5) ili duže od 12 ponavljanja nema ovu oznaku, kao ni vežba na vreme.
-- **PR** — oznaka ako je to novi lični rekord.
+- **Rekord** — oznaka ako je to novi lični rekord.
 - **Sledeće** — opterećenje predloženo za istu vežbu u narednoj nedelji, sa razlikom prema
   težini koju si podigao (a za vežbu bez ijedne serije — prema onoj koja je bila planirana):
   `102,5 kg ↑ +2,5` kad raste, `90 kg ↓ −10` pred deload, bez strelice kad se zadržava. Ako u bloku nema naredne nedelje, oznake nema — sledeći blok
@@ -876,9 +879,9 @@ plan, rezime starog se više ne otvara; njegovi treninzi ostaju u Istoriji.
 
 ---
 
-## Korak 7 — Analitika
+## Korak 7 — Statistika
 
-Kartica **„Analitika"** ima pet celina. Dok nemaš nijedan plan ni rekord, umesto njih
+Ekran **„Statistika"** otvaraš sa profila (**„Profil"** → **„Statistika"**) i ima pet celina. Dok nemaš nijedan plan ni rekord, umesto njih
 stoji prazan ekran. Pre prvog treninga podatke imaju samo e1RM trend i lični rekordi, i to za vežbe čiji si
 maksimum uneo; ostalo se puni kad počneš da treniraš.
 
@@ -1025,7 +1028,7 @@ sa sopstvenom masom su oba broja ukupno opterećenje, i tako i piše ispod njih.
 Ekran **Profil** je pregled i raskrsnica. Na vrhu su tvoja slika, ime i email, a desno dve
 ikonice: **olovka** vodi na izmenu podataka, **zupčanik** na podešavanja naloga. Ispod
 imena stoje pročitani podaci (uzrast, masa, visina, nivo, pol) — prikazuju se samo ona koja
-su popunjena. Pod njima je **Dashboard** sa četiri dugmeta: **Statistika**, **Istorija**,
+su popunjena. Pod njima je **Pregled** sa četiri dugmeta: **Statistika**, **Istorija**,
 **Vežbe**, **Šabloni**.
 
 ### Izmeni profil (olovka)
@@ -1045,10 +1048,10 @@ na sledeći koji se napravi.
 
 ### Podešavanja (zupčanik)
 
-**Izgled.** Tema aplikacije: **Kao sistem** (podrazumevano; prati svetli ili tamni režim telefona), **Svetla** ili
-**Tamna**. Menja se odmah i važi samo za taj telefon: izbor se čuva u pregledaču, ne na nalogu, pa se na drugom
+**Izgled.** Tema aplikacije: **Kao sistem** (podrazumevano; prati svetli ili tamni režim uređaja), **Svetla** ili
+**Tamna**. Menja se odmah i važi samo za taj uređaj: izbor se čuva u pregledaču, ne na nalogu, pa se na drugom
 uređaju bira posebno. Pri otvaranju se tema primeni pre nego što se išta nacrta, da se na tamnom telefonu ne vidi
-kratak bljesak svetle teme; boja trake pregledača prati temu, a grafikon u analitici se nacrta ponovo. Tamna tema
+kratak bljesak svetle teme; boja trake pregledača prati temu, a grafikon u statistici se nacrta ponovo. Tamna tema
 nije samo obrnuta svetla: tekstovi i pozadine su birani i izmereni da ostanu čitljivi (vidi
 `docs/features/dark-theme.md`).
 
@@ -1077,7 +1080,7 @@ upozorenje na trenutnu adresu stiže, ali link na novu ne stiže: tako ne otkriv
 lozinka (preko „Zaboravljena lozinka?" ili promenom) poništava link promene i skida adresu koja čeka.
 
 **Odjava.** Gasi prijavu na ovom uređaju. Podaci ostaju na nalogu. Ako neke serije još nisu poslate, aplikacija ih
-prvo pošalje; ako ne uspe, pita pre nego što ih obriše sa telefona. Kad prijava sama istekne, serije ostaju i šalju se
+prvo pošalje; ako ne uspe, pita pre nego što ih obriše sa uređaja. Kad prijava sama istekne, serije ostaju i šalju se
 posle ponovne prijave **istim** nalogom.
 
 **Moji podaci.** „Preuzmi podatke" daje fajl `strength-planner-podaci.json` sa podacima koje baza
@@ -1102,10 +1105,10 @@ nalog, profil, sve planove i odrađene treninge, maksimume, sopstvene vežbe i �
 načina da se to vrati. Na serveru koji pravi rezervne kopije obrisani podaci ostaju u šifrovanim
 kopijama dok one ne isteknu.
 
-### Istorija (dugme na dashboardu)
+### Istorija (dugme na profilu)
 
 Svaki završen i preskočen trening, kroz **sve planove i blokove**, od najnovijeg, grupisan po mesecima.
-Neke celine analitike čitaju jedan blok, a ekran „Plan" tekući, pa je blok koji se završio nestajao iz vida; ovde ostaje
+Neke celine statistike čitaju jedan blok, a ekran „Plan" tekući, pa je blok koji se završio nestajao iz vida; ovde ostaje
 sve dok ne obrišeš plan. Po treningu piše dan, plan i nedelja, broj serija, tonaža (težina × ponavljanja,
 sa telesnom masom za vežbe koje je nose) i vežbe koje su imale serije. Dodir otvara trening kao i svaki
 drugi, uključujući ispravku ako je još moguća. Spisak se učitava po 20, dugme „Učitaj još" nosi dalje.
@@ -1114,7 +1117,7 @@ Kad tačan dan nije poznat, piše se samo nedelja, ne izmišljen datum: preskoč
 odrađen trening se datira po svojoj poslednjoj seriji, i kad „Završi" stisneš tek sutradan. Preskočen
 trening se nikad ne piše kao da je u budućnosti.
 
-### Vežbe (dugme na dashboardu)
+### Vežbe (dugme na profilu)
 
 Ceo katalog, **jedan red po vežbi**. U redu stoje naziv, oznake, mišićne grupe i korak
 opterećenja.
@@ -1127,7 +1130,7 @@ podešavanja** — pogrešan korak znači da ti sistem predlaže težine koje ne
 
 **Sopstvene vežbe** nose oznaku „tvoja". Dugme **„+"** u zaglavlju otvara formu za novu:
 naziv, tip (složena / izolaciona / na vreme), oprema, primarna mišićna grupa i opciono sekundarne
-(svaka se u volumenu broji kao pola serije). Vežba ulazi u analitiku volumena i može joj se
+(svaka se u volumenu broji kao pola serije). Vežba ulazi u nedeljni volumen i može joj se
 dodeliti 1RM, osim kad je na vreme.
 
 Na svojoj vežbi imaš i dva dugmeta:
@@ -1136,9 +1139,9 @@ Na svojoj vežbi imaš i dva dugmeta:
   stare serije se u volumenu broje mišićima koje sada izabereš. Ako promeniš mišiće, serije u treninzima koji čekaju se
   ponovo raspoređuju, osim kad blok prati tvoj šablon. Granice volumena koje je sistem do tada naučio se ne računaju
   ponovo. **Tip** možeš da ispraviš samo dok vežba nije ni u jednom planu ili šablonu, jer su po njemu propisana
-  ponavljanja ili trajanje; isto važi za prelazak na vežbu bez tereta („Bodyweight") i sa nje. Za drugi tip napravi novu vežbu.
+  ponavljanja ili trajanje; isto važi za prelazak na vežbu bez tereta (oprema „Telesna masa") i sa nje. Za drugi tip napravi novu vežbu.
 - **„Arhiviraj"** sklanja vežbu iz ponude: više se ne nudi za dodavanje u trening, zamenu, šablon ni nov maksimum. Ništa se
-  ne briše. Odrađeni treninzi i analitika je i dalje pokazuju, a plan i šablon u kojima već jeste je zadržavaju dok je sam
+  ne briše. Odrađeni treninzi i statistika je i dalje pokazuju, a plan i šablon u kojima već jeste je zadržavaju dok je sam
   ne ukloniš. Arhivirane stoje na dnu istog ekrana, sa dugmetom **„Vrati"**. Naziv arhivirane vežbe ostaje zauzet.
 
 Vežbe iz kataloga se ne menjaju i ne arhiviraju; njima podešavaš samo korak opterećenja.
@@ -1165,20 +1168,20 @@ Kad je sve podešeno, korišćenje je kratko i uvek isto:
 **U teretani** — „Započni trening", pa posle svake serije: težina, ponavljanja, RIR,
 „Dodaj seriju". Telefon ostaje otvoren dok ne završiš.
 
-**Posle treninga** — „Završi trening", pogledaj rezime: da li je nešto PR, koliko je
+**Posle treninga** — „Završi trening", pogledaj rezime: da li je nešto rekord, koliko je
 predloženo za sledeći put.
 
 **Trening koji preskačeš** — otvori ga i klikni „Preskoči ovaj trening", da nedelja ne bi
 ostala da ga čeka. Vraća se dugmetom „Vrati na plan".
 
-**Na kraju nedelje** — otvori „Analitika" i proveri volumen: da li su mišićne grupe u zoni
+**Na kraju nedelje** — otvori „Profil" → „Statistika" i proveri volumen: da li su mišićne grupe u zoni
 oko MAV-a. Ako je nešto stalno ispod MEV-a, u sledećem bloku uzmi šablon sa više dana ili
 dodaj vežbu za tu grupu.
 
 **Na kraju bloka** — ako blok ima deload nedelju (ravan blok početnika je nema), odradi je
-kako je propisana (lakše je namerno, to nije gubljenje vremena). Zatim: ako plan ima sledeći blok, on se otvara sam; ako je plan bio od
-jednog bloka, napravi nov — startna opterećenja se povuku iz procena koje su nastale tokom
-prethodnog bloka.
+kako je propisana (lakše je namerno, to nije gubljenje vremena). Zatim: ako plan ima sledeći blok, on se otvara sam. Posle poslednjeg bloka ekran
+„Trening" pokazuje šta je blok doneo i dugme **„Napravi sledeći plan"** — startna opterećenja se povuku iz
+procena koje su nastale tokom prethodnog bloka.
 
 ---
 
@@ -1530,6 +1533,6 @@ Namerno je van opsega, da ne bi bilo iznenađenja:
 - pošta služi za potvrdu adrese, novu lozinku i promenu adrese; bez nje se adresa ne može promeniti;
 - nema više jezika (interfejs je samo na srpskom);
 - nema potpunog offline režima: serije unete bez veze čekaju na telefonu i šalju se kasnije, ali aplikacija bez veze ne
-  može da se otvori, a sve ostalo (planovi, završavanje treninga, analitika) traži server;
+  može da se otvori, a sve ostalo (planovi, završavanje treninga, statistika) traži server;
 - **ne može se promeniti periodizacija već generisanog bloka** — pravi se novi;
 - nema deljenja plana, trenera ni više korisnika na jednom nalogu;

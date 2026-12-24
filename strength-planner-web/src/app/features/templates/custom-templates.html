@@ -51,7 +51,7 @@
             <ul class="tdays">
               @for (day of template.days; track $index) {
                 <li class="tday">
-                  <span class="tday__name user-text">{{ day.name }}</span>
+                  <span class="tday__name user-text">{{ workoutDayName(day.name) }}</span>
                   <ul class="tday__exercises">
                     @for (exercise of day.exercises; track exercise.exerciseId) {
                       <li class="tday__exercise">
@@ -170,7 +170,7 @@
           class="control"
           type="text"
           maxlength="128"
-          placeholder="npr. Moj Upper/Lower"
+          placeholder="npr. Moj plan za četiri dana"
           [value]="name()"
           (input)="name.set($any($event.target).value)"
         />
@@ -345,7 +345,8 @@
         Dodaj dan
       </button>
       <p class="card__hint numeric">
-        {{ days().length }} dana · {{ exerciseCount() }} vežbi
+        {{ days().length }} {{ plural(days().length, 'dan', 'dana', 'dana') }} · {{ exerciseCount() }}
+        {{ plural(exerciseCount(), 'vežba', 'vežbe', 'vežbi') }}
       </p>
     </div>
 

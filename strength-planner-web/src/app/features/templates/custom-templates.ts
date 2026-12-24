@@ -19,7 +19,9 @@ import {
 } from '../../core/models/training.models';
 import { Loading } from '../../shared/components/loading/loading';
 import { TIMED, prescriptionLabel } from '../../shared/amount-label';
+import { workoutDayName } from '../../shared/domain-labels';
 import { commitNumber } from '../../shared/number-field';
+import { plural } from '../../shared/plural';
 
 /** Vežba u danu koji se sastavlja. Drži se identifikator, naziv se čita iz kataloga. */
 interface DraftExercise {
@@ -79,6 +81,8 @@ function isAlreadyGone(err: unknown): boolean {
 export class CustomTemplates {
   /** Propis jedne serije: `8–12`, samo `5` kad je propisan tačan broj, ili `30–60 s` kad je vežba na vreme. */
   protected readonly prescription = prescriptionLabel;
+  protected readonly plural = plural;
+  protected readonly workoutDayName = workoutDayName;
 
   private readonly customTemplateService = inject(CustomTemplateService);
   private readonly exerciseService = inject(ExerciseService);
@@ -246,7 +250,7 @@ export class CustomTemplates {
       next: (copy) => {
         this.startNew();
         this.name.set(`${copy.name} (moj)`);
-        this.days.set(copy.days.map((day) => ({ ...day, key: this.nextDayKey++ })));
+        this.days.set(copy.days.map((day) => ({ ...day, name: workoutDayName(day.name), key: this.nextDayKey++ })));
         this.copiedFrom.set(`${source.name}, ${goalLabel(goal).toLocaleLowerCase('sr')}`);
         // Dugme koje je otvorilo editor više ne postoji.
         this.focus('#editor-title');
@@ -293,7 +297,7 @@ export class CustomTemplates {
     this.days.set(
       template.days.map((day) => ({
         key: this.nextDayKey++,
-        name: day.name,
+        name: workoutDayName(day.name),
         exercises: day.exercises.map((exercise) => ({
           exerciseId: exercise.exerciseId,
           sets: exercise.sets,

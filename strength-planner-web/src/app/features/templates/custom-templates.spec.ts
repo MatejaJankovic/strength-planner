@@ -81,6 +81,20 @@ describe('CustomTemplates - editor ličnog šablona', () => {
   });
 
   const page = () => fixture.nativeElement as HTMLElement;
+
+  /** Kopija sačuvana pre prevoda nosi „Day A“, a plan i trening ga pišu kao „Dan A“. */
+  it('ranije kopiran dan ima isto ime u spisku i u editoru kao na treningu', async () => {
+    const saved = { id: 'prvi', name: 'Moj', days: [{ id: 'd1', name: 'Day A', exercises: [] }] };
+    component().templates.set([saved]);
+    fixture.detectChanges();
+    expect(page().querySelector('.tday__name')!.textContent).toBe('Dan A');
+
+    component().startEdit(saved);
+    await settle();
+    expect(component().days()[0].name).toBe('Dan A');
+    expect(page().textContent!.replace(/\s+/g, ' ')).toContain('1 dan · 0 vežbi');
+  });
+
   const settle = async () => {
     fixture.detectChanges();
     await fixture.whenStable();
@@ -93,7 +107,7 @@ describe('CustomTemplates - editor ličnog šablona', () => {
       name: 'Upper/Lower',
       days: [
         {
-          name: 'Upper A',
+          name: 'Day A',
           exercises: [
             { exerciseId: 'ex-bench', sets: 4, repRangeMin: 3, repRangeMax: 6, secondsMin: null, secondsMax: null },
             { exerciseId: 'ex-raise', sets: 4, repRangeMin: 10, repRangeMax: 20, secondsMin: null, secondsMax: null },
@@ -136,7 +150,8 @@ describe('CustomTemplates - editor ličnog šablona', () => {
 
       button('Sačuvaj šablon').click();
       const save = http.expectOne((item) => item.method === 'POST' && item.url.endsWith('/templates/custom'));
-      expect(save.request.body).toEqual({ ...copy, name: 'Upper/Lower (moj)' });
+      // Ime dana postaje vežbačevo, pa se čuva onako kako ga je video.
+      expect(save.request.body).toEqual({ ...copy, name: 'Upper/Lower (moj)', days: [{ ...copy.days[0], name: 'Dan A' }] });
     });
 
     it('odgovor koji zakasni ne zamenjuje ono što je u međuvremenu otvoreno', async () => {

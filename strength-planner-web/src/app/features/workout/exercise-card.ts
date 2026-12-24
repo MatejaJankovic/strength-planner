@@ -29,6 +29,7 @@ import { RemoveExercise } from './remove-exercise';
 import { HOLD_MAX, HOLD_MIN, HOLD_STEP, REP_STEP_MAX, REP_STEP_MIN, SetDraft, isLoggable } from './set-draft';
 import { SetFeedback, setFeedback } from './set-feedback';
 import { DecimalLabelPipe, KgPipe } from '../../shared/number-pipes';
+import { plural } from '../../shared/plural';
 import { SetSyncState } from './set-sync-state';
 import { setLabel, setsLine } from './sets-line';
 import { repTargetFor } from './step-absorption';
@@ -402,6 +403,12 @@ export class ExerciseCard {
   }
 
   protected readonly setLabel = setLabel;
+
+  /** „1 ponavljanje“, „3 ponavljanja“: koliko fali do dna opsega. */
+  protected readonly missedReps = computed(() => {
+    const missed = this.plan().repRangeMin - this.draft().reps;
+    return `${missed} ${plural(missed, 'ponavljanje', 'ponavljanja', 'ponavljanja')}`;
+  });
 
   protected setWeight(weightKg: number): void {
     this.draftChange.emit({ weightKg: clamp(weightKg, 0, MAX_LOAD_KG) });

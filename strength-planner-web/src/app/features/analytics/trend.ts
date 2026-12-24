@@ -4,6 +4,7 @@ import { catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 import { AnalyticsService } from '../../core/api/analytics.service';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { TrendDto } from '../../core/models/analytics.models';
+import { inMuscleOrder, muscleLabel } from '../../shared/domain-labels';
 import { setsLabel } from '../../shared/sets-label';
 import { tonnageLabel } from '../../shared/tonnage';
 import {
@@ -70,7 +71,7 @@ export class Trend {
 
   protected readonly muscles = computed(() => {
     const state = this.state();
-    return state.status === 'ready' ? state.trend.muscles : this.lastMuscles();
+    return inMuscleOrder(state.status === 'ready' ? state.trend.muscles : this.lastMuscles(), (muscle) => muscle);
   });
 
   /**
@@ -100,6 +101,8 @@ export class Trend {
   private readonly isTonnage = computed(() => this.activeMetric().kind === 'tonnage');
 
   protected readonly total = computed(() => this.rows().reduce((sum, row) => sum + row.value, 0));
+
+  protected readonly muscleLabel = muscleLabel;
 
   protected valueLabel(value: number): string {
     return this.isTonnage() ? tonnageLabel(value) : setsLabel(value);

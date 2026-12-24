@@ -42,7 +42,7 @@
     @for (row of rows(); track row.muscle) {
       <li class="vrow">
         <div class="vrow__head">
-          <span class="vrow__muscle">{{ row.muscle }}</span>
+          <span class="vrow__muscle">{{ muscleLabel(row.muscle) }}</span>
           <span class="vrow__sets numeric">{{ setsLabel(row.sets) }}</span>
         </div>
         <div class="track">
@@ -85,7 +85,7 @@
     </div>
     <p class="legend__note">
       Boja pokazuje da li si unutar pojasa: ispod MEV-a je rast mali, iznad MRV-a oporavak
-      ne stiže. Unutar pojasa gađaj marker cilja - volumen na kome telo najbolje napreduje
+      ne stiže. Unutar pojasa gađaj oznaku cilja - volumen na kome telo najbolje napreduje
       bez ulaska u prekomeran zamor.
     </p>
     <p class="legend__note">
@@ -106,8 +106,8 @@
       već rade. Bočni deltoid gradi bočno podizanje, a potisak iznad glave mu daje pola serije.
     </p>
     <p class="legend__note">
-      Leđa imaju dve glave: <strong>Lats</strong> (vertikalno povlačenje: zgib, pulldown) i
-      <strong>Upper Back</strong> (veslanje). Svaka broji samo svoj direktan rad, pa veslanje ne
+      Leđa imaju dve glave: <strong>latovi</strong> (vertikalno povlačenje: zgib, pulldown) i
+      <strong>gornja leđa</strong> (veslanje). Svaka broji samo svoj direktan rad, pa veslanje ne
       popunjava latove ni zgib gornja leđa. Mrtvo dizanje, rumunsko i Face Pull daju gornjim
       leđima pola serije. Opružači nemaju zasebnu granicu: za nju nema izvora.
     </p>
@@ -115,7 +115,7 @@
     @if (personalCount() > 0) {
       <p class="legend__note">
         Granice za {{ personalCount() }}
-        {{ personalCount() === 1 ? 'mišićnu grupu su prilagođene' : 'mišićnih grupa su prilagođene' }}
+        {{ plural(personalCount(), 'mišićnu grupu', 'mišićne grupe', 'mišićnih grupa') }} su prilagođene
         tvom odgovoru na volumen - pomeraju se najviše za jednu seriju po završenoj nedelji.
       </p>
       @if (confirmingReset()) {

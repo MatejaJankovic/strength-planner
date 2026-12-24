@@ -79,6 +79,12 @@ describe('WorkoutDashboard', () => {
     expect(words(page())).toContain('Umor 0,43');
   });
 
+  it('dan ugrađenog šablona piše na srpskom', () => {
+    open(plan([[{ ...session('a', 'Planned'), dayLabel: 'Day A' }]]));
+
+    expect(words(page().querySelector('.session__day'))).toBe('Dan A');
+  });
+
   describe('datumi', () => {
     it('odrađen trening nosi dan kad je odrađen, a planiran onaj iz plana', () => {
       open(

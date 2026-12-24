@@ -3,6 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { CompleteSessionResultDto, CompletedExerciseSummaryDto } from '../../core/models/training.models';
 import { StatChip, StatChipTone } from '../../shared/components/stat-chip/stat-chip';
 import { goalGenitive } from '../../core/models/goal';
+import { workoutDayName } from '../../shared/domain-labels';
 import { DecimalLabelPipe } from '../../shared/number-pipes';
 import { adjustmentCause } from './adjustment-cause';
 import { LoadFloorNote, loadFloorNote } from './load-floor-note';
@@ -45,6 +46,7 @@ export class CompletionSummary {
 
   protected readonly durationLabel = durationLabel;
   protected readonly totalsLabel = totalsLabel;
+  protected readonly workoutDayName = workoutDayName;
   protected readonly tonnageChange = tonnageChange;
   protected readonly announcedDeloadWeek = announcedDeloadWeek;
   protected readonly recordDropReason = recordDropReason;

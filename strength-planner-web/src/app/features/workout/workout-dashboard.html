@@ -140,7 +140,7 @@
                   (click)="rememberPlace(session, link)"
                 >
                   <div class="session__info">
-                    <span class="session__day user-text">{{ session.dayLabel }}</span>
+                    <span class="session__day user-text">{{ workoutDayName(session.dayLabel) }}</span>
                     @if (day) {
                       <span class="session__date numeric" [class.session__date--today]="day.isToday">
                         {{ day.isToday ? 'danas, ' + day.label : day.label }}
@@ -175,7 +175,7 @@
   <app-empty-state
     icon="calendar_month"
     title="Još nemaš aktivan plan"
-    message="Trening dolazi iz dugoročnog plana. Napravi plan od jednog ili više blokova, pa počni da loguješ treninge."
+    message="Trening dolazi iz dugoročnog plana. Napravi plan od jednog ili više blokova, pa počni da upisuješ treninge."
     action="Napravi plan"
     (actionClick)="createPlan()"
   />

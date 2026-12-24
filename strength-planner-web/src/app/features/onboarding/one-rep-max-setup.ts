@@ -70,7 +70,7 @@ export class OneRepMaxSetup {
   protected readonly weeksLabel = weeksLabel;
 
   protected readonly optionalNote =
-    'Ne moraš uneti sve - vežbe bez 1RM prvi put loguješ po osećaju.';
+    'Ne moraš uneti sve - vežbe bez maksimuma prvi put upisuješ po osećaju.';
 
   protected readonly stepCount = REGISTRATION_STEP_COUNT;
   protected readonly stepIndex = REGISTRATION_STEP_COUNT - 1;

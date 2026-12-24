@@ -55,7 +55,7 @@ export class AnalyticsHome {
       error: (err: unknown) => {
         this.loading.set(false);
         this.error.set(
-          extractErrorMessage(err, 'Ne mogu da učitam analitiku. Proveri vezu i pokušaj ponovo.'),
+          extractErrorMessage(err, 'Ne mogu da učitam statistiku. Proveri vezu i pokušaj ponovo.'),
         );
       },
     });
