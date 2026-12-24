@@ -1,0 +1,158 @@
+--- a/src/StrengthPlanner.Domain/Algorithms/TrainingConstants.cs
++++ b/src/StrengthPlanner.Domain/Algorithms/TrainingConstants.cs
+@@ -55,7 +55,7 @@
+     /// not eight: at eight reps a lateral raise is already a heavy set for the joint rather
+     /// than for the muscle.
+     /// </summary>
+-    public const int IsolationRepRangeMin = 10;
++    public static int IsolationRepRangeMin = 10;
+ 
+     /// <summary>
+     /// Top of the isolation rep range, and the most reps a week may prescribe to one.
+@@ -70,7 +70,7 @@
+     /// sets - whether the lifter got stronger - is read at the same load instead
+     /// (<see cref="StrengthChange"/>).
+     /// </summary>
+-    public const int IsolationMaxReps = 20;
++    public static int IsolationMaxReps = 20;
+ 
+     /// <summary>
+     /// The divisor of the Epley formula, 1RM = w * (1 + reps / 30). Every rule that trades
+--- a/src/StrengthPlanner.Domain/Algorithms/Periodization.cs
++++ b/src/StrengthPlanner.Domain/Algorithms/Periodization.cs
+@@ -76,7 +76,7 @@
+     public const int MaxReps = TrainingConstants.EpleyRepCap;
+ 
+     /// <summary>Most reps a week may prescribe to an isolation exercise.</summary>
+-    public const int IsolationMaxReps = TrainingConstants.IsolationMaxReps;
++    public static int IsolationMaxReps => TrainingConstants.IsolationMaxReps;
+ 
+     /// <summary>
+     /// The rep cap for an exercise whose base range ends at <paramref name="baseRepRangeMax"/>.
+@@ -91,7 +91,7 @@
+     /// </summary>
+     public static int MaxRepsFor(int baseRepRangeMax)
+     {
+-        return baseRepRangeMax > MaxReps ? IsolationMaxReps : MaxReps;
++        return baseRepRangeMax > MaxReps ? Math.Max(baseRepRangeMax, IsolationMaxReps) : MaxReps;
+     }
+ 
+     /// <summary>
+--- a/src/StrengthPlanner.Domain/Algorithms/WeeklySetAllocation.cs
++++ b/src/StrengthPlanner.Domain/Algorithms/WeeklySetAllocation.cs
+@@ -34,7 +34,8 @@
+     Guid SessionId,
+     int PrescribedSets,
+     IReadOnlyList<MuscleLoad> Muscles,
+-    bool IsMainLift = false);
++    bool IsMainLift = false,
++    int Cap = 99);
+ 
+ /// <summary>Where one muscle group's week should land, and where it must not go.</summary>
+ /// <param name="MuscleGroupId">The muscle group these limits belong to.</param>
+@@ -91,7 +92,7 @@
+     /// početnika"</i>. Left unbounded, one large muscle group short of its MAV would pile
+     /// sets onto a beginner's session until it stopped being a beginner's session.
+     /// </summary>
+-    public const int MaxDriftFromPrescription = 2;
++    public static int MaxDriftFromPrescription = 2;
+ 
+     /// <summary>Below this an exercise stops being trained, same bound periodization uses.</summary>
+     public const int MinSetsPerExercise = Periodization.MinSets;
+@@ -101,7 +102,7 @@
+     /// stop adding stimulus and only add fatigue — the extra volume belongs on another
+     /// exercise, or another day.
+     /// </summary>
+-    public const int MaxSetsPerExercise = 6;
++    public static int MaxSetsPerExercise = 6;
+ 
+     /// <summary>
+     /// How much heavier a set past a ceiling weighs than a set short of MAV. Both ceilings
+@@ -406,7 +407,7 @@
+             Math.Max(MinSetsPerExercise, slot.PrescribedSets - MaxDriftFromPrescription));
+         var upper = Math.Max(
+             slot.PrescribedSets,
+-            Math.Min(MaxSetsPerExercise, slot.PrescribedSets + MaxDriftFromPrescription));
++            Math.Min(Math.Min(MaxSetsPerExercise, slot.Cap), slot.PrescribedSets + MaxDriftFromPrescription));
+ 
+         return (lower, upper);
+     }
+--- a/src/StrengthPlanner.Domain/Algorithms/ExperienceProgramming.cs
++++ b/src/StrengthPlanner.Domain/Algorithms/ExperienceProgramming.cs
+@@ -28,6 +28,8 @@
+ /// </summary>
+ public static class ExperienceProgramming
+ {
++    public static int AdvancedSets = 4;
++
+     /// <summary>
+     /// Working sets per exercise the plan starts with.
+     ///
+@@ -56,7 +58,7 @@
+ 
+         // Isto koliko i srednji nivo: granice su mu više (×1.2), a napredne tehnike, uz
+         // koje priručnik traži manji volumen, aplikacija ne modeluje.
+-        ExperienceLevel.Advanced => 4,
++        ExperienceLevel.Advanced => AdvancedSets,
+ 
+         _ => 3
+     };
+--- a/src/StrengthPlanner.Application/DTOs/Templates/CustomTemplateDtos.cs
++++ b/src/StrengthPlanner.Application/DTOs/Templates/CustomTemplateDtos.cs
+@@ -11,7 +11,7 @@
+ /// te opsege, pa bi šire granice ovde značile da korisnik unese broj koji mu plan tiho
+ /// promeni. Ponavljanja iznad <see cref="Periodization.MaxReps"/> posebno: preko te granice
+ /// Epley procena ne radi, pa e1RM trend, rekordi i ocena umora ostaju bez podatka. Zato
+-/// anotacija pušta do <see cref="Periodization.IsolationMaxReps"/>, a servis složenoj vežbi
++/// anotacija pušta do <see cref="20"/>, a servis složenoj vežbi
+ /// dozvoljava samo do <see cref="Periodization.MaxReps"/>
+ /// (<see cref="GoalPrescriptions.MaxTemplateReps"/>): tip vežbe se zna tek iz baze.
+ /// </summary>
+@@ -48,11 +48,11 @@
+     public int Sets { get; set; }
+ 
+     /// <summary>Opseg ponavljanja; nula samo uz trajanje, što proverava servis jer tip vežbe zna baza.</summary>
+-    [Range(0, Periodization.IsolationMaxReps)]
++    [Range(0, 20)]
+     public int RepRangeMin { get; set; }
+ 
+     /// <inheritdoc cref="RepRangeMin"/>
+-    [Range(0, Periodization.IsolationMaxReps)]
++    [Range(0, 20)]
+     public int RepRangeMax { get; set; }
+ 
+     /// <summary>Trajanje serije u sekundama, samo za vežbu na vreme.</summary>
+--- a/tests/StrengthPlanner.Tests/TemplateWeekSimulation.cs
++++ b/tests/StrengthPlanner.Tests/TemplateWeekSimulation.cs
+@@ -16,6 +16,16 @@
+ /// </summary>
+ internal static class TemplateWeekSimulation
+ {
++    public static int IsoCapStrength = 99, IsoCapHypertrophy = 99, IsoStart = 0; public static bool StrengthWaveOnlyMain;
++    public static int CapFor(Goal goal, ExerciseType type) => type != ExerciseType.Isolation ? 99 : goal == Goal.Strength ? IsoCapStrength : IsoCapHypertrophy;
++    public static int SetsFor(Goal goal, ExerciseType type, int baseMax, PeriodizationModel model, int weekNumber, int min, int max, int rir, int start)
++    {
++        var from = type == ExerciseType.Isolation && IsoStart > 0 ? Math.Min(IsoStart, start) : start;
++        var main = GoalPrescriptions.IsMainLift(goal, type, baseMax);
++        var sets = goal == Goal.Strength && StrengthWaveOnlyMain && !main ? Math.Min(from, Periodization.ForWeek(model, weekNumber, min, max, rir, from).Sets) : Periodization.ForWeek(model, weekNumber, min, max, rir, from).Sets;
++        return Math.Min(sets, CapFor(goal, type));
++    }
++
+     public static Guid MuscleId(string muscle)
+     {
+         return new Guid(MD5.HashData(Encoding.UTF8.GetBytes(muscle)));
+@@ -139,12 +149,12 @@
+                 slots.Add(new ExerciseSetSlot(
+                     new Guid(dayIndex + 1, (short)(exerciseIndex + 1), 0, new byte[8]),
+                     SessionIdOf(dayIndex),
+-                    week.Sets,
++                    SetsFor(goal, exercise.Type, settings.RepRangeMax, model, weekNumber, settings.RepRangeMin, settings.RepRangeMax, goalSettings.TargetRir, startingSets),
+                     exercise.Muscles
+                         .Select(muscle => new MuscleLoad(MuscleId(muscle.Muscle), muscle.Contribution))
+                         .ToList(),
+                     // Isto kao WeeklySetPlanner: u bloku snage glavna dizanja se ne pomeraju.
+-                    IsMainLift: GoalPrescriptions.IsMainLift(goal, exercise.Type, settings.RepRangeMax)));
++                    IsMainLift: GoalPrescriptions.IsMainLift(goal, exercise.Type, settings.RepRangeMax), Cap: CapFor(goal, exercise.Type)));
+             }
+         }
+ 
