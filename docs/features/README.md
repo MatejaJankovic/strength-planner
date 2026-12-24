@@ -281,6 +281,7 @@ počela.
 | [Poruke o greškama na srpskom](serbian-errors.md) | Odbijanja naloga, pravila za polja i kratki odgovori servera više ne stižu na ekran na engleskom | #196 |
 | [Naslovi strana, kontrast i logo](titles-contrast-logo.md) | Svaki ekran ima svoj naslov, tekst u svetloj temi je čitljiv svuda, a znak u zaglavlju ima 9 kB umesto 196 | #197 |
 | [Objašnjenja na dodir](term-explanations.md) | RIR, e1RM, TM, deload i ocena umora se objašnjavaju tamo gde stoje, bez odlaska u uputstvo | #198 |
+| [Serije i ponavljanja: merenje pre odluke](sets-and-reps-analysis.md) | Koliko serija i ponavljanja plan zaista traži, odakle dolaze, šta kaže literatura i koliko košta svaka varijanta; pravila nisu menjana | #199 |
 | Dokumenti posle objavljivanja | Aplikacija je 1. 12. 2026 puštena na server: uputstvo, beleške o proverenom i indeks usklađeni sa stvarnim stanjem | #157 |
 
 ## Ako čitaš samo jedno

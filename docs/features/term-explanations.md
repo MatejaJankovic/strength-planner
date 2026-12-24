@@ -2,7 +2,7 @@
 
 Izveštaj o testiranju: ko prvi put otvori trening nailazi na RIR, e1RM, TM i deload, a šta znače piše samo u uputstvu.
 
-Pored oznake sada stoji ikonica ⓘ. Dodir otvara jednu ili dve rečenice na istom mestu, drugi dodir ih zatvara.
+Pored oznake sada stoji ikonica ⓘ. Dodir otvara kratko objašnjenje na istom mestu, drugi dodir ih zatvara.
 
 | Oznaka | Gde |
 |---|---|
