@@ -25,4 +25,13 @@ public class SetAllocationRuleTests
     {
         Assert.Equal(SetAllocation.TargetVolume, SetAllocationRule.For(requested, isCustomTemplate: false));
     }
+
+    /// <summary>Nov blok polazi od otkucanih serija, a ugrađeni šablon ih nema.</summary>
+    [Theory]
+    [InlineData(true, SetAllocation.FollowTemplate)]
+    [InlineData(false, SetAllocation.TargetVolume)]
+    public void ANewBlock_StartsFromTheTypedSets_WhenThereAreAny(bool isCustomTemplate, SetAllocation expected)
+    {
+        Assert.Equal(expected, SetAllocationRule.SuggestedFor(isCustomTemplate));
+    }
 }

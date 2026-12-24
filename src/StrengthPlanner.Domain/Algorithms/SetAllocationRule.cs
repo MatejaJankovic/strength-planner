@@ -26,4 +26,15 @@ public static class SetAllocationRule
     {
         return isCustomTemplate ? requested : SetAllocation.TargetVolume;
     }
+
+    /// <summary>
+    /// What a new block is offered first; the lifter can still pick the other for their own template.
+    ///
+    /// Following it, because the sets in it are typed. Balancing them was the default, and a lifter who typed "3 sets" got
+    /// five and had to find the choice that explains why.
+    /// </summary>
+    public static SetAllocation SuggestedFor(bool isCustomTemplate)
+    {
+        return isCustomTemplate ? SetAllocation.FollowTemplate : SetAllocation.TargetVolume;
+    }
 }

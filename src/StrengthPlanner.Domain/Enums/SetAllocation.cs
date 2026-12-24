@@ -14,16 +14,16 @@ namespace StrengthPlanner.Domain.Enums;
 public enum SetAllocation
 {
     /// <summary>
-    /// Serije se prilagođavaju ciljnom volumenu po mišiću. Zatečeno ponašanje, i dalje
-    /// podrazumevano — nulta vrednost, pa svi postojeći blokovi ostaju kakvi jesu.
+    /// Serije se prilagođavaju ciljnom volumenu po mišiću. Zatečeno ponašanje i nulta vrednost, pa svi
+    /// postojeći blokovi ostaju kakvi jesu. Uz ugrađeni šablon je jedini izbor.
     /// </summary>
     TargetVolume = 0,
 
     /// <summary>
     /// Serije ostaju onakve kakve ih propis daje: broj iz šablona, uz pomeranja izabranog
     /// rasporeda. Nedeljni volumen tada može da ostane ispod ciljne zone ili da pređe MRV,
-    /// i sistem ga neće ispravljati — to je i smisao ovog izbora. Važi samo uz lični šablon
-    /// (<c>SetAllocationRule</c>).
+    /// i sistem ga neće ispravljati — to je i smisao ovog izbora. Važi samo uz lični šablon, i za njega se
+    /// predlaže prvi (<c>SetAllocationRule</c>).
     /// </summary>
     FollowTemplate = 1
 }

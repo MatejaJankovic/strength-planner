@@ -178,7 +178,8 @@ public class MacrocycleService : IMacrocycleService
             {
                 Goal = goal,
                 TemplateKey = templateKey,
-                PeriodizationModel = Periodization.ModelFor(goal, Periodization.SuggestedModel)
+                PeriodizationModel = Periodization.ModelFor(goal, Periodization.SuggestedModel),
+                SetAllocation = SetAllocationRule.SuggestedFor(CustomTemplateKey.TryParse(templateKey, out _))
             })
             .ToList();
     }

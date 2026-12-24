@@ -304,6 +304,19 @@ describe('PlanHome - sadržaj šablona u čarobnjaku', () => {
     expect(field()).not.toBeNull();
   });
 
+  it('lični šablon polazi od svojih serija, a promena ličnog šablona čuva izbor', async () => {
+    openWizard();
+    await fixture.whenStable();
+    const allocation = () => component().blocks()[0].setAllocation;
+
+    component().setBlockTemplate(0, 'custom:abc');
+    expect(allocation()).toBe(1);
+
+    component().setBlockAllocation(0, '0');
+    component().setBlockTemplate(0, 'custom:abc');
+    expect(allocation()).toBe(0);
+  });
+
   it('prelaz na ugrađeni šablon vraća balansiranje', async () => {
     openWizard();
     await fixture.whenStable();

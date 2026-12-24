@@ -150,9 +150,9 @@ export class PlanHome {
   /**
    * Ko odlucuje o broju serija.
    *
-   * Balansiranje po ciljnom volumenu je zateceno ponasanje i ostaje podrazumevano, jer
-   * ugradjeni sabloni nose raspored vezbi a ne nameru o volumenu. Kod licnog sablona je
-   * obrnuto: otkucano "3 serije" je namera, i menjati je tiho je bilo pogresno.
+   * Ugradjeni sabloni nose raspored vezbi a ne nameru o volumenu, pa se uvek balansiraju po ciljnom
+   * volumenu. Kod licnog sablona je obrnuto: otkucano "3 serije" je namera, pa se uz njega prvo predlaze
+   * pracenje sablona (`suggestedAllocation`, na serveru `SetAllocationRule.SuggestedFor`).
    *
    * Zato se izbor nudi samo uz licni sablon (`offersAllocationChoice`). Ugradjeni sablon
    * doslovno je propisivao nedelje iznad MRV-a na svakom nivou, a tekst je govorio samo da
@@ -161,15 +161,15 @@ export class PlanHome {
    */
   protected readonly allocationOptions = [
     {
-      value: SetAllocation.TargetVolume,
-      label: 'Prilagodi ciljnom volumenu',
-      effect: 'Broj serija se podešava tako da nedelja pogodi ciljni volumen po mišiću.',
-    },
-    {
       value: SetAllocation.FollowTemplate,
       label: 'Prati moj šablon',
       effect:
         'Serije polaze od tvog šablona i menjaju se samo po izabranom rasporedu. Sistem ih ne prilagođava cilju, pa nedelja može ostati ispod cilja ili preći granicu oporavka (MRV).',
+    },
+    {
+      value: SetAllocation.TargetVolume,
+      label: 'Prilagodi ciljnom volumenu',
+      effect: 'Broj serija se podešava tako da nedelja pogodi ciljni volumen po mišiću.',
     },
   ];
 
@@ -428,13 +428,13 @@ export class PlanHome {
             goal: Goal.Hypertrophy,
             templateKey: key,
             periodizationModel: FALLBACK_MODEL,
-            setAllocation: SetAllocation.TargetVolume,
+            setAllocation: this.suggestedAllocation(key),
           },
           {
             goal: Goal.Strength,
             templateKey: key,
             periodizationModel: FALLBACK_MODEL,
-            setAllocation: SetAllocation.TargetVolume,
+            setAllocation: this.suggestedAllocation(key),
           },
         ]),
     });
@@ -547,16 +547,18 @@ export class PlanHome {
   }
 
   protected setBlockTemplate(index: number, templateKey: string): void {
-    // Prelaz na ugrađeni šablon vraća balansiranje: izbor koji meni više ne prikazuje ne sme
-    // da ostane upisan u blok.
-    const keepsChoice = this.offersAllocationChoice(templateKey);
+    // Izbor ostaje samo između dva lična šablona. Prelaz na ugrađeni vraća balansiranje, jer izbor koji meni više ne
+    // prikazuje ne sme da ostane upisan u blok, a prelaz sa ugrađenog na lični počinje od predloga za lični.
     this.blocks.update((blocks) =>
       blocks.map((block, i) =>
         i === index
           ? {
               ...block,
               templateKey,
-              setAllocation: keepsChoice ? block.setAllocation : SetAllocation.TargetVolume,
+              setAllocation:
+                this.offersAllocationChoice(templateKey) && this.offersAllocationChoice(block.templateKey)
+                  ? block.setAllocation
+                  : this.suggestedAllocation(templateKey),
             }
           : block,
       ),
@@ -566,6 +568,11 @@ export class PlanHome {
   /** „Prati moj šablon" postoji samo uz lični šablon; vidi `allocationOptions`. */
   protected offersAllocationChoice(templateKey: string): boolean {
     return this.templates().some((template) => template.key === templateKey && template.isCustom);
+  }
+
+  /** Od čega blok polazi: otkucane serije ličnog šablona su namera, a ugrađeni šablon je nema. */
+  private suggestedAllocation(templateKey: string): SetAllocation {
+    return this.offersAllocationChoice(templateKey) ? SetAllocation.FollowTemplate : SetAllocation.TargetVolume;
   }
 
   protected setBlockModel(index: number, raw: string): void {
