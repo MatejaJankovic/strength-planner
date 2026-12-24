@@ -147,6 +147,31 @@ public class OneRepMaxServiceTests
         Assert.Equal(128m, current.ValueKg);
     }
 
+    /// <summary>
+    /// Trening po planu zadržava uneti maksimum za planiranje, pa oba zapisa nose 130. Ekran i dalje pokazuje unetih 130, a ne
+    /// procenu tog treninga.
+    /// </summary>
+    [Fact]
+    public async Task AWorkoutDoneAsPlanned_DoesNotLowerTheMaximumOnTheScreen()
+    {
+        using var database = new SqliteDatabase();
+        var bench = database.AddExercise("Bench Press");
+        await using (var db = database.NewContext())
+        {
+            var typed = Record(database.UserId, bench, 130m, daysAgo: 5);
+            typed.Source = OneRepMaxSource.Manual;
+            var asPlanned = Record(database.UserId, bench, 126.75m, daysAgo: 3);
+            asPlanned.PlanningKg = 130m;
+            db.OneRepMaxRecords.AddRange(typed, asPlanned);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = database.NewContext();
+        var current = Assert.Single(await new OneRepMaxService(read).GetCurrentAsync(database.UserId));
+
+        Assert.Equal((130m, "Manual"), (current.ValueKg, current.Source));
+    }
+
     private static OneRepMaxRecord Record(Guid userId, Guid exerciseId, decimal valueKg, int daysAgo)
     {
         return new OneRepMaxRecord

@@ -1407,8 +1407,8 @@ to 74,6 kg, dakle 72,5. Prva serija je zato malo lakša od cilja. Računaju se s
 prilagođavanje volumenu. Važi i obrnuto: kad na toj težini i poslednju seriju odradiš po planu, aplikacija računa da ti je
 maksimum za isto toliko veći od onog koji vidiš na ekranu. Zato ko serije odradi po planu ne kreće lakše u sledećem bloku, a iz
 nedelje u nedelju težina pada samo kad propis traži više ponavljanja, veću rezervu ili više serija. Rekordi to ne uzimaju u
-obzir. Ekran „Poznati maksimumi“ pokazuje trening od koga plan polazi, sa procenom njegove najbolje serije, pa ona ume da bude
-malo ispod maksimuma koji si ranije uneo. Zaokruživanje naviše bi potrošilo rezervu pre prve serije, a laku bučicu bi diglo za
+obzir. Ekran „Poznati maksimumi“ pokazuje zapis od koga plan polazi, sa procenom njegove najbolje serije. Posle treninga boljeg od
+plana to ume da bude broj malo ispod maksimuma koji si ranije uneo, a da težine ipak porastu. Zaokruživanje naviše bi potrošilo rezervu pre prve serije, a laku bučicu bi diglo za
 ceo korak koji nisi zaradio. Korak koji si zaradio na vrhu opsega ostaje, osim kad sledeća nedelja traži više ponavljanja ili veću
 rezervu, i kad je opseg uzak (5×5). Težina koju si podigao a nije na mreži koraka (32,5 kg na mašini od 5) ostaje dok je
 maksimum dozvoljava.

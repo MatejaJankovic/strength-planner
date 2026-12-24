@@ -174,9 +174,22 @@ public sealed class SessionOutcomes
                 : EstimateBestOneRepMax(logs);
             var planningEstimate = bestEstimate is null
                 ? null
-                : _e1RmCalculator.BestPlanningEstimate(
+                : PlanningMaximum.From(
+                    _e1RmCalculator,
                     logs.Select(SessionLoadInputs.ToLoggedSet).ToList(),
-                    SetFatigue.SetsBehindTheLoad(SessionLoadInputs.PrescriptionOf(plan), earlierPrescriptions[plan.ExerciseId]));
+                    SessionLoadInputs.PrescriptionOf(plan) with
+                    {
+                        Sets = SetFatigue.SetsBehindTheLoad(
+                            SessionLoadInputs.PrescriptionOf(plan),
+                            earlierPrescriptions[plan.ExerciseId])
+                    },
+                    // Ispravka starijeg treninga ne pita zapise nastale posle njega. Star zapis važi kao i pri generisanju bloka.
+                    OneRepMaxBaseline.Select(
+                        samplesByExerciseId.GetValueOrDefault(plan.ExerciseId, []).Where(sample => sample.RecordedAt < now).ToList(),
+                        now,
+                        TrainingConstants.OneRepMaxLookbackDays,
+                        allowStaleFallback: true),
+                    weightStepKg);
             if (bestEstimate.HasValue)
             {
                 bestEstimate = PersonalRecord.AsStored(bestEstimate.Value);
@@ -321,8 +334,11 @@ public sealed class SessionOutcomes
     }
 
     /// <summary>
-    /// What the earlier training weeks of the block asked of each exercise on this day, newest first, for the weeks in which
-    /// it was trained (<see cref="SetFatigue.SetsBehindTheLoad"/>). An exercise done for time has no load to work out.
+    /// What the earlier training weeks of the block asked of each exercise on this day, newest first, for the weeks that handed
+    /// on a load (<see cref="SetFatigue.SetsBehindTheLoad"/>): those in which it was trained, those finished without it that
+    /// had a load planned, and from the second week on those whose load is still waiting because the workout was skipped or the
+    /// exercise swapped for that day. The first week's load is not waited for but worked out again. An exercise done for
+    /// time has no load to work out.
     /// </summary>
     private async Task<ILookup<Guid, LoadPrescription>> LoadEarlierPrescriptionsAsync(
         Guid userId,
@@ -332,19 +348,26 @@ public sealed class SessionOutcomes
     {
         var plans = await _db.ExercisePlans
             .AsNoTracking()
-            .Where(plan => exerciseIds.Contains(plan.ExerciseId)
-                           && plan.Exercise.Type != ExerciseType.Timed
+            .Where(plan => exerciseIds.Contains(plan.ReplacedExerciseId ?? plan.ExerciseId)
+                           && plan.RepRangeMin > 0
                            && plan.WorkoutSession.DayLabel == session.DayLabel
-                           && plan.WorkoutSession.Status == SessionStatus.Completed
+                           && (plan.WorkoutSession.Status == SessionStatus.Completed
+                               || plan.WorkoutSession.Status == SessionStatus.Skipped)
                            && !plan.WorkoutSession.TrainingWeek.IsDeload
                            && plan.WorkoutSession.TrainingWeek.MesocycleId == session.TrainingWeek.MesocycleId
                            && plan.WorkoutSession.TrainingWeek.WeekNumber < session.TrainingWeek.WeekNumber
                            && plan.WorkoutSession.TrainingWeek.Mesocycle.UserId == userId
-                           && plan.SetLogs.Any())
+                           && (plan.ReplacedExerciseId == null
+                               ? plan.SetLogs.Any()
+                                 || (plan.TargetWeightKg != null
+                                     && (plan.WorkoutSession.Status == SessionStatus.Completed
+                                         || plan.WorkoutSession.TrainingWeek.WeekNumber > GeneratedTarget.StoredWeek))
+                               : plan.ReplacedTargetWeightKg != null
+                                 && plan.WorkoutSession.TrainingWeek.WeekNumber > GeneratedTarget.StoredWeek))
             .OrderByDescending(plan => plan.WorkoutSession.TrainingWeek.WeekNumber)
             .ToListAsync(cancellationToken);
 
-        return plans.ToLookup(plan => plan.ExerciseId, SessionLoadInputs.PrescriptionOf);
+        return plans.ToLookup(plan => plan.ReplacedExerciseId ?? plan.ExerciseId, SessionLoadInputs.PrescriptionOf);
     }
 
     /// <summary>

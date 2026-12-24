@@ -1313,9 +1313,11 @@ Measurements and mistakes from this round worth remembering:
    those sets as if each had been fresh, so a lifter who logged exactly what the form offers went from 95 to 72.5 kg in a year.
    The simulated lifter, who logs what they can really do, never showed it; review did. The first repair counted each set by its own
    number and was a ratchet twice more: down for whoever did a set fewer (balancing asks for that itself), up in a block that adds
-   a set to the same load. Its test hid the second behind one maximum on one step. The two directions are now exact inverses
-   (`SetFatigue`), the record keeps a planning value next to the shown one, and a test runs two years of blocks over many
-   maxima, steps and habits. Simulate the lifter who confirms the defaults, not only the honest one.
+   a set to the same load. Its test hid the second behind one maximum on one step. The next review found a third, older than the
+   allowance: a load is rounded down, the loss was read back into the maximum, and a plan that alternates goals (the default) kept
+   losing. The two directions are now exact inverses (`SetFatigue`, `PlanningMaximum`), the record keeps a planning value next to
+   the shown one, and a test runs three years of blocks over goals, maxima, steps and habits. Simulate the lifter who
+   confirms the defaults, not only the honest one, and simulate the plan the wizard proposes.
 
 Deliberately **out of scope**: i18n, undulating periodization,
 opening the app with no network (new sets wait on the phone and are sent later; installing to the home screen exists since round 19), changing an already-generated block's periodization model, and peaking (a

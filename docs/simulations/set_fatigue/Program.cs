@@ -94,8 +94,16 @@ string Year(
                     relativeLoad += (double)loadKg / strengthKg;
                 }
 
-                // Bez popusta je propis jedna serija, pa se i procena čita kao pre ove izmene.
-                if (calculator.BestPlanningEstimate(sets, SetFatigue.SetsBehindTheLoad(prescription, trained)) is { } estimateKg)
+                // Bez popusta je propis jedna serija, a procena je obična, kao pre ove izmene.
+                var maximumAfterKg = allowance
+                    ? PlanningMaximum.From(
+                        calculator,
+                        sets,
+                        prescription with { Sets = SetFatigue.SetsBehindTheLoad(prescription, trained) },
+                        maximumKg,
+                        stepKg)
+                    : calculator.BestEstimate(sets);
+                if (maximumAfterKg is { } estimateKg)
                 {
                     records.Add(new OneRepMaxSample(Math.Round(estimateKg, 2), OneRepMaxSource.Estimated, now));
                 }

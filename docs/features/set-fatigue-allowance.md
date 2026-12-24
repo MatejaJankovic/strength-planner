@@ -15,7 +15,7 @@ računa težinu za trening pre koga jedan nije odrađen. Za četiri serije iz pr
 - **Broje se propisane serije**, a ne predlog posle balansiranja. Predlog se menja posle svakog završenog treninga, a težina ne
   treba da ga prati.
 - **Popust ide u oba smera.** Ko težinu za četiri serije odradi po planu do poslednje, jači je nego što ta serija sama kaže, pa se
-  i maksimum za planiranje čita tako (`E1RmCalculator.BestPlanningEstimate`). Vidi ispod zašto.
+  i maksimum za planiranje čita tako (`PlanningMaximum`). Vidi ispod zašto.
 - **Isti propis sa serijom više** i dalje nosi težinu dalje, kao i do sada.
 - Kod vežbe sa telesnom masom procenat ide na ukupno opterećenje.
 - Gde se težina nosi iz samog treninga, popusta nema: isti propis, opseg preko 12 ponavljanja posle prve nedelje i vežba na
@@ -35,22 +35,38 @@ Druga verzija je seriju čitala po njenom rednom broju, najviše do propisanog. 
 - ko uradi seriju ili dve manje, a i samo balansiranje ume to da zatraži, opet je iz bloka u blok padao;
 - obrnut blok istu težinu nosi kroz nedelje sa sve više serija, pa je maksimum rastao a da ništa nije zarađeno.
 
-Oba su nestala kad je čitanje postalo tačno obrnuto od računanja težine:
+Treći pregled je našao još dva:
+
+- plan koji smenjuje hipertrofiju i snagu je padao, na mašini sa korakom od 5 kg i za desetinu posle dve godine. Težina se zaokružuje
+  naniže, a taj gubitak se upisivao u maksimum i u sledećem bloku ponovo zaokruživao. To je bilo i pre popusta, samo manje;
+- izolacija ličnog šablona preko 12 ponavljanja je rasla, jer se tamo težina prenosi iz nedelje u nedelju bez maksimuma.
+
+Svi su nestali kad je čitanje postalo tačno obrnuto od računanja težine:
 
 - **poslednja serija na nekoj težini čita se kao poslednja od onih za koje je težina računata**, bez obzira na to koliko ih je bilo.
   Ranije serije se čitaju po svom rednom broju;
-- **broj serija za koje je težina računata** je onaj iz prve nedelje od koje se ista težina nosi (`SetFatigue.SetsBehindTheLoad`),
+- **broj serija za koje je težina računata** je onaj iz prve nedelje od koje se ta težina nosi (`SetFatigue.SetsBehindTheLoad`),
   a ne iz tekuće;
+- **trening odrađen po planu ne spušta maksimum iz koga je težina računata** (`PlanningMaximum`). Lakša težina od ponuđene iz tog
+  maksimuma, ponavljanje manje ili manja rezerva su podatak, i tada važi procena iz serija;
 - lakše serije, pre ili posle glavne, ne utiču na nju;
 - ručno unet maksimum i test-serija su jedna serija, pa se čitaju kakvi jesu.
 
-Test prolazi kroz dve godine blokova: svi ciljevi i rasporedi, 1 do 6 serija, vežba na jednom ili dva dana, koraci od 1 do 5 kg, sa i
-bez telesne mase, i šest načina rada (po planu, serija ili dve manje, dve više, lakše serije pre ili posle glavne). Ko potvrdi
-brojeve iz forme kreće svaki blok od iste težine. Samo drugi blok sme da se razlikuje od prvog za jedan korak, jer prvi
-polazi od unetog maksimuma.
+Ekran „Poznati maksimumi“ zato od više zapisa sa istom vrednošću za planiranje pokazuje onaj sa najvećom procenom: trening po planu
+ne sme da spusti uneti maksimum na ekranu.
 
-Ostaje jedno ograničenje: obrisana pa ponovo upisana prva serija dobija redni broj na kraju, pa se čita kao poslednja. To ume da
-digne maksimum za planiranje za nekoliko procenata, dok sledeći trening to ne ispravi. Izmena serije na mestu nema taj efekat.
+Test prolazi kroz tri godine blokova: jedan cilj ili više njih naizmenično, svi rasporedi, 1 do 6 serija, vežba na jednom ili dva
+dana, koraci od 1 do 5 kg, sa i bez telesne mase, i šest načina rada (po planu, serija ili dve manje, dve više, lakše serije pre
+ili posle glavne). Ko potvrdi brojeve iz forme kreće svaki blok od iste težine.
+
+Ostaju tri ograničenja:
+
+- obrisana pa ponovo upisana prva serija dobija redni broj na kraju, pa se čita kao poslednja. To ume da digne maksimum za
+  planiranje za nekoliko procenata, dok sledeći trening to ne ispravi. Izmena serije na mestu nema taj efekat;
+- kad je ista vežba na dva dana sa vrlo različitim brojem serija (8 i 3), a na dužem radiš jednu tešku pa lakše serije, kraći dan ume
+  da dobije do 5% više, dok ga upisana rezerva ne spusti;
+- izolacija ličnog šablona preko 12 ponavljanja se zaokružuje na najbliži korak, pa ume da ode koji korak naviše, kao i bez
+  popusta. Retko, u obrnutom rasporedu na mašini, ide naniže.
 
 ## Šta važi od kada
 

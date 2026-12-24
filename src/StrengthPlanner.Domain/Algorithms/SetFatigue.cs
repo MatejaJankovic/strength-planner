@@ -21,20 +21,32 @@ public static class SetFatigue
 
     /// <summary>
     /// How many sets the load of a week was worked out for. A week that asks for the same reps and reserve as the one before
-    /// takes its load over, also when it asks for a set more, so the count is that of the first week of the run. Read by the
+    /// takes its load over, also when it asks for a set more, so the count is that of the first week of the run. After a range
+    /// above <see cref="TrainingConstants.EpleyRepCap"/> any week does: there <see cref="NextWeekLoad"/> goes by the load
+    /// itself and not by the maximum. Read by the
     /// count of the current week, an inverse block that adds a set to the same load raised the maximum by 1% per
     /// set with nothing earned, and every block started heavier than the last.
     /// </summary>
     /// <param name="current">What the week asks for.</param>
     /// <param name="earlier">
-    /// What the earlier weeks of the block asked for in which this exercise was trained on the same day, newest first,
-    /// deloads left out. A skipped week worked out no load and handed on none.
+    /// What the earlier weeks of the block that handed on a load asked for on the same day, newest first, deloads left out.
     /// </param>
     public static int SetsBehindTheLoad(LoadPrescription current, IEnumerable<LoadPrescription> earlier)
     {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(earlier);
 
-        return earlier.TakeWhile(current.Matches).LastOrDefault(current).Sets;
+        var first = current;
+        foreach (var week in earlier)
+        {
+            if (!week.Matches(first) && week.RepRangeMax <= TrainingConstants.EpleyRepCap)
+            {
+                break;
+            }
+
+            first = week;
+        }
+
+        return first.Sets;
     }
 }

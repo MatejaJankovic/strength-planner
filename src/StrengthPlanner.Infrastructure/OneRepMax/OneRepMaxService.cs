@@ -222,7 +222,7 @@ public class OneRepMaxService : IOneRepMaxService
             .Select(group =>
             {
                 var samples = group
-                    .Select(record => new OneRepMaxSample(record.PlanningKg, record.Source, record.RecordedAt))
+                    .Select(record => new OneRepMaxSample(record.PlanningKg, record.Source, record.RecordedAt, record.ValueKg))
                     .ToList();
                 var chosen = OneRepMaxBaseline.SelectSample(
                     samples,
@@ -241,6 +241,7 @@ public class OneRepMaxService : IOneRepMaxService
                     .OrderByDescending(record => record.RecordedAt)
                     .ThenByDescending(record => record.Id)
                     .First(record => record.PlanningKg == chosen.ValueKg
+                                     && record.ValueKg == chosen.ShownKg
                                      && record.RecordedAt == chosen.RecordedAt);
                 var dto = ToDto(shown);
                 dto.IsOutsideLookback = OneRepMaxBaseline.IsOutsideLookback(
