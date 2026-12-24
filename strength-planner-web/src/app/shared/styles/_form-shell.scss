@@ -40,6 +40,8 @@ form {
 }
 
 .field {
+  // Polje pored onog sa greškom je u istom redu mreže, pa bi se bez ovoga razvuklo za visinu poruke.
+  align-content: start;
   display: grid;
   gap: 0.35rem;
 }

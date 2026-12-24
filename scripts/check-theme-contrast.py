@@ -13,12 +13,13 @@ Izlaz je tabela; kod izlaza je 1 ako u tamnoj temi neki par pada ispod praga, a 
 U svetloj temi ispod 3.0 ostaju onemogućeno dugme, koje WCAG izuzima, i dve oznake granica na traci volumena, koje
 imaju i natpis sa brojem.
 
-Uz kontrast proverava još dve stvari koje nijedan test ne vidi:
+Uz kontrast proverava još nekoliko stvari koje nijedan test ne vidi:
   - da `public/theme-init.js` (skripta koja postavlja temu pre prvog iscrtavanja) i `theme.service.ts` imaju
     isti ključ u pregledaču i iste boje trake pregledača;
   - da u stilovima komponenata nema boje napisane kao vrednost (heksadecimalno, imenovana, `rgb()`, `hsl()`,
     `oklch()` i slično): takva boja ostaje svetla u tamnoj temi. Izuzeci su samo senke (`rgb(20 21 26 / N%)`
     u redu sa `box-shadow`: tamno na svetlom i na tamnom) i prsten fokusa, koji se namerno meša sa belim;
+  - da je providnost (`opacity: 0.6`) samo na ugašenim kontrolama: ona izbledi i tekst, a parovi iznad to ne vide;
   - da je `--color-primary` heksadecimalna vrednost sa šest cifara u obe teme (grafikon na nju dodaje providnost).
 """
 from __future__ import annotations
@@ -120,8 +121,8 @@ def pairs(theme: Theme):
         ("sačuvano na stranici", t.rgb("color-optimal-ink"), t.rgb("color-surface"), 4.5),
         ("sačuvano na tintu 12%, na stranici", t.rgb("color-optimal-ink"), t.tint("volume-optimal", 12, "color-surface"), 4.5),
         ("prigušen tekst na preskočenom treningu", t.rgb("color-muted"), t.tint("color-muted", 12), 4.5),
-        ("prigušen tekst u napomeni o deload-u", t.rgb("color-muted"), t.tint("color-accent", 16, "color-surface"), 4.5),
-        ("izmenjen broj serija u napomeni", t.rgb("color-accent-ink"), t.tint("color-accent", 16, "color-surface"), 4.5),
+        ("prigušen tekst u napomeni o deload-u", t.rgb("color-muted"), t.tint("color-accent", 16), 4.5),
+        ("izmenjen broj serija u napomeni", t.rgb("color-accent-ink"), t.tint("color-accent", 16), 4.5),
         ("tekst iznad na tintu 16%", t.rgb("color-above-ink"), t.tint("volume-above", 16), 4.5),
         ("tekst optimalno na tintu 16%", t.rgb("color-optimal-ink"), t.tint("volume-optimal", 16), 4.5),
         ("tekst ispod na tintu 16%", t.rgb("color-below-ink"), t.tint("volume-below", 16), 4.5),
@@ -185,6 +186,24 @@ def check_stray_literals() -> list[str]:
     return problems
 
 
+PARTIAL_OPACITY = re.compile(r"\bopacity:\s*0?\.\d")
+
+
+def check_dimmed_text() -> list[str]:
+    """Delimična providnost van ugašene kontrole: tekst u njoj ispadne iz merenja, a na ekranu izbledi."""
+    problems = []
+
+    for sheet in sorted((APP / "src").rglob("*.scss")):
+        selector = ""
+        for number, line in enumerate(strip_comments(sheet.read_text(encoding="utf-8")).split("\n"), start=1):
+            if "{" in line:
+                selector = line.split("{")[0].strip()
+            if PARTIAL_OPACITY.search(line) and "disabled" not in selector:
+                problems.append(f"{sheet.relative_to(APP).as_posix()}:{number}: {selector} {line.strip()}")
+
+    return problems
+
+
 def check_token_forms(light_tokens: dict[str, str], dark_tokens: dict[str, str]) -> list[str]:
     """`--color-primary` mora da bude `#rrggbb` u obe teme: grafikon dodaje providnost kao dve cifre na kraju."""
     problems = []
@@ -234,7 +253,12 @@ def main() -> int:
     for problem in literal_problems:
         print("  " + problem)
 
-    return 1 if (any(failed.values()) or init_problems or literal_problems) else 0
+    dimmed = check_dimmed_text()
+    print(f"Providnost van ugašenih kontrola: {len(dimmed)}")
+    for problem in dimmed:
+        print("  " + problem)
+
+    return 1 if (any(failed.values()) or init_problems or literal_problems or dimmed) else 0
 
 
 if __name__ == "__main__":

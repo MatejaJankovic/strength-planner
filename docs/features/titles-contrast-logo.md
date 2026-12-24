@@ -20,14 +20,21 @@ na beloj pozadini nije dovoljno čitljiv. Paleta je već imala tamnije nijanse z
 | greška na kartici | 3,68 | 8,40 |
 | greška u obojenom okviru, na stranici | 2,93 | 6,69 |
 | „Sačuvano“ na kartici | 3,32 | 6,29 |
-| izmenjen broj serija u rezimeu | 1,66 | 7,74 |
+| izmenjen broj serija u rezimeu | 1,79 | 8,36 |
 | dugme „Obriši nalog“ | 3,68 | 8,40 |
 | prigušen tekst na čipu | 4,24 | 4,77 |
 
 Prag je 4,5 (WCAG AA za običan tekst). Prigušena siva je jedina boja palete koja je promenjena, za nijansu tamnija.
 
-`scripts/check-theme-contrast.py` je do sada obarao CI samo zbog tamne teme, jer je svetla imala ovih šest slabih parova.
-Sada pada i kad u svetloj temi neki tekst ode ispod praga. Ispod 3,0 u svetloj temi ostaju onemogućeno dugme, koje WCAG
+Završen blok na ekranu „Plan“, broj preskočenih treninga u njemu i nedelja bez treninga u trendu su bili prigušeni
+providnošću, pa je izbledeo i tekst (do 2,4). Sada se razlikuju bojom pozadine ili teksta, a skripta ne dozvoljava
+providnost van ugašenih kontrola. To je našao tek pregled: merenje na ekranu nije računalo providnost.
+
+U podešavanjima prazna „Trenutna lozinka“ sada kaže šta fali, i polje se više ne razvlači kad se pored njega pojavi
+poruka.
+
+`scripts/check-theme-contrast.py` je do sada obarao CI samo zbog tamne teme, jer je svetla imala slabe parove iz ranijih
+rundi, a neka mesta iz tabele nije ni merio. Sada pada i kad u svetloj temi neki tekst ode ispod praga. Ispod 3,0 u svetloj temi ostaju onemogućeno dugme, koje WCAG
 izuzima, i oznake MEV i MAV na traci volumena, čiji brojevi pišu i u tekstu ispod trake.
 
 ## Logo

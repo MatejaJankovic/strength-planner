@@ -79,7 +79,7 @@
 
 // Otvoren blok nosi rezime koji se čita, pa se tada ne prigušuje.
 .tblock--completed:not(:has([aria-expanded='true'])) {
-  opacity: 0.75;
+  background: var(--color-surface);
 }
 
 .tblock__marker {
@@ -142,10 +142,6 @@
 
 // Preskočeni se broje odvojeno od odrađenih: traka pokazuje šta je urađeno, a ovo objašnjava
 // zašto je blok gotov iako traka nije puna.
-.tblock__skipped {
-  opacity: 0.85;
-}
-
 .progress {
   background: color-mix(in srgb, var(--color-border) 60%, transparent);
   border-radius: 999px;

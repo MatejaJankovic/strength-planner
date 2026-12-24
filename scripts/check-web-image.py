@@ -61,6 +61,7 @@ def check() -> list[str]:
     expect("/icons/logo-132.png", "image/png", cache="no-cache")
     expect("/icons/icon-192.png", "image/png", cache="no-cache")
     expect("/favicon.ico", "image/x-icon", cache="no-cache")
+    expect("/logo.png", "image/png", cache="no-cache")
     expect("/3rdpartylicenses.txt", "text/plain")
 
     styles = page.split('rel="stylesheet" href="')
