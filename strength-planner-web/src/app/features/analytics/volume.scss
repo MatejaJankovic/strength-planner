@@ -241,7 +241,7 @@
 
 .legend__reset--danger {
   border-color: color-mix(in srgb, var(--color-above) 45%, transparent);
-  color: var(--color-above);
+  color: var(--color-danger-ink);
 }
 
 .legend__actions {
@@ -251,7 +251,7 @@
 }
 
 .legend__ok {
-  color: var(--color-optimal);
+  color: var(--color-optimal-ink);
   font-size: 0.8rem;
   font-weight: 700;
   margin: 0;

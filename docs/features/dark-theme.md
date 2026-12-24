@@ -58,6 +58,7 @@ prestanu da se menjaju.
   oznake granica na traci volumena koje je tek pregled uveo u merenje: MAV 1,69 i MEV 2,87 prema traci): prigušen
   tekst na čipu (4,24), beli tekst na `#e4572e` (3,68), isti crveni kao tekst na kartici (3,68) i na stranici (3,38),
   „optimalno" zelena kao tekst (3,05), onemogućeno dugme (2,64). Nisu menjani: promena svetle teme nije bila zadatak.
+  Tekstovi među njima su ispravljeni kasnije: [Naslovi strana, kontrast i logo](titles-contrast-logo.md) (#197).
 - **Kontrast u stranici, uživo** (svaki tekst prema stvarnoj pozadini, kroz roditelje, na 375 px): u tamnoj temi
   **0 neuspelih elemenata** na svih dvanaest ekrana i stanja: Trening (71 element), Plan (23), Profil (33), Podešavanja
   (32), Istorija (49), Analitika (388), Vežbe (140), Šabloni (15), Unos maksimuma (447), planiran trening (123), završen

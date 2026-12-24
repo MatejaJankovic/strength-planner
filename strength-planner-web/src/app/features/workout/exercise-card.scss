@@ -195,7 +195,7 @@
 
 // Zašto predlog serija odstupa od propisa — bez ikone se razlika čita kao greška u planu.
 .card__hint--warn {
-  color: var(--color-above);
+  color: var(--color-above-ink);
 }
 
 .card__hint--volume,
@@ -336,7 +336,7 @@
 .failure.is-active {
   background: color-mix(in srgb, var(--color-above) 12%, transparent);
   border-color: color-mix(in srgb, var(--color-above) 45%, transparent);
-  color: var(--color-above);
+  color: var(--color-above-ink);
 }
 
 .entry__actions {
@@ -417,7 +417,7 @@
 }
 
 .set__rir--failure {
-  color: var(--color-above);
+  color: var(--color-above-ink);
   font-weight: 800;
   letter-spacing: 0.02em;
   text-transform: uppercase;

@@ -34,7 +34,7 @@
 }
 
 .status__warning {
-  color: var(--color-above);
+  color: var(--color-danger-ink);
   font-size: 0.82rem;
   margin: 0;
 }
@@ -63,7 +63,7 @@
 }
 
 .status__what small {
-  color: var(--color-above);
+  color: var(--color-danger-ink);
 }
 
 .status__action {

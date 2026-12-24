@@ -58,6 +58,9 @@ def check() -> list[str]:
     expect("/privacy", "text/html")
     expect("/manifest.webmanifest", "application/manifest+json", cache="no-cache")
     expect("/theme-init.js", "application/javascript", cache="no-cache")
+    expect("/icons/logo-132.png", "image/png", cache="no-cache")
+    expect("/icons/icon-192.png", "image/png", cache="no-cache")
+    expect("/favicon.ico", "image/x-icon", cache="no-cache")
     expect("/3rdpartylicenses.txt", "text/plain")
 
     styles = page.split('rel="stylesheet" href="')
@@ -68,9 +71,10 @@ def check() -> list[str]:
         font = sheet.split(".woff2")[0].rsplit("url(", 1)[-1].strip("\"'./")
         expect(f"/{font}.woff2", "font/woff2", cache="immutable")
 
-    status, _, _ = fetch("/nepostojeci-fajl.png")
-    if status != 404:
-        problems.append(f"/nepostojeci-fajl.png: odgovor {status}, a treba 404")
+    for missing in ("/nepostojeci-fajl.png", "/icons/nepostojeca.png"):
+        status, _, _ = fetch(missing)
+        if status != 404:
+            problems.append(f"{missing}: odgovor {status}, a treba 404")
 
     return problems
 

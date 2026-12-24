@@ -29,7 +29,7 @@ describe('chartColors', () => {
       primary: '#0e5c63',
       ink: '#14151a',
       onInk: '#ffffff',
-      muted: '#66707c',
+      muted: '#5e6874',
       border: '#dce1e6',
     });
   });

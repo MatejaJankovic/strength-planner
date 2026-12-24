@@ -5,12 +5,13 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, RouteReuseStrategy, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, RouteReuseStrategy, TitleStrategy, withInMemoryScrolling } from '@angular/router';
 
 import { routes } from './app.routes';
 import { AuthService } from './core/auth/auth.service';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { IdleSignOut } from './core/auth/idle-sign-out';
+import { PageTitle } from './core/routing/page-title';
 import { SessionRouteReuseStrategy } from './core/routing/session-route-reuse';
 
 export const appConfig: ApplicationConfig = {
@@ -20,6 +21,7 @@ export const appConfig: ApplicationConfig = {
     // down the list started in the middle, with its title and "Započni trening" above the screen.
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
     { provide: RouteReuseStrategy, useClass: SessionRouteReuseStrategy },
+    { provide: TitleStrategy, useExisting: PageTitle },
     provideHttpClient(withInterceptors([authInterceptor])),
     provideAppInitializer(() => {
       // An app left alone for an hour signs out before anything is shown or loaded. It runs here,

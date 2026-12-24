@@ -63,7 +63,7 @@ form {
 }
 
 .field__error {
-  color: var(--color-above);
+  color: var(--color-danger-ink);
   font-size: 0.8rem;
   margin: 0;
 }
@@ -123,12 +123,12 @@ form {
 
 .alert--error {
   background: color-mix(in srgb, var(--color-above) 12%, transparent);
-  color: var(--color-above);
+  color: var(--color-danger-ink);
 }
 
 .alert--ok {
   background: color-mix(in srgb, var(--color-optimal) 12%, transparent);
-  color: var(--color-optimal);
+  color: var(--color-optimal-ink);
 }
 
 .sr-only {

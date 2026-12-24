@@ -12,9 +12,12 @@ Pokretanje (iz korena repozitorijuma; traži Pillow):
                                a ostatak je puna boja logoa
   apple-touch-icon.png         180 x 180, bez providnosti (iOS providne delove puni crnom i sam
                                zaobljava ćoškove); uvek RGB
+  logo-132.png                 znak u zaglavlju i na prijavi: 44 px na ekranu gustine 3, sa 128 boja, jer se
+                               učitava na svakoj strani
 
-Ikone nemaju heš u imenu, a nginx ih kešira godinu dana (`immutable`, vidi nginx.conf): ako se
-logo promeni, promeni i imena fajlova (i manifest), inače pregledači ostaju na staroj ikoni.
+Ikone nemaju heš u imenu, pa ih nginx šalje sa `no-cache` (vidi nginx.conf): izmenjena stiže pri sledećem
+otvaranju. Pregledač koji ih je sačuvao pre te izmene drži staru do godinu dana, pa logo koji se menja treba
+jednom da dobije i nova imena fajlova.
 """
 from pathlib import Path
 
@@ -59,6 +62,9 @@ save(Image.alpha_composite(maskable, layer), "icon-maskable-512.png")
 
 touch = Image.alpha_composite(Image.new("RGBA", (180, 180), background), resized(180))
 touch.convert("RGB").save(OUT / "apple-touch-icon.png", optimize=True)
+
+mark = resized(132).convert("RGB").quantize(128, method=Image.Quantize.MEDIANCUT)
+mark.save(OUT / "logo-132.png", optimize=True)
 
 print("pozadina:", "#%02x%02x%02x" % background[:3])
 for path in sorted(OUT.glob("*.png")):

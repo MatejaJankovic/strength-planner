@@ -77,6 +77,7 @@ trake pregledača, i ekran koji se ne gasi dok trening traje.
   `application/octet-stream`. Tip sada postavlja `nginx.conf`, a proverava ga CI (`scripts/check-web-image.py`).
 - **Ikone se keširaju godinu dana** (`immutable`, `nginx.conf` kešira sve `.png`), a nemaju heš u imenu: pri
   promeni loga promeni se i ime fajla i manifest, inače telefon ostaje na staroj ikoni.
+  Od #197 se logo i ikone šalju sa `no-cache` ([Naslovi strana, kontrast i logo](titles-contrast-logo.md)).
 - Ekran se ne drži upaljenim u ispravci završenog treninga, namerno.
 - `lan` izgradnja je razvojna (`production: false`), pa bi kasnije registrovanje service worker-a vezano za
   `isDevMode()` tu ostalo isključeno.
