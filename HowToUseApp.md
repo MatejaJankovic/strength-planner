@@ -920,7 +920,7 @@ Face Pull), a minimum im je **nula**: potisci za grudi rade prednji deltoid, a v
 pa direktan rad za njih nije obavezan nego dodatak. Bočni deltoid gradi samo bočno podizanje
 (potisak iznad glave mu daje pola serije), pa ga ugrađeni šabloni imaju bar dva puta nedeljno.
 Gde u treningu nije bilo mesta, ustupili su trbuh ili listovi. Na sva tri Full Body šablona (2, 3 i 4 dana)
-nijedan nivo nema vežbu ni za trbuh ni za listove, a početnik na Push/Pull/Legs nema vežbu za trbuh.
+nijedan nivo nema vežbu ni za trbuh ni za listove, kao ni početnik na Push/Pull/Legs (3 dana).
 **Leđa se prate po glavama**: latovi (vertikalno povlačenje: zgib, Lat Pulldown, Straight-Arm
 Pulldown) i gornja leđa (veslanje; mrtvo dizanje, rumunsko i Face Pull daju pola serije). Svaka
 glava broji samo svoj direktan rad: veslanje ne puni latove, a zgib ne puni gornja leđa. Za srednji

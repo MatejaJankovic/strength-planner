@@ -169,14 +169,13 @@ public class WorkoutTemplateCatalogTests
     }
 
     [Fact]
-    public void EveryTemplate_RotatesTheOpeningCompoundAcrossDays()
+    public void EveryTemplate_RotatesTheFirstTwoCompoundsAcrossDays()
     {
-        // Srednji i napredni nivo zadržavaju samo prve dve složene vežbe dana. Šablon koji svaki dan
-        // otvara istim pokretom troši na njega polovinu tih mesta.
+        // Srednji i napredni nivo zadržavaju samo prve dve složene vežbe dana, pa se nijedna od njih u nedelji ne ponavlja.
         foreach (var template in WorkoutTemplateCatalog.GetAll())
         {
             var openers = template.Days
-                .Select(day => day.Exercises.First())
+                .SelectMany(day => day.Exercises.Take(2))
                 .ToList();
 
             Assert.Equal(openers.Count, openers.Distinct(StringComparer.OrdinalIgnoreCase).Count());
