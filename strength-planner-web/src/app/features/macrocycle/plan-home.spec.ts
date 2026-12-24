@@ -317,6 +317,24 @@ describe('PlanHome - sadržaj šablona u čarobnjaku', () => {
     expect(allocation()).toBe(0);
   });
 
+  /** Održavanje se na minimalni volumen spušta samo balansiranjem, pa prati cilj dok korisnik nije sam izabrao. */
+  it('održavanje uz lični šablon predlaže ciljni volumen, a sopstveni izbor ostaje', async () => {
+    openWizard();
+    await fixture.whenStable();
+    const allocation = () => component().blocks()[0].setAllocation;
+    component().setBlockTemplate(0, 'custom:abc');
+    expect(allocation()).toBe(1);
+
+    component().setBlockGoal(0, '2');
+    expect(allocation()).toBe(0);
+    component().setBlockGoal(0, '0');
+    expect(allocation()).toBe(1);
+
+    component().setBlockAllocation(0, '0');
+    component().setBlockGoal(0, '1');
+    expect(allocation()).toBe(0);
+  });
+
   it('prelaz na ugrađeni šablon vraća balansiranje', async () => {
     openWizard();
     await fixture.whenStable();
@@ -825,6 +843,22 @@ describe('PlanHome - tok čarobnjaka', () => {
     option(3).click();
     await settle();
     expect(component.blocks().map((block: any) => block.setAllocation)).toEqual([0, 0]);
+    option(4).click();
+    await settle();
+    expect(component.blocks().map((block: any) => block.setAllocation)).toEqual([0, 1]);
+  });
+
+  it('blok koji je već vraćen na svoj šablon zadržava nov izbor', async () => {
+    await open(null, { novi: '1', sablon: 'custom:abc' });
+    await sendTemplates();
+    suggestions()[0].flush(blocksOf('custom:abc').map((block) => ({ ...block, setAllocation: 1 })));
+    await settle();
+    const component = fixture.componentInstance as any;
+    option(3).click();
+    await settle();
+    component.setBlockTemplate(0, 'custom:abc');
+    component.setBlockAllocation(0, '0');
+    await settle();
     option(4).click();
     await settle();
     expect(component.blocks().map((block: any) => block.setAllocation)).toEqual([0, 1]);

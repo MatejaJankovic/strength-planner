@@ -11,6 +11,9 @@
 
 - Uz lični šablon čarobnjak predlaže **„Prati moj šablon"**, a „Prilagodi ciljnom volumenu" ostaje drugi izbor. Uz ugrađeni
   šablon izbora nema: on nosi raspored vežbi, a ne nameru o volumenu (`SetAllocationRule`).
+- **Održavanje je izuzetak**: i uz lični šablon predlaže se ciljni volumen. Blok održavanja se na minimalni volumen (MEV) spušta samo
+  balansiranjem, pa bi praćenje šablona pravljenog za rast zadržalo sve serije. Izmereno na kopiji Upper/Lower šablona, srednji
+  nivo: 96 serija nedeljno umesto 66. Kad se promeni cilj bloka, predlog se menja sa njim, osim ako je vežbač već sam izabrao.
 - Prelaz sa ugrađenog na lični šablon polazi od istog predloga. Prelaz sa jednog ličnog na drugi čuva ono što si izabrao.
 - Editor kaže u kojoj nedelji stoje upisani brojevi, a isto piše i u uputstvu.
 - Planovi koji već postoje zadržavaju svoj izbor.

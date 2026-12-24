@@ -84,7 +84,10 @@ public class MacrocycleAllocationTests
         var own = await service.SuggestBlocksAsync(database.UserId, 2, Goal.Hypertrophy, custom);
         var builtIn = await service.SuggestBlocksAsync(database.UserId, 2, Goal.Hypertrophy, "upper-lower");
 
+        var maintenance = await service.SuggestBlocksAsync(database.UserId, 2, Goal.Maintenance, custom);
+
         Assert.All(own, block => Assert.Equal(SetAllocation.FollowTemplate, block.SetAllocation));
+        Assert.All(maintenance, block => Assert.Equal(SetAllocation.TargetVolume, block.SetAllocation));
         Assert.All(builtIn, block => Assert.Equal(SetAllocation.TargetVolume, block.SetAllocation));
     }
 

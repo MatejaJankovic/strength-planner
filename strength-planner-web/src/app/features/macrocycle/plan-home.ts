@@ -71,7 +71,7 @@ export class PlanHome {
   /** Šablon od kog je čarobnjak krenuo. Za svoj broj dana ima prednost, da se povratkom na taj broj ne izgubi. */
   private startTemplate: string | null = null;
   /** Izbor „Prati moj šablon“ po blokovima u trenutku kad je taj šablon napušten; ugrađeni šablon ga briše. */
-  private startAllocations: SetAllocation[] = [];
+  private startAllocations: (SetAllocation | undefined)[] = [];
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -428,13 +428,13 @@ export class PlanHome {
             goal: Goal.Hypertrophy,
             templateKey: key,
             periodizationModel: FALLBACK_MODEL,
-            setAllocation: this.suggestedAllocation(key),
+            setAllocation: this.suggestedAllocation(key, Goal.Hypertrophy),
           },
           {
             goal: Goal.Strength,
             templateKey: key,
             periodizationModel: FALLBACK_MODEL,
-            setAllocation: this.suggestedAllocation(key),
+            setAllocation: this.suggestedAllocation(key, Goal.Strength),
           },
         ]),
     });
@@ -463,9 +463,11 @@ export class PlanHome {
       return;
     }
 
-    if (this.blocks().every((block) => block.templateKey === this.startTemplate)) {
-      this.startAllocations = this.blocks().map((block) => block.setAllocation);
-    }
+    // Izbor se pamti kad blok napušta šablon od kog se krenulo, i vraća samo bloku koji ga je napustio.
+    const returns = this.blocks().map((block) => block.templateKey !== this.startTemplate);
+    this.startAllocations = this.blocks().map((block, index) =>
+      returns[index] ? this.startAllocations[index] : block.setAllocation,
+    );
 
     this.blocks().forEach((_, index) => this.setBlockTemplate(index, template.key));
 
@@ -473,7 +475,7 @@ export class PlanHome {
       this.blocks.update((blocks) =>
         blocks.map((block, index) => ({
           ...block,
-          setAllocation: this.startAllocations[index] ?? block.setAllocation,
+          setAllocation: (returns[index] ? this.startAllocations[index] : undefined) ?? block.setAllocation,
         })),
       );
     }
@@ -537,10 +539,21 @@ export class PlanHome {
     // Model ne prati cilj: predlog je isti za hipertrofiju i snagu, pa bi promena cilja samo
     // poništila model koji je korisnik možda već izabrao. Izuzetak je održavanje, koje je uvek
     // ravno, pa ekran odmah pokazuje model koji će blok zaista dobiti.
+    //
+    // Broj serija prati cilj samo dok stoji na predlogu: održavanje se na MEV spušta balansiranjem, a ostali ciljevi
+    // uz lični šablon prate otkucane serije. Izbor koji je korisnik sam napravio ostaje.
     this.blocks.update((blocks) =>
       blocks.map((block, i) =>
         i === index
-          ? { ...block, goal, periodizationModel: modelFor(goal, block.periodizationModel) }
+          ? {
+              ...block,
+              goal,
+              periodizationModel: modelFor(goal, block.periodizationModel),
+              setAllocation:
+                block.setAllocation === this.suggestedAllocation(block.templateKey, block.goal)
+                  ? this.suggestedAllocation(block.templateKey, goal)
+                  : block.setAllocation,
+            }
           : block,
       ),
     );
@@ -558,7 +571,7 @@ export class PlanHome {
               setAllocation:
                 this.offersAllocationChoice(templateKey) && this.offersAllocationChoice(block.templateKey)
                   ? block.setAllocation
-                  : this.suggestedAllocation(templateKey),
+                  : this.suggestedAllocation(templateKey, block.goal),
             }
           : block,
       ),
@@ -570,9 +583,14 @@ export class PlanHome {
     return this.templates().some((template) => template.key === templateKey && template.isCustom);
   }
 
-  /** Od čega blok polazi: otkucane serije ličnog šablona su namera, a ugrađeni šablon je nema. */
-  private suggestedAllocation(templateKey: string): SetAllocation {
-    return this.offersAllocationChoice(templateKey) ? SetAllocation.FollowTemplate : SetAllocation.TargetVolume;
+  /**
+   * Od čega blok polazi: otkucane serije ličnog šablona su namera, a ugrađeni šablon je nema. Održavanje se na
+   * minimalni volumen spušta samo balansiranjem. Isto pravilo kao `SetAllocationRule.SuggestedFor`.
+   */
+  private suggestedAllocation(templateKey: string, goal: Goal): SetAllocation {
+    return this.offersAllocationChoice(templateKey) && goal !== Goal.Maintenance
+      ? SetAllocation.FollowTemplate
+      : SetAllocation.TargetVolume;
   }
 
   protected setBlockModel(index: number, raw: string): void {

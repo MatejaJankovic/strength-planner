@@ -289,7 +289,8 @@ zaista dobija, a koliko ih uđe i koje odlučuje tvoj nivo iskustva (složene ve
 >   oba rada su čitana preko sažetaka, ne celog teksta).
 >   Ispod MEV-a aplikacija ništa ne opisuje, pa cilj stoji na njemu. Šablon i dalje nosi
 >   *sve* svoje vežbe, svaka sa najmanje dve serije, pa mišić sa mnogo vežbi završi iznad MEV-a;
->   za kraći trening napravi lični šablon sa manje vežbi i izaberi održavanje.
+>   za kraći trening napravi lični šablon sa manje vežbi i izaberi održavanje, a **Broj serija** ostavi na „Prilagodi
+>   ciljnom volumenu": blok koji prati šablon se na MEV ne spušta.
 > - **Težine se ne podižu.** Isti opseg znači istu težinu kao u hipertrofiji: 6 + 3 i 10 + 3 su,
 >   po Epley-u, isto što i 8 + 1 i 12 + 1, pa je šipka ista, uz dva ponavljanja manje i dva više
 >   u rezervi. Kad sve serije stignu do vrha opsega, težina **ostaje** (u ostalim blokovima tad
@@ -1477,7 +1478,7 @@ Dve posledice koje treba da znaš:
 - Nedelja sa preskočenim danom **ne uči granice volumena**. Uradila je manje nego što je
   propisala, pa o tome koliko ti volumena treba ne govori ništa.
 - Kada posle toga završiš neki trening iz iste nedelje, balansiranje volumena deo
-  preskočenog rada prebaci na dane koji ostaju. Izmereno: dan sa 24 serije je posle
+  preskočenog rada prebaci na dane koji ostaju (osim kad blok prati tvoj šablon). Izmereno: dan sa 24 serije je posle
   preskočenog drugog dana za noge dobio 30. Ako to ne želiš, smanji serije ručno.
 
 **Na Push/Pull/Legs mišići stoje ispod cilja.**
@@ -1508,15 +1509,16 @@ Tekući blok ostaje nepromenjen — namerno, da se plan u toku ne bi prekrajao i
 Novi nivo važi za sledeći generisani blok.
 
 **Napravio sam lični šablon, a plan ne pokazuje broj serija koji sam uneo.**
-U linearnom i obrnutom rasporedu tvoji brojevi stoje u **trećoj** nedelji, a ostale se pomeraju od nje; u ravnom stoje u
-svakoj trenažnoj. Nivo iskustva ovde **ne** menja broj serija — kod ličnog šablona polazi se od tvog unosa, ne od nivoa.
+Ako blok **prati tvoj šablon**, u linearnom i obrnutom rasporedu tvoji brojevi stoje u **trećoj** nedelji, a ostale se
+pomeraju od nje; u ravnom stoje u svakoj trenažnoj. Ako je na „Prilagodi ciljnom volumenu", što važi i za starije planove,
+broj serija se razlikuje i tamo. Nivo iskustva ovde **ne** menja broj serija — kod ličnog šablona polazi se od tvog unosa, ne od nivoa.
 
 Uz lični šablon čarobnjak predlaže **Broj serija → Prati moj šablon**: serije polaze od tvog unosa i menjaju se samo po
 izabranom rasporedu i deload-u. Sistem ih ne ispravlja ni ka cilju ni ispod granice oporavka (MRV), pa nedelja može da
 ostane ispod cilja ili da je pređe. Ako hoćeš da sistem podešava serije ka cilju volumena, u bloku izaberi **Prilagodi
 ciljnom volumenu**; tada je tvoj broj sidro oko koga se predlog pomera. To vredi izabrati i za kopiju ugrađenog šablona u
-linearnom ili obrnutom rasporedu, jer njene serije nisu tvoja namera, a doslovno praćene u nekim nedeljama prelaze MRV. Izbor se nudi samo uz lični šablon, i ne menja
-planove koji već postoje.
+linearnom ili obrnutom rasporedu, jer njene serije nisu tvoja namera, a doslovno praćene u nekim nedeljama prelaze MRV. Tako se predlaže i za **održavanje**, jer se
+ono na minimalni volumen spušta samo prilagođavanjem. Izbor se nudi samo uz lični šablon, i ne menja planove koji već postoje.
 Ugrađeni šabloni nose raspored vežbi, a ne nameru o volumenu, i u periodizovanom bloku bi
 doslovno propisivali nedelje iznad MRV-a, pa se uvek prilagođavaju ciljnom volumenu.
 
