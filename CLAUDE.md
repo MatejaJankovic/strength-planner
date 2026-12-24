@@ -118,8 +118,8 @@ not formal prose — no need for academic style.
 
 ## Scope note
 
-Twenty rounds of work, all merged to `main`. Every branch got its own PR, an agent code review, fixes for what the review turned up, and a
-plain-language write-up in `docs/features/`. (This line said "two rounds" until round 9 and "seventeen" until round 20 — a count in prose goes stale
+The rounds of work below are all merged to `main`. Every branch got its own PR, an agent code review, fixes for what the review turned up, and a
+plain-language write-up in `docs/features/`. (This line used to carry a count, and it went out of date more than once - a count in prose goes stale
 the moment it is written, which is why the rounds below are a list and not a number.)
 
 **Round 1 — five "future improvements" from the original project plan:**
@@ -1259,6 +1259,55 @@ Measurements that contradicted the expectation:
    the level when nothing else is known.
 5. **A test of mine claimed the advanced threshold was the same as the intermediate one**, and the guide,
    the note and a code comment repeated it. The reserve and a confirmed answer reach 0.50 by themselves.
+
+**Round 22 — signing out when idle, and the test report (PRs #173 to #203).** The owner's complaint from the phone (the app
+opened signed in, on the last screen, days later) and a written test report of the live app. The table is in
+[`docs/features/README.md`](docs/features/README.md) under "Posle objavljivanja". Left out by the owner's decision: undo for a
+deleted set, rest-timer changes, a cap on session length, a manual deload, and reordering exercises during a workout.
+
+| Part | PRs |
+|---|---|
+| Packages 10.0.16 and Dependabot for security updates only | #173 |
+| Sign-out after one hour without use, on the phone; the server ends a login after four hours without a refresh (this replaces the 30 days of round 21) | #174 |
+| Data accuracy: number fields, false personal records, a mistaken start, plan date and load bounds, exercise names | #175 to #179 |
+| The workout screen: one component per exercise, typed weight, last time and a target per set, compact cards, a swap for today, a summary | #180 to #186 |
+| Start and end of a plan, own exercises, exercises done for time, the trend menu | #187 to #193 |
+| Serbian formats, texts and errors, titles and contrast, explanations in place | #194 to #198 |
+| The training model: measured first (#199), then isolations at 8-12 and at most 4 or 5 sets (#200), two compounds for the advanced lifter and the deadlift at four sets (#201), the lifter's own template followed by default (#202) | #199 to #202 |
+| A flaky mail test | #203 |
+
+The finding that shaped the training part: **a rule that patches a symptom is found wrong once per review.** Isolations at 8-12
+began to take their load from the estimated maximum, and an 8 kg lateral raise became 10 kg without being earned. The first fix was
+a special case for light loads, and three reviews in a row found a place it did not reach. The cause was one line: the load a
+maximum allows was rounded to the *nearest* step, so half the time it was rounded past what the maximum allows. It is rounded down
+now, for every exercise, and the special case is gone.
+
+Decisions worth keeping:
+
+- **A load derived from a maximum is rounded down; a load that was earned stands next to it.** Three loads survive
+  the rounding (`NextWeekLoad.StandingLoad`): one lifted between two steps, while the maximum allows it; a step progression just
+  gave, unless the next week asks for more reps or more reserve or the step came from a narrow range (5x5, 3-4); and a load
+  waiting for a skipped workout, on the same condition, unless the lifter has typed a newer maximum.
+- **A set limit is written on the plan, not read from the rule**, so a running block keeps the one it was made with. Null means
+  no limit; the first version wrote six into old rows, and that is not the same thing.
+- **A choice is remembered, not inferred.** Whether the lifter had chosen a set allocation was guessed from the value being equal
+  to the suggestion, and the choice was lost on the way through a maintenance block. It now lives on the wizard block.
+- **A suggestion depends on the goal.** Following the lifter's own template is the default, except for maintenance, which comes
+  down to MEV only through balancing (96 sets a week against 66 on a copy of Upper/Lower).
+- **Advanced lifters get two compounds in every block**, against the handbook. With one, Upper/Lower never rowed, and 418
+  muscle-weeks of the built-in hypertrophy templates were short of MEV or empty; with two, 224.
+
+Measurements and mistakes from this round worth remembering:
+
+1. **Reverting each rule one at a time found rules no test held** in several of the training branches, and once a test that passed for the
+   wrong reason: a workout finished without a single set counts as skipped, so the test never reached its code.
+2. **A script that rewrote a test file deleted a neighbouring test** (the one that days of a template open with different lifts).
+   Every test was green; a reviewer compared the list of test names with `main`. Do that after any scripted edit of tests.
+3. **A failed build keeps the old binaries**, and `dotnet test --no-build` then reports on them. Read the build line first.
+4. **The report's own remedy for a heavy first week did not survive measurement.** "One step lighter for four or more sets" changes
+   nothing in a linear block and takes too much off a machine or a dumbbell. An allowance of about 1% per set, wherever the load
+   comes from a maximum, works on all of them; stepping up on the average of the sets instead of all of them changes almost
+   nothing. Neither is built.
 
 Deliberately **out of scope**: i18n, undulating periodization,
 opening the app with no network (new sets wait on the phone and are sent later; installing to the home screen exists since round 19), changing an already-generated block's periodization model, and peaking (a

@@ -145,7 +145,7 @@ public class WorkoutTemplateCatalogTests
 
     /// <summary>
     /// Napredni vežbač dobija dve složene vežbe po treningu, u svakom bloku. Dok je dobijao jednu (u bloku snage do runde
-    /// 14, u hipertrofiji do runde 21), Upper/Lower mu nijednom nedeljno nije davao veslanje, a Full Body (2 dana) nije
+    /// 14, u hipertrofiji do runde 22), Upper/Lower mu nijednom nedeljno nije davao veslanje, a Full Body (2 dana) nije
     /// imao bench press. Priručnikovo <i>"do 3 složene vežbe nedeljno"</i> se time ne prati ni na tri dana: to je šest
     /// složenih vežbi nedeljno. Potisak iznad glave Upper/Lower i dalje ne daje, jer ga oba dana za gornji deo navode tek
     /// kao treću složenu vežbu.
@@ -497,7 +497,7 @@ public class WorkoutTemplateCatalogTests
     /// nivo više ne stigne (pregled #109).
     ///
     /// Podela leđa (R20) je dodala četiri para za naprednog u hipertrofiji: sa jednom složenom vežbom po danu, dan za
-    /// povlačenje je imao ili zgib ili veslanje. Sa dve (runda 21) nema više nijednog.
+    /// povlačenje je imao ili zgib ili veslanje. Sa dve (runda 22) nema više nijednog.
     /// </summary>
     [Fact]
     public void OnlyAbsAndCalves_AreEverLeftWithoutASet()
