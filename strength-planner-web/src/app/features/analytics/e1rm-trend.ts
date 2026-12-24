@@ -6,6 +6,7 @@ import { ExerciseService } from '../../core/api/exercise.service';
 import { extractErrorMessage } from '../../core/api/http-error';
 import { E1rmExerciseDto, E1rmPointDto } from '../../core/models/analytics.models';
 import { TIMED } from '../../shared/amount-label';
+import { Term } from '../../shared/components/term/term';
 import { LineChart } from '../../shared/components/line-chart/line-chart';
 import { shortDate } from '../../shared/day-label';
 import { DecimalLabelPipe } from '../../shared/number-pipes';
@@ -17,7 +18,7 @@ type TrendState =
 
 @Component({
   selector: 'app-e1rm-trend',
-  imports: [DecimalLabelPipe, LineChart],
+  imports: [DecimalLabelPipe, LineChart, Term],
   templateUrl: './e1rm-trend.html',
   styleUrl: './e1rm-trend.scss',
 })

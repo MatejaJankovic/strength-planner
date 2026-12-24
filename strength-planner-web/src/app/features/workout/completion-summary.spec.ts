@@ -127,6 +127,14 @@ describe('CompletionSummary', () => {
     expect(items[1]).toContain('nije odrađeno');
   });
 
+  it('objašnjava samo oznake koje stoje na spisku', () => {
+    const terms = (root: HTMLElement) => [...root.querySelectorAll('summary')].map((term) => text(term).replace(/info_outline$/, ''));
+
+    expect(terms(render({ exercises: [exercise({ e1Rm: null })] }))).toEqual([]);
+    expect(terms(render({ exercises: [exercise({ e1Rm: 100 })] }))).toEqual(['Šta je e1RM?']);
+    expect(terms(render({ exercises: [exercise({ e1Rm: 100, isBodyweight: true, nextWeightKg: 5 })] }))).toEqual(['Šta je e1RM?', 'Šta je TM?']);
+  });
+
   it('izmenjen predlog imenuje dan i mišić na srpskom', () => {
     const root = render({
       volumeAdjustments: [

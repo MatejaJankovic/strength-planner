@@ -35,6 +35,7 @@ import {
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Loading } from '../../shared/components/loading/loading';
 import { workoutDayName } from '../../shared/domain-labels';
+import { Term } from '../../shared/components/term/term';
 import { CompletionSummary } from './completion-summary';
 import { FatigueRating } from './fatigue-rating';
 import { correctionNote, recalculates, revisionNotes } from './correction-note';
@@ -63,6 +64,7 @@ export const DOUBLE_TAP_MS = 1_000;
     RestTimer,
     AddExercise,
     FatigueRating,
+    Term,
   ],
   templateUrl: './workout-session.html',
   styleUrl: './workout-session.scss',

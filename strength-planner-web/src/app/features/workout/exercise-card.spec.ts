@@ -59,6 +59,11 @@ describe('ExerciseCard: prošli put', () => {
     expect(text()).toContain('Ponavljanja · cilj 10');
   });
 
+  it('RIR se objašnjava uz unos, a kod vežbe na vreme ga nema', () => {
+    expect(render(plan()).text()).toContain('RIR 2 znači da si stao dva ponavljanja ranije');
+    expect(render(plan({ exerciseType: 'Timed', secondsMin: 30, secondsMax: 60 })).text()).not.toContain('RIR');
+  });
+
   it('promašaj donje granice broji ponavljanja u pravom obliku', () => {
     const missed = (reps: number) => {
       const { fixture, text } = render(plan());

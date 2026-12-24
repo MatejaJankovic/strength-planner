@@ -12,6 +12,7 @@ import { MesocycleService } from '../../core/api/mesocycle.service';
 import { OneRepMaxService } from '../../core/api/one-rep-max.service';
 import { REGISTRATION_STEP_COUNT } from '../../core/models/auth.models';
 import { ExerciseDto } from '../../core/models/training.models';
+import { Term } from '../../shared/components/term/term';
 import { WizardShell } from '../../shared/components/wizard-shell/wizard-shell';
 import { TIMED } from '../../shared/amount-label';
 import { ExerciseWithoutMax, exercisesWithoutMax } from '../../shared/exercises-without-max';
@@ -57,7 +58,7 @@ interface TestSetDraft {
 
 @Component({
   selector: 'app-one-rep-max-setup',
-  imports: [FormsModule, MatIconModule, DecimalLabelPipe, NgTemplateOutlet, Loading, WizardShell],
+  imports: [FormsModule, MatIconModule, DecimalLabelPipe, NgTemplateOutlet, Loading, Term, WizardShell],
   templateUrl: './one-rep-max-setup.html',
   styleUrl: './one-rep-max-setup.scss',
 })

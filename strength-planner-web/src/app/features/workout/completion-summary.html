@@ -98,6 +98,12 @@
       </div>
     </div>
   }
+  @if (hasEstimate()) {
+    <app-term term="e1rm">Šta je e1RM?</app-term>
+  }
+  @if (hasBodyMass()) {
+    <app-term term="tm">Šta je TM?</app-term>
+  }
   <ul class="summary__list">
     @for (ex of result.exercises; track ex.exercisePlanId) {
       <li class="summary__item">

@@ -72,6 +72,11 @@
         />
         @if (
           passwordForm.controls.confirmPassword.touched &&
+          passwordForm.controls.confirmPassword.hasError('required')
+        ) {
+          <p class="field__error">Ponovi novu lozinku.</p>
+        } @else if (
+          passwordForm.controls.confirmPassword.touched &&
           passwordForm.hasError('passwordMismatch')
         ) {
           <p class="field__error">Lozinke se ne poklapaju.</p>
