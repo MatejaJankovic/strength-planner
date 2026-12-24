@@ -14,13 +14,15 @@ public static class PlanningMaximum
     /// came from. That is the rounding, not the lifter. Stored as it is, it was rounded down again in the next block: with
     /// hypertrophy and strength blocks in turn on a machine that moves by 5 kg, the load fell by 17% over the years.
     /// A lighter load than the maximum gives, a missed rep or less reserve than asked is evidence, and then the estimate stands.
+    /// It also stands while such a workout is among those the maximum is chosen from
+    /// (<see cref="OneRepMaxBaseline.SelectUndisputed"/>).
     /// </summary>
     /// <param name="calculator">Estimates and working loads.</param>
     /// <param name="sets">The sets of one exercise in the order they were done.</param>
     /// <param name="asked">
     /// What the week asked for, with the sets the load was worked out for (<see cref="SetFatigue.SetsBehindTheLoad"/>).
     /// </param>
-    /// <param name="knownKg">The maximum to plan from before this workout, or null.</param>
+    /// <param name="knownKg">The undisputed maximum to plan from before this workout, or null.</param>
     /// <param name="weightStepKg">Smallest load increment of the exercise.</param>
     public static decimal? From(
         E1RmCalculator calculator,

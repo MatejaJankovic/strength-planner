@@ -115,6 +115,22 @@ public class SetFatigueTests
         Assert.Null(PlanningMaximum.From(Calculator, [new LoggedSet(72.5m, 15, 1)], asked, 100m, 2.5m));
     }
 
+    /// <summary>Maksimum je osporen samo zapisom posle njega koji kaže manje; raniji slabiji zapisi su napredak.</summary>
+    [Theory]
+    [InlineData(new[] { 94.0, 96, 100 }, 100.0)]
+    [InlineData(new[] { 94.0, 100, 100 }, 100.0)]
+    [InlineData(new[] { 100.0, 97 }, null)]
+    [InlineData(new[] { 100.0, 97, 100 }, null)]
+    [InlineData(new double[0], null)]
+    public void AMaximumIsDisputed_ByALaterRecordThatSaysLess(double[] recordsKg, double? expectedKg)
+    {
+        var samples = recordsKg
+            .Select((valueKg, day) => new OneRepMaxSample((decimal)valueKg, OneRepMaxSource.Estimated, DateTime.UnixEpoch.AddDays(day)))
+            .ToList();
+
+        Assert.Equal((decimal?)expectedKg, OneRepMaxBaseline.SelectUndisputed(samples, DateTime.UnixEpoch.AddDays(10), 56, true));
+    }
+
     /// <summary>Kako vežbač radi ono što mu je nuđeno; brojevi u serijama su uvek oni iz forme.</summary>
     public enum Habit
     {
@@ -225,6 +241,54 @@ public class SetFatigueTests
     }
 
     /// <summary>
+    /// Maksimum koji je previsok, unet ili zato što snaga pada, ne sme da se održi: lake nedelje svakog bloka ga odrade po planu,
+    /// a teške ne mogu. Dok se zadržavao bez obzira na njih, na mašini od 5 kg je i u trećoj godini skoro svaka druga
+    /// serija bila ispod dna opsega (četvrti pregled #205). Vežbač upisuje stvarnu rezervu, a svaka serija ga košta 2%.
+    /// </summary>
+    [Theory]
+    [InlineData(1.10, 0)]
+    [InlineData(1.25, 0)]
+    [InlineData(1.00, 0.01)]
+    public void AMaximumThatIsTooHigh_DoesNotLast(double typed, double weeklyLoss)
+    {
+        var stuck = new List<string>();
+
+        foreach (var stepKg in new[] { 2m, 2.5m, 5m })
+        for (var strengthKg = 30m; strengthKg <= 150m; strengthKg += 7.5m)
+        {
+            var (missed, all) = (0, 0);
+            BlockStarts(
+                BlocksOf["hipertrofija, linearan"], Habit.AsAsked, [4], stepKg, 0m, Math.Round(strengthKg * (decimal)typed, 2),
+                lifter: (week, loadKg, asked) =>
+                {
+                    var today = (double)strengthKg * Math.Pow(1 - weeklyLoss, Math.Min(week, 30));
+                    var sets = Enumerable.Range(0, asked.Sets).Select(set =>
+                    {
+                        var capacity = Math.Max(1, (int)Math.Floor(30 * (today * Math.Pow(0.98, set) / (double)loadKg - 1) + 1e-9));
+                        var reps = Math.Min(
+                            asked.RepRangeMax, Math.Max(capacity - asked.TargetRir, Math.Min(asked.RepRangeMin, capacity)));
+                        return new LoggedSet(loadKg, reps, Math.Min(5, capacity - reps));
+                    }).ToList();
+
+                    if (week >= 104)
+                    {
+                        missed += sets.Count(set => set.Reps < asked.RepRangeMin);
+                        all += sets.Count;
+                    }
+
+                    return sets;
+                });
+
+            if (missed > 0.35 * all)
+            {
+                stuck.Add($"{strengthKg} kg, korak {stepKg}: {missed} od {all} ispod dna");
+            }
+        }
+
+        Assert.True(stuck.Count == 0, string.Join(Environment.NewLine, stuck));
+    }
+
+    /// <summary>
     /// Težina prve nedelje svakog bloka iste vrste kao prvi, kroz oko tri godine; vežba može da bude na dva dana sa različitim
     /// brojem serija.
     /// </summary>
@@ -235,7 +299,8 @@ public class SetFatigueTests
         decimal stepKg,
         decimal bodyweightKg,
         decimal maximumKg,
-        bool allowance = true)
+        bool allowance = true,
+        Func<int, decimal, LoadPrescription, List<LoggedSet>>? lifter = null)
     {
         var records = new List<OneRepMaxSample> { new(maximumKg, OneRepMaxSource.Manual, DateTime.UnixEpoch) };
         var starts = new List<decimal>();
@@ -278,9 +343,12 @@ public class SetFatigueTests
                     starts.Add(loadKg);
                 }
 
-                var sets = Logged(habit, loadKg, prescription with { Sets = asked.Sets }, stepKg, bodyweightKg);
+                var whole = prescription with { Sets = asked.Sets };
+                var sets = lifter?.Invoke(week, loadKg, whole) ?? Logged(habit, loadKg, whole, stepKg, bodyweightKg);
                 var loadedFor = prescription with { Sets = SetFatigue.SetsBehindTheLoad(prescription, trained[day]) };
-                if (PlanningMaximum.From(Calculator, sets, loadedFor, knownKg, stepKg) is { } planningKg)
+                var undisputedKg = OneRepMaxBaseline.SelectUndisputed(
+                    records, now, TrainingConstants.OneRepMaxLookbackDays, allowStaleFallback: true);
+                if (PlanningMaximum.From(Calculator, sets, loadedFor, undisputedKg, stepKg) is { } planningKg)
                 {
                     records.Add(new OneRepMaxSample(Math.Round(planningKg, 2), OneRepMaxSource.Estimated, now));
                 }

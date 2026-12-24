@@ -1315,7 +1315,8 @@ Measurements and mistakes from this round worth remembering:
    number and was a ratchet twice more: down for whoever did a set fewer (balancing asks for that itself), up in a block that adds
    a set to the same load. Its test hid the second behind one maximum on one step. The next review found a third, older than the
    allowance: a load is rounded down, the loss was read back into the maximum, and a plan that alternates goals (the default) kept
-   losing. The two directions are now exact inverses (`SetFatigue`, `PlanningMaximum`), the record keeps a planning value next to
+   losing. Keeping the known maximum instead then kept one that was too high, until any later workout that says less was made to end
+   it. The two directions are now exact inverses (`SetFatigue`, `PlanningMaximum`), the record keeps a planning value next to
    the shown one, and a test runs three years of blocks over goals, maxima, steps and habits. Simulate the lifter who
    confirms the defaults, not only the honest one, and simulate the plan the wizard proposes.
 

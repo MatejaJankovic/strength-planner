@@ -397,10 +397,13 @@ public class SessionSummaryTests
 
     /// <summary>
     /// Iz unetih 130 kg za tri serije od 8 uz RIR 1 dobija se 97,5 (98 pre zaokruživanja). Trening po planu zadržava 130 za
-    /// planiranje, a prikazana procena mu je 126,75. Zapis nastao posle treninga koji se računa ne ulazi u to.
+    /// planiranje, a prikazana procena mu je 126,75. Zapis nastao posle treninga koji se računa ne ulazi u to. Kad je neki
+    /// trening posle unosa pokazao manje, uneti broj se više ne zadržava, i važi procena: 129,34.
     /// </summary>
-    [Fact]
-    public async Task AWorkoutDoneAsPlanned_KeepsTheMaximumItsLoadCameFrom()
+    [Theory]
+    [InlineData(false, 130)]
+    [InlineData(true, 129.34)]
+    public async Task AWorkoutDoneAsPlanned_KeepsTheMaximumItsLoadCameFrom(bool disputed, decimal expectedKg)
     {
         using var database = new SqliteDatabase();
         var block = await SeedAsync(database);
@@ -416,6 +419,19 @@ public class SessionSummaryTests
                 Source = OneRepMaxSource.Manual,
                 RecordedAt = DateTime.UtcNow.AddDays(1)
             });
+            if (disputed)
+            {
+                db.OneRepMaxRecords.Add(new OneRepMaxRecord
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = database.UserId,
+                    ExerciseId = (await db.ExercisePlans.SingleAsync(plan => plan.Id == block.Bench[1])).ExerciseId,
+                    ValueKg = 120m,
+                    Source = OneRepMaxSource.Estimated,
+                    RecordedAt = DateTime.UtcNow.AddDays(-2)
+                });
+            }
+
             await db.SaveChangesAsync();
         }
 
@@ -423,8 +439,8 @@ public class SessionSummaryTests
         await CompleteAsync(database, block.DayA[1]);
 
         await using var read = database.NewContext();
-        var record = await read.OneRepMaxRecords.SingleAsync(candidate => candidate.Source == OneRepMaxSource.Estimated);
-        Assert.Equal((126.75m, 130m), (record.ValueKg, record.PlanningKg));
+        var record = await read.OneRepMaxRecords.SingleAsync(candidate => candidate.WorkoutSessionId != null);
+        Assert.Equal((126.75m, expectedKg), (record.ValueKg, record.PlanningKg));
     }
 
     /// <summary>Trening odrađen preko reda ne pita kasniju nedelju: njena težina nije od nje preuzeta.</summary>

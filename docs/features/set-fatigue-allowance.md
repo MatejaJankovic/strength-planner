@@ -48,9 +48,15 @@ Svi su nestali kad je čitanje postalo tačno obrnuto od računanja težine:
 - **broj serija za koje je težina računata** je onaj iz prve nedelje od koje se ta težina nosi (`SetFatigue.SetsBehindTheLoad`),
   a ne iz tekuće;
 - **trening odrađen po planu ne spušta maksimum iz koga je težina računata** (`PlanningMaximum`). Lakša težina od ponuđene iz tog
-  maksimuma, ponavljanje manje ili manja rezerva su podatak, i tada važi procena iz serija;
+  maksimuma, ponavljanje manje ili manja rezerva su podatak, i tada važi procena iz serija. Važi i u treninzima posle toga, dok
+  je takav trening među onima iz kojih se maksimum bira;
 - lakše serije, pre ili posle glavne, ne utiču na nju;
 - ručno unet maksimum i test-serija su jedna serija, pa se čitaju kakvi jesu.
+
+Da noviji slabiji trening ukida to zadržavanje, tražio je četvrti pregled. Bez toga su lake nedelje svakog bloka iznova
+potvrđivale maksimum koji je unet previsoko ili koji snaga više ne prati, a teške nedelje su ostajale preteške i u trećoj godini.
+Sa tim nijedan od 2.850 simuliranih vežbača u trećoj godini nema osetno više serija ispod dna opsega nego pre popusta (granica je 15
+procentnih poena): ni sa maksimumom unetim 10 ili 25% previsoko, ni kad snaga pada 1% nedeljno.
 
 Ekran „Poznati maksimumi“ zato od više zapisa sa istom vrednošću za planiranje pokazuje onaj sa najvećom procenom: trening po planu
 ne sme da spusti uneti maksimum na ekranu.

@@ -184,7 +184,7 @@ public sealed class SessionOutcomes
                             earlierPrescriptions[plan.ExerciseId])
                     },
                     // Ispravka starijeg treninga ne pita zapise nastale posle njega. Star zapis važi kao i pri generisanju bloka.
-                    OneRepMaxBaseline.Select(
+                    OneRepMaxBaseline.SelectUndisputed(
                         samplesByExerciseId.GetValueOrDefault(plan.ExerciseId, []).Where(sample => sample.RecordedAt < now).ToList(),
                         now,
                         TrainingConstants.OneRepMaxLookbackDays,

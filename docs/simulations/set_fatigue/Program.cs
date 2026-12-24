@@ -100,7 +100,8 @@ string Year(
                         calculator,
                         sets,
                         prescription with { Sets = SetFatigue.SetsBehindTheLoad(prescription, trained) },
-                        maximumKg,
+                        OneRepMaxBaseline.SelectUndisputed(
+                            records, now, TrainingConstants.OneRepMaxLookbackDays, allowStaleFallback: true),
                         stepKg)
                     : calculator.BestEstimate(sets);
                 if (maximumAfterKg is { } estimateKg)

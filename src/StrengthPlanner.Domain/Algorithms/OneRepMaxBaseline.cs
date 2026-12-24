@@ -83,6 +83,28 @@ public static class OneRepMaxBaseline
     }
 
     /// <summary>
+    /// The value of <see cref="Select"/>, or null when a workout since then said less. "Best in the window" alone cannot tell the
+    /// two apart, and a value that is kept has to: otherwise the easy weeks of every block renew a maximum that is too high, and
+    /// the heavy ones, which the lifter misses, never bring it down.
+    /// </summary>
+    public static decimal? SelectUndisputed(
+        IReadOnlyList<OneRepMaxSample> samples,
+        DateTime now,
+        int lookbackDays,
+        bool allowStaleFallback)
+    {
+        if (Select(samples, now, lookbackDays, allowStaleFallback) is not { } valueKg)
+        {
+            return null;
+        }
+
+        var considered = Considered(samples, now, lookbackDays, allowStaleFallback);
+        var firstSaidAt = considered.Where(sample => sample.ValueKg >= valueKg).Min(sample => sample.RecordedAt);
+
+        return considered.Any(sample => sample.RecordedAt > firstSaidAt && sample.ValueKg < valueKg) ? null : valueKg;
+    }
+
+    /// <summary>
     /// The samples the choice is made among: those in the window, since the newest typed value, or only the newest one ever
     /// when the window is empty and an old value is allowed.
     /// </summary>
