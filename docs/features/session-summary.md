@@ -27,7 +27,7 @@ pokazuje ugašenu dugmad za težinu i savet „unesi težinu po osećaju“.
 - **Preskočen trening zadržava karticu kakvu je imao**, jer može da se vrati na plan.
 - Množina („1 serija, 2 serije, 5 serija“) je izdvojena iz ekrana plana u `shared/plural.ts`.
 - Tonaža je u formatu 7.628 kg, i u istoriji, iz jedne funkcije (`shared/tonnage.ts`). Analitika i ostali brojevi
-  čekaju zajednički format (korak 6).
+  isti format imaju od [Brojevi i datumi na srpskom](serbian-number-formats.md) (#194).
 
 ## Razlog pada je ispravljen tri puta
 

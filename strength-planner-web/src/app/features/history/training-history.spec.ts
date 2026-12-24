@@ -87,7 +87,7 @@ describe('TrainingHistory', () => {
     const rendered = text();
 
     expect(rendered).toContain('Novembar 2026.');
-    expect(rendered).toContain('Oktobar 2026');
+    expect(rendered).toContain('Oktobar 2026.');
     expect(rendered).toContain('3 treninga kroz sve planove');
     expect(fixture.nativeElement.querySelectorAll('.entry').length).toBe(3);
     // Sve stane na jednu stranicu, pa nema dugmeta za još.
@@ -96,11 +96,14 @@ describe('TrainingHistory', () => {
 
   it('prikazuje šta je urađeno: serije, tonažu i vežbe', () => {
     open();
-    request(1).flush(pageOf([entry('a', new Date(2026, 10, 12, 12))], 1));
+    request(1).flush(
+      pageOf([entry('a', new Date(2026, 10, 12, 12)), entry('b', new Date(2026, 10, 10, 12), { setCount: 3 })], 2),
+    );
 
     const rendered = text();
 
     expect(rendered).toContain('12 serija');
+    expect(rendered).toContain('3 serije');
     expect(rendered).toContain('4.380 kg');
     expect(rendered).toContain('Back Squat, Pull-up');
     expect(rendered).toContain('čet, 12. 11.');

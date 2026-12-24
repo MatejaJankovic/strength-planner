@@ -71,6 +71,14 @@ describe('WorkoutDashboard', () => {
   };
   const words = (element: Element | null | undefined) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
+  it('početak plana i ocena umora pišu se na srpskom', () => {
+    const dto = plan([[session('a', 'Completed')], [session('b', 'Planned')]]);
+    open({ ...dto, weeks: [{ ...dto.weeks[0], fatigueScore: 0.426 }, dto.weeks[1]] });
+
+    expect(words(page())).toMatch(/Početak ?14\. 12\. 2026\./);
+    expect(words(page())).toContain('Umor 0,43');
+  });
+
   describe('datumi', () => {
     it('odrađen trening nosi dan kad je odrađen, a planiran onaj iz plana', () => {
       open(

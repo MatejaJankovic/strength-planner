@@ -235,7 +235,7 @@ describe('OneRepMaxSetup uz tekući blok', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(OneRepMaxSetup);
     http.expectOne((request) => request.url.endsWith('/exercises')).flush(exercises);
-    http.expectOne((request) => request.url.endsWith('/onerepmax')).flush([{ id: 'r1', exerciseId: 'Bench Press', exercise: 'Bench Press', valueKg: 100, source: 'Manual', recordedAt: new Date().toISOString() }]);
+    http.expectOne((request) => request.url.endsWith('/onerepmax')).flush([{ id: 'r1', exerciseId: 'Bench Press', exercise: 'Bench Press', valueKg: 129.83, source: 'Estimated', recordedAt: new Date().toISOString() }]);
   }
 
   const names = () => {
@@ -244,6 +244,17 @@ describe('OneRepMaxSetup uz tekući blok', () => {
   };
 
   afterEach(() => http.verify());
+
+  it('procena uz izmenjeno polje ima jednu decimalu, kao i u statistici', () => {
+    open({ wizard: '1' });
+    fixture.detectChanges();
+    const field = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[aria-label="1RM za Bench Press u kilogramima"]')!;
+    field.value = '140';
+    field.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ')).toContain('Trenutno: 129,8 kg');
+  });
 
   it('vežba na vreme se ne nudi: maksimum joj se ne unosi', () => {
     open({ wizard: '1' }, [...catalog, { id: 'Plank', name: 'Plank', type: 'Timed', isBodyweight: false }]);

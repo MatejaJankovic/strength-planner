@@ -10,8 +10,8 @@ tačku, a negde zarez.
 - **Podignuta težina ima do dve decimale.** Spisak serija, propis i oznaka „Sledeće“ su zaokruživali na jednu, pa je
   upisanih 81,25 kg pisalo „81.3 kg“, a polje za unos pored toga „81,25“. Procena maksimuma i broj serija ostaju na
   jednoj decimali, jer tačnije od toga nisu.
-- **Datumi imaju četiri oblika**, sa brojem meseca svuda: „16. 12. 2026.“, „16. 12.“, „sre, 16. 12.“ i „Novembar 2026.“ kao
-  naslov meseca. Ranije ih je bilo sedam, na primer „16.12.2026.“ i „čet, 12. nov“.
+- **Datumi imaju četiri oblika**: „16. 12. 2026.“, „16. 12.“ i „sre, 16. 12.“, sa brojem meseca, i „Novembar 2026.“ kao
+  naslov meseca. Ranije ih je bilo osam, na primer „16.12.2026.“ i „čet, 12. nov“.
 - **Grafik e1RM-a** je brojeve pisao po jeziku pregledača, pa je na telefonu na engleskom imao tačku. Sada piše isto na
   svakom. Kad istorija vežbe pređe granicu godine, oznake na osi nose i godinu.
 - **Oblik imenice uz broj serija**: „3 serije“, a ne „3 serija“. Kod decimalnog broja odlučuje poslednja decimala („2,3

@@ -112,5 +112,5 @@ Sada se računa po položaju, a serija preko propisanih zadržava poslednji cilj
 
 ## Usput
 
-`loadLabel` piše 81,25 kg kao „81.3“ (`toFixed(1)`), i to se vidi i u listi upisanih serija. To spada u
-korak 6 plana (formati), gde se menjaju svi brojevi.
+`loadLabel` je pisao 81,25 kg kao „81.3“ (`toFixed(1)`), i to se videlo i u listi upisanih serija. Ispravljeno je u
+[Brojevi i datumi na srpskom](serbian-number-formats.md) (#194).

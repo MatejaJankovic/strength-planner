@@ -568,6 +568,8 @@ describe('PlanHome - završen plan', () => {
   it('bez parametra čarobnjak ostaje zatvoren', async () => {
     const fixture = await open([block(1, 'completed')], false);
 
+    expect((fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ')).toContain('od 5. 1. 2026.');
+
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Naziv plana');
   });
 

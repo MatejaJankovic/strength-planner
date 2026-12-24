@@ -18,7 +18,7 @@ import { ExerciseWithoutMax, exercisesWithoutMax } from '../../shared/exercises-
 import { staleMaxAgeWeeks, weeksLabel } from '../../shared/stale-max-age';
 import { formatKg } from '../../shared/decimal';
 import { commitNumber } from '../../shared/number-field';
-import { DecimalLabelPipe, KgPipe } from '../../shared/number-pipes';
+import { DecimalLabelPipe } from '../../shared/number-pipes';
 
 const MAIN_LIFT_NAMES = ['Back Squat', 'Bench Press', 'Deadlift', 'Overhead Press', 'Barbell Row'];
 const STEP = 2.5;
@@ -57,7 +57,7 @@ interface TestSetDraft {
 
 @Component({
   selector: 'app-one-rep-max-setup',
-  imports: [FormsModule, MatIconModule, DecimalLabelPipe, KgPipe, NgTemplateOutlet, Loading, WizardShell],
+  imports: [FormsModule, MatIconModule, DecimalLabelPipe, NgTemplateOutlet, Loading, WizardShell],
   templateUrl: './one-rep-max-setup.html',
   styleUrl: './one-rep-max-setup.scss',
 })

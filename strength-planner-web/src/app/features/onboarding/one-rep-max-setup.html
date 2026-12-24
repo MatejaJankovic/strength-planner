@@ -45,7 +45,7 @@
                 </span>
               } @else if (row.savedValueKg !== null) {
                 <span class="lift__current numeric">
-                  Trenutno: {{ row.savedValueKg | kg }}
+                  Trenutno: {{ row.savedValueKg | decimal }} kg
                 </span>
               }
               @if (row.savedAgeWeeks !== null) {
