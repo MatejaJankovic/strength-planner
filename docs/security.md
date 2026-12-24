@@ -5,8 +5,8 @@
 Za korake pri isporuci (TLS, sertifikati, nadogradnja postojeće baze) vidi
 [`deployment-security.md`](deployment-security.md).
 
-> **Napomena o ovom dokumentu.** Repozitorijum je privatan od 29. 11. 2026, a pre toga je bio
-> javan i može ponovo da postane. Zato ovde stoji šta je *zatvoreno*
+> **Napomena o ovom dokumentu.** Repozitorijum je ponovo javan od 24. 12. 2026 (privatan je bio
+> od 29. 11. do tada). Zato ovde stoji šta je *zatvoreno*
 > i kako se to proverava, a ne uputstvo za iskorišćavanje onoga što nije. Detalji koji bi
 > nekome skratili posao namerno izostaju; sve što ostaje otvoreno navedeno je na nivou koji
 > vlasniku govori šta da uradi, a napadaču ne daje ništa što ne bi ionako probao.
@@ -580,14 +580,19 @@ repozitorijumu. Zato:
   da li će neka biti prijavljena zavisi od pravila skenera.
 - **gitleaks je zakačen za commit, a ne za oznaku `v3`.** Oznakom upravlja tuđi
   repozitorijum i može da se pomeri, a taj korak radi sa tokenom ovog repozitorijuma.
+- **GitHub skenira tajne i odbija push koji ih nosi** (secret scanning i push protection, uključeno
+  24. 12. 2026). gitleaks nalazi tajnu tek kad je već na GitHub-u; ovo je zaustavlja pre toga, ali samo
+  za tipove ključeva koje GitHub prepoznaje.
+- **CI na pull request-u spoljnog saradnika čeka odobrenje vlasnika**, a token u CI-ju podrazumevano
+  samo čita.
 
 **Dependabot radi samo za bezbednosna ažuriranja (od #173).** Prvi put (#38) je bio uključen i za
 redovne nadogradnje i za jedan dan otvorio sedamnaest pull request-ova, uz email za svaki. Dva od
 njih (Swashbuckle 6.6.2 → 10.2.3 i grupa Microsoft paketa) obarala su build, pa je isključen. Sada
 `.github/dependabot.yml` drži `open-pull-requests-limit: 0` za NuGet, npm i GitHub Actions. To gasi
 redovne nadogradnje, a bezbednosna ažuriranja tu granicu ne poštuju (imaju svoju, fiksnu): PR se otvara
-samo kada advisory pogodi zavisnost. Radi tek kada vlasnik u podešavanjima repozitorijuma uključi
-„Dependabot security updates“ (Settings → Advanced Security).
+samo kada advisory pogodi zavisnost. U podešavanjima repozitorijuma (Settings → Advanced Security)
+„Dependabot security updates“ je uključen 24. 12. 2026.
 
 Šta Dependabot ne pokriva: **Docker slike** (baza advisory-ja nema Docker ekosistem) i **runtime** u
 slici. API i web su na plutajućim oznakama (`aspnet:10.0`, `nginx-unprivileged:1.30-alpine`), pa ih

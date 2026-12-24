@@ -323,7 +323,7 @@ In short: container deployment hardening (#133), CI and dependencies (#134), nig
 tested restore (#136), 30-day rotating refresh sessions (#135), privacy notice, consent and local fonts (#137),
 email confirmation and password reset (#138, #154, #156), production logging (#139), photo metadata removal
 (#140), data export (#141), PostgreSQL 18 (#143), four server errors (#144 to #147: a template edit, two pending weeks, concurrent training changes, a concurrent template save), logging of expected refusals (#148), .NET 10 and nginx 1.30
-(#150), the Hetzner guide (#149, #151, #152) and a note that the repository is private (#153). Two things worth keeping: the **live server runs without
+(#150), the Hetzner guide (#149, #151, #152) and a note that the repository was private at the time (#153). Two things worth keeping: the **live server runs without
 backups by the owner's decision** (`docker-compose.backup.yml` is not in `COMPOSE_FILE`; the privacy notice
 follows the server, #155), and the app has been **live at the owner's domain since 1 December 2026**. What is
 still open is kept in `docs/security.md`, "Šta ostaje otvoreno", and nowhere else.
@@ -338,8 +338,9 @@ locally" got a transcript of the fake server before any fix (#160), which showed
 greeting that had been sent.
 
 **Do not commit a document that lists unfixed weaknesses of the live app.** This repository
-has been private since 29 November 2026; it was public before that and can be made public
-again. Security notes describe what is closed and how it is verified; anything still open
+is public again since 24 December 2026 (it was private from 29 November until then). Pull request
+text, review comments and Actions logs are as public as the files, so the same rule holds for them.
+Security notes describe what is closed and how it is verified; anything still open
 is stated at a level useful to the owner, not to an attacker.
 
 Round 8 also added `shared/styles/_form-shell.scss` and
